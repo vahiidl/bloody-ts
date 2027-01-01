@@ -30,8 +30,9 @@ llvm-rc /fo "$work/app.res" "$work/app.rc"
 ports/build windows-x64 "$work" objects
 for entry in checkdriver.main ts3helper.main; do
     name=bloody-ts-helper
-    if [[ $entry == checkdriver.main ]]; then name=checkdriver; fi
-    "${cc[@]}" "$work/$entry.objects/"*.o ts3/wire/primitives.c ports/network.c ports/private.c \
+    subsystem=(-mwindows "$work/app.res")
+    if [[ $entry == checkdriver.main ]]; then name=checkdriver; subsystem=(); fi
+    "${cc[@]}" "${subsystem[@]}" "$work/$entry.objects/"*.o ts3/wire/primitives.c ports/network.c ports/private.c \
         -lcrypto -lgcrypt -lsodium -lSDL3 -lopus -lbcrypt -lsynchronization -luserenv -lws2_32 -ladvapi32 "${runtime[@]}" -o "$out/$name.exe"
 done
 link_desktop() {
@@ -39,12 +40,15 @@ link_desktop() {
     -lSDL3 -lopus -lfreetype -lharfbuzz -lutf8proc -lpng16 -lz -lfribidi -lfontconfig -lbcrypt -lsynchronization -luserenv -lws2_32 "${runtime[@]}" -o "$2"
 }
 link_desktop "$work/bloody_ts.main.objects" "$out/bloody-ts.exe" -mwindows "$work/app.res"
+for binary in "$out/bloody-ts.exe" "$out/bloody-ts-helper.exe"; do
+    llvm-readobj --file-headers "$binary" | grep 'Subsystem: IMAGE_SUBSYSTEM_WINDOWS_GUI'
+done
 if [[ ${3-} == peer ]]; then
     desktop_source=ports/window-test.c link_desktop "$work/bloody_ts.main.objects" "$out/window-test.exe" -mwindows "$work/app.res"
     ports/build windows-x64 "$work/desktop" objects desktop-test
     link_desktop "$work/desktop/bloody_ts.main.objects" "$out/desktop-test.exe"
     ports/build windows-x64 "$work/peer" objects peer
-    "${cc[@]}" "$work/peer/ts3helper.main.objects/"*.o ts3/wire/primitives.c ports/network.c ports/private.c \
+    "${cc[@]}" -mwindows "$work/peer/ts3helper.main.objects/"*.o ts3/wire/primitives.c ports/network.c ports/private.c \
         -lcrypto -lgcrypt -lsodium -lSDL3 -lopus -lbcrypt -lsynchronization -luserenv -lws2_32 -ladvapi32 "${runtime[@]}" -o "$out/peer-test.exe"
 fi
 python3 ports/dlls.py "$sdk/bin" "$out"

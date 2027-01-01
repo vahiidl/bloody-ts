@@ -12,20 +12,21 @@ mkdir -p "$tools"
     echo "634709a5df3dcea0b6922ad6d48c426cfe92987f1457c4a13e678ab4915cf1ab  blood.tar.gz" | sha256sum --check
     tar -xf blood.tar.gz
     sudo apt-get update -qq
-    apt-get download librsvg2-bin libarchive-tools
-    for f in *.deb; do dpkg-deb -x "$f" .; done
+    sudo apt-get install -y --no-install-recommends librsvg2-bin libarchive-tools lld llvm clang
 )
 compiler=$(find "$tools" -type f -name blood -print -quit)
 test -x "$compiler"
-export PATH="$(dirname "$compiler"):$tools/usr/bin:$PATH"
+export PATH="$(dirname "$compiler"):/usr/bin:$PATH"
 export BLOOD_CALLS=off BLOOD_TOOLCHAIN_AUTO=0 BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1
 blood --version
 mkdir -p "$dest/output"
 case "$1" in
-    windows-x64) ports/windows "$dest/output" "$dest/cache" ;;
+    windows-x64) ports/windows "$dest/output" "$dest/cache" peer ;;
     macos-arm64)
         python3 locales/pack.py
         ports/build macos-arm64 "$dest/obj" objects
+        ports/build macos-arm64 "$dest/peer" objects peer
+        mv "$dest/peer/ts3helper.main.objects" "$dest/output/peer-test.objects"
         mkdir "$dest/output/assets"
         ports/assets "$dest/output/assets"
         mv "$dest/obj/"*.objects "$dest/output/"

@@ -32,6 +32,11 @@ done
 mkdir -p "$out/test/MacOS"
 mv "$bin/checkdriver" "$out/test/MacOS/"
 ln -s "$bundle/Frameworks" "$out/test/Frameworks"
+if [[ -d $input/peer-test.objects ]]; then
+    "${cc[@]}" "$input/peer-test.objects/"*.o ts3/wire/primitives.c ports/network.c \
+        -lcrypto -lgcrypt -lsodium -lSDL3 -lopus -o "$out/test/MacOS/peer-test"
+    codesign --force --sign - "$out/test/MacOS/peer-test"
+fi
 codesign --force --sign - "$app"
 codesign --verify --deep --strict "$app"
 "$out/test/MacOS/checkdriver"

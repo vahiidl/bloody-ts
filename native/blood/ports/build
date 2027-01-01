@@ -37,7 +37,12 @@ fi
 python3 ports/stage.py "$target" "$src"
 cd "$src"
 entries=(checkdriver.main ts3helper.main bloody_ts.main)
-if [[ $# == 4 ]]; then
+if [[ ${4-} == peer ]]; then
+    # Match the existing synthetic peer. Only the test executable uses
+    # this root, and the staged sources cease to exist on exit.
+    sed -i '/^priv const ROOT_HEX:/s/"[a-f0-9]*"/"c5109b310062b21ed7c9569a4b8bd0466ac91bd4adf42ec23fd85a51b1196cea"/' ts3/wire/license.blood
+    entries=(ts3helper.main)
+elif [[ $# == 4 ]]; then
     case $4 in checkdriver.main|ts3helper.main|bloody_ts.main) entries=("$4") ;; *) exit 2 ;; esac
 fi
 for entry in "${entries[@]}"; do

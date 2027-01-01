@@ -15,8 +15,12 @@ from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import ec
 from nacl import bindings as ed
 
-OUT = Path(sys.argv.pop(1))
-NETTLE = C.CDLL("libnettle.so.9")
+OUT = Path(sys.argv.pop(1)) if __name__ == "__main__" else None
+if sys.platform == "linux":
+    NETTLE = C.CDLL("libnettle.so.9")
+else:
+    from Crypto.Cipher import AES
+    NETTLE = None
 BOOT = b"c:\\windows\\system\\firewall32.cpl"
 INIT = b"TS3INIT1\x00e"
 EPOCH = 1356998400
@@ -26,6 +30,11 @@ SIGN = ec.ECDSA(hashes.SHA256(), deterministic_signing=True)
 
 
 def eax(kn, header, data, encrypt):
+    if NETTLE is None:
+        cipher = AES.new(kn[:16], AES.MODE_EAX, nonce=kn[16:], mac_len=8)
+        cipher.update(header)
+        ciphertext, tag = cipher.encrypt_and_digest(data)
+        return tag, ciphertext
     # Nettle 9, distinct from production's Libgcrypt EAX.
     ctx = (C.c_uint64 * 256)()
     output = C.create_string_buffer(len(data))
@@ -55,6 +64,11 @@ def packet(seq, flags, body, iv=None):
 
 def decrypt(d, iv=None):
     meta = d[8:13]
+    if NETTLE is None:
+        kn = key(meta, iv)
+        cipher = AES.new(kn[:16], AES.MODE_EAX, nonce=kn[16:], mac_len=8)
+        cipher.update(meta)
+        return (*struct.unpack(">HHB", meta), cipher.decrypt_and_verify(d[13:], d[:8]))
     tag, data = eax(key(meta, iv), meta, d[13:], False)
     assert hmac.compare_digest(tag, d[:8])
     return (*struct.unpack(">HHB", meta), data)

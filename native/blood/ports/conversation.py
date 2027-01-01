@@ -1,0 +1,184 @@
+"""Drive two test-only helper processes through a shared local TS3 peer."""
+import hashlib
+import json
+import os
+from pathlib import Path
+from queue import Queue, Empty
+import select
+import socket
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ts3/wire/tests"))
+import peer
+
+helper = Path(sys.argv[1]).resolve()
+pin = hashlib.sha256(peer.der()).hexdigest()
+
+
+class Client:
+    def __init__(self, root, name, cid):
+        home = root / name
+        home.mkdir()
+        self.env = dict(os.environ, HOME=str(home), LOCALAPPDATA=str(home),
+                        XDG_CONFIG_HOME=str(home), SDL_AUDIO_DRIVER="dummy")
+        self.name, self.cid = name, cid
+        self.uid = self.identity()
+        self.process = None
+
+    def identity(self):
+        line = subprocess.check_output([helper, "--identity", "show", ""], env=self.env, timeout=10)
+        assert b"UID " in line, "Cannot read private identity"
+        return line.split(b"UID ")[1].strip().decode().replace("/", r"\/")
+
+    def send(self, op, **args):
+        data = json.dumps(dict(op=op, session=1, **args)).encode() + b"\n"
+        self.process.stdin.write(data)
+        self.process.stdin.flush()
+
+    def audio(self, action, on=True, **args):
+        self.send("voice", room=4, action=action, on=on, **args)
+
+    def start(self, expected):
+        self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        self.sock.bind(("127.0.0.1", 0))
+        self.sock.settimeout(5)
+        self.process = subprocess.Popen([helper, "--ts3", "--server", expected],
+                                        env=self.env, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        self.events = Queue()
+        def collect(pipe, events):
+            for line in pipe:
+                events.put(json.loads(line))
+        self.reader = threading.Thread(target=collect, args=(self.process.stdout, self.events), daemon=True)
+        self.reader.start()
+        self.send("connect", address=f"127.0.0.1:{self.sock.getsockname()[1]}", name=self.name)
+        self.iv = peer.start(self.sock, "pin" if expected == "0"*64 else "normal")
+        if not self.iv:
+            return
+        self.cmd, self.ack, self.frames = 2, 0, 0
+        self.confirm(1)
+        seq, _, _, login = peer.decrypt(self.sock.recv(1024), self.iv)
+        assert login.startswith(f"clientinit client_nickname={self.name} ".encode())
+        self.confirm(seq)
+
+    def confirm(self, seq):
+        self.sock.send(peer.packet(self.ack, 6, seq.to_bytes(2), self.iv))
+        self.ack += 1
+
+    def command(self, text):
+        self.sock.send(peer.packet(self.cmd, 2, text.encode(), self.iv))
+        self.cmd += 1
+
+    def enter(self, other):
+        self.command(f"initserver aclid={self.cid} virtualserver_name=Local virtualserver_codec_encryption_mode=2")
+        self.command("channellist cid=4 channel_name=Main channel_codec=4|cid=7 channel_name=Up channel_codec=4")
+        self.command("channellistfinished")
+        for user in (other, self):
+            self.command(f"notifycliententerview clid={user.cid} ctid=4 client_nickname={user.name} client_unique_identifier={user.uid}")
+
+    def relay(self, other):
+        data = self.sock.recv(1024)
+        if data[12] == 0x84:
+            self.sock.send(data[:10] + b"\x85" + data[8:10])
+            return
+        seq, cid, flags, body = peer.decrypt(data, self.iv)
+        kind = flags & 15
+        if kind == 2:
+            self.confirm(seq)
+            parts = dict(p.split(b"=", 1) for p in body.split()[1:] if b"=" in p)
+            if body.startswith(b"sendtextmessage "):
+                assert parts[b"targetmode"] == b"2"
+                other.command(f"notifytextmessage invokerid={cid} invokername={self.name} invokeruid={self.uid} targetmode=2 msg={parts[b'msg'].decode()}")
+            if b"return_code" in parts:
+                self.command("error id=0 return_code=" + parts[b"return_code"].decode())
+        elif kind == 0:
+            assert cid == self.cid and body[:2] == seq.to_bytes(2)
+            payload = body[:2] + cid.to_bytes(2) + body[2:]
+            other.sock.send(peer.packet(seq, 0, payload, other.iv))
+            if len(body) > 3:
+                self.frames += 1
+
+    def close(self):
+        if self.process is None:
+            return
+        self.process.stdin.close()
+        try:
+            self.process.wait(timeout=4)
+        except subprocess.TimeoutExpired:
+            self.process.kill()
+            self.process.wait()
+            raise
+        finally:
+            self.reader.join(timeout=2)
+            self.process.stdout.close()
+            self.sock.close()
+            self.process = None
+
+
+def service(seconds):
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        sockets = [c.sock for c in clients if c.process]
+        ready = select.select(sockets, [], [], 0.01)[0]
+        for c in clients:
+            if c.process and c.sock in ready:
+                c.relay(b if c is a else a)
+
+
+def wait(c, name, timeout=6, **fields):
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        try:
+            event = c.events.get_nowait()
+        except Empty:
+            service(0.02)
+            continue
+        if event["event"] == name and all(event.get(k) == v for k, v in fields.items()):
+            return event
+        if event.get("error"):
+            raise AssertionError(event["error"])
+    raise TimeoutError(f"{c.name} waiting for {name} {fields}")
+
+
+with tempfile.TemporaryDirectory() as root:
+    clients = a, b = Client(Path(root), "Aster", 42), Client(Path(root), "Birch", 9)
+    try:
+        assert a.uid != b.uid
+        a.start("0"*64)
+        reason = a.events.get(timeout=5)
+        assert reason["event"] == "disconnected" and "identity changed" in reason["error"], reason["error"]
+        a.close()
+        print("PASS changed server key refused", flush=True)
+        a.start("first-use")
+        b.start(pin)
+        for c, other in ((a,b),(b,a)):
+            c.enter(other)
+            joined = wait(c, "connected")
+            assert joined["joined"] == 4 and [r["id"] for r in joined["rooms"]] == [4,7]
+            assert joined["self"].startswith(pin + ":")
+        print("PASS two guest logins and channel lists", flush=True)
+        for c, other in ((a,b),(b,a)):
+            c.send("send", id=18, kind="room", target="4", body=c.name)
+            wait(c, "sent", id=18)
+            wait(other, "message", body=c.name, author=c.name)
+            c.audio("setup")
+            wait(c, "voice", sound=True)
+            c.audio("mic")
+            wait(c, "voice", mic=True)
+        print("PASS chat and dummy audio setup in both directions", flush=True)
+        for c, other in ((a,b),(b,a)):
+            c.audio("ptt", hold_id=1)
+            service(0.4)
+            assert c.frames >= 3, "Missing focused voice packets"
+            c.audio("focus", False)
+            service(0.15)
+            count = c.frames
+            service(0.2)
+            assert count == c.frames, "Capture continued after loss of focus"
+        print("PASS voice in both directions and focus loss", flush=True)
+    finally:
+        for c in clients:
+            c.close()

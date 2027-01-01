@@ -54,7 +54,7 @@ for folder in (source, source / "ts3/wire", source / "ts3/voice"):
         # The pinned freetype runtime ships its versioned install name
         # only. Blood translates the package dependency to -lfreetype.
         if folder == source:
-            (vendor / "lib/libfreetype.dylib").symlink_to("libfreetype.6.dylib")
+            shutil.copy2(vendor / "lib/libfreetype.6.dylib", vendor / "lib/libfreetype.dylib")
     if folder.name != "voice":
         shutil.copytree(prefix / "include", vendor / "include")
         dirs += 'include_dirs: ["vendor/include"' + (', "vendor/include/freetype2"' if windows else '') + '], '

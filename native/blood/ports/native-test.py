@@ -32,6 +32,29 @@ else:
     os.environ.update(CPATH=str(prefix / "include"), LIBRARY_PATH=str(prefix / "lib"),
                       DYLD_LIBRARY_PATH=str(Path("build-preview/test/Frameworks").resolve()))
 
+# Blood can invoke the platform compiler in-process, without CPATH.
+# Give each package explicit relative paths to the same pinned headers
+# and import libraries used for the shipping binaries.
+for folder in (source, source / "ts3/wire", source / "ts3/voice"):
+    package = folder / "package.blood"
+    target = ("windows" if windows else "macos") if folder == source else "common"
+    vendor = folder / "vendor"
+    vendor.mkdir()
+    dirs = 'lib_dirs: ["vendor/lib"], '
+    if windows:
+        shutil.copytree(prefix / "lib", vendor / "lib")
+    else:
+        (vendor / "lib").mkdir()
+        for lib in (prefix / "lib").glob("*.dylib"):
+            shutil.copy2(lib, vendor / "lib" / lib.name)
+    if folder.name != "voice":
+        shutil.copytree(prefix / "include", vendor / "include")
+        dirs += 'include_dirs: ["vendor/include"' + (', "vendor/include/freetype2"' if windows else '') + '], '
+    pattern = target + ": Link { "
+    text = package.read_text()
+    assert pattern in text
+    package.write_text(text.replace(pattern, pattern + dirs))
+
 archive = work / filename
 url = f"https://github.com/anomalyco/blood/releases/download/v0.0.30/{filename}"
 subprocess.run(["curl", "-fsSL", "--retry", "2", url, "-o", archive], check=True)

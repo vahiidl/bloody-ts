@@ -50,7 +50,7 @@ if [ "$(uname -s)" = Darwin ]; then
         mv "$target" "$work/previous"
     fi
     mv "new.app" "$target"
-    echo "Installed in $target"
+    echo "Installed Bloody TS in your Applications folder."
     exit
 fi
 case ${1-install} in

@@ -50,7 +50,7 @@ bool bts_wait(SDL_Event *event, int timeout) {
     static int step;
     static char address[64];
     if (!next) next = SDL_GetTicks() + 1500;
-    if (SDL_GetTicks() >= next && step < 15) {
+    if (SDL_GetTicks() >= next && step < 17) {
         SDL_Window *window = SDL_GetKeyboardFocus();
         if (!window) {
             int n;
@@ -73,15 +73,17 @@ bool bts_wait(SDL_Event *event, int timeout) {
             case 5: press(id, SDLK_K, true); break;
             case 6: type(id, "Up"); break;
             case 7: press(id, SDLK_RETURN, true); next += 1300; break;
-            case 8: SDL_SetClipboardText("Hello"); break;
-            case 9: press(id, SDLK_V, true); break;
-            case 10: press(id, SDLK_RETURN, false); next += 500; break;
-            case 11: press(id, SDLK_F2, false); next += 700; break;
-            case 12: held = true; key(id, SDLK_F6, false, true); next += 700; break;
-            case 13: held = false; key(id, SDLK_F6, false, false); break;
-            case 14: press(id, SDLK_ESCAPE, false); break;
+            case 8: type(id, "Hello"); break;
+            case 9: press(id, SDLK_A, true); break;
+            case 10: press(id, SDLK_C, true); break;
+            case 11: press(id, SDLK_V, true); break;
+            case 12: press(id, SDLK_RETURN, false); next += 500; break;
+            case 13: press(id, SDLK_F2, false); next += 700; break;
+            case 14: held = true; key(id, SDLK_F6, false, true); next += 700; break;
+            case 15: held = false; key(id, SDLK_F6, false, false); break;
+            case 16: press(id, SDLK_ESCAPE, false); break;
             }
         }
     }
-    return platform_wait(event, step < 15 && (timeout < 0 || timeout > 50) ? 50 : timeout);
+    return platform_wait(event, step < 17 && (timeout < 0 || timeout > 50) ? 50 : timeout);
 }

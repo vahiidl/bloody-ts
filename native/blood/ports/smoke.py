@@ -18,7 +18,11 @@ with tempfile.TemporaryDirectory() as home:
             time.sleep(5)
             if ui.poll() is not None:
                 sys.exit(f"Window exited during startup ({ui.returncode})")
-            capture(ui.pid, picture)
+            try:
+                capture(ui.pid, picture)
+            except BaseException:
+                print(f"Window process exit status: {ui.poll()}", flush=True)
+                raise
             subprocess.run([app], timeout=10, check=True)
         finally:
             ui.terminate()

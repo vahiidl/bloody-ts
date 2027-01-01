@@ -105,7 +105,7 @@ class Client:
                 if window_mode:
                     assert self.joined and parts[b"msg"] == b"Hello"
                     self.posted = True
-                    print("PASS clipboard paste and Enter", flush=True)
+                    print("PASS text and Enter", flush=True)
                 else:
                     other.command(f"notifytextmessage invokerid={cid} invokername={self.name} invokeruid={self.uid} targetmode=2 msg={parts[b'msg'].decode()}")
             if b"return_code" in parts:

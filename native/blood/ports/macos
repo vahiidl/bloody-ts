@@ -21,7 +21,7 @@ for entry in checkdriver.main ts3helper.main; do
     name=bloody-ts-helper
     if [[ $entry == checkdriver.main ]]; then name=checkdriver; fi
     "${cc[@]}" "$input/$entry.objects/"*.o ts3/wire/primitives.c ports/network.c \
-        -lcrypto -lgcrypt -lsodium -lSDL3 -lopus -o "$bin/$name"
+        -lresolv -lcrypto -lgcrypt -lsodium -lSDL3 -lopus -o "$bin/$name"
 done
 link_desktop() {
     "${cc[@]}" "$1/"*.o "${desktop_source:-ports/desktop.c}" ports/mac-session.c \
@@ -38,8 +38,8 @@ mkdir -p "$out/test/MacOS"
 mv "$bin/checkdriver" "$out/test/MacOS/"
 ln -s "$bundle/Frameworks" "$out/test/Frameworks"
 if [[ -d $input/peer-test.objects ]]; then
-    "${cc[@]}" "$input/peer-test.objects/"*.o ts3/wire/primitives.c ports/network.c \
-        -lcrypto -lgcrypt -lsodium -lSDL3 -lopus -o "$out/test/MacOS/peer-test"
+    "${cc[@]}" -DBTS_PEER "$input/peer-test.objects/"*.o ts3/wire/primitives.c ports/network.c \
+        -lresolv -lcrypto -lgcrypt -lsodium -lSDL3 -lopus -o "$out/test/MacOS/peer-test"
     desktop_source=ports/window-test.c link_desktop "$input/bloody_ts.main.objects" "$out/test/MacOS/window-test"
     codesign --force --sign - "$out/test/MacOS/window-test"
     link_desktop "$input/desktop-test.objects" "$out/test/MacOS/desktop-test"

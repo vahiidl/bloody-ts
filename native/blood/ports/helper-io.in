@@ -20,4 +20,17 @@ priv fn pipe_line(line:str) -> bool needs {wire.Native} {
 }
 priv fn wait_reader() -> bool needs {wire.Native} {wire.Native.pause_io();true}
 priv fn wait_writer() -> bool needs {wire.Native} {wire.Native.pause_io();true}
-priv fn name_reply(address:std.sys.SocketAddr,name:str) -> Option<str> {.None}
+
+// Blood's Windows socket descriptors cannot go to POSIX poll. Bound
+// each nonblocking read by the same 250 ms budget as the Unix helper.
+priv fn read_name(fd:std.os.Fd,mut data:[u8]) -> Option<u64> needs {std.os.Libc,std.sys.Clock} {
+    let start = std.sys.Clock.now()
+    while !expired(std.sys.Clock.now(),start,250000000) {
+        let n = try {std.os.recv(fd,mut data)?} catch {
+            std.os.Errno {code} => if code == std.os.EAGAIN || code == std.os.EINTR {std.u64.MAX} else {return .None}
+        }
+        if n != std.u64.MAX {return .Some(n)}
+        std.sys.Clock.sleep(std.time.millis(4))
+    }
+    .Some(0)
+}

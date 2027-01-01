@@ -46,10 +46,27 @@ class Client:
     def audio(self, action, on=True, **args):
         self.send("voice", room=4, action=action, on=on, **args)
 
-    def start(self, expected):
+    def start(self, expected, address=None):
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self.sock.bind(("127.0.0.1", 0))
         self.sock.settimeout(5)
+        port = self.sock.getsockname()[1]
+        if address == "chat.lookup.invalid":
+            # Parent-domain _tsdns._tcp discovery, then a real TCP exchange.
+            listener = socket.socket()
+            listener.bind(("127.0.0.1", 0))
+            listener.listen(1)
+            listener.settimeout(4)
+            self.env["BLOODY_TS_TEST_PORT"] = str(listener.getsockname()[1])
+            def answer():
+                with listener, listener.accept()[0] as conn:
+                    conn.settimeout(2)
+                    with conn.makefile("rb") as stream:
+                        assert stream.read(len(address)) == address.encode()
+                    conn.sendall(f"127.0.0.1:{port}\r\n".encode())
+            threading.Thread(target=answer, daemon=True).start()
+        else:
+            self.env["BLOODY_TS_TEST_PORT"] = str(port)
         self.process = subprocess.Popen([helper, "--ts3", "--server", expected],
                                         env=self.env, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
         self.events = Queue()
@@ -58,7 +75,7 @@ class Client:
                 events.put(json.loads(line))
         self.reader = threading.Thread(target=collect, args=(self.process.stdout, self.events), daemon=True)
         self.reader.start()
-        self.send("connect", address=f"127.0.0.1:{self.sock.getsockname()[1]}", name=self.name)
+        self.send("connect", address=address or f"127.0.0.1:{port}", name=self.name)
         self.login(expected == "0"*64)
 
     def login(self, changed=False):
@@ -169,13 +186,14 @@ if not window_mode:
         clients = a, b = Client(Path(root), "Aster", 42), Client(Path(root), "Birch", 9)
         try:
             assert a.uid != b.uid
-            a.start("0"*64)
+            a.start("0"*64, "voice.invalid")
             reason = a.events.get(timeout=5)
             assert reason["event"] == "disconnected" and "identity changed" in reason["error"], reason["error"]
             a.close()
             print("PASS changed server key refused", flush=True)
-            a.start("first-use")
-            b.start(pin)
+            a.start("first-use", "eu-east")
+            b.start(pin, "chat.lookup.invalid")
+            print("PASS offline SRV, short name and parent TSDNS over TCP", flush=True)
             for c, other in ((a,b),(b,a)):
                 c.enter(other)
                 joined = wait(c, "connected")

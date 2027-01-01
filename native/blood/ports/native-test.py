@@ -24,13 +24,15 @@ if windows:
     os.environ["PATH"] = str(inputs) + os.pathsep + os.environ["PATH"]
     for folder in (source, source / "ts3/wire"):
         package = folder / "package.blood"
-        package.write_text(package.read_text().replace('libs: [', 'libs: ["advapi32", "ws2_32", "user32", '))
+        package.write_text(package.read_text().replace('libs: [', 'libs: ["advapi32", "dnsapi", "ws2_32", "user32", '))
 else:
     filename = "blood-0.0.30-macos-arm64.tar.gz"
     checksum = "302e8fa1c7cdf15822870f8c4577eb7fd1f4796f06beedba6f545f2ac55007ed"
     prefix = Path("build-preview/prefix").resolve()
     os.environ.update(CPATH=str(prefix / "include"), LIBRARY_PATH=str(prefix / "lib"),
                       DYLD_LIBRARY_PATH=str(Path("build-preview/test/Frameworks").resolve()))
+    wire = source / "ts3/wire/package.blood"
+    wire.write_text(wire.read_text().replace('libs: [', 'libs: ["resolv", '))
     # Test executables run outside an app bundle.
     runtime = source / "runtime_port.blood"
     runtime.write_text(runtime.read_text().replace("@executable_path/../Frameworks/",

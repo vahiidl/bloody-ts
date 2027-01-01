@@ -33,7 +33,7 @@ for entry in checkdriver.main ts3helper.main; do
     subsystem=(-mwindows "$work/app.res")
     if [[ $entry == checkdriver.main ]]; then name=checkdriver; subsystem=(); fi
     "${cc[@]}" "${subsystem[@]}" "$work/$entry.objects/"*.o ts3/wire/primitives.c ports/network.c ports/private.c \
-        -lcrypto -lgcrypt -lsodium -lSDL3 -lopus -lbcrypt -lsynchronization -luserenv -lws2_32 -ladvapi32 "${runtime[@]}" -o "$out/$name.exe"
+        -ldnsapi -lcrypto -lgcrypt -lsodium -lSDL3 -lopus -lbcrypt -lsynchronization -luserenv -lws2_32 -ladvapi32 "${runtime[@]}" -o "$out/$name.exe"
 done
 link_desktop() {
     "${cc[@]}" "$1/"*.o "${desktop_source:-ports/desktop.c}" -DBTS_DESKTOP ports/private.c -ladvapi32 "${@:3}" \
@@ -48,8 +48,8 @@ if [[ ${3-} == peer ]]; then
     ports/build windows-x64 "$work/desktop" objects desktop-test
     link_desktop "$work/desktop/bloody_ts.main.objects" "$out/desktop-test.exe"
     ports/build windows-x64 "$work/peer" objects peer
-    "${cc[@]}" -mwindows "$work/peer/ts3helper.main.objects/"*.o ts3/wire/primitives.c ports/network.c ports/private.c \
-        -lcrypto -lgcrypt -lsodium -lSDL3 -lopus -lbcrypt -lsynchronization -luserenv -lws2_32 -ladvapi32 "${runtime[@]}" -o "$out/peer-test.exe"
+    "${cc[@]}" -mwindows -DBTS_PEER "$work/peer/ts3helper.main.objects/"*.o ts3/wire/primitives.c ports/network.c ports/private.c \
+        -ldnsapi -lcrypto -lgcrypt -lsodium -lSDL3 -lopus -lbcrypt -lsynchronization -luserenv -lws2_32 -ladvapi32 "${runtime[@]}" -o "$out/peer-test.exe"
 fi
 python3 ports/dlls.py "$sdk/bin" "$out"
 if [[ -n ${4-} ]]; then python3 ports/test-libs.py "$sdk" "$out" "$4"; fi

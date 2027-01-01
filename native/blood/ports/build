@@ -48,6 +48,14 @@ if [[ ${4-} == peer ]]; then
     # Match the existing synthetic peer. Only the test executable uses
     # this root, and the staged sources cease to exist on exit.
     sed -i '/^priv const ROOT_HEX:/s/"[a-f0-9]*"/"c5109b310062b21ed7c9569a4b8bd0466ac91bd4adf42ec23fd85a51b1196cea"/' ts3/wire/license.blood
+    # No HTTP client in the offline peer, even if a fixture is misspelled.
+    sed -i '/^priv fn ask_name(/,$d' ts3/helper/discovery.blood
+    cat >>ts3/helper/discovery.blood <<'EOF'
+priv fn ask_name(name:str) -> Option<str> {
+    if name == "eu-east" {return named_reply("voice.invalid\n200")}
+    named_reply("\n404")
+}
+EOF
     entries=(ts3helper.main)
 elif [[ ${4-} == desktop-test ]]; then
     entries=(bloody_ts.main)

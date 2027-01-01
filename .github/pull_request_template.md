@@ -1,10 +1,10 @@
-## What changed and why
+## What changes for users?
 
-<!-- Include the issue link and describe the effect for someone using the app. -->
+<!-- Include an issue link if relevant. -->
 
-## How I checked it
+## How did you test it?
 
-<!-- List tests, environments and anything untested. Use fictional data in pictures. -->
+<!-- Name the OS, architecture, build and checks you ran. Say what remains untested. -->
 
-- [ ] I checked for private data, credentials and local files.
-- [ ] I updated relevant tests, translations and documentation.
+- [ ] I checked for personal data and secrets, including in screenshots.
+- [ ] I updated tests, translations and documentation where relevant.

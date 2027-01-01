@@ -30,7 +30,7 @@ Home reads the original JSON array in `~/.config/bloody-ts/servers.json` or unde
 
 Hold Ctrl+Shift+W to reply to the last whisper. Ctrl+Shift+T toggles push to talk and voice activation. Ctrl+Shift+N and Ctrl+Shift+H join the next and previous channel. To set Ctrl+Shift+O, select **Join fixed channel** in Shortcuts and press Space while in that channel. It works only on that server. Ctrl+Shift+L and Ctrl+Shift+D raise and lower playback volume by five percentage points. **Voice → Keep the mic open after release** changes how long the mic stays open after a normal release (0–500 ms, default 200 ms). Select Push to talk in Voice and drag the slider or use Left and Right.
 
-[Public search](SERVER_SOURCES.md) covers two published TeamSpeak test servers offline. A broader community directory is unavailable. The build places `bloody-ts-helper`, which holds the connection, beside the app.
+[Public search](SERVER_SOURCES.md) covers three published TeamSpeak servers offline. A broader community directory is unavailable. The build places `bloody-ts-helper`, which holds the connection, beside the app.
 
 ## Inbox
 
@@ -203,7 +203,7 @@ Install the development headers and linker files for SDL3, systemd, xkbcommon, w
 Run `bin/release` from the repository root or pass an output directory as its only argument. It creates a versioned folder, a tarball and a SHA-256 file. Only the executable pair, sample, rendered artwork, desktop entry, notices, instructions and management scripts are shipped. Debug symbols stay out of the archive. Run `native/blood/packaging/test-release dist/*.tar.gz` with a private `TMPDIR` and desktop-file-utils installed to check the extracted release in an isolated home. On Omarchy the installer adds an icon template to each icon set, so the launcher icon follows the theme. Elsewhere it installs a fixed one. See the [logo notes](../../docs/design/logo/README.md). The application version in the package manifest must match the metadata and Settings → About.
 
 For DEB, RPM, AppImage and the local Arch recipe, see [Linux packages](packaging/PACKAGES.md).
-For the compile-only desktop work see [other platforms](../../docs/PLATFORMS.md).
+For Windows and macOS see [other platforms](../../docs/PLATFORMS.md).
 
 The following commands build and test a developer copy.
 
@@ -261,12 +261,6 @@ Use a family name with an optional size separated by a space or tab. Sizes are u
 ## Offline validation
 
 Replay requires a UTF-8 JSON record terminated by LF or CRLF. Malformed or unfinished records exit nonzero without dispatch. An unsupported key returns an error and leaves state unchanged. Keys are Ctrl+K, Down, Up, Backspace, Return, Escape, Alt+Left and Alt+Right. This directory validation mode bypasses the interactive IME and chat editor. After each presentation the reply contains the input id, CLOCK_MONOTONIC begin_ns and ns, draw_ns, glyphs, missing and the current search and room state. Set BLOODY_TS_FRAME to save raw top-down RGB24 pixels before each reply. A one-shot --snapshot PATH uses this same format. Both use 1152 by 740. The validation operation `{"id":4,"op":"page","args":["is:talking","0"]}` returns JSON rows without presentation. Further operations currently report unsupported.
-
-## Toolchain and sources
-
-The app is built with Blood 0.0.30, compiler b47e811c, standard store 0a10e4f8. Sources consulted locally include the release README, share/skill/examples/filter.blood, share/skill/std.sig, the compiler's offline guide topics ffi, perf, packages, std, language and effects, and blood build --help. Blood is pre-alpha. The executable uses --release --opt 3 --symbols --lto thin. The matching .symbols file retains application and runtime symbols before strip. Static library probes also linked successfully with both thin and full LTO. No PGO, sanitizer, cross-platform or alternate compiler claims are made.
-
-Blood owns loading, validation, search, state, hit testing, layout, pixel blending, glyph caching and replay. The standard library supplies JSON, collections and bounded regular-file I/O. The compiler runtime is part of the executable. The native imports use the installed SDL3 3.4.22 software window surface, FreeType (pkg-config 26.7.20), HarfBuzz 15.2.0, FriBidi 1.0.18, utf8proc 2.12.0, libpng16 and libc. The helper uses system libopus and SDL3 for 48 kHz, 20 ms frames. The direct offsets in platform.blood and paint.blood depend on the LP64 SDL3 and FreeType headers. The build checks installed header layouts with clang -fsyntax-only. No application adapter is linked. rsvg-convert rasterizes the project SVGs at build time. Fontconfig resolves the interface and fallback fonts for both live and offline views. The preferred fallbacks are Liberation Sans, Noto Sans Arabic, Noto Sans Symbols2 and Noto Color Emoji. Appearance reports missing emoji or Arabic coverage. Color glyphs use area averaging of premultiplied bitmap samples. Glyph counts cover loaded nonempty glyphs, including cached runs, before viewport clipping. Message history and saved messages use the optional system SQLite 3 library.
 
 ## Managing channels
 

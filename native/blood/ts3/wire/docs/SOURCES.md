@@ -12,13 +12,11 @@
   names the license root and [its algorithms index](https://docs.rs/tsproto/0.2.0/tsproto/algorithms/)
   distinguishes pre-key framing from established traffic. The fixed
   framing parameters are published constants used before either party
-  can compute session keys. Their purpose was confirmed independently
-  during the authorized 3.13.9 test. They confer no trust. The built-in
+  can compute session keys. They confer no trust. The built-in
   public root is checked as an Edwards point when adding the first
   block. Full possession of the resulting secret remains unconfirmed
   until authenticated traffic under the negotiated key.
-- The official 3.13.9 loopback observations in [REVIEW](REVIEW.md) informed
-  the handling of optional metadata and ACK order. No client source,
+- No official client source,
   generated declarations, borrowed identity, vendor binary or packet capture
   is bundled. The session layer uses a [published version tuple and signature](../../README.md#version-signature-provenance).
 
@@ -36,12 +34,12 @@ with size-checked buffers for native calls.
 | [Libgcrypt](https://www.gnupg.org/documentation/manuals/gcrypt/) | Library initialization and AES-128 EAX with associated header and 8-byte tag | LGPL-2.1-or-later with additional notices |
 | [libsodium](https://doc.libsodium.org/advanced/point-arithmetic) | Library initialization, random bytes, memory erasure, Ed25519 point checks, addition and clamped scalar multiplication | ISC |
 
-Blood 0.0.23 is MIT licensed. System libraries and toolchain are used
+Blood 0.0.30 is MIT licensed. System libraries and toolchain are used
 in place and remain unmodified. Keep the toolchain LICENSE,
 THIRD-PARTY-NOTICES.md and UNICODE-LICENSE.txt with redistributed runtime
 material. Preserve the system packages' license files when distributing
 libraries, including Libgcrypt COPYING.LIB and LICENSES, OpenSSL LICENSE.txt
-and libsodium LICENSE. This task distributes no binaries.
+and libsodium LICENSE.
 
 Tests only use Python (PSF), PyNaCl (Apache-2.0), cryptography (Apache-2.0
 or BSD-3-Clause), and Nettle EAX (LGPL-3.0-or-later or GPL-2.0-or-later).

@@ -145,7 +145,7 @@ slots, including the pending roster. Helper records are limited to 1 MiB and mes
 bodies to 1,024 UTF-8 bytes. Blank messages and unsupported control
 characters are rejected. No truncation.
 
-## Evidence and prerequisites
+## Protocol references and dependencies
 
 * [ReSpeak protocol notes](https://github.com/ReSpeak/tsdeclarations/blob/master/ts3protocol.md)
   §§1.8–1.11, 3.3–3.5, 4.2 and 4.8 describe packet boundaries and ACKs,
@@ -165,5 +165,3 @@ characters are rejected. No truncation.
   0.0.30, [MIT](docs/licenses/Blood-MIT.txt), with the toolchain's
   [Unicode notice](docs/licenses/Unicode-V3.txt). No linked client
   libraries or external packages. The build uses the host linker.
-
-See [review evidence](docs/REVIEW.md).

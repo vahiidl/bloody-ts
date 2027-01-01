@@ -3,12 +3,11 @@
 ## Login status
 
 **Bloody TS is an independent, unofficial project.** It has no TeamSpeak-issued
-build signature of its own. Like every other third-party TS3 client
-(ReSpeak/tsclientlib, TS3J, HoneyBBQ), it presents the public version signature
+build signature of its own. It presents the public version signature
 TeamSpeak ships with its official client so that an ordinary TS3 server accepts
 `clientinit`. The command driver and the [voice package](voice/README.md) share a
 TS3 connection. The desktop sends [voice controls](helper/README.md#voice-controls) to the helper after joining.
-TeamSpeak 6 servers accept the same login for guests. Features that only the TeamSpeak 6 client has, such as streams, are missing.
+Some TeamSpeak 6 servers accept the same login for guests. Features that only the TeamSpeak 6 client has, such as streams, are missing.
 
 ### Version signature provenance
 
@@ -35,30 +34,20 @@ interoperate, but it is contrary to TeamSpeak’s client terms of service and ma
 be restricted in some jurisdictions. Bloody TS is distributed clearly marked as
 unofficial. Connect only to servers you are authorized to use.
 
-### What is verified
-
-In an [isolated TS3 server 3.13.9 check](wire/docs/REVIEW.md#combined-unsigned-check),
-the client verified the server’s identity. The former local
-`MissingVersionSignature` self-block is removed: the public path now builds and
-emits a signed `clientinit`, confirmed by the SDK tests and the external
-consumer checks. A separate [voice test](../benchmarks/voice) verified
-login, membership and two-way channel audio on a local TS3 3.13.7 server.
-The `MissingVersionSignature` result remains only as a defensive branch if no credential is supplied.
-
 `ts3.run` combines the [session](session/README.md) and [wire](wire/README.md)
 packages on a dedicated helper thread. The desktop launches this
 [helper](helper/README.md) for TS3 chat and audio. Microphone capture requires explicit opt-in.
 
 ## Guest access and sign-in
 
-**Guest connection is the primary path.** The SDK now builds a complete
+**Guest connection is the primary path.** The SDK builds a complete
 guest `clientinit` (nickname, address, local identity, published version
-signature). TeamSpeak server 3.13.7 accepted it in local tests with two guests exchanging room and private messages.
+signature).
 
 - **Guest identity.** The helper loads a single local identity, creating it on first use. The security-level challenge can trigger one retry before membership, pinned to the original verified server.
 - **Server and channel passwords.** Connect and join may carry a canonical TS3 digest and an explicit remember preference. The desktop asks after a refusal. See the [helper protocol](helper/README.md) for storage and scope. No myTeamSpeak account is needed.
 - **TS6.** Guest login, channels, people and permissions were checked on two
-  official servers running 6.0.0-beta15 on 31 December 2026. These servers
+  official servers running 6.0.0-beta15. These servers
   acknowledge `clientek` with the negotiated keys and name identities by a
   SHA-256 digest (44 characters). Chat, voice and file transfer were not
   tried there. Accounts, communities and streams are not supported.
@@ -118,14 +107,10 @@ It uses no credentials, network peers, relay or running desktop.
    Its synthetic acceptance of commands exercises the session contract
    alone, after the signed `clientinit` is emitted.
 
-Exit zero means those offline checks passed. See the [package provenance,
-licenses and remaining acceptance steps](docs/REVIEW.md#offline-consumer-acceptance).
-
 ## Build and test offline
 
 Use Linux x86-64, Blood 0.0.30, a host C toolchain and the existing OpenSSL
-3 or later, libsodium and Libgcrypt development libraries. This checkout
-was tested with OpenSSL 4.1.1, libsodium 1.0.22 and Libgcrypt 1.12.4.
+3 or later, libsodium and Libgcrypt development libraries.
 The combined tests use Python 3.10+ and its standard library. See the [dependency
 inventory](wire/docs/SOURCES.md) and [session notices](session/docs/licenses).
 Run from this directory with a fresh scratch directory.
@@ -223,4 +208,4 @@ The session alone publishes connected after confirmed membership.
 The desktop app launches this helper for TeamSpeak servers. The test relay remains a separate mode.
 See the [desktop handoff](helper/README.md) for mode
 selection, trusted input, pipe scheduling, deadlines and terminal errors.
-See [review evidence and source pins](docs/REVIEW.md).
+See [protocol sources and dependencies](wire/docs/SOURCES.md).

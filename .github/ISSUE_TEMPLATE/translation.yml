@@ -11,12 +11,12 @@ body:
     id: current
     attributes:
       label: Screen and current wording
-      description: Omit personal details and private chat content.
+      description: For clipped text, include the OS and window size. Use fictional data in pictures.
     validations:
       required: true
   - type: textarea
     id: suggestion
     attributes:
-      label: Suggested text and why it reads better
+      label: Suggested wording or how the text should fit
     validations:
       required: true

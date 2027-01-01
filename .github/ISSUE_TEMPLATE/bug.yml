@@ -7,8 +7,8 @@ body:
   - type: textarea
     id: version
     attributes:
-      label: App version, distribution and installation method
-      description: Settings → About → Copy details can help.
+      label: App version or commit, operating system and installation method
+      description: Include the Linux distribution, Windows or macOS version and CPU architecture. Leave out personal logs and paths.
     validations:
       required: true
   - type: textarea

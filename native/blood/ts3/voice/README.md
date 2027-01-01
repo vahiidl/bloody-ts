@@ -124,8 +124,6 @@ following local Cargo registry references identify the protocol facts used.
   packet duration, NULL packet concealment and application constants.
 - SDL 3.4.22 SDL_audio.h, SDL_atomic.h and SDL_events.h define S16LE
   streams, atomic slots and audio device events on Linux x86-64.
-  SDL bindings and stream ownership adapt the project's audio branch
-  bloody-ts-audio-1689da38. The paired latency harness is excluded.
 
 ## Microphone processing
 
@@ -135,13 +133,7 @@ Automatic level uses a running speech envelope and estimated quiet floor. It int
 
 Both options start off. Tests with steady broadband noise showed improvement. Clicks and quiet fan noise underneath recorded speech were less reliable. Automatic level can change syllable dynamics. Listen through headphones before enabling it for a call.
 
-### Echo cancellation requirements
-
-Echo cancellation remains deferred. The fan and impulse results above do not establish robust suppression, especially with automatic level enabled. A microphone-only filter cannot identify speaker playback.
-
-* Capture the actual speaker reference after per-person and output gains, including alert audio from the separate cue stream. Map it to the capture clock using device queue depths, latency estimates and drift correction. Reset on a route change.
-* Subtract an adaptive estimate of the acoustic path before noise reduction and gain. Freeze adaptation when both sides speak, during clipping or on reference loss. Never monitor a live test back into an adaptive reference.
-* Measure echo return loss enhancement, near-end distortion with simultaneous speech, reconvergence after device or room changes, delay and CPU. Start with known delayed and convolved speech in a synthetic loop. Headphones are the current option for avoiding acoustic feedback.
+Echo cancellation is optional. It uses playback as a reference. See [echo.blood](echo.blood) for capture and playback alignment.
 
 ## Measuring speech over loopback
 

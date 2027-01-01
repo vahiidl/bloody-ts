@@ -47,32 +47,6 @@ gh attestation verify "$file" --repo vahiidl/bloody-ts
 awk -v file="$file" '$2 == file' SHA256SUMS | sha256sum -c -
 ```
 
-## Release checklist
+## Release builds
 
-The [tag workflow](../../../.github/workflows/release.yml) accepts the
-version in `native/blood/package.blood` prefixed with `v`. The app's
-metadata and About value must agree. Protect the tag and main branch.
-Enable Actions, private vulnerability reports and public repository
-attestations. Confirm the repository slug and default branch in the README.
-Review TeamSpeak terms, the source archive, notices, provenance and all
-smoke results before manually publishing any draft. Keep platform-specific
-workflows separate. No workflow automatically publishes a release.
-
-## Update plan
-
-The app makes no update requests. The proposed design would offer an opt-in daily check and a manual
-check in About. Fetch one signed version manifest over HTTPS without
-identifiers. Check the signature against a bundled release key, the
-channel, architecture, minimum OS and monotonically increasing version.
-Show release notes and let the user defer. Never run downloaded commands.
-
-* DEB and RPM use signed distribution repositories and the system package
-  manager for updates and elevation. The app opens its package page.
-* Arch users rebuild the reviewed AUR recipe with makepkg or their own
-  helper. Verify source hashes and release signatures before installation.
-* For AppImage and the user tarball, verify signature, size and digest in
-  a sibling temporary location. Ask to quit after saving drafts. Swap the
-  whole version atomically, retaining one rollback copy. Offer a manual
-  download for read-only locations. Leave profiles and identities alone.
-* On Mac check Developer ID and notarization. Windows uses a signed
-  installer with a verified publisher. Delegate replacement to the OS.
+The [tag workflow](../../../.github/workflows/release.yml) checks the version in `native/blood/package.blood`, runs the Linux workflow and creates a draft with checksums and provenance. The app does not fetch updates. Install new releases using the same method you used for your current version.

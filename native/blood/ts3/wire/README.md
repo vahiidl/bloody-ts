@@ -2,13 +2,11 @@
 
 Linux x86-64, Blood 0.0.30. This package implements the modern TS3 UDP
 command transport through pinned identity verification, key negotiation
-and reliable command delivery. It has no client version signature. The
-combined unsigned client stops locally at the application credential gate.
-See [what ran](docs/REVIEW.md) for official 3.13.9 and synthetic results.
+and reliable command delivery. The [session package](../session/README.md) handles application login.
 
 ## Build and test
 
-Use an isolated HOME and TMPDIR under a fresh task directory. The scripts
+Use an isolated HOME and TMPDIR under a scratch directory. The scripts
 need the local Blood compiler, a C compiler and system headers and libraries
 for OpenSSL 3 or later, libsodium and Libgcrypt with EAX. The peer uses
 Python 3.11+, cryptography with deterministic ECDSA support, PyNaCl and
@@ -93,6 +91,5 @@ wiring and cleanup. Keep calls serialized on one owner thread.
 
 Scope excludes DNS, legacy pre-3.1 handshakes,
 file transfer and ServerQuery. The [voice package](../voice/README.md) uses
-the optional media queue in this transport. Only the credential-free path
-has been tested against the official server. [Sources and licenses](docs/SOURCES.md)
+the optional media queue in this transport. [Sources and licenses](docs/SOURCES.md)
 describe the FFI boundary and public interoperability data.

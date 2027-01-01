@@ -1,32 +1,28 @@
 # Contributing to Bloody TS
 
-Start with a small, reproducible change. Explain the user-visible problem and include a focused regression test. Follow the [code of conduct](CODE_OF_CONDUCT.md) and use [private disclosure](SECURITY.md) for security issues.
+A small fix, a clearer translation or a reproducible bug report is welcome. See the [architecture guide](docs/ARCHITECTURE.md), [design rules](docs/design/README.md) and [code of conduct](CODE_OF_CONDUCT.md).
 
-## Build and test on Linux
+## Build and test
 
-The [desktop app](native/blood) includes the UI. Its [TS3 packages](native/blood/ts3) implement the protocol, audio and helper. Keep the executable, helper, artwork and demo JSON together.
-
-Install [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30) with the full standard store and licence files. Put its directory first on PATH. The [build guide](native/blood/README.md#build-and-check) lists native dependencies. Use Clang 19 and SDL 3.4.22 for parity with CI. Rendering tests also use DejaVu, Liberation Sans, Noto Sans, Noto Sans Mono, Noto Sans Arabic, Noto CJK and Noto Color Emoji.
+On Linux x86-64, put [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30) on PATH with its standard store and licence files. Install the [development libraries](native/blood/README.md#build-and-check). From the repository root, run
 
 ```sh
 export BLOOD_TOOLCHAIN_AUTO=0 BLOOD_TOOLCHAIN=local BLOOD_CALLS=off BLOOD_OFFLINE=1
 mkdir -p build/scratch
 export TMPDIR="$PWD/build/scratch"
 native/blood/build build
+build/bloody-ts --preview
 bin/test "$PWD/build/bloody-ts"
 ```
 
-`bin/test` creates a disposable profile, checks translations, runs both Blood suites and exercises the helper, the protocol consumer and replay. Network namespace isolation needs Linux user namespaces and iproute2. For the independent wire peer use `native/blood/ts3/wire/test "$TMPDIR/wire"` with Nettle 9, PyNaCl and Python cryptography supporting deterministic ECDSA. The [Linux workflow](.github/workflows/linux.yml) shows how to run these checks and [build packages](native/blood/packaging/PACKAGES.md) in disposable containers instead.
+Close the sample window to continue. Tests use disposable profiles and need user namespaces and iproute2. For the same fonts, libraries and independent protocol tests as CI, use the [Linux workflow](.github/workflows/linux.yml) and [package guide](native/blood/packaging/PACKAGES.md).
 
-Use fictional names, fresh identities, mock records and dummy audio for tests. Keep live servers, real microphones, personal profiles and desktop settings out of automated checks. For UI work compare Default and Compact in light and dark. See the [design notes](docs/design/README.md). Include screenshots only after checking for private information.
+For Windows x64 or Apple Silicon, see [platform status and preview workflows](docs/PLATFORMS.md). Include the OS version, architecture and build you tried. A report from one platform is useful even if you cannot test the others.
 
-## Translation fixes
+## Translations
 
-Edit the right side of the tab in `native/blood/locales/LANGUAGE.txt`. Preserve placeholders and plural forms. Include the language, screen and reason for your wording. For example, check a Polish change and refresh generated files with
+Follow the [translation guide](docs/TRANSLATING.md). Keep the English key and placeholders intact. To check a single file, substitute its name in `python3 native/blood/locales/pack.py --file native/blood/locales/pl.txt`.
 
-```sh
-python3 native/blood/locales/pack.py --file native/blood/locales/pl.txt
-python3 native/blood/locales/pack.py
-```
+## Send a change
 
-Include the regenerated files with your change. See [Translating Bloody TS](docs/TRANSLATING.md) for new languages, catalogue rules and visual checks.
+Explain what a user will notice and how you tested it. Add a regression test for a bug fix. Use fictional names and disposable profiles, including in screenshots. Leave out personal paths, server details, logs, identities and credentials. [Report security issues privately](SECURITY.md).

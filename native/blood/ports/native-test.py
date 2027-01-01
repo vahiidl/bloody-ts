@@ -1,8 +1,10 @@
 """Run both unit suites using the target's official Blood toolchain."""
 import hashlib
+import json
 import os
 from pathlib import Path
 import shutil
+import signal
 import subprocess
 import sys
 import tarfile
@@ -75,26 +77,59 @@ os.environ.update(HOME=str(home), LOCALAPPDATA=str(home), XDG_CONFIG_HOME=str(ho
                   BLOOD_TOOLCHAIN_AUTO="0", BLOOD_TOOLCHAIN="local", BLOOD_OFFLINE="1",
                   BLOOD_CALLS="off", BLOOD_JOBS="4", SDL_AUDIO_DRIVER="dummy", SDL_VIDEO_DRIVER="dummy")
 subprocess.run([compiler, "--version"], check=True)
+
+
+def run_group(folder, args, expected):
+    started = time.monotonic()
+    with subprocess.Popen([compiler, "test", "--dev", "--engine", "native", "--exact", *args],
+                          cwd=folder, start_new_session=True, stdout=subprocess.PIPE, text=True) as run:
+        try:
+            output, _ = run.communicate(timeout=180)
+        except subprocess.TimeoutExpired:
+            subprocess.run(["ps", "-p", str(run.pid), "-o", "pid,state,time,rss,%cpu"])
+            children = subprocess.run(["pgrep", "-g", str(run.pid)], text=True, capture_output=True)
+            for pid in children.stdout.split():
+                subprocess.run(["ps", "-p", pid, "-o", "pid,state,time,rss,%cpu,ucomm"])
+            os.killpg(run.pid, signal.SIGKILL)
+            run.wait()
+            sys.exit("Mac test group exceeded three minutes")
+        print(output, flush=True)
+        print(f"Finished in {round(time.monotonic() - started)}s", flush=True)
+        return run.returncode == 0 and f"picked={expected} executed={expected} passed={expected} " in output
+
+
+def mac_desktop():
+    # Bound the size of each native executable. Enumerate with the same
+    # compiler and require every selected test to execute exactly once.
+    import resource
+    soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
+    if soft < 4096:
+        resource.setrlimit(resource.RLIMIT_NOFILE, (4096 if hard < 0 else min(4096, hard), hard))
+    os.environ["BLOOD_NO_VERDICT_CACHE"] = "1"
+    listing = subprocess.check_output([compiler, "test", "--list", "--json"], cwd=source)
+    plan = json.loads(listing)
+    names = [row["name"] for row in plan["choices"]]
+    if not plan["ok"] or not names or len(set(names)) != len(names) or len(set(names)) != plan["picked"]:
+        sys.exit("Cannot enumerate desktop tests")
+    ok = True
+    for start in range(0, len(names), 150):
+        group = names[start:start+150]
+        print(f"Mac desktop cases {start+1} through {start+len(group)} of {len(names)}", flush=True)
+        args = [arg for name in group for arg in ("-k", name)]
+        if not run_group(source, args, len(group)):
+            ok = False
+    if ok:
+        print(f"PASS all {len(names)} Mac desktop tests")
+    return ok
+
+
 result = 0
 for folder in (source / "ts3", source):
     print(f"Running {folder.name} tests", flush=True)
-    # Match the Mac desktop's build mode. Keep both suites native.
-    mode = ["--dev", "--engine", "native"] if not windows and folder == source else ["--release"]
-    started = time.monotonic()
-    with subprocess.Popen([compiler, "test", *mode], cwd=folder) as run:
-        while True:
-            try:
-                status = run.wait(timeout=90)
-                break
-            except subprocess.TimeoutExpired:
-                elapsed = round(time.monotonic() - started)
-                print(f"{folder.name} tests running for {elapsed}s", flush=True)
-                if not windows:
-                    # Restrict diagnostics to this compiler and its children.
-                    subprocess.run(["ps", "-p", str(run.pid), "-o", "pid,state,time,rss,%cpu"])
-                    children = subprocess.run(["pgrep", "-P", str(run.pid)], text=True, capture_output=True)
-                    for pid in children.stdout.split():
-                        subprocess.run(["ps", "-p", pid, "-o", "pid,state,time,rss,%cpu,ucomm"])
-        if status:
-            result = 1
+    if not windows and folder == source:
+        passed = mac_desktop()
+    else:
+        passed = subprocess.run([compiler, "test", "--release"], cwd=folder).returncode == 0
+    if not passed:
+        result = 1
 sys.exit(result)

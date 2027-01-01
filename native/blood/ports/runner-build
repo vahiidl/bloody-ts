@@ -11,6 +11,7 @@ mkdir -p "$tools"
     curl -fsSL --retry 2 "$url" -o blood.tar.gz
     echo "634709a5df3dcea0b6922ad6d48c426cfe92987f1457c4a13e678ab4915cf1ab  blood.tar.gz" | sha256sum --check
     tar -xf blood.tar.gz
+    sudo apt-get update -qq
     apt-get download librsvg2-bin libarchive-tools
     for f in *.deb; do dpkg-deb -x "$f" .; done
 )

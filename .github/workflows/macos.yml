@@ -2,6 +2,7 @@ name: macOS Apple Silicon preview
 on:
   workflow_dispatch:
   push:
+    branches: [native-ports]
     tags: ['v*.*.*']
 permissions:
   contents: read
@@ -49,6 +50,7 @@ jobs:
           hdiutil verify dist/Bloody-TS-macos-arm64.dmg
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
+          retention-days: 7
           name: Bloody-TS-macos-arm64
           path: dist
           if-no-files-found: error

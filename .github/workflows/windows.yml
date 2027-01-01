@@ -2,6 +2,7 @@ name: Windows x64 preview
 on:
   workflow_dispatch:
   push:
+    branches: [native-ports]
     tags: ['v*.*.*']
 permissions:
   contents: read
@@ -45,6 +46,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Inno Setup failed' }
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
+          retention-days: 7
           name: Bloody-TS-windows-x64
           path: dist
           if-no-files-found: error

@@ -347,6 +347,8 @@ def background_talk(client, endpoint, side):
                 client.relay(None)
     drain(0.4)
     start = client.frames
+    if side:
+        assert start == 0, "Unbound key started talk"
     windows = sys.platform == "win32"
     if windows:
         command = [sys.executable, Path(__file__).with_name("background-test.py"), str(side)]
@@ -392,9 +394,7 @@ def exercise_window(ui, client, endpoint, other, side):
                 break
         assert client.joined, "No request to join Up"
         assert client.posted, "Missing channel message"
-        if side:
-            assert client.frames == 0, "Unbound key started talk"
-        else:
+        if not side:
             assert client.frames >= 3, "Missing F6 voice packets"
             print("PASS talk key in the foreground window")
         background_talk(client, endpoint, side)
@@ -416,22 +416,28 @@ def window_case(side):
                                                       code=0x50000000 + side if side else 0)))
         with subprocess.Popen([desktop], env=c.env) as ui:
             try:
-                exercise_window(ui, c, endpoint, other, side)
-                # TerminateProcess skips the SDL shutdown path and leaves
-                # Windows holding the helper executable during cleanup.
-                if sys.platform == "win32":
-                    subprocess.run(["pwsh", "-NoProfile", "-Command",
-                                    f"$app = Get-Process -Id {ui.pid}; if (-not $app.CloseMainWindow()) {{ exit 1 }}"],
-                                   check=True, timeout=10)
-                else:
-                    ui.terminate()
-                if ui.wait(timeout=10) != 0:
-                    raise RuntimeError(f"Unexpected desktop exit ({ui.returncode})")
-                print("PASS window close and helper shutdown")
+                try:
+                    exercise_window(ui, c, endpoint, other, side)
+                finally:
+                    close_window(ui)
             finally:
                 if ui.poll() is None:
                     ui.kill()
                 endpoint.socket.close()
+
+
+def close_window(ui):
+    # TerminateProcess skips the SDL shutdown path and leaves
+    # Windows holding the helper executable during cleanup.
+    if sys.platform == "win32":
+        subprocess.run(["pwsh", "-NoProfile", "-Command",
+                        f"$app = Get-Process -Id {ui.pid}; if (-not $app.CloseMainWindow()) {{ exit 1 }}"],
+                       check=True, timeout=10)
+    else:
+        ui.terminate()
+    if ui.wait(timeout=10) != 0:
+        raise RuntimeError(f"Unexpected desktop exit ({ui.returncode})")
+    print("PASS window close and helper shutdown")
 
 
 if window_mode:

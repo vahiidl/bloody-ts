@@ -9,6 +9,8 @@
 
 **Unofficial.** Bloody TS is independent of TeamSpeak and has no client version signature of its own. It uses a published official signature. That conflicts with [TeamSpeak’s client terms](native/blood/ts3/README.md#license-and-terms-note).
 
+**Early version.** The Linux app runs and its automated tests pass, but it has had little use outside the developer's own computer. Expect rough edges and please [report them](https://github.com/vahiidl/bloody-ts/issues). macOS and Windows versions are in progress and cannot be installed yet. Help is welcome.
+
 ![Default dark view of the Northstar group planning an evening of stargazing](docs/screenshots/default-dark.png)
 
 [Default light](docs/screenshots/default-light.png) · [Compact dark](docs/screenshots/compact-dark.png) · [Compact light](docs/screenshots/compact-light.png)

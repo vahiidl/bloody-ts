@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 struct Image {
     pixels: Vec<u8>, w: u64, h: u64,
     thumb: Vec<u32> = [], thumb_width: u64 = 0, paper: u32 = 0

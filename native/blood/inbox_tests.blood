@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv fn inbox_post(mut h: Chat,scope: str,body: str,t: u64) {
     post(mut h,Post {scope:scope.clone(),author:"Kai",sender:"Kai",body:body.clone(),at:t})
 }

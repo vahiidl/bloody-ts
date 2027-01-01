@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // Receipt handling can enable a saved draft without rebinding the editor.
 // Remember only revision numbers (at most one per retained draft). A second
 // resolution replaces the snapshot even if the same draft is still selected.

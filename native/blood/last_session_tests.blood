@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 test "duplicate identity waits in five second steps under one two minute deadline" {
     provide {Unicode} {

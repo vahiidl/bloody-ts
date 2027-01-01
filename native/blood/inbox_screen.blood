@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv fn inbox_control(a: App,p: Plan) -> Area {
     let b = find_control(a,p)
     let s = sizes(a)

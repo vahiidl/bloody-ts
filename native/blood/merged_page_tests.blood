@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 test "a departed person keeps only local contact and same-owner history actions" {
     provide {Unicode} {

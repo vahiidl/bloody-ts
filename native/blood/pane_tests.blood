@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "wide composer click selects chat while preserving the original field hit" {
     provide { Native,std.Unsafe,Unicode } {
         let a = ingress_window()?

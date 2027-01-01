@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 // Meter samples stay local. Playback is opened only for an explicit test.
 // A live helper stream supplies its own meter instead of duplicating capture.

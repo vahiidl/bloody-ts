@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 priv fn admin_command(kind: str) -> str {
     match kind {

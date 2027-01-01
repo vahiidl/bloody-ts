@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv const BAN_TIME: u64 = 70
 priv const CONFIRM_BAN: u64 = 75
 priv const BAN_SECONDS: [u64;5] = [60,600,3600,86400,0]

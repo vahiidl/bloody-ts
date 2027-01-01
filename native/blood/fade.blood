@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // The canonical canvas is the finished scene. Each tick reads the last
 // committed image and writes directly into the next released shm slot.
 // The moving layer alone needs its original pixels for absolute positioning.

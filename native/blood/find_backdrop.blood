@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // The previous frame is already in Canvas. During a search keep only
 // the rectangle covered by the popup, including its antialiased corners.
 // Repaint the whole desktop on dismissal or a background update.

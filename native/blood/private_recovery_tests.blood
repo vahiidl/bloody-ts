@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "history restores one offline peer, a shared local edit and a guarded mail copy" {
     provide {LocalDB,std.os.Libc,std.sys.Host,Native,std.Unsafe,Unicode} {
         let tmp = std.r#test.TempDir.new()?

@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "incoming voice switch and custom EQ follow settings to the helper" {
     let a = voice_window(false,1280,800)
     adjust_voice(mut a,V_EVEN,false)

@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 @derive(Copy,std.Json) struct SignalPrefs {reactions: bool = true, show_typing: bool = true, send_typing: bool = false}
 @derive(std.Json) struct Reaction {uid: str, author: str, name: str}

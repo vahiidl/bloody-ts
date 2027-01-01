@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv fn signal_path(a: App) -> str {
     let dir = std.path.parent(a.start.store) ?? {return ""}
     if std.path.is_abs_in(std.path.host_flavor(),dir) {"$dir/chat-signals.json"} else {""}

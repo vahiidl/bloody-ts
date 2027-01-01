@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // SDL owns the pipes. A turn may assemble one split batch across several reads.
 extern service Child {
     fn launch(@ptr argv: [u64],pipe: bool) -> u64 = "SDL_CreateProcess";

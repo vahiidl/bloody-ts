@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 // Use the same press and release handlers as the SDL loop. Floating point
 // coordinates here are (32,84), the first tile in the default rail.

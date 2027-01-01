@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 test "switching while whispering drops the hold and never resolves it on the new server" {
     provide {Unicode} {

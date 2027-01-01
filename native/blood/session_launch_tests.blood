@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 test "launch address is private to the account, home, runtime and display" {
     let path = session_address(91,"/a","/r","wayland-1")

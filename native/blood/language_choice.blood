@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv fn selected_language(a:App) -> i32 {
     for i in 0..LOCALE_IDS.len() {if a.lang.choice == language_id(LOCALE_IDS[i]) {return i.to_i32()+1}}
     0

@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv fn dock_name(a:App) -> str {
     let h: view Chat = a.chat
     if a.d.people.lookup("1/${h.uid}") is .Some(i) {clean_name(a.d.entries[i].row.name)} else if h.name.is_empty() {a.home.nickname.clone()} else {h.name.clone()}

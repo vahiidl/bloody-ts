@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // Live post numbers never repeat within a window, even on reconnect.
 // A receipt can change the header but never the body. Keep only offsets,
 // not text, and invalidate with the other font-dependent caches.

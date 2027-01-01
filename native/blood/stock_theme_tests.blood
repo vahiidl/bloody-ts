@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // Only the packaged palettes are inputs. Never open or change the active
 // desktop theme. A supplied fixture root must exist and contain palettes.
 test "stock Omarchy themes keep chat text and controls readable" {

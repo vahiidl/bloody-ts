@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 // Only these public fields leave the UI process. Never serialize App, Chat,
 // Saved or a launch request to a subscriber.

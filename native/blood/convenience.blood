@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 struct Convenience {
     quote_search: SearchJump = SearchJump {}, quote_return: Reading = Reading {},
     text_px: i32 = 0, spacing: i32 = 0, type_drag: i32 = 0,

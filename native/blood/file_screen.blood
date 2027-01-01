@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv fn amount(n: u64) -> str {
     if n < 1024 {return "$n B"}
     if n < 1048576 {return "${n/1024} KB"}

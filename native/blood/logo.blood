@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // assets/logo.svg holds the mark once per size, each drawn for its own pixels.
 const LOGO_SIZES: [u64; 6] = [16,20,24,28,36,64]
 

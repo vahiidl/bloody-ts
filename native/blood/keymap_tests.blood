@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "custom shortcuts round-trip, release the old chord, and reject reserved or duplicate keys" {
     provide {std.sys.Host} {
         let tmp = std.r#test.TempDir.new()?

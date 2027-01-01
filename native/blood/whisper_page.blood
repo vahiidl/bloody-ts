@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 priv fn whisper_indicator(a: App) -> str {
     let v: view WhisperPanel = a.audio.whisper

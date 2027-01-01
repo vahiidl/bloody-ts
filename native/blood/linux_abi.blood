@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 // The Linux implementation of Native. Keep SDL and text library names
 // stable for callers. Platform-only imports are private to the providers.

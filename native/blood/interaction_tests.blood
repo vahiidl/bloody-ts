@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "release belongs to the same shown control, pointer and target" {
     let a = App {manager:true,d:Directory {}}
     let c = Canvas {}

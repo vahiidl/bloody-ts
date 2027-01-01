@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv fn test_field() -> Canvas {
     Canvas {bounds:Area {x:0,y:0,w:200,h:50},caret_x:30,caret_y:10,caret_h:20}
 }

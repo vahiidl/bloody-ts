@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv fn typed_token(mut a: App,value: str) needs {Unicode} {
     for ch in value.chars() {
         a.suggest_key = ch.to_u64()

@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 extern service Settings {
     @indirect fn gio_source(fp: u64) -> u64;

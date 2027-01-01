@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "read only TS3 discovery combines Flatpak settings and older INI without saving a password" {
     provide {std.os.Libc,std.sys.Host,Native,Child,LocalDB,Unicode,std.Unsafe} {
         let tmp = std.r#test.TempDir.new()?

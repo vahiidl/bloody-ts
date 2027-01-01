@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 @derive(std.Json) struct Pad {
     name: str = "", hidden: bool = false, pin: str, slot: u64, path: str = "", key: Chord = Chord {code:0,mods:0}
 }

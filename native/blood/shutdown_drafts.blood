@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // A system stop cannot ask for consent. Only an opted-in history can hold
 // recovery copies. They reappear in Review, never as a live outgoing draft.
 @derive(std.Json) struct RecoveryCopy {audience: str,body: str}

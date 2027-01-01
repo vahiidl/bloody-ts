@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 priv const AVATAR_LOAD: u64 = 2650
 priv const AVATAR_CHOOSE: u64 = 2651

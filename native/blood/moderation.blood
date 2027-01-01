@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 priv const MOVE_PERSON: u64 = 28
 priv const KICK_CHANNEL: u64 = 29

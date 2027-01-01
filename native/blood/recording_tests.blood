@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "recording is a separate consent and never grants capture or survives disconnect" {
     for compact in [false,true] {
         let a = voice_window(compact,320,400)

@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // The current directory index can shift when someone joins an earlier
 // room. The selected server, session, joined room and chat key must agree.
 priv fn background_only(move old: Target,live: Target) -> bool {

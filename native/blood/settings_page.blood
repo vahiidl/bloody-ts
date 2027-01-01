@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv fn settings_x(a: App) -> i32 {
     let side = side_width(a)
     side+(a.width-side-sizes(a).frame-settings_width(a))/2

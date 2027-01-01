@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 struct Editor {
     transient:str = "", pre_cursor:u64 = NO_SLOT, pre_end:u64 = NO_SLOT,
     mention_space:u64 = 0,

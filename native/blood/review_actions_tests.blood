@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "Copy cannot migrate into a confirmation column on any supported resize" {
     let a = App {d:Directory {},height:400}
     a.guard.mode = "review"

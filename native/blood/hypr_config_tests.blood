@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "Add and Undo touch only the displayed binding in a private Hyprland config" {
     provide {std.sys.Host,std.os.Libc} {
         let tmp = std.r#test.TempDir.new()?

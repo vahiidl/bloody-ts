@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 // Only an orderly shutdown writes this list. Claim it before accepting
 // a connection so a subsequent crash leaves no permission on disk.

@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv fn bank_box(a: App,row: i32) -> Area {
     let b = alert_row(a,0)
     let s = sizes(a)

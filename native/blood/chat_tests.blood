@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv fn connected(mut d: Directory) -> Chat needs { Unicode } fails { Invalid } {
     let h = Chat { address:"127.0.0.1:8000",name:"Alice" }
     begin_session(mut h,7,0)

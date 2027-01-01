@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv const POLICY_SETTINGS: u64 = 19000
 priv const POLICY_RULES: u64 = 19001
 priv const POLICY_REFRESH: u64 = 19002

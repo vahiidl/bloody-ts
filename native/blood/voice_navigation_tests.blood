@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 priv fn voice_window(compact: bool,width: i32,height: i32) -> App {
     let a = App {manager:true,d:Directory {},compact,width,height,focused:true,chat:Chat {teamspeak:true,connected:true,session:11,joined:2}}

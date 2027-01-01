@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "old shared scope remains copy only while retained" {
     provide { Native,std.Unsafe,Unicode } {
         let d = Directory {}

@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 priv fn absent(path: str) -> bool needs { Native,std.Unsafe } {
     if path.is_empty() {return true}

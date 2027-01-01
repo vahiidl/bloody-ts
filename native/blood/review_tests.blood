@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv fn fixture(rooms: u64) -> App needs { Unicode } fails { Invalid } {
     let v: Vec<Room> = []
     for i in 0..rooms { v.push(Room {id:i+1,name:"Arena ${i+1}"}) }

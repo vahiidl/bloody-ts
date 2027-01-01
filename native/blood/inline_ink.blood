@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // Style the shaped grapheme cells without changing advances. That keeps
 // ligatures, RTL order, byte anchors and line wraps identical to plain text.
 // Only the first rasterization of a decorated line pays this cost.

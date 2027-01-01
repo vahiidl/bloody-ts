@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 priv fn sheet_title(mut f:Flow,s:UiSizes,title:str) {
     tile(mut f,"title",title,NO_SLOT,most(f.line,s.heading))

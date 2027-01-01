@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 test "per bookmark listening survives reconnect and the server slider stays independent" {
     provide {Unicode,Native} {

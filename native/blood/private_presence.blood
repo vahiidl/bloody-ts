@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // A TS client number can be recycled. Only reconcile a conversation after
 // verifying both scoped UIDs and observing a roster ticket for the new peer.
 priv fn peer_online(a: App,uid: str) -> bool {

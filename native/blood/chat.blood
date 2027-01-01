@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // A request is immutable once queued. In particular its destination does
 // not depend on the current focus when an answer arrives.
 @derive(std.Json) struct Connect { op: str = "connect", session: u64, address: str, name: str }

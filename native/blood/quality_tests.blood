@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 test "connection quality stays scoped, rolling and copyable without server identity" {
     provide {Unicode,Native} {

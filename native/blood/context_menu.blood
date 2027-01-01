@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // Capture commands and their identity once. A menu never changes which
 // conversation owns the editor, and commands never infer a target by name.
 struct MenuChoice {slot: u64 = 0, action: str, text: str, icon: str, danger: bool = false}

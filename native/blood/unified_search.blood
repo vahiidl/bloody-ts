@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 const SEARCH_TABS:[str;5] = ["Everything","Channels","People","Messages","Servers"]
 priv fn search_window(a:App) -> bool {
     a.guard.mode == "find" && (a.finder.messages.page.is_empty() || a.finder.messages.page == "search")

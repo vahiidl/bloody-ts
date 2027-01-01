@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv fn can_manage(p: PolicyPage,name: str) -> bool {
     for entry in p.catalog {
         if entry.title == name {return (std.num.parse_i64(entry.note) ?? 0) > 0}

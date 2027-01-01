@@ -1,7 +1,9 @@
 # Third-party notices
 
-* [Project MIT licence](LICENSE) includes the Omarchy starter attribution.
-  The documentation wordmark contains outlines from Adwaita Sans
+Starter files from the Omarchy app templates (Omacut, Monologue, and the other
+Omarchy apps), Copyright (c) David Heinemeier Hansson, under the [MIT licence](LICENSE).
+
+* The documentation wordmark contains outlines from Adwaita Sans
   ([SIL Open Font License](docs/design/logo/OFL.txt)).
 * [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30)
   links its runtime into both programs. The build copies the matching MIT licence,

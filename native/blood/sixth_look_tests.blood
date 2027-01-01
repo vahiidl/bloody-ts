@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 test "settings tabs stay in visual order and filtering opens the matching page" {
     provide { Native,std.Unsafe } {

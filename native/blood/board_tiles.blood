@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv fn board_screen(mut c: Canvas,a: App) needs {Native,std.Unsafe} {
     if a.audio.board.quick {quick_screen(mut c,a);return}
     settings_page(mut c,a,PAGE_BOARD)

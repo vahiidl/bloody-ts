@@ -1,7 +1,7 @@
 Package {
-    name: "sonora"
+    name: "bloody_ts"
     version: "0.1.0"
-    entry: "sonora.main"
+    entry: "bloody_ts.main"
     deps: [Dep { name: "clips", source: .Path { path: "ts3/clips" }, caps: [] }]
     ffi: Ffi {
         symbols: ["sd_bus_*", "xkb_*", "wl_*", "wmemset", "memfd_create", "ftruncate", "renameat2", "mmap", "munmap", "bts_dispatch", "@indirect", "SDL_*", "FT_*", "hb_*", "opus_*", "utf8proc_*", "clock_gettime", "png_image_*", "uncompress", "fribidi_log2vis", "fribidi_get_bidi_type", "Fc*", "inotify_*", "eventfd", "eventfd_write", "readlink", "access", "__errno_location", "poll", "epoll_create1", "timerfd_create", "timerfd_settime", "epoll_ctl", "epoll_wait", "geteuid", "socket", "bind", "listen", "connect", "accept4", "getsockopt", "send", "recv", "close", "read", "write"]

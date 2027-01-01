@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "a verified reconnect restores only plain unsent room text" {
     provide {Unicode} {
         let a = find_fixture()?

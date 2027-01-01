@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 // Per bookmark. Master sound and device gain remain global.
 @derive(Copy,Eq,std.Json) struct Listening {

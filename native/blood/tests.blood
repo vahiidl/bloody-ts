@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "directory, scopes, filters and Unicode match the offline reference" {
     provide { Unicode } {
         let d = load(r#"[{"id":1,"name":"Night Shift","rooms":[{"id":2,"name":"Studio","people":[{"name":"Reza","uid":"r","talking":true}]},{"id":1,"name":"✧ Design lab ✧"},{"id":3,"name":"کتابخانه","people":[{"name":"پریسا","uid":"p"}]},{"id":4,"parent":90,"name":"Hidden"}]}]"#)?

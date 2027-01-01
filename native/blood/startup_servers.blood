@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 priv const LOGIN_BATCH: i32 = 3
 priv fn toggle_startup(mut a: App,i: u64) {

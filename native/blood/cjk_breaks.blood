@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // Keep the grapheme offsets used by selection and hit testing. Prefer
 // the last legal break in the measured span, even without ASCII spaces.
 priv fn opening_mark(c:u32) -> bool {

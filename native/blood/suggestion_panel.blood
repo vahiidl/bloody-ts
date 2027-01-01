@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv fn suggestion_layout(a: App,bounds: Area,caret: i32) -> FindLayout {
     let s = sizes(a)
     let field = if a.editor.owner.starts_with("chat/") && !preview_only(a) {composer(a)} else {bounds}

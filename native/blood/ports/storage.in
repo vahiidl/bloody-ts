@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 @derive(Copy) struct LocalInfo {regular:bool,size:u64}
 priv fn mic_lock(path:str) -> i32 needs {Native} {Native.lock_path(std.bytes.of_str("$path.lock"),true)}
 priv fn upgrade_lock(lock:i32) -> bool needs {Native} {Native.upgrade(lock)}

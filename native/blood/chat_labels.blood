@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // Only the visible roster and message headers participate. Different
 // names for one UID and repeated posts from one author are unambiguous.
 // Empty UIDs are invalid on input, so an empty value marks a collision.

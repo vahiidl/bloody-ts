@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv fn click(mut a: App,x: i32,y: i32) needs { Unicode } {
     let l = layout(a)
     if x < 0 || y < 0 || x >= l.w || y >= l.h { return }

@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "a marked Arabic grapheme must have two distinct pointer endpoints" {
     provide { Native,std.Unsafe } {
         let lib = 0u64

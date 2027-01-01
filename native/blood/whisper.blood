@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 @derive(std.Json) struct WhisperTarget {
     group: str = "", scope: u8 = 1, group_id: u64 = 0,

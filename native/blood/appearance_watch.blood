@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 struct Watch { paths: Paths, stop: i32, confirm: i32 }
 struct EntryWatch { wd: i32, name: str }
 struct Monitors { fd: i32, entries: Vec<EntryWatch> = [] }

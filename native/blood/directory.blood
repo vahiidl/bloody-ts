@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 @derive(std.Json,Eq) struct Profile {
     avatar: str = "",
     talk_power: str = "", granted: bool = false, requesting: bool = false,

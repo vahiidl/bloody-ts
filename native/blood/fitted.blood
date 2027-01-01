@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // Short, trusted labels in fixed-width slots must keep their last glyph
 // when a wider face replaces the previous one. Preserve the normal baseline
 // and weight when they fit. This never scales user text or the draft.

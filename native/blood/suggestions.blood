@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // A candidate inserts plain text. It never selects a conversation or owns
 // the draft. Keep the token and its receiver together until dismissal.
 struct Suggestion {

@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 test "window generations survive failed launches and stop at exhaustion" {
     let h = Chat {address:"127.0.0.1:8000",name:"Alice"}

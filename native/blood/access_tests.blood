@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 test "server password retry is masked, opt-in and bound to the challenged pin" {
     provide {Unicode} {

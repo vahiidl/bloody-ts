@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // Direct HarfBuzz on known logical slices bypasses the bidi itemizer.
 priv fn same_ink(r: view Run,ref: view Run) -> bool {
     if r.width != ref.width || r.glyphs != ref.glyphs || r.missing != ref.missing || r.dots.len() != ref.dots.len() {return false}

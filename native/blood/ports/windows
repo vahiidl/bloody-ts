@@ -30,7 +30,7 @@ for entry in checkdriver.main ts3helper.main; do
     "${cc[@]}" "$work/$entry.objects/"*.o ts3/wire/primitives.c ports/network.c ports/private.c \
         -lcrypto -lgcrypt -lsodium -lSDL3 -lopus -lbcrypt -lsynchronization -luserenv -lws2_32 -ladvapi32 -o "$out/$name.exe"
 done
-"${cc[@]}" "$work/sonora.main.objects/"*.o ports/desktop.c -DBTS_DESKTOP ports/private.c -ladvapi32 -mwindows \
+"${cc[@]}" "$work/bloody_ts.main.objects/"*.o ports/desktop.c -DBTS_DESKTOP ports/private.c -ladvapi32 -mwindows \
     -lSDL3 -lopus -lfreetype -lharfbuzz -lutf8proc -lpng16 -lz -lfribidi -lfontconfig -lbcrypt -lsynchronization -luserenv -lws2_32 -o "$out/bloody-ts.exe"
 python3 ports/dlls.py "$sdk/bin" "$out"
 cp -R "$sdk/share/licenses" "$out/licences"

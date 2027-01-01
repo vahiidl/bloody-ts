@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "the file browser stays bound to its session and leaves the draft alone" {
     provide {Unicode,Native,std.Unsafe} {
         let a = find_fixture()?

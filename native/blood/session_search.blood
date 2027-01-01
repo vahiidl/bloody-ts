@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // The top half of the search cursor visits live posts before continuing
 // with SQLite's descending row IDs. Both halves stop after a bounded slice.
 priv const LIVE_HITS: u64 = 4611686018427387904

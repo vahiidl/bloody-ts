@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 @derive(std.Json) struct ChannelSpec {
     version: u64 = 0, parent: u64 = 0, after: u64 = 0,
     name: str = "", topic: str = "", description: str = "", pass: str = "", clear: bool = false,

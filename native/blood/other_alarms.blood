@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // The window owns one timer per identity, even with multiple connections
 // using it. Saved and history only see the foreground Reminders object.
 struct AlarmFile {profile:str, data:Reminders}

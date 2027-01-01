@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 // Keep release and focus-loss handling identical on every SDL backend.
 priv fn focused_keys(mut v: VoicePanel,t: u64) -> bool needs {Native,ShortcutBus,std.Unsafe} {

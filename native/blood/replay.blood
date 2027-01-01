@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 @derive(std.Json) struct Input { id: u64, key: str = "", text: str = "", op: str = "", args: Vec<str> = [] }
 @derive(std.Json) struct State {
     room: str, title: str, search: bool, query: str, total: u64, page: u64,

@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv fn policy_back(page: str) -> bool {page == "overview" || page == "choice" || page == "rules" || page == "edit" || page == "remove" || page == "role"}
 priv fn policy_tile(mut c: Canvas,a: App,r: Tile,b: Area,active: bool) needs {Native,std.Unsafe} {
     let s = sizes(a)

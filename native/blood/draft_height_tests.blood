@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "bottom pinned composer and controls ignore edits and preedit" {
     provide { Native,std.Unsafe,Unicode } {
         let a = parked_edit()?

@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 test "portal holds survive blur but have an independent warning and deadline" {
     let v = VoicePanel {room:5,session:8,want_mic:true,mic:true,focused:true,global_ready:true}

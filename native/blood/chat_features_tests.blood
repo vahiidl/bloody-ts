@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "message size is independent of density and preserves the reading anchor" {
     provide {Unicode,Native} {
         let a = message_fixture()?

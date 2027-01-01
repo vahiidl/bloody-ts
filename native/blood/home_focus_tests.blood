@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 test "first launch keeps selection and preedit on Nickname until Tab reaches the address" {
     provide {Unicode,Native,std.Unsafe} {

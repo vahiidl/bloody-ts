@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv fn place_speaker(mut a: App,x: i32,y: i32) {
     let l = selected_level(a.audio)
     l.x = std.num.clamp(x,-100,100)

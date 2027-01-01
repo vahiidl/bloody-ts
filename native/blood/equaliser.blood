@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 priv fn tone_name(i:u8) -> str {
     ["Flat","Clear voices","Less bass","Night","Custom"][std.num.min(i,4).to_u64()].clone()

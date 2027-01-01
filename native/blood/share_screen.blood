@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 priv const ONLY_TEXT:i32 = 103
 priv fn offer_text(a:App) -> bool {

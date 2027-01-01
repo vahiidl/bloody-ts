@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // Theme roles for Bloody TS. Input is Omarchy's colors.toml, or the built-in
 // palette. Output is a fixed set of roles whose contrast holds for any input.
 pub struct Palette { light: bool = false, raw: Map<str,u32> = Map.new<str,u32>() }

@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv const FILTER_NAMES: [str;5] = ["From","In","Before","After","Has link"]
 priv const FILTER_KEYS: [str;5] = ["From","In","Before","After","Has"]
 // The name is presentation only once a directory or private thread was

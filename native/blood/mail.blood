@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv const MAIL: u64 = 91
 priv const WRITE_MAIL: u64 = 92
 priv const MAIL_DELETE: u64 = 93

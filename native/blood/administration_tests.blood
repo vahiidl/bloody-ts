@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 test "administration waits for the matching list and confirms a single row without touching chat" {
     provide {Unicode} {

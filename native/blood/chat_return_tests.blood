@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 test "typing on Home selects the quick address without adding hidden unsent input" {
     provide {Unicode,Native,std.Unsafe} {

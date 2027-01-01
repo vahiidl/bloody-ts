@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "row states separate nested actions and field outlines from separators" {
     for light in [false,true] {
         let t = roles(Palette {light})

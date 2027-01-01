@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // FreeType color bitmaps are premultiplied BGRA. Average each source footprint before unpremultiplying.
 priv fn emoji(mut run: Run,f: Font,id: u32) needs { Native,std.Unsafe } {
     if Native.glyph(f.face,id,0x100004) != 0 { run.missing += 1; return }

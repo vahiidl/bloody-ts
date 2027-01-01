@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "small voice window shortcut, settings, restoration and conflict with an older binding" {
     provide {Unicode,Native,std.Unsafe,std.sys.Host} {
         let a = find_fixture()?

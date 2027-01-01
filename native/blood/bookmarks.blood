@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // The shortcut belongs only to the local bookmark. Network routes, history
 // and trust keep using the real address, server fingerprint and identity.
 priv fn bookmark_index(h:Chat,address:str,shortcut:u64) -> u64 {

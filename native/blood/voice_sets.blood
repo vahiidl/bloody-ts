@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // Keep defaults in the original files. A profile holds only the controls
 // that follow playback. No live microphone, grant, peer mute or quiet rule.
 @derive(std.Json) struct VoiceSet {

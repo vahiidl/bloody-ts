@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "a personal reminder follows desktop, DND, channel and private notification rules" {
     provide {Unicode} {
         let a = find_fixture()?

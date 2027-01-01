@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "physical pixels and SDL pointers reflect once including mini and wheel events" {
     provide {Native} {
         let c = Canvas {width:800,height:760,lang:language("fa",0)}

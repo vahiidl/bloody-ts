@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 // TS3 has no shared message id. Hash the exact wire body before BBCode
 // parsing. Local timestamps may differ by a few seconds. Never guess which

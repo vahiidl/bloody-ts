@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv fn policy_text(p: PolicyPage,slot: u64) -> str {
     if slot == POLICY_SEARCH {return p.query.clone()}
     if slot == POLICY_VALUE {return p.change.value.clone()}

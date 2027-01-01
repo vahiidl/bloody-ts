@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "Home and its menus distinguish the active login when parked or in front" {
     let a = server_app()
     let addr = a.chat.address.clone()

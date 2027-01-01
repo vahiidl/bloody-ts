@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // Keep one current value per receiver and only the changed bytes per step.
 // A server update or a sent draft invalidates the chain even on equal text.
 struct EditStep {at: u64,removed: str,added: str}

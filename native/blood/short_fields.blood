@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // Short fields use their own selection and undo history. Route committed
 // text to the exact field that started the active SDL text session.
 priv fn short_bind(mut a: App,field: str,value: str) {

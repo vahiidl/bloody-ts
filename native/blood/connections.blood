@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // Only the selected App reaches display, input and portal dispatch. Background
 // helpers keep their own pipes, roster, conversations, ingress and receipts.
 struct Background {
@@ -245,7 +245,7 @@ priv fn assign_voice(mut a: App,helper: Helper,list: Vec<Background>) -> bool {
     true
 }
 
-// Parked pipes use the same one-shot epoll worker. No timer is required
+// Parked pipes share the one-shot epoll listener. No timer is required
 // for an idle connected server. Re-arm only after draining a wake.
 priv fn background_wait(mut list: Vec<Background>,poller: i32,t: u64) -> i32 needs {Native} {
     let delay = -1i32

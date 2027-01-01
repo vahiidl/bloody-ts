@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 @derive(Copy,std.Json) struct Cue { file:u64 = 0, enabled: bool = true, volume: u8 = 45 }
 @derive(std.Json) struct AlertPrefs {

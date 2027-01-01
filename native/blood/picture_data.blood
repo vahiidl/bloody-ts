@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // Never send server data to a general-purpose document or SVG loader.
 // Dimensions are bounded before allocation, even for small compressed files.
 priv fn decoded_image(bytes: [u8],limit: u64) -> Option<Image> needs {Native,JPEG} {

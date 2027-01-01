@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // Design dimensions are logical pixels. Canvas and App keep the same
 // preference so the renderer and hit tests can look up identical sizes.
 struct UiSizes {

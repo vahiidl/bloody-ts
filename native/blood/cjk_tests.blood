@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "live CJK faces keep measurement and raster advances together, with or without coverage" {
     provide { Native,std.Unsafe } {
         let lib = 0u64

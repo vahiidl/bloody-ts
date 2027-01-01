@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 priv const LAUNCH_WAIT: str = "Invitation queued"
 priv const FORWARDED: i32 = -2

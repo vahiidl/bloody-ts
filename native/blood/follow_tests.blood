@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 priv fn follow_choice(m: ContextMenu,key: str) -> i32 {
     for i in 0..m.options.len() {if m.options[i].action == key {return i.to_i32()}}

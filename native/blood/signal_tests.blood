@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "typing is opt in, scoped, expires and cannot replace a queued send" {
     provide {Unicode} {
         let a = find_fixture()?

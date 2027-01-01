@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "only ordinary PTT releases have a tail and pressing again cancels it" {
     let v = VoicePanel {room:1,want_mic:true,focused:true}
     start_hold(mut v,false)

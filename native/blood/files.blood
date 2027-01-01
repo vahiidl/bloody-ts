@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 @derive(std.Json) struct FileEntry {name: str, folder: bool, size: u64, date: u64}
 @derive(std.Json) struct FileReply {

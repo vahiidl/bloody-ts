@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "earlier messages page backwards without receipts, alerts, duplicate live posts or draft changes" {
     provide {LocalDB,std.os.Libc,std.sys.Host,Native,std.Unsafe,Unicode} {
         let tmp = std.r#test.TempDir.new()?

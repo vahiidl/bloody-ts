@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 // Snapshots belong to an item, not the current selection or roster. Never
 // parse a badge out of user text. The server in a manager session has id 1.

@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 test "prefilled nickname is selected once and typing replaces it" {
     provide {Unicode} {

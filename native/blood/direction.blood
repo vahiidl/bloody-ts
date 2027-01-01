@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // Layout, hit targets and motion cues use distances from the leading edge.
 // Only pixel storage and the window system use physical coordinates.
 priv fn screen_x(c: Canvas,x: i32,w: i32) -> i32 {

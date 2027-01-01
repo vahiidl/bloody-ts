@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv fn clip_name(p:AlertPrefs,index:u64) -> str {
     if index == 0 || index > p.clips.len() {return bank_name(p.bank.to_u64())}
     p.clips[index-1].clone()

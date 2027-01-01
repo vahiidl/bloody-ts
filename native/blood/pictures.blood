@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 struct Portrait {name: str = "", path: str = ""}
 struct Pictures {
     server_icon:str = "pending",

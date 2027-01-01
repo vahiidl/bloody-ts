@@ -6,7 +6,7 @@ import subprocess
 import sys
 
 env = dict(os.environ, SDL_VIDEO_DRIVER="dummy")
-env.pop("SONORA_FRAME", None)
+env.pop("BLOODY_TS_FRAME", None)
 command = [sys.argv[1], "--replay-v1", "--preview"]
 for invalid in (b'{', b'{\n', b'{"id":1,"key":"Down"}', b'{"id":1,"key":"Down"\n', b'\xff\n'):
     result = subprocess.run(command, input=invalid, env=env, capture_output=True, timeout=10)

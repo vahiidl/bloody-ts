@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // A cached chat sample needs 12 bytes including the result on the usual
 // background. Keep source ink for overlaps, highlights and theme changes.
 @derive(Copy) struct SampleInk {xy: u32, rgb: u32, painted: u32}

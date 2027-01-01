@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // SDL snapshots queued keyboard events before dispatching the click/key
 // that changes editor ownership. Text events carry no originating editor.
 // A change of recipient fences the pending queue. A return to the same

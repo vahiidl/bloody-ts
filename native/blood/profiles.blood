@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 // Empty id is the original installation. Names are labels only, never paths.
 @derive(std.Json) struct ClientProfile {nickname:str = "",ts_default:bool = false,id: str = "", name: str = "Default", uid: str = "", level: str = ""}

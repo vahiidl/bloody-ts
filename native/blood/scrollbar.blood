@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // Publish the same geometry that was painted, in viewport units (pixels
 // for continuous lists, entries for paged ones). Only the top layer owns it.
 struct ScrollBar {kind:str,track:Area,thumb:Area,limit:i32}

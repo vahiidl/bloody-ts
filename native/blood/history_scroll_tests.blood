@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // Two people take turns writing one to five short lines each. Names and
 // spaces are shorter than a line, so single lines pack the most rows.
 priv fn turns_fixture(place: str,count: u64) -> App needs {Native,std.Unsafe,Unicode} fails {Invalid} {

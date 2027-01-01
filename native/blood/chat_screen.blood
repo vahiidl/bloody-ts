@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv fn control(mut c: Canvas,b: Area,title: str,style: str,focus: bool) needs { Native,std.Unsafe } {
     let t = c.theme
     let edge = if style == "danger" {t.alert} else {t.control}

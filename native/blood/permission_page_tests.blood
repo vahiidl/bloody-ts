@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 priv fn policy_reply(mut a: App,kind: str,records: Vec<AdminItem>) {
     let e = Notice {event:"admin",session:a.chat.session,id:a.home.tools.request,kind:kind.clone(),records:records.clone()}

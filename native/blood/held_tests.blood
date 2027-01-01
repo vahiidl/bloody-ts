@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "notice and shortcut start at the oldest held text while ordinary Review prefers the saved draft" {
     provide { Native,std.Unsafe,Unicode } {
         let a = ingress_window()?

@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "server welcome keeps log-only content out of the dialog and binds external approval to the URL" {
     provide {Unicode} {
         let a = find_fixture()?

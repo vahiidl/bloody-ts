@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "only a clean exit and a known matching server and identity can restore a microphone" {
     provide {std.sys.Host,Native,std.os.Libc} {
         let tmp = std.r#test.TempDir.new()?

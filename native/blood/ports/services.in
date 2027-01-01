@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // Local keyboard and window operations remain available without D-Bus.
 priv extern service ShortcutBus {
     fn choose(save:bool,path:std.ffi.CStr) -> u64 = "bts_choose";

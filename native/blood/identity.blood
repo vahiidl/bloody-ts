@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // A compact visual hint only. Routing always uses the complete server and UID.
 priv fn badge(sid: u32,uid: str) -> str {
     if sid == 1 && person_key(uid) && uid.byte(64) == 58 && std.enc.is_lower_hex(uid[0..64]) && canonical_uid(uid[65..uid.len()]) {

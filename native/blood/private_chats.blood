@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // Keep shortcut targets independent of mutable roster positions. Never infer
 // a recipient from the visible nickname or from the abbreviated badge.
 struct Thread {key: str,uid: str,name: str,owner: str,restored: bool = false,online: bool = true}

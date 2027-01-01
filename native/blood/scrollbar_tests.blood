@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "a captured scrollbar owns track clicks, motion outside the window and release" {
     for compact in [false,true] {
         let a = App {manager:true,compact,d:Directory {}}

@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "regional locale names prefer the specific catalogue and keep country rules" {
     let ids = ["pt","ar","pt-BR","zh-CN","ko","ja"]
     assert match_locale("pt_BR.UTF-8",ids) == "pt-BR"

@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 test "pad shortcuts pin the speaker and mute or focus loss cancels queued playback" {
     let a = voice_window(true,320,400)

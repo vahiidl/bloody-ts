@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv fn put(p: u64,v: u64) needs { std.Unsafe } { std.ffi.MutPtr.from_raw<u64>(p).write(v) }
 // Each dispatcher sees only its own live proxy and pinned data. The registry
 // for shared surfaces uses an extra word for the layer-shell global.

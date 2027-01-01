@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 extern service Heap { @indirect fn trim(fp:u64,pad:u64) -> i32; }
 priv fn release_image_heap() {}
 priv fn desktop_library() -> u64 {0}

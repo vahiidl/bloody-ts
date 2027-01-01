@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 priv fn signal_area(a: App) -> Area {
     let s = sizes(a)

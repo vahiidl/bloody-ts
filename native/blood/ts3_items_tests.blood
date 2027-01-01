@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // Fixture writer independent of the decoder. Test values have no usable
 // key and never require a local TeamSpeak installation.
 priv fn put_ts_int(mut b:std.bytes.Bytes,n:u64) {

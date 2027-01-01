@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "Review badges follow the entire opaque suffix and never a bracketed name" {
     provide { Native,std.Unsafe } {
         let c = Canvas {}

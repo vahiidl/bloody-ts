@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "hover reverses from submitted colour while its neighbour keeps moving and both slots settle" {
     provide { Native,std.Unsafe } {
         let c = Canvas {width:160,height:80,pixels:Vec.filled<u32>(12800,0)}

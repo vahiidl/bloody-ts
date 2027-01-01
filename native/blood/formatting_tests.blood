@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "inline styling preserves visible text, labels and literal code" {
     let p = rich_fixture("[b]Hey [i]🚀[/i][/b] [u]go[/u] [s]back[/s] [color=#112233]A[/color] [code][b]hi[/b][/code]")
     assert p.body == "Hey 🚀 go back A [b]hi[/b]" && p.spans.len() == 6

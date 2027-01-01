@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "reject interrupted, duplicate or malformed palette assignments" {
     let base = "background='#123456'\nforeground='#abcdef'\naccent='#ffffff'"
     assert valid_colors("$base # comment") is .Some(_)

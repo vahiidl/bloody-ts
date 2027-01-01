@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // Directory entries include people and collapsed channels. A roster version
 // owns all their indices. A saved-server hit also carries its original address.
 const FIND_POST:u64 = 1000000

@@ -66,11 +66,11 @@ test "short names exclude domains, ports and local hosts and are encoded" {
     }
 }
 test "short name answers separate a missing name from an unavailable service" {
-    assert named_reply("1.2.3.4:9990\n\n200") == .Some("1.2.3.4:9990")
+    assert named_reply("192.0.2.10:9990\n\n200") == .Some("192.0.2.10:9990")
     assert named_reply("\n404") == .Some("")
     for text in ["","\n000","error code: 1015\n429","<html>\n503"] {assert named_reply(text) is .None}
-    let target = named_target("1.2.3.4:9990") ?? {assert false;return}
-    assert target.host == "1.2.3.4" && target.port == 9990
+    let target = named_target("192.0.2.10:9990") ?? {assert false;return}
+    assert target.host == "192.0.2.10" && target.port == 9990
     assert named_target("voice.example.net") is .Some(_)
     for text in ["","other","a.example\nb.example","<html>"] {assert named_target(text) is .None}
 }

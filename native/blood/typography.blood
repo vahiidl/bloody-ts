@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 struct Typeface { family: str = "system-ui", pixels: f64 = 14.0 }
 struct GtkType { font: str = "", invalid: bool = false }
 

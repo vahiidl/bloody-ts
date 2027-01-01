@@ -40,6 +40,7 @@ for f in "$app"/bloody-ts{,-helper}; do
 done
 test -s "$root/usr/share/applications/bloody-ts.desktop"
 test -s "$root/usr/share/icons/hicolor/scalable/apps/bloody-ts.svg"
+grep -Fq 'David Heinemeier Hansson' "$app/licences/THIRD_PARTY.md"
 test -s "$app/licences/Blood/THIRD-PARTY-NOTICES.md"
 test -s "$app/licences/packages.txt"
 SDL_VIDEO_DRIVER=dummy "${cmd[@]}" --snapshot "$HOME/home.rgb"

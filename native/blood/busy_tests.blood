@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "full split roster preserves live room epochs and rejects duplicates atomically" {
     provide { Unicode } {
         let d = Directory {}

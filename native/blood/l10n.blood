@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // Keep the choice separate from the desktop locale. A persisted code is the
 // ASCII tag packed into an integer, independent of catalogue order.
 struct Language {

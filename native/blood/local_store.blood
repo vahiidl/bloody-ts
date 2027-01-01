@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // All SQL is fixed. SQLite takes a private copy of each bound UTF-8
 // parameter. File creation and permissions do not depend on the umask.
 extern service LocalDB {

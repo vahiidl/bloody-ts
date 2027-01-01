@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // SDL owns the xdg role, scale, events and wl_surface. Only the interactive
 // Wayland client replaces SDL's texture-backed framebuffer. wl_shm v1
 // guarantees XRGB8888, the native little-endian layout of Canvas.pixels.

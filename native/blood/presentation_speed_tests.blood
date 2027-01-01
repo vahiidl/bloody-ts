@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "shared tiles repair two generations including partial surface edges" {
     provide { Native } {
         let w = 521i32

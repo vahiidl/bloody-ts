@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 priv fn alert_app() -> App needs {Unicode} fails {Invalid} {
     let a = server_app()

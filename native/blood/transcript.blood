@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 @derive(Copy) struct TextLine { start: u64, end: u64 }
 priv fn lines(fonts: [Font],text: str,width: i32) -> Vec<TextLine> needs { Native,std.Unsafe } {
     sized_lines(fonts,text,width,14)

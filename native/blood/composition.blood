@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // SDL supplies no composition or editor id on committed text. Once a
 // preedit was rejected, no number of printable presses proves it ended.
 priv fn paused_input(a: App) -> bool {

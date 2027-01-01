@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 struct BarSettings {
     available:bool = false, installed:bool = false, keep:bool = false,
     change:bool = false, busy:bool = false, failed:bool = false

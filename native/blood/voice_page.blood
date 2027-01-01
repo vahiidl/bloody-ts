@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv fn voice_close(a: App) -> Area {
     let s = sizes(a)
     area(a.width-edge_pad(s)-s.icon_button,(s.header-s.icon_button)/2,s.icon_button,s.icon_button)

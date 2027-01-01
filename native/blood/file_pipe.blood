@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv fn launch_transfer(mut p: Helper,plan: str) -> bool needs {Child} {
     provide {std.mem.Arena} {
         let path = std.ffi.CStr.from_str(p.path) ?? {return false}

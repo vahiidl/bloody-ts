@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "dock status widths across catalogues and densities" {
     provide { Native,std.Unsafe,std.sys.Host } {
         let lib = 0u64

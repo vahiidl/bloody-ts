@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // The server fingerprint, not its address or bookmark name, owns the tile.
 // Prefix each bounded picture with its file ID. A built-in symbol has no payload.
 priv fn server_image(pin:str,id:str) -> str {"server/$pin/$id"}

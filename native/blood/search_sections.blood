@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv const SEARCH_HINT:str = "Search channels, people, messages and servers"
 priv fn tag_width(s:UiSizes,w:i32,i:u64) -> i32 {((w-4*s.tight)*[24i32,20,16,22,18][i])/100}
 // Share the existing bounded startup text batches with the shortcut list.

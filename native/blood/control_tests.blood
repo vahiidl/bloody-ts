@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "bar status includes channel and speakers but no chat, keys or passwords" {
     let a = voice_site(TEST_PIN,11)
     a.chat.outbound = "secret-outgoing"

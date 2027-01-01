@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 priv fn invite_url(value: str) -> bool {
     value.len() >= 12 && std.text.ascii_lower_str(value).starts_with("ts3server://")

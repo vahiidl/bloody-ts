@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 priv fn unavailable_edit(a:App) -> bool {
     a.chat.teamspeak && a.guard.item.kind == "Draft" && !available_target(a.chat,a.guard.item.key) &&

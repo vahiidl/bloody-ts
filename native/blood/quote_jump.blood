@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // TeamSpeak transmits only a plain-text excerpt. Search backwards in
 // display order (stored rows have descending IDs) and reject ties.
 priv fn quote_original(h: Chat,i: u64) -> u64 {

@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv fn adjusted(value: u8,step: i32,base: i32,limit: i32) -> i32 {
     if step == 0 {base} else {std.num.clamp(value.to_i32()+step,0,limit)}
 }

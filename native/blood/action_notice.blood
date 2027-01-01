@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv const FADE_TIME: u64 = 400000000
 priv fn action_color(h: Chat,t: Theme,stamp: u64) -> u32 {
     if h.confirm_until <= stamp || h.confirm_until-stamp >= FADE_TIME {return t.dim}

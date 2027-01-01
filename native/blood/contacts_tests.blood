@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 test "contacts follow raw UID across server pins and survive private storage" {
     provide {Unicode,std.sys.Host} {

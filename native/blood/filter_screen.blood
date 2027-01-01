@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv fn filter_button(mut c: Canvas,a: App,b: Area,cmd: str,i: u64,label: str) needs {Native,std.Unsafe} {
     let focus = a.finder.messages.focus == c.library_view.buttons.len().to_i32()
     c.library_view.buttons.push(LibraryHit {box:b,cmd:cmd.clone(),index:i})

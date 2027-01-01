@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv fn guest_dialog(mut c: Canvas,mut f: Flow,a: App) needs {Native,std.Unsafe} {
     let t: view ServerTools = a.home.tools
     let v: view GuestPage = t.guest

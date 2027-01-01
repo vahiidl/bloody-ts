@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv fn placement_choose(mut a: App,slot: u64,time: u64) {
     if a.home.page == "identity" {
         let n = placement_count(a).to_u64()

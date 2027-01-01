@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // SDL groups clicks by distance and time. Adjacent rows can fall inside
 // that radius. Only the same double-click action may extend the series.
 struct ClickSeries {

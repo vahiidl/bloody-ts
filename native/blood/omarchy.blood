@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // The installed shell uses the compositor's resolved rounding. Keep the
 // query asynchronous and bounded, with no polling while the app is idle.
 @derive(Copy,std.Json) struct Rounding { int: i32 = -1 }

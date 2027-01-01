@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // Commands persist by name. Editing and Return keep their native bindings.
 const COMMANDS: [str;30] = ["Talk","Mic","Sound","Ctrl+K","Voice","Keys","Speaker","Appearance","Unsent","Latest","Reconnect","Servers","Context","Areas","Quit","SearchMessages","Mini","HoldMute","Inbox","RecordStart","RecordPause","RecordStop","GroupToggle","ReplyWhisper","TalkMode","JoinNext","JoinPrev","JoinFixed","Louder","Softer"]
 const KEY_LABELS: [str;30] = ["Push to talk","Mute microphone","Mute sound","Search","Voice settings","All shortcuts","Person volume","Appearance","Review unsent messages","Latest message","Reconnect","Your servers","Open menu","Move between areas","Quit","Search","Small voice window","Hold to mute","Inbox","Start recording","Pause or resume recording","Stop recording","Join or leave chosen group","Answer last whisper","Switch talk mode","Join next channel","Join previous channel","Join fixed channel","Sound louder","Sound softer"]

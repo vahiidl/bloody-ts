@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv const APPEARANCE_ORDER: [i32;11] = [5,6,7,0,1,13,4,8,9,10,2]
 priv fn appearance_control(a: App,i: i32) -> Area {
     let s = sizes(a)

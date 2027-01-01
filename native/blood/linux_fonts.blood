@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 priv fn release_pattern(p: u64) needs { Native } { Native.fc_free(p) }
 priv fn matched_font(lib: u64,config: u64,pattern: str,size: u32,color: bool) -> Option<Font> needs { Native,std.Unsafe } {

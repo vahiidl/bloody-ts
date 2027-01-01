@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv fn quick_sounds(mut a: App) {
     board_open(mut a)
     if a.audio.board.rename < 0 && !at_start(a) {

@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 priv const FRIEND_PERSON: u64 = 32
 priv const BLOCK_PERSON: u64 = 33

@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv fn contact_title(a: App,p: Contact) -> str {
     if !p.alias.is_empty() {return p.alias.clone()}
     if live_contact(a,p.uid) is .Some(i) {return a.d.entries[i].row.name.clone()}

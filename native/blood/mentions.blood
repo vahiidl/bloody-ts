@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 // Called once, immediately after accepting the helper's message. Attach the
 // match to the immutable post, so later renames or keyword edits don't change

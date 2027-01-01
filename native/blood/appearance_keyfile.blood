@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // The GLib default keyfile backend caches values until its main context
 // dispatches file monitor callbacks. Never dispatch that context from SDL.
 // Parse bounded snapshots on the existing appearance events instead.

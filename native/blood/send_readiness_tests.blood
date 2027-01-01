@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "saved send uses the source timestamp after the exact eligible frame" {
     provide { Unicode } {
         let a = App {manager:true,d:Directory {},draft_focus:true}

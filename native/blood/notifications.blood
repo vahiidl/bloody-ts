@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 // Keep the receipt and route separate from the preview. Neither a server
 // nickname nor message markup may ever name a notification action.

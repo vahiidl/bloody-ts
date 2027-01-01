@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 // Show, expose, resize, restore and monitor changes can invalidate the
 // server's copy even when SDL returns the same address for its XImage.

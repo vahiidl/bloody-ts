@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 @derive(Copy) struct MessageHover {
     post: u64 = NO_SLOT, box: Area = area(0,0,0,0), bar: Area = area(0,0,0,0)
 }

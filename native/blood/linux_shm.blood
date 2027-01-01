@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 priv fn shared_window(win: u64) -> SharedWindow needs {Native,std.Unsafe} {
     let display = Native.prop(Native.props(win),c"SDL.window.wayland.display",0)

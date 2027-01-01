@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "fallback fonts find usable faces and flag a missing emoji font" {
     provide { Native,std.Unsafe } {
         let lib = 0u64

@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv fn shortcut_index(i: i32) -> u64 {
     let order = [0u64,1,2,HOLD_MUTE,4,6,3,18,8,9,10,11,12,13,7,5,14,16,19,20,21]
     if i.to_u64() >= order.len() {return i.to_u64()+1}

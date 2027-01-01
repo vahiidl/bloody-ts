@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 // Only explicit selections are saved. The channel we are in is a temporary
 // addition, so moving around a server doesn't grow the list.

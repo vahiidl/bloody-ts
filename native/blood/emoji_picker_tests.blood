@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "picker searches aliases and replaces only the selected draft text" {
     provide {Unicode} {
         let a = message_fixture()?

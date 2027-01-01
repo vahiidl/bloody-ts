@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 const HOLD_MUTE: u64 = 17
 const MUTE_ACTIONS: [u64;3] = [1,2,HOLD_MUTE]

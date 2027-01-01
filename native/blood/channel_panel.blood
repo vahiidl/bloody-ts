@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv fn empty_topic(topic: str) -> bool {
     topic.is_empty() || topic == "No topic" || topic == "No topic."
 }

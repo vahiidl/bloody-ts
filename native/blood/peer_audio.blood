@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 // Each TS3 roster UID already includes the verified server identity.
 // Store no temporary client ID, row position, or nickname on disk.

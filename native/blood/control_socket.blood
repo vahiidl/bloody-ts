@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 struct ControlRequest {fd:i32,op:str,arg:str}
 struct ControlBus {clients:Vec<i32> = [],requests:Vec<ControlRequest> = [],last:str = ""}

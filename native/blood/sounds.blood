@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 // Each cue has two short, overlapping pulses. Integer phase and a rounded
 // waveform keep the whole synthesis path independent of files and codecs.

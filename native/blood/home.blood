@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // The form owns its text, never the active connection or a chat draft.
 priv const NO_SLOT: u64 = 9999
 priv const ADD_SERVER: u64 = 5

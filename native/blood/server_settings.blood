@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv const SETTING_NAMES: [str;14] = ["Server name","Welcome message","Host message","Show host message","Maximum people","Server password",
     "Server group","Channel group","Channel creator group","Banner link","Banner image URL","Button tooltip","Button link","Button image URL"]
 priv const HOST_MODES: [str;4] = ["Off","In server chat","In a dialog","Dialog and disconnect"]

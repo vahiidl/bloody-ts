@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv fn rail_width(a: App) -> i32 {
     if !a.chat.teamspeak || a.width < NARROW {0i32} else {sizes(a).rail}
 }

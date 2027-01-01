@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 priv fn on_crop(a:App,x:i32,y:i32) -> bool {
     for h in a.home.hits {

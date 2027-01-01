@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // Owned only by the UI loop. No secondary window, pixel allocation, timer
 // or extra event source while closed. SDL routes the two surfaces by ID.
 struct Mini {

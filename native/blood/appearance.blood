@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 const APPEARANCE: u64 = 0x8001
 @derive(Copy) struct Appearance {
     shell:ShellSpace = ShellSpace {}, spacing:i32 = 100,

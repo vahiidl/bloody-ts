@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv const CONTACT_ROW: u64 = 4000
 priv const CONTACT_STYLE: u64 = 80
 struct ContactBook {

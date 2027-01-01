@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 // Only an index into a helper-owned list may be sent back for an edit.
 @derive(std.Json) struct AdminItem {

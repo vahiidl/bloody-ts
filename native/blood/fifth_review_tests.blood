@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "compact header title hover leaves three distinct buttons" {
     let a = server_app()
     a.compact = true

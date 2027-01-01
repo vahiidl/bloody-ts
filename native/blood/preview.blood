@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 struct Preview {url: str = "", waiting: bool = false, error: str = "", shown: bool = false}
 priv fn web_picture(url: str) -> bool {
     let lower = std.text.ascii_lower_str(url)

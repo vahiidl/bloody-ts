@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 priv fn fixed_label(a: App) -> str {
     let p:view VoicePrefs = a.audio.prefs

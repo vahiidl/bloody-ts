@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 priv fn elapsed_recording(frames: u64) -> str {
     let seconds = frames/50

@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // A bit represents a 128 x 64 tile that may contain something besides
 // the canvas color. Clear last frame's paint, compare the union of both
 // frames. The existing pixel comparison remains authoritative within it.

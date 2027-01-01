@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 test "range skips channels, group confirmation does not use a chat draft and failures name the person" {
     provide {Unicode} {

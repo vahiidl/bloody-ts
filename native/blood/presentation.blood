@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // Pixels and caches are scratch. The previous interaction geometry lives
 // until SDL accepts its replacement. Move the hit vector, never clone it.
 struct Display {

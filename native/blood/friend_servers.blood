@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 @derive(Eq) struct FriendRoute {address: str = "", uid: str = "", session: u64 = 0, ticket: u64 = 0}
 priv fn friend_available(a: App,r: FriendRoute) -> bool {

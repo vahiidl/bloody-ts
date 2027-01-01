@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "published Find accepts a standalone IME commit without granting edit intent to the previous chat" {
     provide {Unicode} {
         let a = find_fixture()?

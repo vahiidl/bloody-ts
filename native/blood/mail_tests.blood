@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "offline mail composition confirms one UID and keeps the failed text separate from chat" {
     provide {Unicode} {
         let a = tools_fixture()?

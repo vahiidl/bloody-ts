@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv fn east_asian(code: u32) -> bool {
     (code >= 0x1100 && code <= 0x11ff) || (code >= 0x2e80 && code <= 0x9fff) ||
     (code >= 0xa960 && code <= 0xa97f) || (code >= 0xac00 && code <= 0xd7ff) ||

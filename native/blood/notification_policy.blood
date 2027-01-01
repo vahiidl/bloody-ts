@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 // Zero inherits the server choice, channel zero addresses the server.
 // A mute silences incoming events without changing any voice permissions.

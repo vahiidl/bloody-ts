@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 priv fn bus_text(p: u64) -> str needs { std.Unsafe } {
     if p == 0 { return "" }

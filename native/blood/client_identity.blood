@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 struct IdentityPanel {
     suggest:bool = false, pick: str = "", manual: bool = false, file: str = "", action: str = "", message: str = "",
     inspected:str = "", encrypted:bool = false, from_chat:bool = false,

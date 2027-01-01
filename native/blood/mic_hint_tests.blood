@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 test "muted talk hint expires above the unchanged composer and needs a fresh click" {
     provide {Unicode,Native,std.Unsafe} {

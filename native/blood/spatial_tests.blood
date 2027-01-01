@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "placing another speaker retains mute and resetting removes the saved position" {
     provide {Unicode} {
         let a = find_fixture()?

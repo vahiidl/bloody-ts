@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "channel editor masks a password and never borrows chat text or a new room" {
     provide {Unicode} {
         let a = tools_fixture()?

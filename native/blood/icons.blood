@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // The two rows of assets/icons.svg are rasterized together at build time.
 const ICONS: [str; 57] = ["talking","idle","mic","mic-off","sound","sound-off","leave","away","lock","star","star-on","right","down","search","plus","close","send","server","room","person","friend","check","alert","offline","signal","copy","retry","volume","volume-off","tree","eye","join","lab","sliders","left","more","people","info","reply","chain","external","bookmark","folder","file","bell","edit","unfriend","attach","board","globe","smile","import","shield-crown","shield-star","shield-check","shield-voice","shield-user"]
 

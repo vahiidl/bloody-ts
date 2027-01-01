@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "a tall selected draft scrolls to the caret without dropping the accented row" {
     provide { Native,std.Unsafe } {
         let lib = 0u64

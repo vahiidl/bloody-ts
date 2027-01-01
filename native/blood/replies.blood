@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 // Keep the full quote in the scoped draft. Editing, review, recovery,
 // byte limits and retry therefore all operate on the exact same text.

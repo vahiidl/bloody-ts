@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 @derive(std.Json) struct ServerAction {
     op: str = "action", session: u64, id: u64, kind: str, target: str = "",

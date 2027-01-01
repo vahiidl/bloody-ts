@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 test "forty channel releases resolve the chosen room through joins, moves and departures" {
     provide {Unicode,Native} {

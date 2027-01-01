@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv fn refresh_targets(mut h: Chat,d: Directory) {
     let epochs = Map.new<str,u64>()
     for i in 0..d.entries.len() {

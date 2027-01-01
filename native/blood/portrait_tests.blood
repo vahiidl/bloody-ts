@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "crop stays on the chosen side and the circular preview survives PNG encoding" {
     provide {std.Unsafe,Native,JPEG} {
         let src = Image {w:2,h:1,pixels:[255,0,0,255,0,0,255,255]}

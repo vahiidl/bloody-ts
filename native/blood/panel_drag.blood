@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv fn adjustable(a: App) -> bool {
     a.manager && a.chat.teamspeak && a.focused && !a.privacy && a.extra.menu.owner.is_empty() &&
     a.width >= NARROW && !has_poke(a) && !a.discard &&

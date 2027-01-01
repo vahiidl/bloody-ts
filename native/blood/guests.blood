@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv const GUEST_LIST: u64 = 75000
 priv const GUEST_NEW: u64 = 75001
 priv const GUEST_ROOM: u64 = 75002

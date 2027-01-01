@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // Build a small focus order from visible controls. The message editor
 // and roster keep their own selection and activation checks.
 struct KeyStop {id: str,group: i32,box: Area}

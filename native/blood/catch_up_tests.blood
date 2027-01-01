@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "opening or clearing mentions leaves ordinary messages unread across contact updates" {
     provide {Unicode,Native} {
         for cmd in ["open","read","all"] {

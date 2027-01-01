@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "About uses only fixed diagnostic fields and supports keyboard and pointer" {
     let a = voice_window(false,900,740)
     a.chat.address = "private.invalid"

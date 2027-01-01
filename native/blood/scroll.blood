@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // SDL supplies wheel units, including high resolution trackpad fractions.
 // Continuous and fractional input never starts a timer.
 priv fn scroll_input(mut a: App,x: i32,y: i32,delta: f32,flipped: bool) {

@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 @derive(std.Json) struct ChannelChoice {id: u64, path: str}
 priv const BOOK_ADDRESS:u64 = 2407
 struct StartIn {

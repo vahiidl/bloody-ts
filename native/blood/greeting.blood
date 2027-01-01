@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 struct Greeting {
     title: str = "", due: bool = false, leave: bool = false, text: str = "", banner: str = "",

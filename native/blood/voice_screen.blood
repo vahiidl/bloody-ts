@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 priv fn voice_status(l:Language,v: VoicePanel) -> str {
     if !v.error.is_empty() { return tr(l,v.error) }

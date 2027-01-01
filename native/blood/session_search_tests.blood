@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "session search jumps to the exact post without creating storage or sending" {
     provide {LocalDB,std.os.Libc,std.sys.Host,Native,std.Unsafe,Unicode} {
         let tmp = std.r#test.TempDir.new()?

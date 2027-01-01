@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 @derive(Copy) struct FindLayout {limit:i32 = 0,compact:bool = false,prompt:i32 = 0,box: Area,head: i32,row: i32,count: i32,start: u64}
 priv fn search_box(a:App) -> Area {
     let s = sizes(a)

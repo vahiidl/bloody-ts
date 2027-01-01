@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 priv fn rich_fixture(body: str) -> Post {
     let p = Post {scope:"x",author:"Nora",body:body.clone(),at:1,number:8}

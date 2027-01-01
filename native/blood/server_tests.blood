@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv const TEST_PIN: str = "98e209a5cbffce5b0137da7981f3ff700cb7711fc4ed53c181b6d9e05d156196"
 priv fn server_app() -> App {
     let a = App {manager:true,d:Directory {},height:740}

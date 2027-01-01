@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 struct EditPopup {
     box: Area = area(0,0,0,0), selected: i32 = -1, owner: str = "", revision: u64 = 0,
     session: u64 = 0, mode: str = "", paste: bool = false

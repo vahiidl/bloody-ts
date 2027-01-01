@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 // Shared for the lifetime of every window using this configuration.
 // Only the last clean exit can publish a snapshot. A closing sibling

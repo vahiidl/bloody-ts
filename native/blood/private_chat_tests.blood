@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "escape keeps the destination and typing from the visible roster exits tree navigation" {
     provide {Unicode} {
         let a = find_fixture()?

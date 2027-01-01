@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 // Only IDs on the verified server route a bookmark. Paths are for display.
 @derive(std.Json) struct Landing {

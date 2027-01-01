@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "read receipts distinguish a live conversation from a return, without moving text on expiry" {
     provide {Unicode,Native,std.Unsafe} {
         let lib = 0u64

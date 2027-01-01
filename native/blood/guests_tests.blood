@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 test "guest passwords require a grant and keep the new secret out of the description" {
     provide {Unicode} {

@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // Keep the hit map and the canvas at the destination. Each track samples
 // the last submitted pixels once, so reversing a highlight starts exactly
 // where the pointer left it. The shared clock sleeps when the list empties.

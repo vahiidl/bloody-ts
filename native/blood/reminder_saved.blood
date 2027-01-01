@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv fn area_for_time(x: i32,y: i32,w: i32,h: i32) -> Area {area(x+19,y,w-29,h)}
 priv fn reminder_caption(l:Language,r: Reminder) -> str needs {Native} {
     let date = local_reminder(l,r.due)

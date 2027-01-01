@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv fn desktop_description(i: u64) -> str {"Bloody TS - ${KEY_LABELS[shortcut_index(i.to_i32())]}"}
 priv fn manual_bindings(m: [bool;4]) -> bool {m[0] || m[1] || m[2] || m[3]}
 

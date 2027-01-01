@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "Listen only changes playback on the visible server and Talk here requests the voice handoff" {
     provide {Native,Unicode} {
         let a = find_fixture()?

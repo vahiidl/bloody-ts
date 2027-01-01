@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // A plain UI label uses one ink. Cache its coverage and signed offsets
 // in four bytes per sample, leaving color glyphs and large bearings alone.
 priv fn pack_label(mut run: Run) {

@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv fn kept_peer(h: Chat,item: Kept) -> str {
     if !item.chat.starts_with("direct/") || item.owner != h.uid {return ""}
     let uid = item.chat[7..item.chat.len()].clone()

@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "locale choice survives a preference round trip and a language switch does not rewrite user data" {
     provide {Native} {
         let a = App {manager:true,d:Directory {},width:800,height:760,lang:language("nl",0)}

@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv fn family_roster() -> Notice fails {Invalid} {
     std.json.decode<Notice>(r#"{"event":"roster","session":7,"joined":1,"rooms":[{"id":4,"parent":3,"name":"Gaming Room 1","people":[{"name":"Sam","uid":"b"}]},{"id":1,"name":"Lobby","people":[{"name":"Alice","uid":"a"}]},{"id":2,"name":"[cspacer7]Games"},{"id":3,"name":"Gaming","parent":0},{"id":5,"parent":4,"name":"Spectators"},{"id":6,"name":"[*spacer]---"},{"id":7,"name":"Music","people":[{"name":"Sam","uid":"c"}]}]}"#) ?? {fail Invalid {why:"fixture"}}
 }

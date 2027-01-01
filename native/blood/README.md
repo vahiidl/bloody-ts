@@ -241,7 +241,7 @@ On an interactive desktop run `"$D/out/bloody-ts"` outside the dummy-driver subs
 | `--directory FILE` | Read a regular JSON file up to 8 MiB. This takes precedence over the sample. |
 | `--query TEXT` | Open search in directory mode with a nonempty query. |
 | `--snapshot PATH` | Save one raw RGB frame and exit. |
-| `--replay-v1` | Read the validation stream below, using the sample unless a file is supplied. SONORA_FRAME replaces the snapshot path. |
+| `--replay-v1` | Read the validation stream below, using the sample unless a file is supplied. BLOODY_TS_FRAME replaces the snapshot path. |
 | `--test-relay 127.0.0.1:PORT --name Alice` | Open the test connection screen. Omit the name to type one. Directory, preview and replay modes cannot be combined with relay mode. |
 
 The window requests a minimum of 320 × 400. Ctrl+K opens offline search. Use Up, Down and Enter to visit a result, Escape to close search and Alt+Left or Alt+Right for history. Offline drafts stay local. Interactive appearance follows the installed Omarchy palette at `~/.local/state/omarchy/current/theme/colors.toml`, then the equivalent under an absolute XDG_STATE_HOME, then the older `~/.config/omarchy/current/theme` location. System follows changes with a short fade unless motion is reduced. Without Omarchy, System uses the SDL desktop preference and falls back to GNOME’s color scheme when SDL has no preference. Dark and Light override the palette in Appearance. GTK 4 and 3 settings.ini use XDG_CONFIG_HOME (default ~/.config). Missing directories and symlink changes are monitored. Malformed palettes retain the previous colors. Lasting removal restores the SDL preference after a short grace period. Replay and snapshots use fixed appearance.
@@ -260,7 +260,7 @@ Use a family name with an optional size separated by a space or tab. Sizes are u
 
 ## Offline validation
 
-Replay requires a UTF-8 JSON record terminated by LF or CRLF. Malformed or unfinished records exit nonzero without dispatch. An unsupported key returns an error and leaves state unchanged. Keys are Ctrl+K, Down, Up, Backspace, Return, Escape, Alt+Left and Alt+Right. This directory validation mode bypasses the interactive IME and chat editor. After each presentation the reply contains the input id, CLOCK_MONOTONIC begin_ns and ns, draw_ns, glyphs, missing and the current search and room state. Set SONORA_FRAME to save raw top-down RGB24 pixels before each reply. A one-shot --snapshot PATH uses this same format. Both use 1152 by 740. The validation operation `{"id":4,"op":"page","args":["is:talking","0"]}` returns JSON rows without presentation. Further operations currently report unsupported.
+Replay requires a UTF-8 JSON record terminated by LF or CRLF. Malformed or unfinished records exit nonzero without dispatch. An unsupported key returns an error and leaves state unchanged. Keys are Ctrl+K, Down, Up, Backspace, Return, Escape, Alt+Left and Alt+Right. This directory validation mode bypasses the interactive IME and chat editor. After each presentation the reply contains the input id, CLOCK_MONOTONIC begin_ns and ns, draw_ns, glyphs, missing and the current search and room state. Set BLOODY_TS_FRAME to save raw top-down RGB24 pixels before each reply. A one-shot --snapshot PATH uses this same format. Both use 1152 by 740. The validation operation `{"id":4,"op":"page","args":["is:talking","0"]}` returns JSON rows without presentation. Further operations currently report unsupported.
 
 ## Toolchain and sources
 

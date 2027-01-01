@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 test "alert sounds fade out, stay bounded and scale independently" {
     let a = server_app()

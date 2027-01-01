@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "closing search, settings or a bookmark never treats their text as a message" {
     provide {Unicode,Native,std.Unsafe} {
         for page in ["search",""] {

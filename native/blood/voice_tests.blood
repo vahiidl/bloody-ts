@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 test "room moves preserve the microphone choice but helper changes revoke it" {
     let a = App {manager:true,d:Directory {},chat:Chat {teamspeak:true,connected:true,session:11,joined:2}}

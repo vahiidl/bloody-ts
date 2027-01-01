@@ -63,8 +63,8 @@ priv fn unresolved(session: u64,error: str) -> u8 needs { std.os.Libc,std.sys.Cl
 }
 
 test "server addresses accept names, ports and IPv6" {
-    let .Some(a) = split("lt31.example.net:40443") else { assert false; return }
-    assert a.host == "lt31.example.net" && a.port == 40443
+    let .Some(a) = split("voice.example.net:10011") else { assert false; return }
+    assert a.host == "voice.example.net" && a.port == 10011
     let .Some(b) = split(" example.net ") else { assert false; return }
     assert b.host == "example.net" && b.port == 9987
     let .Some(c) = split("[2001:db8::1]:1234") else { assert false; return }

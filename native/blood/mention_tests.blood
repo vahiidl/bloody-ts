@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 test "alert mentions remain highlighted through read and only clear on the current receipt" {
     provide {Unicode} {

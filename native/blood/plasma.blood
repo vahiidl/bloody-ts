@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 priv fn plasma_session(desktop: str,session: str) -> bool {
     for name in std.text.split(desktop,":") {

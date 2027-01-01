@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv const TOKENS:u64 = 74500
 priv const TOKEN_SERVER:u64 = 74501
 priv const TOKEN_CHANNEL:u64 = 74502

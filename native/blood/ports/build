@@ -36,13 +36,13 @@ if [[ $target == windows-x64 ]]; then
 fi
 python3 ports/stage.py "$target" "$src"
 cd "$src"
-entries=(checkdriver.main ts3helper.main sonora.main)
+entries=(checkdriver.main ts3helper.main bloody_ts.main)
 if [[ $# == 4 ]]; then
-    case $4 in checkdriver.main|ts3helper.main|sonora.main) entries=("$4") ;; *) exit 2 ;; esac
+    case $4 in checkdriver.main|ts3helper.main|bloody_ts.main) entries=("$4") ;; *) exit 2 ;; esac
 fi
 for entry in "${entries[@]}"; do
     dir=ts3
-    if [[ $entry == sonora.main ]]; then dir=.; fi
+    if [[ $entry == bloody_ts.main ]]; then dir=.; fi
     dest=$out/$entry.$emit
     (cd "$dir" && blood build --dev "$entry" --target "$target" --emit "$emit" -o "$dest")
     if [[ $emit == ir ]]; then

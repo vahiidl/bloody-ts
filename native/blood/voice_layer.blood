@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // wlr-layer-shell-unstable-v1, version 1. SDL keeps the wl_surface and
 // pointer routing. Only this secondary surface gets a custom role.
 @derive(Copy) struct VoiceLayer {memory: u64 = 0, service: u64 = 0}

@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv const ALARM_ACTIONS: [str;3] = ["open","snooze","done"]
 priv const INBOX_TABS: [str;3] = ["unread","mentions","reminders"]
 priv fn inbox_secondary(t: Theme) -> u32 {

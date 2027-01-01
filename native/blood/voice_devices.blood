@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 priv fn device_count(v: VoicePanel) -> i32 {
     1+if v.menu == V_INPUT {v.inputs.len().to_i32()} else {v.outputs.len().to_i32()}

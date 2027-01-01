@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 test "roster patches retain the receiver and reindex shifted siblings and duplicate names" {
     provide {Unicode} {

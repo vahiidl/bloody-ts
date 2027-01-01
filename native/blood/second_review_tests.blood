@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 test "Manage opens on the free side, or shields a stationary pointer on narrow screens" {
     provide {Unicode,Native} {

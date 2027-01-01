@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv fn visible_person(a: App) -> bool {
     a.chat.connected && a.person_session == a.chat.session && !a.person.is_empty() && a.d.people.contains("1/${a.person}")
 }

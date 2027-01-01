@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 test "quiet choices expire at wall time and midnight is a new local day" {
     provide {Native} {

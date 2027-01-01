@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 // Wheel input owns only the viewport. A page key moves both the viewport
 // and the cursor, retaining one row of context between successive pages.

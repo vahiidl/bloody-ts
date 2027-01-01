@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // A panel click used to synchronously replace interface.json before the
 // first visible frame. Only an immutable snapshot crosses to the writer.
 // Keep one writer, and coalesce further clicks to the newest preference.

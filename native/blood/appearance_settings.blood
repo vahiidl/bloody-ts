@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // GIO and the GNOME schemas are optional. Keep the module resident once
 // loaded because GObject registers process-wide types and backend threads.
 struct DesktopType { scheme:str = "", font: str = "", explicit_font: bool = false, scale: f64 = 0.0, bad_font: bool = false, bad_scale: bool = false }

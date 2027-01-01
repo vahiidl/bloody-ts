@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 struct Inline {start: u64, end: u64, url: str = "", tag: str = "", color: u32 = 0}
 priv fn scheme(text: str) -> u64 {

@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv fn home_control(mut c: Canvas,a: App,slot: u64,b: Area,icon_name: str,text: str,selected: bool) needs {Native,std.Unsafe} {
     let s = sizes(a)
     let t = c.theme

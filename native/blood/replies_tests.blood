@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "reply is visible plain text, preserves the existing draft and survives failure" {
     provide {Unicode,Native} {
         let a = message_fixture()?

@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv fn paint_mail_row(mut c: Canvas,a: App,b: Area,i: u64,focus: bool) needs {Native,std.Unsafe} {
     let v: view AdminView = a.chat.admin
     if i >= v.records.len() {return}

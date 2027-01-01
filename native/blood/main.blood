@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 pub fn main() -> u8 {
     provide { SessionSocket,JPEG,Vault,LocalDB,std.os.Libc,Chime,ShortcutBus, std.sys.Threads.Live, Changes, Native, Child, Unicode, std.Unsafe } {
         let begin = now()
@@ -34,7 +34,7 @@ pub fn main() -> u8 {
                 else { return 2 }
                 i += 1
             }
-            if replaying { path = std.os.env("SONORA_FRAME") ?? "" }
+            if replaying { path = std.os.env("BLOODY_TS_FRAME") ?? "" }
             let directory = preview || replaying || !source.is_empty()
             if (!address.is_empty() || !server.is_empty()) && directory { return 2 }
             if !address.is_empty() && !server.is_empty() { return 2 }

@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "the logo uses the theme's text colour, its own size and the visible area" {
     let c = Canvas {width:40,height:40,pixels:[]}
     let sheet = Vec.filled<u8>(188*64*4,255)

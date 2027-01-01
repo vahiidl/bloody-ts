@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 // The offline sidebar has a separate member pane. Live chat interleaves
 // members with the same depth-first room order. Slots are never identities.

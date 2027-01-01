@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 // Owner is the verified server fingerprint joined to our client UID.
 // A peer's base64 UID may contain slashes. Never split the peer suffix.

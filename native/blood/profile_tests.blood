@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "legacy profile storage stays in place and new identities have separate contacts history and trust" {
     provide {Unicode,std.sys.Host} {
         let tmp = std.r#test.TempDir.new()?

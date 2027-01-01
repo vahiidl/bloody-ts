@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "folder drops keep one ordered block and an edge drop cannot create a group" {
     let a = server_app()
     a.chat.saved = [Saved {address:"A",name:"One"},Saved {address:"B",name:"Two"},Saved {address:"C",name:"Three"},Saved {address:"D",name:"Four"}]

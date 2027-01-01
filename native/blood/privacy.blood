@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 // Keep the cover independent of the current modal and connection. A
 // reconnect, alert, or replacement of the roster must never lift it.

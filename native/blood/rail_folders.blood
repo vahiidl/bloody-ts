@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // A folder lives with its bookmarks. Its first member in rail order owns
 // the visible header, even after the recent list changes order.
 @derive(std.Json) struct RailFolder {id:u64 = 0, name:str = "", tint:u64 = 0, closed:bool = false}

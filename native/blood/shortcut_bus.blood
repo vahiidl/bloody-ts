@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 // Linux sd-bus.h. One private session-bus connection owns one portal
 // session. Never block waiting for a permission dialog or a bus reply.

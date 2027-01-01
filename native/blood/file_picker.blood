@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv struct FilePicker {pack:bool = false,identity: str = "", revision: u64 = 0, serial: u64 = 0,upload: bool = false, request: u64 = 0,bus: ShortcutPortal = ShortcutPortal {}, save: bool = false}
 priv fn two_digits(n: i32) -> str {if n < 10 {"0$n"} else {"$n"}}
 priv fn wave_name(server: str,d: [i32]) -> str {

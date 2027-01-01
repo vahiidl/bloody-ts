@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 struct LeftCall {
     retry: bool = false, pending: bool = false, address: str = "", profile: str = "", name: str = "", until: u64 = 0

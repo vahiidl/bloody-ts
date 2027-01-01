@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 priv fn pick_start(mut p: ShortcutPortal,l:Language,save: bool,upload: bool,path: str,identity: bool) -> bool needs {ShortcutBus} {
     if ShortcutBus.open(mut p.bus) < 0 || !match_bus(p.bus,"type='signal',sender='org.freedesktop.portal.Desktop',interface='org.freedesktop.portal.Request',member='Response'") {return false}

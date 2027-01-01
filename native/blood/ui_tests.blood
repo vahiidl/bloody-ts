@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "soft circles are symmetric and obey the scroll clip" {
     let c = Canvas {width:20,height:20,pixels:Vec.filled<u32>(400,0)}
     rounded(mut c,0,0,20,20,10,0xffffff)

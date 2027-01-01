@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 test "saved draft ink fits negative bearings and descenders without changing the source" {
     let r = Run { width:3, glyphs:1 }

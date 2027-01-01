@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv fn tree_top(a: App) -> i32 {
     let s = sizes(a)
     if !a.chat.teamspeak {RELAY_TOP} else {s.header+find_height(a)+s.inset+most(s.row,a.metrics.line+s.tight)*(if mail_total(a.chat) > 0 {2} else {1})+s.group_gap+s.group+s.here+thread_height(a)}

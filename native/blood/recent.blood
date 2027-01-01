@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 @derive(std.Json) struct RecentEvent {
     kind: str, uid: str, person: str, room: u64, channel: str, prior: str, at: u64,
     epoch: u64 = 0

@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv fn index_messages(mut d: Directory,servers: Vec<Server>) fails { Invalid } {
     let history = Map.new<str,Vec<Message>>()
     let ids = Set.new<str>()

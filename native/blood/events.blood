@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv fn key_event(mut a: App,key: str,shift: bool,repeat: bool,down: bool,time: u64) needs { Native,std.Unsafe,Unicode } {
     if a.discard && down && a.focused {
         if repeat {return}

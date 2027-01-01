@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "combined search chips match live and stored messages, preserve a jump and reveal the next match on removal" {
     provide {LocalDB,std.os.Libc,std.sys.Host,Native,std.Unsafe,Unicode} {
         let tmp = std.r#test.TempDir.new()?

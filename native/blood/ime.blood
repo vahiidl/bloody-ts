@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // SDL editing offsets count Unicode characters. Editors and HarfBuzz
 // clusters use byte positions. An unspecified cursor follows the preedit.
 priv fn pre_index(text:str,n:u64) -> u64 {

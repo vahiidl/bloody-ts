@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 // Only numeric samples from the selected helper enter this panel.
 // Zero ping means no fresh pong. Zero voice frames is not 0% loss.

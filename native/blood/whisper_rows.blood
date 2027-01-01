@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv struct WhisperHit {b: Area,row: i32, index: u64 = 0, label: str = ""}
 priv fn voice_body(a: App) -> Area {
     let s = sizes(a)

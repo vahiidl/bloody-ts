@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // Keep only geometry and visual state across renders. These records have
 // no authority over clicks and never contain names or field values.
 @derive(Copy) struct ControlCue {box:Area, kind:i32, value:i32 = 0, id:u64 = 0}

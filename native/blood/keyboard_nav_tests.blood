@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "keyboard navigation visits server controls, menu, dock and leaves without sending a draft" {
     provide {Unicode,Native,std.Unsafe} {
         for compact in [false,true] {

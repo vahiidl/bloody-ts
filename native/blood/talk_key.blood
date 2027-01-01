@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 // Keep the old F-key preference readable. New choices store an SDL
 // keycode plus collapsed left/right modifiers, never a stream of keys.

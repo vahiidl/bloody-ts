@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 priv fn voice_site(pin: str,id: u64) -> App {
     let a = voice_window(false,1280,800)

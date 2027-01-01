@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 test "bookmark protects the whole form through a profile detour and saves without connecting" {
     provide {Unicode,Native,std.Unsafe} {

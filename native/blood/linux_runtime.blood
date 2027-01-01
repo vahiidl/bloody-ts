@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 // Keep target library names and optional allocator extensions out of
 // the callers. SDL owns module handles. Zero means unavailable.

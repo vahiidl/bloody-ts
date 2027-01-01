@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 priv fn submenu(action: str) -> bool {action == "folders" || action == "manage" || action == "about" || action == "quiet" || action == "following" ||
     action == "my_profile" || action == "server_sound" || action == "people_mail" || action == "person_contact"}

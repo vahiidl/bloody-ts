@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 // Only preferences cross launches. Never serialize a grant to capture.
 @derive(std.Json) struct VoicePrefs {

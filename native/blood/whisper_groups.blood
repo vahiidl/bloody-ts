@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 // Scope is a TS3 wire value. Show narrower choices before server-wide ones.
 priv const WHISPER_SCOPES: [u8;5] = [1,2,6,4,0]

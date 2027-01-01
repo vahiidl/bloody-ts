@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 test "whisper holds resolve the live roster and release on blur, key up and disconnect" {
     let a = voice_window(false,480,700)

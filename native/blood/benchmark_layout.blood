@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // Opt-in geometry for benchmarks/wayland. Only report numeric coordinates
 // and selection state from a successful frame. Never dispatch an action.
 priv fn bench_point(b: Area) -> str { "${b.x+b.w/2},${b.y+b.h/2}" }

@@ -21,7 +21,7 @@ rsvg-convert assets/bloody-ts.svg -o "$out/bloody-ts.icon.png"
 # The runtime is linked into both binaries. Preserve its exact release notices.
 tool=$(dirname "$(readlink -f "$(command -v blood)")")
 mkdir -p "$out/licences/Blood"
-cp ../../LICENSE "$out/licences/LICENSE"
+cp ../../LICENSE ../../THIRD_PARTY.md "$out/licences/"
 cp ts3/wire/docs/tsdeclarations-LICENSE-MIT "$out/licences/"
 for file in LICENSE THIRD-PARTY-NOTICES.md UNICODE-LICENSE.txt; do
     cp "$tool/$file" "$out/licences/Blood/"

@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 // Visual rectangles only narrow a gesture. Activation still uses the original
 // admitted event and the application's published controls and receiver checks.

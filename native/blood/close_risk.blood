@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // SDL shares preedit storage between chat, search and forms. The bound
 // editor still identifies the composition after window focus has gone.
 priv fn message_composition(a: App) -> bool {

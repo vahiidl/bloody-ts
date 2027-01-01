@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // Held locally, never in the map read by send_chat. Both sides of the
 // conversation include the server fingerprint. A reconnect grants no send.
 priv fn offline_key(a: App) -> str {

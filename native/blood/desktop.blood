@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 priv fn initials(s: str) -> str {
     let v = ""
     let n = 0u64

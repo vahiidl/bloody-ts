@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "a rapid return cannot reclaim voice before the exact helper acknowledges stopping" {
     provide {Unicode,Native} {
         let a = server_app()

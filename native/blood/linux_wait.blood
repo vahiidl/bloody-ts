@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 // SDL owns the nonblocking pipe. Monitor readiness only, never read on
 // this thread. Closing the helper's fd removes its registration in epoll.

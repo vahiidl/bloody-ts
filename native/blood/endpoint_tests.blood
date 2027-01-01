@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "both columns of a marked RTL caret hit the painted byte and drag across the cell" {
     provide { Native,std.Unsafe } {
         let lib = 0u64

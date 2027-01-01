@@ -21,7 +21,7 @@ for entry in checkdriver.main ts3helper.main; do
     "${cc[@]}" "$input/$entry.objects/"*.o ts3/wire/primitives.c ports/network.c \
         -lcrypto -lgcrypt -lsodium -lSDL3 -lopus -o "$bin/$name"
 done
-"${cc[@]}" "$input/sonora.main.objects/"*.o ports/desktop.c ports/mac-session.c \
+"${cc[@]}" "$input/bloody_ts.main.objects/"*.o ports/desktop.c ports/mac-session.c \
     -lSDL3 -lopus "$lib/libfreetype.6.dylib" -lharfbuzz -lutf8proc -lpng16 -lz -lfribidi -lfontconfig -o "$bin/bloody-ts"
 cp ports/Info.plist "$bundle/"
 for file in "$bundle/Frameworks/"*.dylib "$bin/"*; do

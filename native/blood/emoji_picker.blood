@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 @derive(std.Json) struct EmojiUse {name: str,count: u64,recent: u64 = 0}
 struct EmojiPicker {

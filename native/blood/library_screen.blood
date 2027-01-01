@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 priv fn library_button(mut c: Canvas,b: Area,cmd: str,label: str,style: str) needs {Native,std.Unsafe} {
     c.library_view.buttons.push(LibraryHit {box:b,cmd:cmd.clone()})

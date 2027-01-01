@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 // The displayed interval belongs to one accepted frame. Its neighbours
 // are source bytes, so a resize can rewrap without changing either text.

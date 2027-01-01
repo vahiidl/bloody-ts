@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 struct ReactionHit {box: Area, number: u64, name: str, toolbar: bool = false, enabled: bool = true}
 struct Chip {name: str, people: str = "", count: u64 = 0, mine: bool = false}
 priv fn visible_reactions(a: App,p: Post) -> bool {

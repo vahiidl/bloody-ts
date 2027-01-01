@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 // Only request the activation global when another process supplies a
 // compositor token. Use a private registry queue so SDL keeps its own events.

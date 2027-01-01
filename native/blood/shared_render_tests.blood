@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "a resize invalidates both generations without switching the next slot" {
     provide { Native,std.Unsafe } {
         let w = SharedWindow {map:1,capacity:2560*1440*4,width:2560,height:1440,surface:4,next:1,

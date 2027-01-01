@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 // Linux x86_64 ABI. Opaque foreign handles stay within this process.
 shareable extern service Changes {

@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 test "startup is opt in and never restores a microphone or overrides an invitation" {
     provide {Unicode,Native} {

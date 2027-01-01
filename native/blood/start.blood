@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 // A frame owns its control rectangles until the surface update succeeds.
 // Input only uses the last published controls, including their mode.
 @derive(Copy) struct StartControls {

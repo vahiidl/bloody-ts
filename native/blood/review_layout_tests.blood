@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 test "equivalent local endpoints use the existing server but never a different port or pin" {
     provide {Unicode} {
         let a = tools_fixture()?

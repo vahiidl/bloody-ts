@@ -1,4 +1,4 @@
-namespace sonora
+namespace bloody_ts
 
 // Only a standalone link gets a card. Text containing a link keeps its
 // character positions for selection, copy, search and quoting.

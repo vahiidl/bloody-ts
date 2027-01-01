@@ -60,7 +60,7 @@ jobs:
       - name: Run native Blood and TS3 tests
         id: units
         continue-on-error: true
-        run: python native/blood/ports/native-test.py
+        run: ./native/blood/ports/native-test.cmd
       - name: Make a portable zip and per-user installer
         run: |
           if (Test-Path payload/suite.tar.gz) { throw "Test sources still in package" }

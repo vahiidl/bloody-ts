@@ -24,7 +24,7 @@ for entry in checkdriver.main ts3helper.main; do
         -lresolv -lcrypto -lgcrypt -lsodium -lSDL3 -lopus -o "$bin/$name"
 done
 link_desktop() {
-    "${cc[@]}" "$1/"*.o "${desktop_source:-ports/desktop.c}" ports/mac-session.c \
+    "${cc[@]}" "$1/"*.o "${desktop_source:-ports/desktop.c}" ports/talk.c ports/mac-session.c -framework ApplicationServices -framework AppKit -lobjc \
     -lSDL3 -lopus "$lib/libfreetype.6.dylib" -lharfbuzz -lutf8proc -lpng16 -lz -lfribidi -lfontconfig -o "$2"
 }
 link_desktop "$input/bloody_ts.main.objects" "$bin/bloody-ts"

@@ -1,6 +1,7 @@
 namespace bloody_ts
 // Local keyboard and window operations remain available without D-Bus.
 priv extern service ShortcutBus {
+    fn talk(code:u32,mods:u32,mode:i32,mut front:u64) -> i32 = "bts_talk";
     fn choose(save:bool,path:std.ffi.CStr) -> u64 = "bts_choose";
     fn selection(ticket:u64,mut out:[u8]) -> i32 = "bts_selection";
     fn flash(win:u64,operation:i32) -> bool = "SDL_FlashWindow";
@@ -13,17 +14,13 @@ priv extern service ShortcutBus {
     fn folder(id:i32) -> u64 = "SDL_GetUserFolder";
 }
 priv const SHORTCUT_MISSING: str = "Push to talk works only while Bloody TS is in front."
-priv struct ShortcutPortal {login:str = "", system:u64 = 0, pressed:[bool;4] = [false;4], triggers:[str;4] = ["","","",""], bus:u64 = 0, session:u64 = 0, room:u64 = 0, deadline:u64 = 0, more:bool = false}
+priv struct ShortcutPortal {
+    front:u64 = 0, armed:bool = false, down:bool = false, code:u32 = 0, mods:u8 = 0,
+    locked:bool = false, saver:bool = false, sleeping:bool = false,
+    login:str = "", system:u64 = 0, pressed:[bool;4] = [false;4], triggers:[str;4] = ["","","",""], bus:u64 = 0, session:u64 = 0, room:u64 = 0, deadline:u64 = 0, more:bool = false}
 priv fn end_portal(mut p:ShortcutPortal) {p = ShortcutPortal {}}
 priv fn portal_trigger(p:VoicePrefs) -> Option<str> {
-    if talk_code(p) >= 0x40000000 {.Some(talk_trigger(p))} else {.None}
-}
-priv fn shortcuts(mut p:ShortcutPortal,mut v:VoicePanel,t:u64) -> bool needs {Native,ShortcutBus,std.Unsafe} {
-    if v.background {release_ptt(mut v)}
-    v.global_ready = false
-    v.portal_available = false
-    v.portal_note = SHORTCUT_MISSING
-    focused_keys(mut v,t)
+    .Some(talk_trigger(p))
 }
 priv struct Notifier {more:bool = false}
 priv fn dismiss_bus(mut n:Notifier) {}
@@ -56,7 +53,4 @@ priv fn desktop_events(mut n:Notifier,mut a:App,win:u64) -> bool needs {Native,S
         a.alerts.desktop_missing = !ShortcutBus.flash(win,1)
     }
     before != a.alerts.desktop_missing
-}
-priv fn global_edge(mut p:ShortcutPortal,mut v:VoicePanel,down:bool) {
-    if v.background {release_ptt(mut v)}
 }

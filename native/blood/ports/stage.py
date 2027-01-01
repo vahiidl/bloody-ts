@@ -17,6 +17,8 @@ def change(name, old, new):
 bar = (root / "bar_settings.blood").read_text()
 change("bar_settings", bar[bar.index("priv fn bar_available"):bar.index("priv fn bar_card")], "")
 change("linux_abi", "service Native {", 'service Native {\n    fn missing(path:std.ffi.CStr) -> bool = "bts_missing";')
+change("linux_abi", '"SDL_GetModState"', '"bts_modifiers"')
+change("linux_abi", '"SDL_WaitEventTimeout"', '"bts_wait"')
 change("linux_abi", '"wmemset"', '"SDL_memset4"')
 change("linux_abi", '"FcInitLoadConfigAndFonts"', '"bts_fonts"')
 change("linux_fonts", 'if shared {Native.fc_reference(0)} else {Native.fc_config()}', 'Native.fc_config()')
@@ -33,6 +35,15 @@ change("ts3/wire/package", '"primitives.c"', '"primitives.c", "network.c"')
 (root / "ts3/wire/network.c").write_bytes((ports / "network.c").read_bytes())
 
 if target == "macos-arm64":
+    change("keymap", 's.push("Ctrl+")', 's.push("Cmd+")')
+    change("keymap", 's.push("Super+")', 's.push("Ctrl+")')
+    change("edit_commands", 'Ctrl+', 'Cmd+')
+    change("l10n", "priv fn tr(l:Language,key:str) -> str {", """priv fn tr(l:Language,key:str) -> str {
+    let label = translated(l,key)
+    if label.contains("Ctrl+") {return label.replace("Ctrl+","Cmd+")}
+    label
+}
+priv fn translated(l:Language,key:str) -> str {""")
     change("package", '"desktop.c"', '"desktop.c", "mac-session.c"')
     (root / "mac-session.c").write_bytes((ports / "mac-session.c").read_bytes())
     # SDL reports Contents/Resources in a bundle, but the helper lives

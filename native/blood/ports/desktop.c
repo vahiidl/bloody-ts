@@ -145,3 +145,26 @@ int bts_selection(uint64_t ticket, char *out, size_t cap) {
     SDL_UnlockSpinlock(&lock);
     return n;
 }
+
+// Chords are stored using the same primary modifier on every platform.
+// Normalize only keyboard state. Text and IME events stay in SDL's layout.
+static SDL_Keymod primary_modifiers(SDL_Keymod mods) {
+#ifdef __APPLE__
+    return (mods & ~(SDL_KMOD_CTRL | SDL_KMOD_GUI)) |
+           ((mods & SDL_KMOD_CTRL) << 4) | ((mods & SDL_KMOD_GUI) >> 4);
+#else
+    return mods;
+#endif
+}
+SDL_Keymod bts_modifiers(void) {
+    return primary_modifiers(SDL_GetModState());
+}
+const bool *bts_keys(int *count) {
+    return SDL_GetKeyboardState(count);
+}
+bool bts_wait(SDL_Event *event, int timeout) {
+    if (!SDL_WaitEventTimeout(event, timeout)) return false;
+    if (event->type == SDL_EVENT_KEY_DOWN || event->type == SDL_EVENT_KEY_UP)
+        event->key.mod = primary_modifiers(event->key.mod);
+    return true;
+}

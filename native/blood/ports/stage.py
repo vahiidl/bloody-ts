@@ -47,6 +47,19 @@ for op in ("parent", "file_name"):
 transfer.write_text(text + (ports / "transfer.in").read_text())
 
 if target == "macos-arm64":
+    # SDL sends Apple URL events as drops. Consume invitation URLs before
+    # a file picker, an identity import or an upload can see them.
+    change("events", "        let mini_changed = false", """        let mini_changed = false
+        if available && ev[0]&0xffffffff == 0x1000 {
+            let url = dropped_path(ev[5])
+            if invite_url(url) {
+                if inbox.reviews.len() < 16 && launch_value(url,"","") is .Some(request) {
+                    inbox.reviews.push(request)
+                    mini_changed = true
+                }
+                available = false
+            }
+        }""")
     change("keymap", 's.push("Ctrl+")', 's.push("Cmd+")')
     change("keymap", 's.push("Super+")', 's.push("Ctrl+")')
     change("edit_commands", 'Ctrl+', 'Cmd+')
@@ -66,6 +79,13 @@ priv fn translated(l:Language,key:str) -> str {""")
         change(name, '/.config"', '/Library/Application Support"')
     sys.exit()
 
+# A URL dispatched by Windows is one argument, never additional options.
+if "let flag = args[i].clone()" in (root / "main.blood").read_text():
+    change("main", 'if flag == "--preview"', """if flag == "--invite" {
+                    if i != 1 || args.len() != 2 || !invite_url(args[1]) {return 2}
+                    continue
+                }
+                if flag == "--preview" """.rstrip())
 change("ts3/voice/wave", '!path.starts_with("/")', '!std.path.is_abs_in(std.path.host_flavor(),path)')
 change("ts3/voice/wave", 'p.name.replace("/","_")', 'p.name.replace("/","_").replace("\\\\","_").replace(":","_")')
 change("ts3/voice/linux_files", '(std.os.Libc.write(raw,bytes) ?? -1) == bytes.len().to_i64()', """let fd = std.os.from_raw(raw)

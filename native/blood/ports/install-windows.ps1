@@ -18,9 +18,12 @@ function Test-PreviewWindow([string]$Folder) {
 }
 & ./install.ps1 -PackageDirectory dist -Quiet
 try {
+    $key = 'HKCU:\Software\BloodyTS\Capabilities\URLAssociations'
+    if ((Get-ItemPropertyValue $key ts3server) -ne 'BloodyTS.Invite') { throw 'Protocol registration missing' }
     Test-PreviewWindow $app
 } finally {
     $result = Start-Process -FilePath "$app/unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -PassThru -Wait
+    if (Test-Path $key) { throw 'Protocol registration remained' }
     if ($result.ExitCode -or (Test-Path -LiteralPath "$app/bloody-ts.exe")) { throw 'Uninstall failed' }
 }
 $portable = Join-Path $env:RUNNER_TEMP 'Portable Test'

@@ -72,6 +72,11 @@ os.environ.update(HOME=str(home), LOCALAPPDATA=str(home), XDG_CONFIG_HOME=str(ho
 subprocess.run([compiler, "--version"], check=True)
 result = 0
 for folder in (source / "ts3", source):
+    if windows:
+        # Blood isolates the environment of pure test programs. Windows
+        # also searches the working directory for runtime dependencies.
+        for dll in inputs.glob("*.dll"):
+            shutil.copy2(dll, folder)
     print(f"Running {folder.name} tests", flush=True)
     run = subprocess.run([compiler, "test", "--release"], cwd=folder)
     if run.returncode:

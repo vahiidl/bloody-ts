@@ -49,6 +49,8 @@ jobs:
           path: dist/window.png
           if-no-files-found: warn
       - name: Exercise guest chat and voice over local UDP
+        id: guests
+        continue-on-error: true
         run: |
           python -m pip install --only-binary=:all: cryptography==46.0.5 pynacl==1.6.2 pycryptodome==3.23.0
           python native/blood/ports/conversation.py build-preview/test/MacOS/peer-test
@@ -84,7 +86,7 @@ jobs:
           name: Bloody-TS-macos-arm64
           path: dist
           if-no-files-found: error
-      - name: Require both suites
-        if: steps.files.outcome != 'success' || steps.units.outcome != 'success' || steps.foreground.outcome != 'success'
+      - name: Require native tests and acceptance checks
+        if: steps.guests.outcome != 'success' || steps.files.outcome != 'success' || steps.units.outcome != 'success' || steps.foreground.outcome != 'success'
         shell: bash
         run: exit 1

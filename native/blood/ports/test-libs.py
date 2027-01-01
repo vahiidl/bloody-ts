@@ -15,6 +15,10 @@ for name in ["openssl", "sodium", "SDL3", "fontconfig", "freetype2"]:
 for name in ["gcrypt.h", "gpg-error.h", "sodium.h", "zlib.h", "zconf.h"]:
     shutil.copy2(sdk / "include" / name, include)
 
+# The MinGW zconf.h expects POSIX declarations from unistd.h.
+# MSVC provides the equivalent declarations in io.h and sys/types.h.
+(include / "unistd.h").write_text("#include <io.h>\n#include <sys/types.h>\n")
+
 for name in "SDL3 crypto gcrypt sodium freetype harfbuzz opus utf8proc png16 fribidi fontconfig z".split():
     if name == "z":
         dll = payload / "zlib1.dll"

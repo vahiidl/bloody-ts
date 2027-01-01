@@ -86,6 +86,17 @@ replace("linux_desktop_tests", section("linux_desktop_tests", "        let n = N
         assert !desktop_events(mut n,mut a,0)
 ''')
 if (root / "private.c").exists():
+    # Exercise the same socket handle as the shipping Winsock adapter.
+    for name in ("ts3/wire/ping_tests", "ts3/wire/license_ack_tests"):
+        replace(name, """let fd = std.sys.dial_udp(std.sys.SocketAddr.localhost(port))?
+            defer std.sys.Net.close_quiet(move fd)""", """let raw = open_datagram(std.sys.SocketAddr.localhost(port))
+            assert raw >= 0
+            defer close_datagram(raw)""")
+    replace("ts3/wire/ping_tests", "fd:fd.borrow().raw_fd()", "fd:raw")
+    replace("ts3/wire/license_ack_tests", "let raw = fd.borrow().raw_fd()", "")
+    replace("ts3/wire/profile_tests", """let st = std.os.lstat(path)?
+                assert std.sys.stat_mode(st) & 511 == 384""",
+            "assert Native.secure(std.bytes.of_str(path),false,false)")
     for name in ("board_tests", "file_tests", "hypr_config_tests"):
         replace(name, "provide {std.sys.Host,", "provide {Native,std.sys.Host,")
 

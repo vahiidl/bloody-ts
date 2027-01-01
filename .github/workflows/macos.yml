@@ -52,6 +52,10 @@ jobs:
         run: |
           python -m pip install --only-binary=:all: cryptography==46.0.5 pynacl==1.6.2 pycryptodome==3.23.0
           python native/blood/ports/conversation.py build-preview/test/MacOS/peer-test
+      - name: Run native Blood and TS3 tests
+        id: units
+        continue-on-error: true
+        run: python native/blood/ports/native-test.py
       - name: Create a drag-to-install image
         run: |
           mkdir image
@@ -66,3 +70,7 @@ jobs:
           name: Bloody-TS-macos-arm64
           path: dist
           if-no-files-found: error
+      - name: Require both suites
+        if: steps.units.outcome != 'success'
+        shell: bash
+        run: exit 1

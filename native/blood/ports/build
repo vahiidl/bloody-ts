@@ -39,6 +39,10 @@ if [[ ${4-} == desktop-test ]]; then
     grep '^priv fn finish(' main.blood >> "$src/main.blood"
 fi
 python3 ports/stage.py "$target" "$src"
+if [[ ${4-} == suite ]]; then
+    mv "$src" "$out/suite"
+    exit
+fi
 cd "$src"
 entries=(checkdriver.main ts3helper.main bloody_ts.main)
 if [[ ${4-} == peer ]]; then

@@ -47,8 +47,13 @@ jobs:
         run: |
           python -m pip install --only-binary=:all: cryptography==46.0.5 pynacl==1.6.2 pycryptodome==3.23.0
           python native/blood/ports/conversation.py payload/peer-test.exe
+      - name: Run native Blood and TS3 tests
+        id: units
+        continue-on-error: true
+        run: python native/blood/ports/native-test.py
       - name: Make a portable zip and per-user installer
         run: |
+          if (Test-Path payload/suite.tar.gz) { throw "Test sources still in package" }
           Remove-Item -LiteralPath payload/checkdriver.exe,payload/peer-test.exe,payload/desktop-test.exe -ErrorAction Stop
           if ((Get-ChildItem payload/*.exe).Count -ne 2) { throw 'Unexpected executable in package' }
           Compress-Archive -Path payload/* -DestinationPath dist/Bloody-TS-windows-x64.zip
@@ -63,3 +68,7 @@ jobs:
           name: Bloody-TS-windows-x64
           path: dist
           if-no-files-found: error
+      - name: Require both suites
+        if: steps.units.outcome != 'success'
+        shell: bash
+        run: exit 1

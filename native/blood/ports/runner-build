@@ -21,7 +21,7 @@ export BLOOD_CALLS=off BLOOD_TOOLCHAIN_AUTO=0 BLOOD_TOOLCHAIN=local BLOOD_OFFLIN
 blood --version
 mkdir -p "$dest/output"
 case "$1" in
-    windows-x64) ports/windows "$dest/output" "$dest/cache" peer ;;
+    windows-x64) ports/windows "$dest/output" "$dest/cache" peer "$dest/suite-sdk" ;;
     macos-arm64)
         python3 locales/pack.py
         ports/build macos-arm64 "$dest/obj" objects
@@ -36,3 +36,9 @@ case "$1" in
         ;;
     *) exit 2 ;;
 esac
+ports/build "$1" "$dest" ir suite
+python3 ports/suite.py "$dest/suite"
+cp -R assets "$dest/suite/"
+inputs=(suite)
+if [[ $1 == windows-x64 ]]; then inputs+=(suite-sdk); fi
+tar -C "$dest" -czf "$dest/output/suite.tar.gz" "${inputs[@]}"

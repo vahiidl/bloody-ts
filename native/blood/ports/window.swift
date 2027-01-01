@@ -24,7 +24,15 @@ if CommandLine.arguments[1] == "foreground" {
         }
     }
     pump(0.9)
-    guard app.isActive && window.isKeyWindow else {exit(1)}
+    if !app.isActive || !window.isKeyWindow {
+        NSRunningApplication.current.activate(options: [.activateIgnoringOtherApps])
+        window.makeKeyAndOrderFront(nil)
+        pump(0.9)
+    }
+    guard app.isActive && window.isKeyWindow else {
+        print("The Mac runner did not grant focus to the second window")
+        exit(78)
+    }
     guard CommandLine.arguments.last == "talk", CGPreflightPostEventAccess(),
           CGPreflightListenEventAccess() else {
         print("No grant for a synthetic background hold on this Mac runner")

@@ -364,6 +364,10 @@ def background_talk(client, endpoint, side):
         if front.poll() is None:
             front.kill()
         status = front.wait()
+    if not windows and status == 78:
+        assert client.frames == start
+        print("SKIP Mac background input because the runner retained app focus")
+        return
     if not windows and status == 77 and client.frames == start:
         print("PASS silent with a different Mac app in front")
         return

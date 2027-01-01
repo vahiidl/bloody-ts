@@ -1,29 +1,37 @@
 namespace bloody_ts
 
-test "background talk needs a fresh edge after focus, lock, suspend and modifier release" {
+priv fn verify_talk_stop(front:u64,state:i32,stamp:u64) {
     let v = VoicePanel {room:5,session:8,want_mic:true,mic:true,global_ready:true,binding:"F6"}
     v.prefs.global_ptt = true
     let p = ShortcutPortal {}
-    talk_sample(mut p,mut v,1,1)
+    talk_sample(mut p,mut v,1,1,1000)
     assert !v.held
-    for state in [1i32,-3,2] {
-        talk_sample(mut p,mut v,1,0)
-        talk_sample(mut p,mut v,1,1)
-        assert v.held && v.background && v.queue[v.queue.len()-1].background
-        talk_sample(mut p,mut v,1,1)
-        assert v.held
-        talk_sample(mut p,mut v,2,state)
-        assert !v.held && !v.background && !v.queue[v.queue.len()-1].on
-        talk_sample(mut p,mut v,2,1)
-        assert !v.held
-    }
-    talk_sample(mut p,mut v,2,0)
-    talk_sample(mut p,mut v,2,1)
+    talk_sample(mut p,mut v,1,0,1016)
+    talk_sample(mut p,mut v,1,1,1032)
+    assert v.held && v.background && v.queue[v.queue.len()-1].background
+    talk_sample(mut p,mut v,1,1,1048)
     assert v.held
-    talk_sample(mut p,mut v,2,2)
+    talk_sample(mut p,mut v,front,state,stamp)
+    assert !v.held && !v.background && !v.queue[v.queue.len()-1].on
+    let next = if front == 0 {1u64} else {front}
+    talk_sample(mut p,mut v,next,1,stamp+16)
     assert !v.held
-    talk_sample(mut p,mut v,2,1)
-    assert !v.held
+    talk_sample(mut p,mut v,next,0,stamp+32)
+    talk_sample(mut p,mut v,next,1,stamp+48)
+    assert v.held && v.background
+}
+
+test "switching between foreground apps closes a desktop hold" {
+    verify_talk_stop(2,1,1064)
+}
+test "a locked desktop needs a fresh talk press after unlocking" {
+    verify_talk_stop(0,-3,1064)
+}
+test "a long pause closes talk even if the same app is still in front" {
+    verify_talk_stop(1,1,1399)
+}
+test "releasing a required modifier while holding the key closes talk" {
+    verify_talk_stop(1,2,1064)
 }
 
 test "permission loss stops the desktop hold and keeps the local shortcut" {
@@ -35,11 +43,12 @@ test "permission loss stops the desktop hold and keeps the local shortcut" {
     a.audio.global_ready = true
     a.audio.binding = "F6"
     let p = ShortcutPortal {}
-    talk_sample(mut p,mut a.audio,1,0)
-    talk_sample(mut p,mut a.audio,1,1)
+    talk_sample(mut p,mut a.audio,1,0,1000)
+    talk_sample(mut p,mut a.audio,1,1,1016)
     assert a.audio.background
-    talk_sample(mut p,mut a.audio,1,-2)
+    talk_sample(mut p,mut a.audio,1,-2,1032)
     assert !a.audio.held && !a.audio.global_ready && !a.audio.prefs.global_ptt
+    assert !a.audio.queue[a.audio.queue.len()-1].on
     assert a.audio.binding.is_empty() && a.audio.desktop.error[0].contains("Input Monitoring")
     assert voice_input(mut a,0x4000003f,0,false) && a.audio.held && !a.audio.background
     voice_focus(mut a.audio,false)

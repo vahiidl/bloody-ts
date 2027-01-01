@@ -118,7 +118,7 @@ static uint64_t clock_ms(void) { return clock_gettime_nsec_np(CLOCK_MONOTONIC) /
 
 // mode 0 checks support, 1 is an explicit opt-in, 2 samples in the
 // background. Both native clocks advance during system sleep.
-int bts_talk(uint32_t code, unsigned mods, int mode, uint64_t *front) {
+int bts_talk(uint32_t code, unsigned mods, int mode, uint64_t *front, uint64_t *stamp) {
     int key = virtual_key(code);
     if (key < 0) return UNSUPPORTED;
 #ifndef _WIN32
@@ -134,12 +134,9 @@ int bts_talk(uint32_t code, unsigned mods, int mode, uint64_t *front) {
     }
 #endif
     if (mode != 2) return UP;
-    static uint64_t last;
-    uint64_t now = clock_ms();
-    bool gap = now-last > 350;
-    last = now;
     *front = foreground();
-    if (gap || !*front) return PAUSED;
+    *stamp = clock_ms();
+    if (!*front) return PAUSED;
     if (!pressed(key)) return UP;
     return modifiers(mods) ? DOWN : PARTIAL;
 }

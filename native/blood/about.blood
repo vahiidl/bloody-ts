@@ -1,6 +1,6 @@
 namespace bloody_ts
 
-priv const RELEASE_VERSION: str = "0.1.0"
+priv const RELEASE_VERSION: str = "0.1.1"
 struct About {action: i32 = -1, note: str = ""}
 
 // Only fixed labels. Do not copy logs, environment values or session state.

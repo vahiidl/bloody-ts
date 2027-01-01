@@ -68,7 +68,7 @@ pub fn main() -> u8 {
                 init_home(mut a,server)
             }
             if directory && !query.is_empty() { dispatch(mut a,"Ctrl+K",""); dispatch(mut a,"",query) }
-            let _ = Native.metadata(c"Bloody TS",c"0.1.0",c"bloody-ts")
+            let _ = Native.metadata(c"Bloody TS",c"0.1.1",c"bloody-ts")
             let _ = Native.hint(c"SDL_QUIT_ON_LAST_WINDOW_CLOSE",c"0")
             let _ = Native.hint(c"SDL_MOUSE_FOCUS_CLICKTHROUGH",c"1")
             let _ = Native.hint(c"SDL_IME_IMPLEMENTED_UI",c"composition")

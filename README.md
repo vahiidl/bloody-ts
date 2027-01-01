@@ -40,7 +40,7 @@ Use Terminal on an Apple silicon Mac with macOS 15 or later. Apple has not notar
 curl -fsSL https://github.com/vahiidl/bloody-ts/releases/latest/download/install.sh | sh
 ```
 
-On both previews, push to talk needs the window in front. Real-device testing is limited. See [platform limits](docs/PLATFORMS.md#verification-and-limitations) and [update and removal](docs/PLATFORMS.md#update-or-uninstall).
+To talk while a game is in front, turn on [Use in games and other apps](docs/PLATFORMS.md#talking-in-games-and-other-apps). Real-device testing is limited. See [platform limits](docs/PLATFORMS.md#verification-and-limitations) and [update and removal](docs/PLATFORMS.md#update-or-uninstall).
 
 ## What you can do
 

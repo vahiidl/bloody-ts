@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- Windows and macOS now connect to servers by short name, by a name with TeamSpeak service records and through TSDNS, as Linux does.
+- On Windows and macOS, push to talk can work while a game or another app is in front. Turn on **Voice → Push to talk → Use in games and other apps**. macOS asks for Input Monitoring first. See [how it works and its limits](docs/PLATFORMS.md#talking-in-games-and-other-apps).
+
 ## 0.1.0
 
 The first release targets Linux x86-64 on Wayland or X11 and includes previews for Windows 10/11 x64 and macOS 15 or later on Apple silicon.

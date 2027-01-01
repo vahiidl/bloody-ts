@@ -66,7 +66,7 @@ A name without a port tries TeamSpeak SRV records, TSDNS and the system address 
 Choose **Voice → Push to talk → Use in games and other apps** and enable the microphone. Try the default **F6** or choose a shortcut or mouse side button. Pick one your game does not use. The game still receives it. Only the chosen key or button and its required modifiers are checked. No keystrokes are recorded.
 
 * **Windows** needs no administrator privileges. [Windows can block key state access](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getasynckeystate) when a game runs as administrator. If talk stops working, run the game normally or bring Bloody TS to the front.
-* **macOS** asks for Input Monitoring only when you turn this on. In **System Settings → Privacy & Security → Input Monitoring**, allow Bloody TS, reopen it if prompted and turn the option on again if necessary. Declining keeps the shortcut in the Bloody TS window. Microphone permission is separate.
+* **macOS** asks for Input Monitoring only when you turn this on. In **System Settings → Privacy & Security → Input Monitoring**, allow Bloody TS, reopen it if prompted and turn the option on again if necessary. Declining keeps the shortcut in the Bloody TS window. Microphone permission is separate. The app is ad-hoc signed, so macOS may ask for both again after an update.
 
 Switching apps, locking the screen, sleep or losing permission ends a background hold. Release and press again after returning. The desktop hold also stops after 90 seconds. Other global shortcuts such as mute are unavailable in these previews.
 

@@ -1,6 +1,6 @@
 Package {
     name: "bloody_ts"
-    version: "0.1.0"
+    version: "0.1.1"
     entry: "bloody_ts.main"
     deps: [Dep { name: "clips", source: .Path { path: "ts3/clips" }, caps: [] }]
     ffi: Ffi {

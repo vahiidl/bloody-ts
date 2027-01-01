@@ -31,9 +31,10 @@ change("package", 'symbols: [', 'symbols: ["bts_*", ')
 change("package", target.split("-")[0]+": Link {", target.split("-")[0]+': Link { c_sources: ["desktop.c"],')
 (root / "desktop.c").write_bytes((ports / "desktop.c").read_bytes())
 
-change("ts3/helper/package", "symbols: [", 'symbols: ["bts_resolve", ')
+change("ts3/helper/package", "symbols: [", 'symbols: ["bts_resolve", "bts_query", "bts_ticket", "bts_curl", ')
 change("ts3/wire/package", '"primitives.c"', '"primitives.c", "network.c"')
 (root / "ts3/wire/network.c").write_bytes((ports / "network.c").read_bytes())
+(root / "ts3/wire/discovery.h").write_bytes((ports / "discovery.h").read_bytes())
 
 # Reuse the transfer protocol and stream loop. Portable directory
 # descriptors replace the Linux-only file descriptor path.
@@ -80,6 +81,9 @@ priv fn translated(l:Language,key:str) -> str {""")
         change(name, '/.config"', '/Library/Application Support"')
     sys.exit()
 
+# Older Windows curl versions do not support --fail-with-body.
+# named_reply already checks the exact HTTP status, including 404.
+change("ts3/helper/discovery", '"--fail-with-body",', '')
 # A URL dispatched by Windows is one argument, never additional options.
 if "let flag = args[i].clone()" in (root / "main.blood").read_text():
     change("main", 'if flag == "--preview"', """if flag == "--invite" {
@@ -136,6 +140,11 @@ def native_effect(name, effect):
 
 
 change("ts3/wire/native", "service Native {", "service Native {\n" + (ports / "wire-native.in").read_text())
+for name in ("srv", "tsdns", "nickname", "resolve"):
+    native_effect("ts3/helper/" + name, "std.sys.Clock")
+change("ts3/helper/tsdns", """        let p = std.os.poll_batch(fd.borrow().raw_fd(),1)
+        if (std.os.Libc.poll(mut p,std.ffi.CNfds.from_u64(1),250) ?? 0) <= 0 {break}
+        let n = std.os.recv(fd,mut data[used..])""", """        let n = read_name(fd,mut data[used..])""")
 for name in ("connection", "idle", "license_ack", "passwords", "pump"):
     native_effect("ts3/wire/" + name, "Native")
 for name in ("input", "output", "main", "passwords", "resolve", "transfer"):

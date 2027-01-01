@@ -32,3 +32,22 @@ test "TSDNS accepts explicit numeric targets and rejects errors" {
     assert tsdns_answer("127.0.0.1:9987\r\n") is .Some(_)
     assert tsdns_answer("404") is .None && tsdns_answer("other.example:80") is .None
 }
+
+priv fn name_reply(address: std.sys.SocketAddr,name: str) -> Option<str> needs {std.os.Libc} {
+    let fd = std.os.tcp_connect_addr(address,.Some(std.os.Timespec {sec:0,nsec:450000000})) ?? {return .None}
+    defer std.os.close_quiet(move fd)
+    std.os.set_nonblocking(fd) ?? {return .None}
+    std.os.send_all(fd,name) ?? {return .None}
+    let data = [0u8;256]
+    let used = 0u64
+    for _ in 0..4 {
+        let p = std.os.poll_batch(fd.borrow().raw_fd(),1)
+        if (std.os.Libc.poll(mut p,std.ffi.CNfds.from_u64(1),250) ?? 0) <= 0 {break}
+        let n = std.os.recv(fd,mut data[used..]) ?? {return .None}
+        if n == 0 {break}
+        used += n
+        if used == 256 {return .None}
+        if data[used-1] == 10 {break}
+    }
+    .Some(std.bytes.to_str(data[..used]) ?? "")
+}

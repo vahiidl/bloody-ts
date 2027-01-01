@@ -35,24 +35,4 @@ priv fn find(host: str, family: u64) -> Option<str> needs { Resolver,std.Unsafe 
     }
 }
 
-priv fn discover(query:str) -> Vec<Service> needs {Resolver} {
-    if query.is_empty() {return []}
-    provide {std.mem.Arena} {
-        let key = std.ffi.CStr.from_str(query) ?? {return []}
-        let data = [0u8;8192]
-        let n = Resolver.query(key,1,33,mut data,8192)
-        if n <= 0 || n > 8192 {return []}
-        srv_records(data[..n.to_u64()],query) ?? []
-    }
-}
-
-priv fn route_ticket() -> u64 needs {Resolver} {Resolver.random().to_u64()}
-
-priv fn ask_name(name: str) -> Option<str> needs {std.sys.Process} {
-    let cmd = std.sys.command("/usr/bin/curl")
-    for arg in ["-q","--silent","--fail-with-body","--globoff","--proto","=https","--max-filesize","1024","--max-time","5",
-        "--write-out","\n%{http_code}","https://named.myteamspeak.com/lookup?name=$name"] {cmd.args.push(arg.clone())}
-    cmd.timeout_ns = 7*SECOND
-    let out = std.sys.Process.run_status(cmd) ?? {return .None}
-    named_reply(out.stdout)
-}
+priv fn curl_path() -> Option<str> {.Some("/usr/bin/curl")}

@@ -18,8 +18,14 @@ static bool init(void) { return InitOnceExecuteOnce(&ready, start_winsock, NULL,
 static bool init(void) { return true; }
 #endif
 
+#include "discovery.h"
+
 int bts_resolve(const char *host, char *out, size_t cap) {
     if (!init() || cap < 64) return -1;
+#ifdef BTS_PEER
+    if (!strcmp(host, "loop.invalid.")) host = "127.0.0.1";
+    if (strcmp(host, "127.0.0.1")) return -1;
+#endif
     struct addrinfo hints = {0}, *list = NULL;
     hints.ai_socktype = SOCK_DGRAM;
     if (getaddrinfo(host, NULL, &hints, &list)) return -1;

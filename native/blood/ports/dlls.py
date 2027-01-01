@@ -6,7 +6,7 @@ import subprocess
 import sys
 
 prefix, out = map(Path, sys.argv[1:])
-system = set("""advapi32 bcrypt crypt32 dwrite gdi32 imm32 kernel32 ole32 oleaut32
+system = set("""advapi32 dnsapi bcrypt crypt32 dwrite gdi32 imm32 kernel32 ole32 oleaut32
 rpcrt4 setupapi shell32 user32 usp10 version winmm ws2_32""".split())
 libs = {x.name.lower(): x for x in prefix.glob("*.dll")}
 pending = [out / (name + ".exe") for name in ("bloody-ts", "bloody-ts-helper", "checkdriver")]

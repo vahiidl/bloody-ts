@@ -1,0 +1,136 @@
+name: Check published installers
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+  push:
+    branches: [release-check]
+
+# Use only the public Latest assets, with no checkout or repository access.
+permissions: {}
+env:
+  SDL_AUDIO_DRIVER: dummy
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 8
+    steps:
+      - name: Confirm the README command starts interactive Setup
+        run: |
+          $job = Start-Job {
+            $ErrorActionPreference = 'Stop'
+            & ([scriptblock]::Create((Invoke-RestMethod -UseBasicParsing https://github.com/vahiidl/bloody-ts/releases/latest/download/install.ps1)))
+          }
+          try {
+            $deadline = (Get-Date).AddMinutes(2)
+            do {
+              $setup = Get-Process -Name Bloody-TS-Setup-x64 -ErrorAction SilentlyContinue
+              if ($setup) { break }
+              if ($job.State -ne 'Running') {
+                Receive-Job $job
+                throw 'README command exited before starting Setup'
+              }
+              Start-Sleep -Milliseconds 250
+            } while ((Get-Date) -lt $deadline)
+            if (!$setup) { throw 'Timed out waiting for interactive Setup' }
+            Write-Host 'The public README command launched Bloody-TS-Setup-x64.exe'
+            # The interactive wizard waits for a user. Stop its process tree
+            # and let the installer script clean up its temporary download.
+            taskkill /PID $setup.Id /T /F
+            Wait-Job $job -Timeout 15 | Out-Null
+          } finally {
+            Remove-Job $job -Force
+          }
+      - name: Install quietly, check the window, update and uninstall
+        run: |
+          $folder = Join-Path $env:LOCALAPPDATA 'Programs\Bloody TS'
+          $profileFile = Join-Path $env:LOCALAPPDATA 'bloody-ts\identity'
+          function Install-Release {
+            & ([scriptblock]::Create((Invoke-RestMethod -UseBasicParsing https://github.com/vahiidl/bloody-ts/releases/latest/download/install.ps1))) -Quiet
+          }
+          function Test-Window {
+            $app = Start-Process -FilePath "$folder\bloody-ts.exe" -PassThru
+            try {
+              Start-Sleep -Seconds 5
+              $app.Refresh()
+              if ($app.HasExited -or ($app.MainWindowHandle -eq [IntPtr]::Zero) -or !$app.Responding) {
+                throw 'Expected a responsive Bloody TS window'
+              }
+              Write-Host 'Window is open and responding'
+            } finally {
+              if (!$app.HasExited) { $app.Kill(); $app.WaitForExit() }
+            }
+          }
+          Install-Release
+          & "$folder\bloody-ts-helper.exe" --identity show '' | Out-Null
+          $before = (Get-FileHash -LiteralPath $profileFile).Hash
+          Test-Window
+          Install-Release
+          Test-Window
+          $result = Start-Process -FilePath "$folder\unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -PassThru -Wait
+          if ($result.ExitCode -or (Test-Path -LiteralPath "$folder\bloody-ts.exe")) {
+            throw 'Uninstall failed'
+          }
+          if ((Get-FileHash -LiteralPath $profileFile).Hash -ne $before) {
+            throw 'Profile changed during update or uninstall'
+          }
+          Write-Host 'Removed Bloody TS and retained the original profile'
+
+  unix:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    steps:
+      - name: Prepare the Linux display
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb x11-utils libxi6 libxkbcommon0 fontconfig fonts-dejavu-core fonts-noto-color-emoji
+      - name: Install with the README command, launch, update and uninstall
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ $RUNNER_OS == macOS ]]; then
+            folder="$HOME/Applications/Bloody TS.app"
+            app="$folder/Contents/MacOS/bloody-ts"
+            helper="$folder/Contents/MacOS/bloody-ts-helper"
+            profile="$HOME/Library/Application Support/bloody-ts/identity"
+          else
+            folder="$HOME/.local/opt/bloody-ts"
+            app="$HOME/.local/bin/bloody-ts"
+            helper="$folder/bloody-ts-helper"
+            profile="$HOME/.config/bloody-ts/identity"
+            export DISPLAY=:93 SDL_VIDEO_DRIVER=x11
+            Xvfb "$DISPLAY" -nolisten tcp -screen 0 1280x800x24 &
+            display=$!
+            trap 'kill "$display" || :' EXIT
+          fi
+          unset XDG_CONFIG_HOME
+          check_app() {
+            "$app" &
+            local pid=$!
+            sleep 5
+            kill -0 "$pid"
+            if [[ $RUNNER_OS == Linux ]]; then
+              xwininfo -name 'Bloody TS' | grep 'IsViewable'
+            fi
+            kill "$pid"
+            wait "$pid" || :
+            echo 'Installed app stayed running'
+          }
+          curl -fsSL https://github.com/vahiidl/bloody-ts/releases/latest/download/install.sh | sh
+          "$helper" --identity show "" >/dev/null
+          test -s "$profile"
+          before=$(shasum -a 256 "$profile")
+          check_app
+          curl -fsSL https://github.com/vahiidl/bloody-ts/releases/latest/download/install.sh | sh -s -- update
+          check_app
+          curl -fsSL https://github.com/vahiidl/bloody-ts/releases/latest/download/install.sh | sh -s -- uninstall
+          test ! -e "$folder"
+          test ! -L "$app"
+          test "$before" = "$(shasum -a 256 "$profile")"
+          echo 'Removed Bloody TS and retained the original profile'

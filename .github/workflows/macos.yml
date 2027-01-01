@@ -73,8 +73,15 @@ jobs:
         run: |
           mkdir image
           ditto "build-preview/Bloody TS.app" "image/Bloody TS.app"
-          hdiutil create -volname "Bloody TS" -srcfolder image -format UDZO dist/Bloody-TS-macos-arm64.dmg
-          hdiutil verify dist/Bloody-TS-macos-arm64.dmg
+          dmg=dist/Bloody-TS-macos-arm64.dmg
+          for attempt in 1 2 3 4; do
+            if hdiutil create -ov -volname "Bloody TS" -srcfolder image -format UDZO "$dmg"; then
+              break
+            fi
+            if [[ $attempt == 4 ]]; then exit 1; fi
+            sleep 3
+          done
+          hdiutil verify "$dmg"
       - name: Verify checksums, installation, launch and removal
         id: installed
         continue-on-error: true

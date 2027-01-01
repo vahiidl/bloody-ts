@@ -78,13 +78,13 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Inno Setup failed' }
       - name: Verify checksums, installation, launch and removal
         run: ./native/blood/ports/install-windows.ps1
+      - name: Require native tests and acceptance checks
+        if: steps.guests.outcome != 'success' || steps.files.outcome != 'success' || steps.units.outcome != 'success' || steps.foreground.outcome != 'success'
+        shell: bash
+        run: exit 1
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           retention-days: 7
           name: Bloody-TS-windows-x64
           path: dist
           if-no-files-found: error
-      - name: Require native tests and acceptance checks
-        if: steps.guests.outcome != 'success' || steps.files.outcome != 'success' || steps.units.outcome != 'success' || steps.foreground.outcome != 'success'
-        shell: bash
-        run: exit 1

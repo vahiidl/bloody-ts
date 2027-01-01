@@ -10,7 +10,7 @@ def capture(pid, picture):
         subprocess.run(["pwsh", "-NoProfile", "-File", here / "window.ps1",
                         str(pid), picture], timeout=30, check=True)
     else:
-        window = subprocess.check_output(["swift", here / "window.swift", str(pid)],
+        window = subprocess.check_output([Path("build-preview/window-id").resolve(), str(pid)],
                                           text=True, timeout=90).strip()
         if not window.isdigit():
             sys.exit("No native window")

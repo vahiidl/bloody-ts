@@ -68,25 +68,26 @@ jobs:
           name: macos-connected
           path: dist/connected.png
           if-no-files-found: warn
+      - name: Create a drag-to-install image
+        run: |
+          mkdir image
+          ditto "build-preview/Bloody TS.app" "image/Bloody TS.app"
+          hdiutil create -volname "Bloody TS" -srcfolder image -format UDZO dist/Bloody-TS-macos-arm64.dmg
+          hdiutil verify dist/Bloody-TS-macos-arm64.dmg
+      - name: Verify checksums, installation, launch and removal
+        id: installed
+        continue-on-error: true
+        run: native/blood/ports/install-macos
       - name: Run native Blood and TS3 tests
         id: units
         continue-on-error: true
         run: python native/blood/ports/native-test.py
-      - name: Create a drag-to-install image
-        run: |
-          mkdir image
-          mv "build-preview/Bloody TS.app" image/
-          hdiutil create -volname "Bloody TS" -srcfolder image -format UDZO dist/Bloody-TS-macos-arm64.dmg
-          hdiutil verify dist/Bloody-TS-macos-arm64.dmg
-      - name: Verify checksums, installation, launch and removal
-        run: native/blood/ports/install-macos
+      - name: Require native tests and acceptance checks
+        if: steps.installed.outcome != 'success' || steps.guests.outcome != 'success' || steps.files.outcome != 'success' || steps.units.outcome != 'success' || steps.foreground.outcome != 'success'
+        run: exit 1
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           retention-days: 7
           name: Bloody-TS-macos-arm64
           path: dist
           if-no-files-found: error
-      - name: Require native tests and acceptance checks
-        if: steps.guests.outcome != 'success' || steps.files.outcome != 'success' || steps.units.outcome != 'success' || steps.foreground.outcome != 'success'
-        shell: bash
-        run: exit 1

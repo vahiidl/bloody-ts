@@ -17,3 +17,8 @@ for _ in 0..<50 {
     }
     Thread.sleep(forTimeInterval: 0.2)
 }
+let all = CGWindowListCopyWindowInfo([.optionAll], kCGNullWindowID) as? [[String:Any]] ?? []
+let owned = all.filter { $0[kCGWindowOwnerPID as String] as? Int == pid }
+let detail = "No visible window for app. Total windows owned by app: \(owned.count)\n"
+FileHandle.standardError.write(Data(detail.utf8))
+exit(1)

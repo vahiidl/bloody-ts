@@ -35,11 +35,12 @@ for entry in checkdriver.main ts3helper.main; do
         -lcrypto -lgcrypt -lsodium -lSDL3 -lopus -lbcrypt -lsynchronization -luserenv -lws2_32 -ladvapi32 "${runtime[@]}" -o "$out/$name.exe"
 done
 link_desktop() {
-    "${cc[@]}" "$1/"*.o ports/desktop.c -DBTS_DESKTOP ports/private.c -ladvapi32 "${@:3}" \
+    "${cc[@]}" "$1/"*.o "${desktop_source:-ports/desktop.c}" -DBTS_DESKTOP ports/private.c -ladvapi32 "${@:3}" \
     -lSDL3 -lopus -lfreetype -lharfbuzz -lutf8proc -lpng16 -lz -lfribidi -lfontconfig -lbcrypt -lsynchronization -luserenv -lws2_32 "${runtime[@]}" -o "$2"
 }
 link_desktop "$work/bloody_ts.main.objects" "$out/bloody-ts.exe" -mwindows "$work/app.res"
 if [[ ${3-} == peer ]]; then
+    desktop_source=ports/window-test.c link_desktop "$work/bloody_ts.main.objects" "$out/window-test.exe" -mwindows "$work/app.res"
     ports/build windows-x64 "$work/desktop" objects desktop-test
     link_desktop "$work/desktop/bloody_ts.main.objects" "$out/desktop-test.exe"
     ports/build windows-x64 "$work/peer" objects peer

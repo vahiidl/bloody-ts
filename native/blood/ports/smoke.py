@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from capture import capture
 
 app, picture = (Path(arg).resolve() for arg in sys.argv[1:3])
 here = Path(__file__).parent.resolve()
@@ -17,17 +18,7 @@ with tempfile.TemporaryDirectory() as home:
             time.sleep(5)
             if ui.poll() is not None:
                 sys.exit(f"Window exited during startup ({ui.returncode})")
-            if windows:
-                subprocess.run(["pwsh", "-NoProfile", "-File", here / "window.ps1",
-                                str(ui.pid), picture], timeout=30, check=True)
-            else:
-                window = subprocess.check_output(["swift", here / "window.swift", str(ui.pid)],
-                                                  text=True, timeout=90).strip()
-                if not window.isdigit():
-                    sys.exit("No native window")
-                subprocess.run(["screencapture", "-x", "-l", window, picture], timeout=15, check=True)
-            if not picture.is_file() or picture.stat().st_size < 4096:
-                sys.exit("Empty window capture")
+            capture(ui.pid, picture)
             subprocess.run([app], timeout=10, check=True)
         finally:
             ui.terminate()

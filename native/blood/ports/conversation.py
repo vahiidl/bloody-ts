@@ -16,6 +16,8 @@ import time
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ts3/wire/tests"))
 import peer
 
+window_mode = len(sys.argv) > 2
+
 helper = Path(sys.argv[1]).resolve()
 pin = hashlib.sha256(peer.der()).hexdigest()
 
@@ -93,15 +95,26 @@ class Client:
         if kind == 2:
             self.confirm(seq)
             parts = dict(p.split(b"=", 1) for p in body.split()[1:] if b"=" in p)
+            if body.startswith(b"clientmove ") and window_mode:
+                assert parts[b"cid"] == b"7"
+                self.command(f"notifyclientmoved clid={cid} ctid=7")
+                self.joined = True
+                print("PASS channel selected", flush=True)
             if body.startswith(b"sendtextmessage "):
                 assert parts[b"targetmode"] == b"2"
-                other.command(f"notifytextmessage invokerid={cid} invokername={self.name} invokeruid={self.uid} targetmode=2 msg={parts[b'msg'].decode()}")
+                if window_mode:
+                    assert self.joined and parts[b"msg"] == b"Hello"
+                    self.posted = True
+                    print("PASS clipboard paste and Enter", flush=True)
+                else:
+                    other.command(f"notifytextmessage invokerid={cid} invokername={self.name} invokeruid={self.uid} targetmode=2 msg={parts[b'msg'].decode()}")
             if b"return_code" in parts:
                 self.command("error id=0 return_code=" + parts[b"return_code"].decode())
         elif kind == 0:
             assert cid == self.cid and body[:2] == seq.to_bytes(2)
             payload = body[:2] + cid.to_bytes(2) + body[2:]
-            other.sock.send(peer.packet(seq, 0, payload, other.iv))
+            if not window_mode:
+                other.sock.send(peer.packet(seq, 0, payload, other.iv))
             if len(body) > 3:
                 self.frames += 1
 
@@ -147,51 +160,53 @@ def wait(c, name, timeout=6, **fields):
     raise TimeoutError(f"{c.name} waiting for {name} {fields}")
 
 
-with tempfile.TemporaryDirectory() as root:
-    clients = a, b = Client(Path(root), "Aster", 42), Client(Path(root), "Birch", 9)
-    try:
-        assert a.uid != b.uid
-        a.start("0"*64)
-        reason = a.events.get(timeout=5)
-        assert reason["event"] == "disconnected" and "identity changed" in reason["error"], reason["error"]
-        a.close()
-        print("PASS changed server key refused", flush=True)
-        a.start("first-use")
-        b.start(pin)
-        for c, other in ((a,b),(b,a)):
-            c.enter(other)
-            joined = wait(c, "connected")
-            assert joined["joined"] == 4 and [r["id"] for r in joined["rooms"]] == [4,7]
-            assert joined["self"] == pin + ":" + c.uid.replace(r"\/", "/"), "Guest identity mismatch"
-        print("PASS two guest logins and channel lists", flush=True)
-        for c, other in ((a,b),(b,a)):
-            c.send("send", id=18, kind="room", target="4", body=c.name)
-            wait(c, "sent", id=18)
-            wait(other, "message", body=c.name, author=c.name)
-            c.audio("setup")
-            wait(c, "voice", sound=True)
-            c.audio("mic")
-            wait(c, "voice", mic=True)
-            c.audio("quality")
-            wait(c, "quality_history")
-        print("PASS chat and dummy audio setup in both directions", flush=True)
-        for c, other in ((a,b),(b,a)):
-            service(0.2)
-            assert c.frames == 0, "Audio sent before push to talk"
-            c.audio("ptt", hold_id=1)
-            service(0.4)
-            assert c.frames >= 3, "Missing focused voice packets"
-            c.audio("focus", False)
-            service(0.15)
-            count = c.frames
-            service(0.2)
-            assert count == c.frames, "Capture continued after loss of focus"
-        for c in clients:
-            wait(c, "quality", heard=True)
-        print("PASS verified incoming voice in both directions and focus loss", flush=True)
-    finally:
-        for c in clients:
-            c.close()
+if not window_mode:
+    with tempfile.TemporaryDirectory() as root:
+        clients = a, b = Client(Path(root), "Aster", 42), Client(Path(root), "Birch", 9)
+        try:
+            assert a.uid != b.uid
+            a.start("0"*64)
+            reason = a.events.get(timeout=5)
+            assert reason["event"] == "disconnected" and "identity changed" in reason["error"], reason["error"]
+            a.close()
+            print("PASS changed server key refused", flush=True)
+            a.start("first-use")
+            b.start(pin)
+            for c, other in ((a,b),(b,a)):
+                c.enter(other)
+                joined = wait(c, "connected")
+                assert joined["joined"] == 4 and [r["id"] for r in joined["rooms"]] == [4,7]
+                assert joined["self"] == pin + ":" + c.uid.replace(r"\/", "/"), "Guest identity mismatch"
+            print("PASS two guest logins and channel lists", flush=True)
+            for c, other in ((a,b),(b,a)):
+                c.send("send", id=18, kind="room", target="4", body=c.name)
+                wait(c, "sent", id=18)
+                wait(other, "message", body=c.name, author=c.name)
+                c.audio("setup")
+                wait(c, "voice", sound=True)
+                c.audio("mic")
+                wait(c, "voice", mic=True)
+                c.audio("quality")
+                wait(c, "quality_history")
+            print("PASS chat and dummy audio setup in both directions", flush=True)
+            for c, other in ((a,b),(b,a)):
+                service(0.2)
+                assert c.frames == 0, "Audio sent before push to talk"
+                c.audio("ptt", hold_id=1)
+                service(0.4)
+                assert c.frames >= 3, "Missing focused voice packets"
+                c.audio("focus", False)
+                service(0.15)
+                count = c.frames
+                service(0.2)
+                assert count == c.frames, "Capture continued after loss of focus"
+            for c in clients:
+                wait(c, "quality", heard=True)
+            print("PASS verified incoming voice in both directions and focus loss", flush=True)
+        finally:
+            for c in clients:
+                c.close()
+
 
 
 class Endpoint:
@@ -245,7 +260,13 @@ def stage_desktop(root):
         for library in helper.parent.glob("*.dll"):
             shutil.copy2(library, folder)
     desktop = folder / ("bloody-ts" + helper.suffix)
-    shutil.copy2(helper.with_name("desktop-test" + helper.suffix), desktop)
+    name = "window-test" if window_mode else "desktop-test"
+    shutil.copy2(helper.with_name(name + helper.suffix), desktop)
+    if window_mode:
+        mac = sys.platform == "darwin"
+        assets = helper.parent.parent.parent / "Bloody TS.app/Contents/Resources" if mac else helper.parent
+        for image in assets.glob("bloody-ts.*.png"):
+            shutil.copy2(image, bundle / "Resources" if mac else folder)
     shutil.copy2(helper, folder / ("bloody-ts-helper" + helper.suffix))
     return desktop
 
@@ -266,6 +287,47 @@ def desktop_case(client, endpoint, expected, mode):
         finally:
             if ui.poll() is None:
                 ui.kill()
+
+
+def exercise_window(ui, client, endpoint, other):
+    from capture import capture
+    client.sock = endpoint
+    client.joined = client.posted = False
+    try:
+        endpoint.await_login(ui, 24)
+        client.login()
+        client.enter(other)
+        print("PASS guest login from Home", flush=True)
+        end = time.monotonic() + 16
+        while time.monotonic() < end and ui.poll() is None:
+            if select.select([endpoint.socket], [], [], 0.1)[0]:
+                client.relay(None)
+            if client.frames >= 3 and client.posted:
+                time.sleep(1.7)
+                break
+        assert client.joined, "No request to join Up"
+        assert client.posted, "Missing channel message"
+        assert client.frames >= 3, "Missing F6 voice packets"
+        print("PASS talk key in the foreground window")
+    finally:
+        if ui.poll() is None:
+            capture(ui.pid, Path(sys.argv[2]).resolve())
+
+
+if window_mode:
+    with tempfile.TemporaryDirectory() as root:
+        desktop = stage_desktop(Path(root))
+        c = Client(Path(root), "Cedar", 73)
+        other = Client(Path(root), "Birch", 9)
+        endpoint = Endpoint()
+        c.env["BLOODY_TS_TEST_PORT"] = endpoint.address.split(":")[1]
+        with subprocess.Popen([desktop], env=c.env) as ui:
+            try:
+                exercise_window(ui, c, endpoint, other)
+            finally:
+                ui.terminate()
+                endpoint.socket.close()
+    sys.exit(0)
 
 
 with tempfile.TemporaryDirectory() as root:

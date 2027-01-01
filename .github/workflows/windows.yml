@@ -55,6 +55,8 @@ jobs:
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           & $iscc "/O$PWD\dist" "/DPayload=$PWD\payload" native/blood/ports/setup.iss
           if ($LASTEXITCODE -ne 0) { throw 'Inno Setup failed' }
+      - name: Verify checksums, installation, launch and removal
+        run: ./native/blood/ports/install-windows.ps1
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           retention-days: 7

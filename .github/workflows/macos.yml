@@ -58,6 +58,8 @@ jobs:
           mv "build-preview/Bloody TS.app" image/
           hdiutil create -volname "Bloody TS" -srcfolder image -format UDZO dist/Bloody-TS-macos-arm64.dmg
           hdiutil verify dist/Bloody-TS-macos-arm64.dmg
+      - name: Verify checksums, installation, launch and removal
+        run: native/blood/ports/install-macos
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           retention-days: 7

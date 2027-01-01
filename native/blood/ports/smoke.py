@@ -6,7 +6,7 @@ import sys
 import tempfile
 import time
 
-app, picture = (Path(arg).resolve() for arg in sys.argv[1:])
+app, picture = (Path(arg).resolve() for arg in sys.argv[1:3])
 here = Path(__file__).parent.resolve()
 windows = sys.platform == "win32"
 helper = app.with_name("bloody-ts-helper" + app.suffix)
@@ -35,7 +35,7 @@ with tempfile.TemporaryDirectory() as home:
                 ui.wait(timeout=5)
             except subprocess.TimeoutExpired:
                 ui.kill()
-    if windows:
+    if windows and "--installed" not in sys.argv:
         subprocess.run([app.with_name("checkdriver.exe")], timeout=30, check=True)
     subprocess.run([sys.executable, here.parent / "check-replay", app], check=True, timeout=90)
     def identity():

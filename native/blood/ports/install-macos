@@ -1,0 +1,24 @@
+#!/bin/bash
+# Exercise the installer against this job's DMG without a public release.
+set -euo pipefail
+export HOME="$RUNNER_TEMP/Install Test"
+export PACKAGES="$PWD/dist"
+mkdir -p "$HOME/bin"
+cat > "$HOME/bin/curl" <<'STUB'
+#!/bin/sh
+set -eu
+while [ "$1" != -o ]; do shift; done
+cp "$PACKAGES/$2" "$2"
+STUB
+chmod +x "$HOME/bin/curl"
+export PATH="$HOME/bin:$PATH"
+app="$HOME/Applications/Bloody TS.app"
+touch dist/SHA256SUMS
+if sh install.sh || [[ -e "$app" ]]; then echo "Missing checksum accepted"; exit 1; fi
+(cd dist && shasum -a 256 Bloody-TS-macos-arm64.dmg > SHA256SUMS)
+sh install.sh
+sh install.sh update
+test -s "$app/Contents/Resources/BloodyTS.icns"
+python3 native/blood/ports/smoke.py "$app/Contents/MacOS/bloody-ts" "$RUNNER_TEMP/installed.png" --installed
+sh install.sh uninstall
+test ! -e "$app"

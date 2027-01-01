@@ -4,6 +4,55 @@
 set -eu
 fail() { echo "Bloody TS: $*" >&2; exit 1; }
 [ "$(id -u)" != 0 ] || fail "Run as your regular user, without sudo."
+if [ "$(uname -s)" = Darwin ]; then
+    target="$HOME/Applications/Bloody TS.app"
+    check_app() {
+        [ ! -L "$1" ] && [ -f "$1/Contents/Info.plist" ] &&
+            [ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$1/Contents/Info.plist")" = org.bloody-ts.desktop ] &&
+            codesign --verify --deep --strict "$1" || fail "Could not verify Bloody TS."
+    }
+    case ${1-install} in
+        uninstall)
+            check_app "$target"
+            rm -rf -- "$target"
+            echo "Removed Bloody TS. Your profile is unchanged."
+            exit ;;
+        install|update) ;;
+        *) fail "Use install, update or uninstall." ;;
+    esac
+    [ "$(uname -m)" = arm64 ] && [ "$(sw_vers -productVersion | cut -d. -f1)" -ge 15 ] ||
+        fail "Use an Apple silicon Mac with macOS 15 or later."
+    mkdir -p "$HOME/Applications"
+    work=$(mktemp -d "$HOME/Applications/.bloody-ts.XXXXXXXX")
+    mounted=
+    cleanup() {
+        if [ -n "$mounted" ]; then hdiutil detach "$work/image" -quiet || return 1; fi
+        if [ -d "$work/previous" ] && [ ! -e "$target" ]; then mv "$work/previous" "$target" || return 1; fi
+        rm -rf -- "$work"
+    }
+    trap cleanup EXIT
+    trap 'exit 1' HUP INT TERM
+    cd "$work"
+    repo=${BLOODY_TS_REPO:-vahiidl/bloody-ts}
+    archive=Bloody-TS-macos-arm64.dmg
+    for asset in SHA256SUMS "$archive"; do
+        curl --proto '=https' --proto-redir '=https' -fsSL "https://github.com/$repo/releases/latest/download/$asset" -o "$asset"
+    done
+    hash=$(awk -v file="$archive" '$2 == file {print $1}' SHA256SUMS)
+    [ "$hash" = "$(shasum -a 256 "$archive" | cut -d' ' -f1)" ] || fail "Checksum mismatch."
+    mkdir image
+    hdiutil attach -readonly -nobrowse -mountpoint "$work/image" "$archive" -quiet
+    mounted=yes
+    ditto "image/Bloody TS.app" "new.app"
+    check_app "$work/new.app"
+    if [ -e "$target" ] || [ -L "$target" ]; then
+        check_app "$target"
+        mv "$target" "$work/previous"
+    fi
+    mv "new.app" "$target"
+    echo "Installed in $target"
+    exit
+fi
 case ${1-install} in
     # Never read a deletion confirmation from a downloaded script.
     uninstall) exec "$HOME/.local/opt/bloody-ts/uninstall" </dev/null ;;

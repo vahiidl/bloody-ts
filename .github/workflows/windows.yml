@@ -3,7 +3,8 @@ on:
   workflow_call:
   workflow_dispatch:
   push:
-    branches: [native-ports]
+    branches: [main]
+  pull_request:
 permissions:
   contents: read
 jobs:

@@ -1,5 +1,6 @@
 """Keep portable state-machine tests, adapting OS-specific checks in the test tree only."""
 from pathlib import Path
+import re
 import sys
 
 source = Path(__file__).resolve().parents[1]
@@ -110,3 +111,18 @@ desktop.write_text(desktop.read_text().replace('if (!config) return NULL;', '''
     const char *fixtures = getenv("BLOODY_TS_TEST_FONTS");
     if (fixtures && !FcConfigAppFontAddDir(config, (const FcChar8 *)fixtures)) goto fail;
 ''').replace('#include <stddef.h>', '#include <stddef.h>\n#include <stdlib.h>'))
+
+
+# Even a pure case may link a native library from its package. Blood's
+# isolated pure tier has no DLL search path or test font directory.
+# Check the host fixture before each test so all native executables
+# inherit the private dependency paths and never use physical audio.
+for path in root.rglob("*.blood"):
+    if path.parent != root and path.parent.name not in ("driver", "helper", "wire", "voice"):
+        continue
+    text = path.read_text()
+    checked = re.sub(r'^test ".*" \{$', lambda m: m[0] +
+                     '\n    provide {std.sys.Host} {assert (std.os.env("SDL_AUDIO_DRIVER") ?? "") == "dummy"}',
+                     text, flags=re.M)
+    if checked != text:
+        path.write_text(checked)

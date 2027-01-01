@@ -36,7 +36,9 @@ priv fn reduced_motion(gio:u64,p:Paths) -> bool {false}
 priv fn run_window(mut a: App,mut c: Canvas,win:u64,listener:i32,helper:str) -> u8 needs {SessionSocket,JPEG,Vault,LocalDB,std.os.Libc,Chime,ShortcutBus,Settings,std.sys.Threads,Changes,Native,Child,std.Unsafe,Unicode,std.sys.Stdio,std.sys.Fs,std.sys.Env} {
     events(mut a,mut c,win,listener,helper,-1)
 }
-priv fn now() -> u64 needs {Native} {Native.ticks_ns()}
+// SDL may return zero on the first timer read. The editor reserves
+// zero for a command that should never join an undo group.
+priv fn now() -> u64 needs {Native} {std.num.max(1u64,Native.ticks_ns())}
 priv fn wall_time(mut ts:[u64]) -> bool needs {Native} {
     let ns = 0i64
     if !Native.utc(mut ns) || ns < 0 {return false}

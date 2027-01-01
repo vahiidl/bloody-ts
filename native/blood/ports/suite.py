@@ -89,6 +89,7 @@ replace("linux_desktop_tests", section("linux_desktop_tests", "        let n = N
 ''')
 if (root / "private.c").exists():
     replace("file_tests", '"/data', '"C:/data')
+    replace("file_tests", 'file:///data/', 'file:///C:/data/')
     replace("file_tests", '"/dir/', '"C:/dir/')
     replace("file_tests", '"/photo', '"C:/photo')
     replace("backup_tests", 'tmp.path().starts_with("/")', 'std.path.is_abs_in(std.path.host_flavor(),tmp.path())')

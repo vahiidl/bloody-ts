@@ -1,3 +1,42 @@
-namespace ts3helper
-// Directory pinning through /proc/self/fd is Linux-specific.
-priv fn transfer(t:Transfer) -> str {"File transfers are unavailable on this platform."}
+    // Keep an open directory across network waits. All staging, publishing
+    // and cleanup use names relative to that same descriptor.
+    let folder = std.os.open(parent,std.os.o_directory() | std.os.o_nofollow() | std.os.O_CLOEXEC,0) ?? {return bad}
+    let dir = std.os.DirFd.from_raw(std.os.into_raw(move folder))
+    defer std.os.DirFd.close_quiet(move dir)
+    let nonce = [0u8;16]
+    wire.Native.random(mut nonce)
+    let tmp = ".bloody-ts-${std.enc.hex_str(nonce)}"
+    let keep = !t.partial.is_empty()
+    if keep {
+        if t.partial.len() != 80 || !t.partial.starts_with(".bloody-ts-") || !t.partial.ends_with(".part") ||
+           !std.enc.is_lower_hex(t.partial[11..75]) || t.seek > t.size {return bad}
+        tmp = t.partial.clone()
+    }
+    let flags = if t.seek > 0 {std.os.O_APPEND} else {std.os.O_CREAT | std.os.O_EXCL}
+    let file = dir.open_at_bytes(std.bytes.of_str(tmp),flags | std.os.o_nofollow() | std.os.O_NONBLOCK | std.os.O_CLOEXEC | std.os.O_WRONLY,384) ?? {return bad}
+    defer remove_temp(dir,tmp,!keep)
+    let error = finish_file(t,move file,socket)
+    if !error.is_empty() {return error}
+    if cancelled() {return "Cancelled."}
+    if t.replace && !std.os.windows() {
+        dir.rename_at_bytes(std.bytes.of_str(tmp),dir,std.bytes.of_str(leaf)) ?? {return bad}
+    } else {
+        // Windows does not yet support replacing a name relative to a
+        // directory handle in Blood. Never fall back to a path-based write.
+        dir.link_at_bytes(std.bytes.of_str(tmp),dir,std.bytes.of_str(leaf),0) ?? {return "Cannot save here. Choose another filename."}
+        if keep {remove_temp(dir,tmp,true)}
+    }
+    ""
+}
+priv fn remove_temp(dir:std.os.DirFd,name:str,remove:bool) needs {std.os.Libc} {
+    if remove {dir.unlink_at(name,0) ?? {return}}
+}
+priv fn finish_file(t:Transfer,move file:std.os.Fd,socket:std.os.Fd) -> str needs {std.os.Libc,std.sys.Clock,wire.Native} {
+    defer std.os.close_quiet(move file)
+    let st = file.fstat() ?? {return "Cannot check this file."}
+    if std.sys.stat_mode(st)&61440 != 32768 || std.sys.stat_size(st).to_u64() != t.seek {return "Select the file again."}
+    let error = stream(t,file,socket)
+    if !error.is_empty() {return error}
+    std.os.sync(file) ?? {return "Could not finish saving the download."}
+    ""
+}

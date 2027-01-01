@@ -27,9 +27,8 @@ cp ports/desktop.in "$src/desktop_port.blood"
 cp ports/services.in "$src/services_port.blood"
 cp ports/runtime.in "$src/runtime_port.blood"
 cp ports/dns.in "$src/ts3/helper/linux_dns.blood"
-cp ports/transfer.in "$src/ts3/helper/linux_transfer.blood"
 if [[ $target == windows-x64 ]]; then
-    for part in helper/linux_io wire/linux_io wire/linux_files clips/linux_files voice/linux_files; do
+    for part in helper/linux_io wire/linux_io wire/linux_files; do
         cp "ports/${part%/*}-${part#*/linux_}.in" "$src/ts3/$part.blood"
     done
     cp ports/storage.in "$src/linux_storage.blood"

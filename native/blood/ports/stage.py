@@ -34,6 +34,18 @@ change("ts3/helper/package", "symbols: [", 'symbols: ["bts_resolve", ')
 change("ts3/wire/package", '"primitives.c"', '"primitives.c", "network.c"')
 (root / "ts3/wire/network.c").write_bytes((ports / "network.c").read_bytes())
 
+# Reuse the transfer protocol and stream loop. Portable directory
+# descriptors replace the Linux-only file descriptor path.
+transfer = root / "ts3/helper/linux_transfer.blood"
+text = transfer.read_text()
+text = text[:text.index("    let dir = std.os.open(parent,")]
+text = text.replace("code == 11 || code == 4", "code == std.os.EAGAIN || code == std.os.EINTR")
+text = text.replace("needs {std.os.Libc,std.sys.Clock}", "needs {std.os.Libc,std.sys.Clock,wire.Native}")
+text = text.replace('!t.local.starts_with("/")', '!std.path.is_abs_in(std.path.host_flavor(),t.local)')
+for op in ("parent", "file_name"):
+    text = text.replace(f"std.path.{op}(", f"std.path.{op}_in(std.path.host_flavor(),")
+transfer.write_text(text + (ports / "transfer.in").read_text())
+
 if target == "macos-arm64":
     change("keymap", 's.push("Ctrl+")', 's.push("Cmd+")')
     change("keymap", 's.push("Super+")', 's.push("Ctrl+")')
@@ -53,6 +65,14 @@ priv fn translated(l:Language,key:str) -> str {""")
     for name in ("linux_storage", "ts3/wire/linux_files"):
         change(name, '/.config"', '/Library/Application Support"')
     sys.exit()
+
+change("ts3/voice/wave", '!path.starts_with("/")', '!std.path.is_abs_in(std.path.host_flavor(),path)')
+change("ts3/voice/wave", 'p.name.replace("/","_")', 'p.name.replace("/","_").replace("\\\\","_").replace(":","_")')
+change("ts3/voice/linux_files", '(std.os.Libc.write(raw,bytes) ?? -1) == bytes.len().to_i64()', """let fd = std.os.from_raw(raw)
+    let ok = true
+    std.os.write_all(fd,bytes) ?? {ok = false}
+    let _ = std.os.into_raw(move fd)
+    ok""")
 
 # Windows LLP64, checked against the exact target headers in desktop.c.
 for name in ("emoji", "paint"):

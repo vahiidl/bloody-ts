@@ -47,6 +47,10 @@ jobs:
         run: |
           python -m pip install --only-binary=:all: cryptography==46.0.5 pynacl==1.6.2 pycryptodome==3.23.0
           python native/blood/ports/conversation.py payload/peer-test.exe
+      - name: Verify file transfers on loopback
+        id: files
+        continue-on-error: true
+        run: python native/blood/ports/transfer-test.py payload/bloody-ts-helper.exe
       - name: Join and send through the foreground window
         id: foreground
         continue-on-error: true
@@ -79,6 +83,6 @@ jobs:
           path: dist
           if-no-files-found: error
       - name: Require both suites
-        if: steps.units.outcome != 'success' || steps.foreground.outcome != 'success'
+        if: steps.files.outcome != 'success' || steps.units.outcome != 'success' || steps.foreground.outcome != 'success'
         shell: bash
         run: exit 1

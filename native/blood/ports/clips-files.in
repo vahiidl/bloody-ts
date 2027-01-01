@@ -1,2 +1,0 @@
-namespace clips
-pub fn read_pad(path:str) -> Option<Vec<i16>> {.None}

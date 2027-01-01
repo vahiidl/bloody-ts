@@ -12,6 +12,7 @@ import sys
 import tempfile
 import threading
 import time
+import wave
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ts3/wire/tests"))
 import peer
@@ -95,6 +96,9 @@ class Client:
         if kind == 2:
             self.confirm(seq)
             parts = dict(p.split(b"=", 1) for p in body.split()[1:] if b"=" in p)
+            if body.startswith(b"clientupdate ") and b"client_is_recording" in parts:
+                value = parts[b"client_is_recording"].decode()
+                self.command(f"notifyclientupdated clid={cid} client_is_recording={value}")
             if body.startswith(b"clientmove ") and window_mode:
                 assert parts[b"cid"] == b"7"
                 self.command(f"notifyclientmoved clid={cid} ctid=7")
@@ -189,6 +193,9 @@ if not window_mode:
                 c.audio("quality")
                 wait(c, "quality_history")
             print("PASS chat and dummy audio setup in both directions", flush=True)
+            recording = Path(root) / "Capture.wav"
+            a.audio("record", record_id=1, path=str(recording), include_mic=True)
+            wait(a, "voice", record_state=2)
             for c, other in ((a,b),(b,a)):
                 service(0.2)
                 assert c.frames == 0, "Audio sent before push to talk"
@@ -203,6 +210,12 @@ if not window_mode:
             for c in clients:
                 wait(c, "quality", heard=True)
             print("PASS verified incoming voice in both directions and focus loss", flush=True)
+            a.audio("record", False, record_id=2)
+            wait(a, "voice", record_id=2, record_state=0)
+            with wave.open(str(recording), "rb") as wav:
+                assert wav.getframerate() == 48000 and wav.getnframes() >= 960
+                assert len(wav.readframes(1)) > 0
+            print("PASS announced recording and finalized WAV", flush=True)
         finally:
             for c in clients:
                 c.close()

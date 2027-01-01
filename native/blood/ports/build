@@ -48,14 +48,21 @@ if [[ ${4-} == peer ]]; then
     # Match the existing synthetic peer. Only the test executable uses
     # this root, and the staged sources cease to exist on exit.
     sed -i '/^priv const ROOT_HEX:/s/"[a-f0-9]*"/"c5109b310062b21ed7c9569a4b8bd0466ac91bd4adf42ec23fd85a51b1196cea"/' ts3/wire/license.blood
-    # No HTTP client in the offline peer, even if a fixture is misspelled.
-    sed -i '/^priv fn ask_name(/,$d' ts3/helper/discovery.blood
-    cat >>ts3/helper/discovery.blood <<'EOF'
-priv fn ask_name(name:str) -> Option<str> {
-    if name == "eu-east" {return named_reply("voice.invalid\n200")}
-    named_reply("\n404")
-}
-EOF
+    # Run the real system curl against a loopback-only name fixture.
+    python3 - <<'PYTHON'
+from pathlib import Path
+path = Path("ts3/helper/discovery.blood")
+text = path.read_text().replace('let cmd = std.sys.command', """let port = std.num.parse_u64(std.os.env("BLOODY_TS_LOOKUP_PORT") ?? "") ?? 0
+    if port == 0 || port > 65535 {return .None}
+    let cmd = std.sys.command""")
+text = text.replace('"=https"', '"=http","--noproxy","*"')
+text = text.replace("https://named.myteamspeak.com/", "http://127.0.0.1:$port/")
+assert "https://" not in text and "http://127.0.0.1:$port/" in text
+path.write_text(text)
+for name in ("nickname", "resolve", "discovery"):
+    path = Path("ts3/helper") / (name + ".blood")
+    path.write_text(path.read_text().replace("std.sys.Process,", "std.sys.Process,std.sys.Env,"))
+PYTHON
     entries=(ts3helper.main)
 elif [[ ${4-} == desktop-test ]]; then
     entries=(bloody_ts.main)

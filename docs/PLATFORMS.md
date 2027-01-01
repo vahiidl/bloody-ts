@@ -57,4 +57,17 @@ Quit Bloody TS first. Updates and removal keep your profile.
 
 Both desktop previews cross-compile the shared app and helper on Linux. Each native runner opens and captures a window, checks single instance, replay and identity reload, tests chat and dummy voice in both directions, and exercises profile storage and automatic reconnection. Only test helpers trust the synthetic peer. Install checks exercise the packaged programs without simulating browser quarantine or SmartScreen.
 
-Use push to talk with the window in front. System-wide shortcuts are unavailable in these previews. Desktop alerts can flash the taskbar or bounce the Dock icon. The [platform adapters](../native/blood/ports) supply Windows and macOS services at build time. Include the OS version, architecture and build when [reporting problems](../CONTRIBUTING.md).
+### Server names
+
+A name without a port tries TeamSpeak SRV records, TSDNS and the system address lookup in that order. For a short name that still fails, the helper asks TeamSpeak once over HTTPS using the system copy of curl. It sends the short name alone. An explicit port skips discovery. The saved address and the server identity check stay the same. The runners use test DNS answers and local services.
+
+### Talking in games and other apps
+
+Choose **Voice → Push to talk → Use in games and other apps** and enable the microphone. Try the default **F6** or choose a shortcut or mouse side button. Pick one your game does not use. The game still receives it. Only the chosen key or button and its required modifiers are checked. No keystrokes are recorded.
+
+* **Windows** needs no administrator privileges. [Windows can block key state access](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getasynckeystate) when a game runs as administrator. If talk stops working, run the game normally or bring Bloody TS to the front.
+* **macOS** asks for Input Monitoring only when you turn this on. In **System Settings → Privacy & Security → Input Monitoring**, allow Bloody TS, reopen it if prompted and turn the option on again if necessary. Declining keeps the shortcut in the Bloody TS window. Microphone permission is separate.
+
+Switching apps, locking the screen, sleep or losing permission ends a background hold. Release and press again after returning. The desktop hold also stops after 90 seconds. Other global shortcuts such as mute are unavailable in these previews.
+
+Desktop alerts can flash the taskbar or bounce the Dock icon. The [platform adapters](../native/blood/ports) supply Windows and macOS services at build time. Include the OS version, architecture and build when [reporting problems](../CONTRIBUTING.md).

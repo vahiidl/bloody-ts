@@ -1,5 +1,6 @@
 """Drive two test-only helper processes through a shared local TS3 peer."""
 import hashlib
+from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
 import os
 from pathlib import Path
@@ -21,6 +22,17 @@ window_mode = len(sys.argv) > 2
 
 helper = Path(sys.argv[1]).resolve()
 pin = hashlib.sha256(peer.der()).hexdigest()
+
+
+class Lookup(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def do_GET(self):
+        assert self.path == "/lookup?name=eu-east"
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(b"voice.invalid")
 
 
 class Client:
@@ -191,7 +203,14 @@ if not window_mode:
             assert reason["event"] == "disconnected" and "identity changed" in reason["error"], reason["error"]
             a.close()
             print("PASS changed server key refused", flush=True)
-            a.start("first-use", "eu-east")
+            with HTTPServer(("127.0.0.1", 0), Lookup) as lookup:
+                lookup.timeout = 5
+                a.env["BLOODY_TS_LOOKUP_PORT"] = str(lookup.server_port)
+                reply = threading.Thread(target=lookup.handle_request, daemon=True)
+                reply.start()
+                a.start("first-use", "eu-east")
+                reply.join(6)
+                assert not reply.is_alive()
             b.start(pin, "chat.lookup.invalid")
             print("PASS offline SRV, short name and parent TSDNS over TCP", flush=True)
             for c, other in ((a,b),(b,a)):
@@ -320,7 +339,7 @@ def desktop_case(client, endpoint, expected, mode):
                 ui.kill()
 
 
-def background_talk(client, endpoint):
+def background_talk(client, endpoint, side):
     def drain(seconds):
         end = time.monotonic() + seconds
         while time.monotonic() < end:
@@ -328,13 +347,20 @@ def background_talk(client, endpoint):
                 client.relay(None)
     drain(0.4)
     start = client.frames
-    with subprocess.Popen([sys.executable, Path(__file__).with_name("background-test.py")]) as front:
+    windows = sys.platform == "win32"
+    command = ([sys.executable, Path(__file__).with_name("background-test.py"), str(side)]
+               if windows else ["build-preview/window-id", "foreground"])
+    with subprocess.Popen(command) as front:
         end = time.monotonic() + 8
         while front.poll() is None and time.monotonic() < end:
             drain(0.1)
         if front.poll() is None:
             front.kill()
         assert front.wait() == 0
+    if not windows:
+        assert client.frames == start, "Unexpected audio on Mac focus change"
+        print("PASS silent with a different Mac app in front")
+        return
     assert client.frames >= start+3, "Missing background talk packets"
     stopped = client.frames
     drain(0.5)
@@ -342,7 +368,7 @@ def background_talk(client, endpoint):
     print("PASS voice while another app has focus, silence on release")
 
 
-def exercise_window(ui, client, endpoint, other):
+def exercise_window(ui, client, endpoint, other, side):
     from capture import capture
     client.sock = endpoint
     client.joined = client.posted = False
@@ -355,25 +381,28 @@ def exercise_window(ui, client, endpoint, other):
         while time.monotonic() < end and ui.poll() is None:
             if select.select([endpoint.socket], [], [], 0.1)[0]:
                 client.relay(None)
-            if client.frames >= 3 and client.posted:
-                time.sleep(1.7)
+            if client.posted and (side or client.frames >= 3):
+                # Allow the scripted foreground key press and release to finish.
+                time.sleep(4 if side else 1.7)
                 break
         assert client.joined, "No request to join Up"
         assert client.posted, "Missing channel message"
-        assert client.frames >= 3, "Missing F6 voice packets"
-        print("PASS talk key in the foreground window")
-        if sys.platform == "win32":
-            background_talk(client, endpoint)
+        if side:
+            assert client.frames == 0, "Unbound key started talk"
         else:
+            assert client.frames >= 3, "Missing F6 voice packets"
+            print("PASS talk key in the foreground window")
+        background_talk(client, endpoint, side)
+        if sys.platform == "darwin":
             saved = json.loads((Path(client.env["HOME"]) / "bloody-ts/voice.json").read_text())
             print("Input Monitoring already available" if saved["global_ptt"] else
                   "PASS focused fallback without Input Monitoring")
     finally:
-        if ui.poll() is None:
+        if not side and ui.poll() is None:
             capture(ui.pid, Path(sys.argv[2]).resolve())
 
 
-if window_mode:
+def window_case(side):
     with tempfile.TemporaryDirectory() as root:
         desktop = stage_desktop(Path(root))
         c = Client(Path(root), "Cedar", 73)
@@ -382,10 +411,11 @@ if window_mode:
         c.env["BLOODY_TS_TEST_PORT"] = endpoint.address.split(":")[1]
         config = Path(c.env["HOME"]) / "bloody-ts"
         config.mkdir(mode=0o700, exist_ok=True)
-        (config / "voice.json").write_text(json.dumps(dict(global_ptt=True, asked_shortcut=True)))
+        (config / "voice.json").write_text(json.dumps(dict(global_ptt=True, asked_shortcut=True,
+                                                      code=0x50000000 + side if side else 0)))
         with subprocess.Popen([desktop], env=c.env) as ui:
             try:
-                exercise_window(ui, c, endpoint, other)
+                exercise_window(ui, c, endpoint, other, side)
                 # TerminateProcess skips the SDL shutdown path and leaves
                 # Windows holding the helper executable during cleanup.
                 if sys.platform == "win32":
@@ -401,6 +431,13 @@ if window_mode:
                 if ui.poll() is None:
                     ui.kill()
                 endpoint.socket.close()
+
+
+if window_mode:
+    window_case(0)
+    if sys.platform == "win32":
+        for side in (4, 5):
+            window_case(side)
     sys.exit(0)
 
 

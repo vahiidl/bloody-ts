@@ -8,39 +8,50 @@
 
 Intel Macs, macOS 14 and Windows on Arm are unsupported. Preview builds use a local test peer and simulated audio on hosted runners. We still need feedback from people using real microphones, speakers and servers.
 
-## Trying a preview
+## Install from a release
 
-Download the artifact from a successful run of the relevant workflow and extract it first. You may need to sign in to GitHub. Keep the included `SHA256SUMS` next to the files. Check the download source before opening it. A checksum catches damage but cannot prove who published a file.
+Use the [latest release](https://github.com/vahiidl/bloody-ts/releases/latest) for all downloads. Run the command for your system as a regular user. Review [install.sh](https://github.com/vahiidl/bloody-ts/releases/latest/download/install.sh) or [install.ps1](https://github.com/vahiidl/bloody-ts/releases/latest/download/install.ps1) first. Both check the package against the release’s `SHA256SUMS`. This catches damaged downloads. To check the publisher, see [provenance verification](../native/blood/packaging/PACKAGES.md#verify-a-download).
 
-### Windows
+### Linux and macOS
 
-1. In PowerShell, run `Get-FileHash .\Bloody-TS-Setup-x64.exe` and compare the SHA256 value with the installer entry in `SHA256SUMS`.
-2. Double-click **Bloody-TS-Setup-x64.exe**. The app installs for your account without administrator privileges. For a portable copy, verify **Bloody-TS-windows-x64.zip** instead, extract the entire ZIP and run **bloody-ts.exe** from that folder.
-3. The app has no publisher certificate. If [Microsoft Defender SmartScreen](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation) says **Windows protected your PC**, choose **More info**, check the filename and publisher, then choose **Run anyway** only if you trust this download. Windows 11 Smart App Control and managed PCs can block unsigned software entirely. If the option is missing, leave security settings enabled and stop.
-4. To remove an installed copy, open **Settings → Apps → Installed apps** (**Apps & features** on Windows 10), find **Bloody TS**, then choose **Uninstall**. For a portable copy, quit and remove the extracted folder. Both keep your profile.
-
-### macOS
-
-1. In Terminal, run `shasum -a 256 Bloody-TS-macos-arm64.dmg` in the download folder and compare with `SHA256SUMS`.
-2. Open **Bloody-TS-macos-arm64.dmg**, copy **Bloody TS** to **Applications** in your home folder and eject the disk image. Double-click the copied app.
-3. The app is ad-hoc signed. Apple has not notarized it. If macOS cannot verify the developer, dismiss the warning. Only if you trust this copy, open **System Settings → Privacy & Security**, scroll to **Security**, click **Open Anyway** beside Bloody TS, authenticate if asked, then confirm **Open**. Try opening the app again if the button has expired. If macOS says the app is damaged or contains malware, stop. See [Apple's instructions](https://support.apple.com/en-us/102445).
-4. When you enable voice, allow **Microphone** access if requested. To uninstall, quit and move the app to Trash. Your profile remains in Application Support.
-
-### One-command installation from a release
-
-These commands need the matching package, installer scripts and `SHA256SUMS` on a published release. Until then use the workflow artifacts above. The scripts fetch and check the package before installation. Read [install.sh](../install.sh) or [install.ps1](../install.ps1) first.
-
-macOS, in Terminal
+In Terminal, run
 
 ```sh
 curl -fsSL https://github.com/vahiidl/bloody-ts/releases/latest/download/install.sh | sh
 ```
 
-Windows, in PowerShell
+Linux installs into `~/.local`. It needs curl, Bash, GNU coreutils, awk, tar and gzip. See [desktop libraries and other packages](../native/blood/packaging/PACKAGES.md). On a Mac the app goes into your home folder’s Applications folder. See the [macOS instructions](#macos) for first launch.
+
+### Windows
+
+In PowerShell, run
 
 ```powershell
-& ([scriptblock]::Create((Invoke-RestMethod https://github.com/vahiidl/bloody-ts/releases/latest/download/install.ps1)))
+& ([scriptblock]::Create((Invoke-RestMethod -UseBasicParsing https://github.com/vahiidl/bloody-ts/releases/latest/download/install.ps1)))
 ```
+
+The installer runs for your account. For a manual installation or portable copy, download the package and `SHA256SUMS` from the same release.
+
+1. In PowerShell, run `Get-FileHash .\Bloody-TS-Setup-x64.exe` and compare the SHA256 value with the installer entry in `SHA256SUMS`.
+2. Double-click **Bloody-TS-Setup-x64.exe**. The app installs for your account without administrator privileges. For a portable copy, verify **Bloody-TS-windows-x64.zip** instead, extract the entire ZIP and run **bloody-ts.exe** from that folder.
+3. The app has no publisher certificate. If [Microsoft Defender SmartScreen](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation) says **Windows protected your PC**, choose **More info**, check the filename and publisher, then choose **Run anyway** only if you trust this download. Windows 11 Smart App Control and managed PCs can block unsigned software entirely. If the option is missing, leave security settings enabled and stop.
+
+### macOS
+
+For a manual installation, download the disk image and `SHA256SUMS` from the same release. If you already ran the command, open the app and continue at step 3.
+
+1. In Terminal, run `shasum -a 256 Bloody-TS-macos-arm64.dmg` in the download folder and compare with `SHA256SUMS`.
+2. Open **Bloody-TS-macos-arm64.dmg**, copy **Bloody TS** to **Applications** in your home folder and eject the disk image. Double-click the copied app.
+3. The app is ad-hoc signed. Apple has not notarized it. If macOS cannot verify the developer, dismiss the warning. Only if you trust this copy, open **System Settings → Privacy & Security**, scroll to **Security**, click **Open Anyway** beside Bloody TS, authenticate if asked, then confirm **Open**. Try opening the app again if the button has expired. If macOS says the app is damaged or contains malware, stop. See [Apple's instructions](https://support.apple.com/en-us/102445).
+4. When you enable voice, allow **Microphone** access if requested.
+
+## Update or uninstall
+
+Quit Bloody TS first. Updates and removal keep your profile.
+
+- **Linux and macOS** — update with `curl -fsSL https://github.com/vahiidl/bloody-ts/releases/latest/download/install.sh | sh -s -- update`.
+- **Linux and macOS** — uninstall with `curl -fsSL https://github.com/vahiidl/bloody-ts/releases/latest/download/install.sh | sh -s -- uninstall`. On Linux, to delete local data as well, run `~/.local/opt/bloody-ts/uninstall` directly and confirm. Back up your identity first.
+- **Windows** — run the installer again to update. To remove it, choose **Settings → Apps → Installed apps** (**Apps & features** on Windows 10), find **Bloody TS**, then choose **Uninstall**. For a portable copy, replace or delete the extracted folder.
 
 ## Verification and limitations
 

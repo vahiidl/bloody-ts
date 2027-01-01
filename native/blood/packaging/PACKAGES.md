@@ -49,4 +49,4 @@ awk -v file="$file" '$2 == file' SHA256SUMS | sha256sum -c -
 
 ## Release builds
 
-The [tag workflow](../../../.github/workflows/release.yml) checks the version in `native/blood/package.blood`, runs the Linux workflow and creates a draft with checksums and provenance. The app does not fetch updates. Install new releases using the same method you used for your current version.
+The [tag workflow](../../../.github/workflows/release.yml) checks the version in `native/blood/package.blood`, runs all three platform workflows and [assembles a single draft](../../../CONTRIBUTING.md#release-checks) with checksums and provenance. The app does not fetch updates. Install new releases using the same method you used for your current version.

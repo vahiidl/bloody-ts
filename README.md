@@ -14,22 +14,33 @@ Linux has automated tests and limited real-world use. TS3 is the main target. Gu
 
 ## Install
 
-**Linux x86-64** requires Wayland or X11 and glibc 2.36 or later. Until the first [release](https://github.com/vahiidl/bloody-ts/releases), [build from source](#build). Once published, review [install.sh](install.sh) and run as your regular user.
+Run the command for your system as a regular user. The [installers](docs/PLATFORMS.md#install-from-a-release) check the downloaded package against the latest release’s `SHA256SUMS`.
+
+### Linux x86-64
+
+Use Wayland or X11, glibc 2.36 or later, curl and Bash. [DEB, RPM, AppImage and Arch packages](native/blood/packaging/PACKAGES.md) are also available.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/vahiidl/bloody-ts/main/install.sh | sh
+curl -fsSL https://github.com/vahiidl/bloody-ts/releases/latest/download/install.sh | sh
 ```
 
-The installer checks the archive against the release checksum. Both come from the same publisher. See [download verification and packages](native/blood/packaging/PACKAGES.md) for DEB, RPM, AppImage and Arch options.
+### Windows x64 · Preview
 
-Quit the app first. Both commands keep your settings and identities.
+Use PowerShell on Windows 10 or 11. SmartScreen may warn about the unsigned installer. [Check the warning before continuing](docs/PLATFORMS.md#windows).
 
-- Update with `curl -fsSL https://raw.githubusercontent.com/vahiidl/bloody-ts/main/install.sh | sh -s -- update`.
-- Uninstall with `curl -fsSL https://raw.githubusercontent.com/vahiidl/bloody-ts/main/install.sh | sh -s -- uninstall`.
+```powershell
+& ([scriptblock]::Create((Invoke-RestMethod -UseBasicParsing https://github.com/vahiidl/bloody-ts/releases/latest/download/install.ps1)))
+```
 
-**Windows x64** · [Development preview](docs/PLATFORMS.md). No supported installer yet.
+### macOS · Preview
 
-**macOS on Apple Silicon** · [Development preview](docs/PLATFORMS.md). No supported installer yet.
+Use Terminal on an Apple silicon Mac with macOS 15 or later. Apple has not notarized the app. [What to do if macOS cannot verify the developer](docs/PLATFORMS.md#macos).
+
+```sh
+curl -fsSL https://github.com/vahiidl/bloody-ts/releases/latest/download/install.sh | sh
+```
+
+On both previews, push to talk needs the window in front. Real-device testing is limited. See [platform limits](docs/PLATFORMS.md#verification-and-limitations) and [update and removal](docs/PLATFORMS.md#update-or-uninstall).
 
 ## What you can do
 

@@ -26,3 +26,9 @@ Follow the [translation guide](docs/TRANSLATING.md). Keep the English key and pl
 ## Send a change
 
 Explain what a user will notice and how you tested it. Add a regression test for a bug fix. Use fictional names and disposable profiles, including in screenshots. Leave out personal paths, server details, logs, identities and credentials. [Report security issues privately](SECURITY.md).
+
+## Release checks
+
+A version tag such as `v0.1.0` must match `native/blood/package.blood`. The [release workflow](.github/workflows/release.yml) runs all three platform workflows, verifies their packages and combines them with the tagged installation scripts. It attests every asset, including `SHA256SUMS`, then creates a draft for manual review.
+
+To rehearse locally, download the three final workflow artifacts from the same commit into `artifacts/`, keeping their directory names `linux-x86_64`, `Bloody-TS-windows-x64` and `Bloody-TS-macos-arm64`. From that checkout run `.github/assemble-release artifacts dist` with a new output directory. Review the packages, notices and checksums before publishing. The install commands use GitHub’s **Latest** release, so a draft or prerelease alone will not update them.

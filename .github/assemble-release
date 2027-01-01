@@ -1,0 +1,40 @@
+#!/bin/bash
+# Usage: .github/assemble-release ARTIFACTS NEW_DIRECTORY
+# ARTIFACTS contains one directory per workflow artifact, as downloaded by gh.
+set -euo pipefail
+export LC_ALL=C
+input=$(realpath -e "${1:?expected an artifacts directory}")
+out=$(realpath -m "${2:?expected a new output directory}")
+cd "$(dirname "$0")/.."
+version=$(awk -F'"' '/^    version: / {print $2}' native/blood/package.blood)
+[[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+mkdir "$out"
+
+collect() {
+    local artifact=$1 file
+    shift
+    # Compare against a fresh list of exactly the public files. The native
+    # artifacts also contain test screenshots. Windows writes CRLF.
+    (
+        cd "$input/$artifact"
+        sha256sum -- "$@" | sort > "$out/expected"
+        sed 's/\r$//' SHA256SUMS | sort | diff -u "$out/expected" -
+    )
+    for file in "$@"; do
+        if [[ -e "$out/$file" ]]; then echo "Duplicate release file: $file" >&2; exit 1; fi
+        cp "$input/$artifact/$file" "$out/"
+    done
+    cat "$out/expected" >> "$out/SHA256SUMS"
+    rm "$out/expected"
+}
+
+collect linux-x86_64 bloody-ts-linux-x86_64.tar.gz "bloody-ts-$version-x86_64.AppImage" \
+    "bloody-ts_${version}-1_amd64.deb" "bloody-ts-$version-1.x86_64.rpm" \
+    "bloody-ts-$version-arch.tar.gz" PKGBUILD linux-library-sources.tar
+collect Bloody-TS-windows-x64 Bloody-TS-Setup-x64.exe Bloody-TS-windows-x64.zip
+collect Bloody-TS-macos-arm64 Bloody-TS-macos-arm64.dmg
+
+cp install.sh install.ps1 "$out/"
+cd "$out"
+sha256sum install.sh install.ps1 >> SHA256SUMS
+sha256sum --strict --check SHA256SUMS

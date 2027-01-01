@@ -1,0 +1,60 @@
+namespace bloody_ts
+// Separate acceptance entry. Exercise the same desktop session pump,
+// storage and retry timers as the window without injecting native keys.
+pub fn main() -> u8 {
+    provide { Native,Child,Unicode,std.Unsafe,std.sys.Host } {
+        let args = std.os.args()
+        if args.len() != 4 || !local_address(args[1]) || args[2].len() != 64 {return 2}
+        let a = App {manager:true,d:Directory {},height:740}
+        a.chat = Chat {teamspeak:true,address:args[1].clone(),name:"Cedar"}
+        let config = config_root()
+        if !std.path.is_abs_in(std.path.host_flavor(),config) {return 3}
+        a.start.store = "$config/bloody-ts/servers.json"
+        a.chat.saved = load_servers(a.start.store)
+        let path = interface_path(a)
+        let mode = args[3].clone()
+        if mode == "first" {
+            if !save_interface(path,InterfacePrefs {compact:true,width:876,height:567}) {return 4}
+        } else {
+            let prefs = interface_prefs(path)
+            if !prefs.compact || prefs.width != 876 || prefs.height != 567 {return 5}
+            if a.chat.saved.len() != (if mode == "second" {1u64} else {2u64}) {return 6}
+        }
+        begin_session(mut a.chat,1,now())
+        let helper = Helper {path:args[0].clone()}
+        defer stop(mut helper)
+        let ready = SendReadiness {}
+        let until = now()+55000000000
+        let first = true
+        let previous = ""
+        while now() < until {
+            let _ = service_chat(mut a,mut helper,mut ready)
+            if a.chat.changed {
+                if mode != "changed" || !a.chat.status.contains("identity has changed") {return 7}
+                if known_pin(a.chat,args[1]) != args[2] || a.chat.retry.room != 0 {return 8}
+                return 0
+            }
+            if a.chat.connected {
+                if mode == "changed" || a.chat.pin != args[2] || a.chat.joined != 4 {return 9}
+                if first {
+                    if !write_servers(mut a) {return 10}
+                    first = false
+                    if mode != "retry" {return 0}
+                    previous = chat_scope(a.chat)
+                    edit_chat(mut a.chat,"unsent draft",false)
+                    if (a.chat.drafts.get(previous) ?? "") != "unsent draft" {return 14}
+                } else if a.chat.session > 1 {
+                    let current = scope_key(a.chat,"room","4")
+                    if a.chat.retry.room != 0 || a.chat.drafts.contains(previous) || (a.chat.drafts.get(current) ?? "") != "unsent draft" {return 11}
+                    if a.chat.pending.kind == "send" || a.chat.outbound.contains("unsent") {return 15}
+                    return 0
+                }
+            } else if !a.chat.connecting && a.chat.retry.room == 0 {
+                std.sys.Stdio.eprintln(a.chat.status)
+                return 12
+            }
+            Child.pause(5)
+        }
+        13
+    }
+}

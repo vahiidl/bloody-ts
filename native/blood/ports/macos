@@ -21,8 +21,11 @@ for entry in checkdriver.main ts3helper.main; do
     "${cc[@]}" "$input/$entry.objects/"*.o ts3/wire/primitives.c ports/network.c \
         -lcrypto -lgcrypt -lsodium -lSDL3 -lopus -o "$bin/$name"
 done
-"${cc[@]}" "$input/bloody_ts.main.objects/"*.o ports/desktop.c ports/mac-session.c \
-    -lSDL3 -lopus "$lib/libfreetype.6.dylib" -lharfbuzz -lutf8proc -lpng16 -lz -lfribidi -lfontconfig -o "$bin/bloody-ts"
+link_desktop() {
+    "${cc[@]}" "$1/"*.o ports/desktop.c ports/mac-session.c \
+    -lSDL3 -lopus "$lib/libfreetype.6.dylib" -lharfbuzz -lutf8proc -lpng16 -lz -lfribidi -lfontconfig -o "$2"
+}
+link_desktop "$input/bloody_ts.main.objects" "$bin/bloody-ts"
 cp ports/Info.plist "$bundle/"
 for file in "$bundle/Frameworks/"*.dylib "$bin/"*; do
     otool -L "$file"
@@ -35,7 +38,9 @@ ln -s "$bundle/Frameworks" "$out/test/Frameworks"
 if [[ -d $input/peer-test.objects ]]; then
     "${cc[@]}" "$input/peer-test.objects/"*.o ts3/wire/primitives.c ports/network.c \
         -lcrypto -lgcrypt -lsodium -lSDL3 -lopus -o "$out/test/MacOS/peer-test"
+    link_desktop "$input/desktop-test.objects" "$out/test/MacOS/desktop-test"
     codesign --force --sign - "$out/test/MacOS/peer-test"
+    codesign --force --sign - "$out/test/MacOS/desktop-test"
 fi
 codesign --force --sign - "$app"
 codesign --verify --deep --strict "$app"

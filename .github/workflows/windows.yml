@@ -49,7 +49,7 @@ jobs:
           python native/blood/ports/conversation.py payload/peer-test.exe
       - name: Make a portable zip and per-user installer
         run: |
-          Remove-Item -LiteralPath payload/checkdriver.exe,payload/peer-test.exe -ErrorAction Stop
+          Remove-Item -LiteralPath payload/checkdriver.exe,payload/peer-test.exe,payload/desktop-test.exe -ErrorAction Stop
           if ((Get-ChildItem payload/*.exe).Count -ne 2) { throw 'Unexpected executable in package' }
           Compress-Archive -Path payload/* -DestinationPath dist/Bloody-TS-windows-x64.zip
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"

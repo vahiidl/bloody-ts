@@ -55,7 +55,10 @@ class Client:
         self.reader = threading.Thread(target=collect, args=(self.process.stdout, self.events), daemon=True)
         self.reader.start()
         self.send("connect", address=f"127.0.0.1:{self.sock.getsockname()[1]}", name=self.name)
-        self.iv = peer.start(self.sock, "pin" if expected == "0"*64 else "normal")
+        self.login(expected == "0"*64)
+
+    def login(self, changed=False):
+        self.iv = peer.start(self.sock, "pin" if changed else "normal")
         if not self.iv:
             return
         self.cmd, self.ack, self.frames = 2, 0, 0
@@ -168,6 +171,8 @@ with tempfile.TemporaryDirectory() as root:
             wait(c, "voice", sound=True)
             c.audio("mic")
             wait(c, "voice", mic=True)
+            c.audio("quality")
+            wait(c, "quality_history")
         print("PASS chat and dummy audio setup in both directions", flush=True)
         for c, other in ((a,b),(b,a)):
             c.audio("ptt", hold_id=1)
@@ -178,7 +183,84 @@ with tempfile.TemporaryDirectory() as root:
             count = c.frames
             service(0.2)
             assert count == c.frames, "Capture continued after loss of focus"
-        print("PASS voice in both directions and focus loss", flush=True)
+        for c in clients:
+            wait(c, "quality", heard=True)
+        print("PASS verified incoming voice in both directions and focus loss", flush=True)
     finally:
         for c in clients:
             c.close()
+
+
+class Endpoint:
+    """One loopback port survives a dropped client and its fresh helper."""
+    def __init__(self):
+        self.socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        self.socket.bind(("127.0.0.1", 0))
+        self.address = "127.0.0.1:" + str(self.socket.getsockname()[1])
+
+    def recvfrom(self, limit):
+        return self.socket.recvfrom(limit)
+
+    def connect(self, address):
+        self.remote = address
+
+    def recv(self, limit):
+        while True:
+            data, address = self.socket.recvfrom(limit)
+            if address == self.remote:
+                return data
+
+    def send(self, data):
+        return self.socket.sendto(data, self.remote)
+
+    def await_login(self, ui, timeout):
+        until = time.monotonic() + timeout
+        while time.monotonic() < until:
+            if ui.poll() is not None:
+                raise RuntimeError(f"Desktop test exited before login ({ui.returncode})")
+            if select.select([self.socket], [], [], 0.1)[0]:
+                data = self.socket.recvfrom(1024, socket.MSG_PEEK)[0]
+                if data.startswith(peer.INIT) and len(data) == 34:
+                    self.socket.settimeout(4)
+                    return
+                self.socket.recvfrom(1024)
+        raise TimeoutError("Waiting for desktop login")
+
+
+def desktop_case(client, endpoint, expected, mode):
+    desktop = helper.with_name("desktop-test" + helper.suffix)
+    client.sock = endpoint
+    with subprocess.Popen([desktop, helper, endpoint.address, expected, mode], env=client.env) as ui:
+        try:
+            for i in range(2 if mode == "retry" else 1):
+                # Stop answering completely after the welcome. The real
+                # transport times out and the desktop must start a new child.
+                endpoint.await_login(ui, 45 if i else 10)
+                client.login(mode == "changed")
+                if mode != "changed":
+                    client.enter(b)
+            if ui.wait(timeout=10):
+                raise RuntimeError(f"Desktop test {mode} returned {ui.returncode}")
+        finally:
+            if ui.poll() is None:
+                ui.kill()
+
+
+with tempfile.TemporaryDirectory() as root:
+    c = Client(Path(root), "Cedar", 73)
+    one, two = Endpoint(), Endpoint()
+    try:
+        desktop_case(c, one, pin, "first")
+        original = peer.SERVER
+        peer.SERVER = peer.ec.generate_private_key(peer.ec.SECP256R1())
+        second = hashlib.sha256(peer.der()).hexdigest()
+        desktop_case(c, two, second, "second")
+        desktop_case(c, one, pin, "changed")
+        print("PASS restored settings, two saved servers and changed-key warning", flush=True)
+        peer.SERVER = original
+        desktop_case(c, one, pin, "retry")
+        assert c.identity() == c.uid
+        print("PASS connection timeout, automatic pinned reconnect and draft isolation")
+    finally:
+        one.socket.close()
+        two.socket.close()

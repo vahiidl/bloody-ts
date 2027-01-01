@@ -27,6 +27,8 @@ case "$1" in
         ports/build macos-arm64 "$dest/obj" objects
         ports/build macos-arm64 "$dest/peer" objects peer
         mv "$dest/peer/ts3helper.main.objects" "$dest/output/peer-test.objects"
+        ports/build macos-arm64 "$dest/desktop" objects desktop-test
+        mv "$dest/desktop/bloody_ts.main.objects" "$dest/output/desktop-test.objects"
         mkdir "$dest/output/assets"
         ports/assets "$dest/output/assets"
         mv "$dest/obj/"*.objects "$dest/output/"

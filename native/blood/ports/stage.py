@@ -19,6 +19,10 @@ change("bar_settings", bar[bar.index("priv fn bar_available"):bar.index("priv fn
 change("linux_abi", '"wmemset"', '"SDL_memset4"')
 change("linux_abi", '"FcInitLoadConfigAndFonts"', '"bts_fonts"')
 change("linux_fonts", 'if shared {Native.fc_reference(0)} else {Native.fc_config()}', 'Native.fc_config()')
+# Fontconfig has no system aliases in the standalone bundle.
+family = "Segoe UI" if target == "windows-x64" else "Helvetica Neue"
+change("typography", 'family: str = "system-ui"', f'family: str = "{family}"')
+change("paint", 'face_patterns("Liberation Sans"', f'face_patterns("{family}"')
 change("package", 'symbols: [', 'symbols: ["bts_*", ')
 change("package", target.split("-")[0]+": Link {", target.split("-")[0]+': Link { c_sources: ["desktop.c"],')
 (root / "desktop.c").write_bytes((ports / "desktop.c").read_bytes())

@@ -34,6 +34,10 @@ if [[ $target == windows-x64 ]]; then
     done
     cp ports/storage.in "$src/linux_storage.blood"
 fi
+if [[ ${4-} == desktop-test ]]; then
+    cp ports/desktop-test.in "$src/main.blood"
+    grep '^priv fn finish(' main.blood >> "$src/main.blood"
+fi
 python3 ports/stage.py "$target" "$src"
 cd "$src"
 entries=(checkdriver.main ts3helper.main bloody_ts.main)
@@ -42,6 +46,8 @@ if [[ ${4-} == peer ]]; then
     # this root, and the staged sources cease to exist on exit.
     sed -i '/^priv const ROOT_HEX:/s/"[a-f0-9]*"/"c5109b310062b21ed7c9569a4b8bd0466ac91bd4adf42ec23fd85a51b1196cea"/' ts3/wire/license.blood
     entries=(ts3helper.main)
+elif [[ ${4-} == desktop-test ]]; then
+    entries=(bloody_ts.main)
 elif [[ $# == 4 ]]; then
     case $4 in checkdriver.main|ts3helper.main|bloody_ts.main) entries=("$4") ;; *) exit 2 ;; esac
 fi

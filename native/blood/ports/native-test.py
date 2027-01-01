@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import time
 
 windows = sys.platform == "win32"
 inputs = Path("payload" if windows else "input").resolve()
@@ -77,7 +78,23 @@ subprocess.run([compiler, "--version"], check=True)
 result = 0
 for folder in (source / "ts3", source):
     print(f"Running {folder.name} tests", flush=True)
-    run = subprocess.run([compiler, "test", "--release"], cwd=folder)
-    if run.returncode:
-        result = 1
+    # Match the Mac desktop's build mode. Keep both suites native.
+    mode = ["--dev", "--engine", "native"] if not windows and folder == source else ["--release"]
+    started = time.monotonic()
+    with subprocess.Popen([compiler, "test", *mode], cwd=folder) as run:
+        while True:
+            try:
+                status = run.wait(timeout=90)
+                break
+            except subprocess.TimeoutExpired:
+                elapsed = round(time.monotonic() - started)
+                print(f"{folder.name} tests running for {elapsed}s", flush=True)
+                if not windows:
+                    # Restrict diagnostics to this compiler and its children.
+                    subprocess.run(["ps", "-p", str(run.pid), "-o", "pid,state,time,rss,%cpu"])
+                    children = subprocess.run(["pgrep", "-P", str(run.pid)], text=True, capture_output=True)
+                    for pid in children.stdout.split():
+                        subprocess.run(["ps", "-p", pid, "-o", "pid,state,time,rss,%cpu,ucomm"])
+        if status:
+            result = 1
 sys.exit(result)

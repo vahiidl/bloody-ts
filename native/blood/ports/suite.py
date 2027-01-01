@@ -117,6 +117,13 @@ if (root / "private.c").exists():
 
 else:
     replace("reading_tests", 'contains("Ctrl+I")', 'contains("Cmd+I")')
+    # Darwin can deliver a loopback datagram after send returns. Wait
+    # only at positive receive assertions, leaving the silence checks
+    # nonblocking and the packet count and content assertions intact.
+    for name in ("ts3/wire/ping_tests", "ts3/wire/license_ack_tests"):
+        replace(name, 'assert std.os.recv(peer,mut buf)? == 15', '''let fds = std.os.poll_batch(peer.borrow().raw_fd(),1)
+                assert (std.os.Libc.poll(mut fds,std.ffi.CNfds.from_u64(1),1000) ?? -1) == 1
+                assert std.os.recv(peer,mut buf)? == 15''')
 
 # Pixel goldens use the Linux suite's specific faces. Provide them only
 # to the test process. Window and installer checks use system fonts.

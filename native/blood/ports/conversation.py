@@ -337,8 +337,20 @@ if window_mode:
         with subprocess.Popen([desktop], env=c.env) as ui:
             try:
                 exercise_window(ui, c, endpoint, other)
+                # TerminateProcess skips the SDL shutdown path and leaves
+                # Windows holding the helper executable during cleanup.
+                if sys.platform == "win32":
+                    subprocess.run(["pwsh", "-NoProfile", "-Command",
+                                    f"$app = Get-Process -Id {ui.pid}; if (-not $app.CloseMainWindow()) {{ exit 1 }}"],
+                                   check=True, timeout=10)
+                else:
+                    ui.terminate()
+                if ui.wait(timeout=10) != 0:
+                    raise RuntimeError(f"Unexpected desktop exit ({ui.returncode})")
+                print("PASS window close and helper shutdown")
             finally:
-                ui.terminate()
+                if ui.poll() is None:
+                    ui.kill()
                 endpoint.socket.close()
     sys.exit(0)
 

@@ -1,0 +1,57 @@
+namespace bloody_ts
+
+test "background talk needs a fresh edge after focus, lock, suspend and modifier release" {
+    let v = VoicePanel {room:5,session:8,want_mic:true,mic:true,global_ready:true,binding:"F6"}
+    v.prefs.global_ptt = true
+    let p = ShortcutPortal {}
+    talk_sample(mut p,mut v,1,1)
+    assert !v.held
+    for state in [1i32,-3,2] {
+        talk_sample(mut p,mut v,1,0)
+        talk_sample(mut p,mut v,1,1)
+        assert v.held && v.background && v.queue[v.queue.len()-1].background
+        talk_sample(mut p,mut v,1,1)
+        assert v.held
+        talk_sample(mut p,mut v,2,state)
+        assert !v.held && !v.background && !v.queue[v.queue.len()-1].on
+        talk_sample(mut p,mut v,2,1)
+        assert !v.held
+    }
+    talk_sample(mut p,mut v,2,0)
+    talk_sample(mut p,mut v,2,1)
+    assert v.held
+    talk_sample(mut p,mut v,2,2)
+    assert !v.held
+    talk_sample(mut p,mut v,2,1)
+    assert !v.held
+}
+
+test "permission loss stops the desktop hold and keeps the local shortcut" {
+    let a = voice_window(false,800,760)
+    a.guard.mode = ""
+    a.audio.want_mic = true
+    a.audio.mic = true
+    a.audio.prefs.global_ptt = true
+    a.audio.global_ready = true
+    a.audio.binding = "F6"
+    let p = ShortcutPortal {}
+    talk_sample(mut p,mut a.audio,1,0)
+    talk_sample(mut p,mut a.audio,1,1)
+    assert a.audio.background
+    talk_sample(mut p,mut a.audio,1,-2)
+    assert !a.audio.held && !a.audio.global_ready && !a.audio.prefs.global_ptt
+    assert a.audio.binding.is_empty() && a.audio.desktop.error[0].contains("Input Monitoring")
+    assert voice_input(mut a,0x4000003f,0,false) && a.audio.held && !a.audio.background
+    voice_focus(mut a.audio,false)
+    assert !a.audio.held
+}
+
+test "restoring a preference does not request Input Monitoring" {
+    let a = voice_window(false,800,760)
+    a.audio.prefs = std.json.decode<VoicePrefs>("{\"global_ptt\":true}")?
+    assert a.audio.prefs.global_ptt && !a.audio.request_talk
+    adjust_voice(mut a,V_GLOBAL,false)
+    assert !a.audio.request_talk && !a.audio.prefs.global_ptt
+    adjust_voice(mut a,V_GLOBAL,false)
+    assert a.audio.request_talk && a.audio.prefs.global_ptt
+}

@@ -20,7 +20,7 @@ cd "$(dirname "$0")/.."
 cp *.blood "$src/"
 cp -r ts3 "$src/"
 # Keep the common SDL/FreeType declarations, Fontconfig and settings
-# accessors. Use the SDL surface path and focused shortcuts.
+# accessors. Use the SDL surface path and native shortcuts.
 rm "$src"/{linux_paths,linux_desktop,linux_wait,linux_session,linux_shm,linux_wayland,linux_picker,linux_runtime,shortcut_bus,shortcut_portal,notification_bus,voice_layer,session_activation,control_socket,appearance_watch}.blood
 # Windows wchar_t is only 16 bits. SDL fills full pixels on both targets.
 cp ports/desktop.in "$src/desktop_port.blood"

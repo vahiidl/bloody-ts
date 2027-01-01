@@ -36,7 +36,7 @@ for entry in checkdriver.main ts3helper.main; do
         -ldnsapi -lcrypto -lgcrypt -lsodium -lSDL3 -lopus -lbcrypt -lsynchronization -luserenv -lws2_32 -ladvapi32 "${runtime[@]}" -o "$out/$name.exe"
 done
 link_desktop() {
-    "${cc[@]}" "$1/"*.o "${desktop_source:-ports/desktop.c}" -DBTS_DESKTOP ports/private.c -ladvapi32 "${@:3}" \
+    "${cc[@]}" "$1/"*.o "${desktop_source:-ports/desktop.c}" ports/talk.c -DBTS_DESKTOP ports/private.c -ladvapi32 "${@:3}" \
     -lSDL3 -lopus -lfreetype -lharfbuzz -lutf8proc -lpng16 -lz -lfribidi -lfontconfig -lbcrypt -lsynchronization -luserenv -lws2_32 "${runtime[@]}" -o "$2"
 }
 link_desktop "$work/bloody_ts.main.objects" "$out/bloody-ts.exe" -mwindows "$work/app.res"

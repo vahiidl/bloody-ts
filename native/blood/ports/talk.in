@@ -1,0 +1,78 @@
+namespace bloody_ts
+
+// Sample only while an unmuted, connected voice owner is in the
+// background. The focused window always uses SDL, including text guards.
+priv fn disarm_talk(mut p:ShortcutPortal,mut v:VoicePanel) {
+    if v.background {release_ptt(mut v)}
+    p.front = 0
+    p.armed = false
+    p.down = false
+    p.deadline = 0
+}
+
+priv fn talk_sample(mut p:ShortcutPortal,mut v:VoicePanel,front:u64,state:i32) {
+    if state < 0 || p.front != front {disarm_talk(mut p,mut v)}
+    if state == -1 || state == -2 {
+        v.binding = ""
+        v.global_ready = false
+        v.portal_note = SHORTCUT_MISSING
+        fail_shortcut(mut v,0,if state == -2 {"Allow Input Monitoring in Privacy & Security"} else {"Choose another talk key"})
+        return
+    }
+    if state < 0 || front == 0 {return}
+    p.front = front
+    // Releasing a required modifier stops talk immediately. Require a
+    // physical key-up after that, a focus change, sleep or a lost session.
+    if state == 0 {
+        if p.down {global_edge(mut p,mut v,false)}
+        p.armed = true
+    } else if state == 2 {
+        disarm_talk(mut p,mut v)
+    } else if state == 1 && p.armed {
+        p.armed = false
+        global_edge(mut p,mut v,true)
+    }
+}
+
+priv fn shortcuts(mut p:ShortcutPortal,mut v:VoicePanel,t:u64) -> bool needs {Native,ShortcutBus,std.Unsafe} {
+    let before = v.background
+    let ready = v.global_ready
+    let request = v.request_talk
+    v.request_talk = false
+    let active = v.prefs.global_ptt && !v.prefs.activation
+    let code = talk_code(v.prefs)
+    if !active || request || v.reconnect || p.session != v.session || p.room != v.room ||
+        p.code != code || p.mods != v.prefs.mods || !v.global_ready {
+        disarm_talk(mut p,mut v)
+        v.reconnect = false
+        v.global_ready = false
+        v.binding = ""
+        v.portal_note = SHORTCUT_MISSING
+        if active {
+            p.session = v.session
+            p.room = v.room
+            p.code = code
+            p.mods = v.prefs.mods
+            let front = 0u64
+            let status = ShortcutBus.talk(code,p.mods.to_u32(),if request {1} else {0},mut front)
+            if status < 0 {talk_sample(mut p,mut v,0,status)}
+            else {
+                v.portal_note = ""
+                v.desktop.error[0] = ""
+                v.global_ready = true
+                v.binding = talk_trigger(v.prefs)
+                v.retry_desktop = false
+            }
+        }
+    }
+    if !v.global_ready || v.focused || v.inhibit || v.testing || v.room == 0 || !v.want_mic || !v.mic {
+        disarm_talk(mut p,mut v)
+    } else if t >= p.deadline {
+        let front = 0u64
+        let state = ShortcutBus.talk(code,p.mods.to_u32(),2,mut front)
+        talk_sample(mut p,mut v,front,state)
+        if v.global_ready {p.deadline = t+16000000}
+    }
+    let dirty = focused_keys(mut v,t)
+    dirty || ready != v.global_ready || before != v.background
+}

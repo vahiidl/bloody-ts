@@ -6,6 +6,7 @@ import sys
 source = Path(__file__).resolve().parents[1]
 root = Path(sys.argv[1])
 (root / "native_recording_tests.blood").write_bytes((source / "ports/recording-test.in").read_bytes())
+(root / "native_talk_tests.blood").write_bytes((source / "ports/talk-tests.in").read_bytes())
 
 
 def section(name, start, end):
@@ -29,21 +30,17 @@ parts = [
     section("appearance_watch", "priv fn word(", "priv fn earlier("),
     section("linux_session", "priv fn session_address(", "priv fn session_peer("),
     section("shortcut_portal", "priv fn reset_binding(", "priv fn portal_response("),
-    section("shortcut_portal", "priv fn global_edge(", "priv fn receive_portal("),
     section("shortcut_portal", "priv fn check_desktop(", "priv fn login_signal("),
     section("notification_bus", "priv fn open_pending(", "// Address only"),
 ]
-services = (root / "services_port.blood").read_text()
-replace("services_port", services[services.index("priv fn global_edge("):], "")
-replace("services_port", "priv struct ShortcutPortal {", "priv struct ShortcutPortal {locked:bool=false,saver:bool=false,sleeping:bool=false,down:bool=false,")
 replace("services_port", "priv struct Notifier {", "priv struct Notifier {pending:Option<AlertTarget> = .None,until:u64=0,")
 (root / "state_tests.blood").write_text("namespace bloody_ts\n" + "\n".join(parts))
 
 # Swap the Linux-specific operations for the corresponding native contracts.
-replace("background_voice_tests", 'uses XKB trigger spelling', 'keeps printable keys local')
+replace("background_voice_tests", 'uses XKB trigger spelling', 'uses native trigger spelling')
 for label, code in [("ALT+slash", "47"), ("eacute", "0xe9")]:
     replace("background_voice_tests", f'assert (portal_trigger(v.prefs) ?? "") == "{label}"',
-            f'assert talk_code(v.prefs) == {code} && portal_trigger(v.prefs) is .None')
+            f'assert talk_code(v.prefs) == {code} && portal_trigger(v.prefs) == .Some(talk_trigger(v.prefs))')
 replace("background_voice_tests", section("background_voice_tests", 'test "portal descriptor', 'test "a repeated desktop'), '''
 test "SDL waits for a posted event and consumes it once" {
     provide { Native,Changes } {
@@ -117,6 +114,8 @@ if (root / "private.c").exists():
 
 else:
     replace("reading_tests", 'contains("Ctrl+I")', 'contains("Cmd+I")')
+    for name in ("voice_tests", "voice_navigation_tests", "hypr_config_tests"):
+        replace(name, '== "CTRL+', '== "CMD+')
     # Darwin can deliver a loopback datagram after send returns. Wait
     # only at positive receive assertions, leaving the silence checks
     # nonblocking and the packet count and content assertions intact.

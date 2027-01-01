@@ -31,6 +31,21 @@ change("package", 'symbols: [', 'symbols: ["bts_*", ')
 change("package", target.split("-")[0]+": Link {", target.split("-")[0]+': Link { c_sources: ["desktop.c"],')
 (root / "desktop.c").write_bytes((ports / "desktop.c").read_bytes())
 
+# Reuse the same reserved-key, mute, whisper and hold gates as Linux.
+portal = (ports.parent / "shortcut_portal.blood").read_text()
+edge = portal[portal.index("priv fn global_edge("):portal.index("priv fn receive_portal(")]
+(root / "talk_port.blood").write_text((ports / "talk.in").read_text() + "\n" + edge)
+(root / "talk.c").write_bytes((ports / "talk.c").read_bytes())
+change("package", '"desktop.c"', '"desktop.c", "talk.c"')
+change("voice", "struct VoicePanel {", "struct VoicePanel {\n    request_talk:bool = false,")
+change("voice", "!a.audio.prefs.activation && a.audio.binding.is_empty()", "!a.audio.prefs.activation")
+# Permission requests are transient UI actions. Restoring settings, switching
+# servers and reading a saved shortcut must never trigger the system prompt.
+for file, assignment in (("mic_hint", "true"), ("mute_keys", "!a.audio.prefs.global_ptt"),
+                         ("voice_screen", "!a.audio.prefs.global_ptt && !back")):
+    line = "a.audio.prefs.global_ptt = " + assignment
+    change(file, line, line + "\n        a.audio.request_talk = a.audio.prefs.global_ptt")
+
 change("ts3/helper/package", "symbols: [", 'symbols: ["bts_resolve", "bts_query", "bts_ticket", "bts_curl", ')
 change("ts3/wire/package", '"primitives.c"', '"primitives.c", "network.c"')
 (root / "ts3/wire/network.c").write_bytes((ports / "network.c").read_bytes())
@@ -49,6 +64,10 @@ for op in ("parent", "file_name"):
 transfer.write_text(text + (ports / "transfer.in").read_text())
 
 if target == "macos-arm64":
+    change("package", "macos: Link {", 'macos: Link { frameworks: ["ApplicationServices", "AppKit"],')
+    change("package", 'libs: ["SDL3"', 'libs: ["objc", "SDL3"')
+    change("talk_key", 's.push("CTRL+")', 's.push("CMD+")')
+    change("talk_key", 's.push("LOGO+")', 's.push("CTRL+")')
     # SDL sends Apple URL events as drops. Consume invitation URLs before
     # a file picker, an identity import or an upload can see them.
     change("events", "        let mini_changed = false", """        let mini_changed = false

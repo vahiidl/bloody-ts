@@ -320,6 +320,28 @@ def desktop_case(client, endpoint, expected, mode):
                 ui.kill()
 
 
+def background_talk(client, endpoint):
+    def drain(seconds):
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            if select.select([endpoint.socket], [], [], 0.02)[0]:
+                client.relay(None)
+    drain(0.4)
+    start = client.frames
+    with subprocess.Popen([sys.executable, Path(__file__).with_name("background-test.py")]) as front:
+        end = time.monotonic() + 8
+        while front.poll() is None and time.monotonic() < end:
+            drain(0.1)
+        if front.poll() is None:
+            front.kill()
+        assert front.wait() == 0
+    assert client.frames >= start+3, "Missing background talk packets"
+    stopped = client.frames
+    drain(0.5)
+    assert client.frames == stopped, "Voice still active after key release"
+    print("PASS voice while another app has focus, silence on release")
+
+
 def exercise_window(ui, client, endpoint, other):
     from capture import capture
     client.sock = endpoint
@@ -340,6 +362,12 @@ def exercise_window(ui, client, endpoint, other):
         assert client.posted, "Missing channel message"
         assert client.frames >= 3, "Missing F6 voice packets"
         print("PASS talk key in the foreground window")
+        if sys.platform == "win32":
+            background_talk(client, endpoint)
+        else:
+            saved = json.loads((Path(client.env["HOME"]) / "bloody-ts/voice.json").read_text())
+            print("Input Monitoring already available" if saved["global_ptt"] else
+                  "PASS focused fallback without Input Monitoring")
     finally:
         if ui.poll() is None:
             capture(ui.pid, Path(sys.argv[2]).resolve())
@@ -352,6 +380,9 @@ if window_mode:
         other = Client(Path(root), "Birch", 9)
         endpoint = Endpoint()
         c.env["BLOODY_TS_TEST_PORT"] = endpoint.address.split(":")[1]
+        config = Path(c.env["HOME"]) / "bloody-ts"
+        config.mkdir(mode=0o700, exist_ok=True)
+        (config / "voice.json").write_text(json.dumps(dict(global_ptt=True, asked_shortcut=True)))
         with subprocess.Popen([desktop], env=c.env) as ui:
             try:
                 exercise_window(ui, c, endpoint, other)

@@ -24,6 +24,9 @@ runtime=(-lmingw32 "${builtins[0]}" -lmoldname -lmingwex -lucrt -ladvapi32
 cc=(clang --target=x86_64-w64-windows-gnu --sysroot="$sdk"
     -I"$sdk/include/freetype2" -fuse-ld=lld -nodefaultlibs -Wno-deprecated-declarations -O2)
 python3 locales/pack.py
+python3 ports/icons.py "$out/bloody-ts.ico"
+printf '1 ICON "%s"\n' "$out/bloody-ts.ico" > "$work/app.rc"
+llvm-rc /fo "$work/app.res" "$work/app.rc"
 ports/build windows-x64 "$work" objects
 for entry in checkdriver.main ts3helper.main; do
     name=bloody-ts-helper
@@ -35,7 +38,7 @@ link_desktop() {
     "${cc[@]}" "$1/"*.o ports/desktop.c -DBTS_DESKTOP ports/private.c -ladvapi32 "${@:3}" \
     -lSDL3 -lopus -lfreetype -lharfbuzz -lutf8proc -lpng16 -lz -lfribidi -lfontconfig -lbcrypt -lsynchronization -luserenv -lws2_32 "${runtime[@]}" -o "$2"
 }
-link_desktop "$work/bloody_ts.main.objects" "$out/bloody-ts.exe" -mwindows
+link_desktop "$work/bloody_ts.main.objects" "$out/bloody-ts.exe" -mwindows "$work/app.res"
 if [[ ${3-} == peer ]]; then
     ports/build windows-x64 "$work/desktop" objects desktop-test
     link_desktop "$work/desktop/bloody_ts.main.objects" "$out/desktop-test.exe"

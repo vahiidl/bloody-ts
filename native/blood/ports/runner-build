@@ -30,6 +30,7 @@ case "$1" in
         ports/build macos-arm64 "$dest/desktop" objects desktop-test
         mv "$dest/desktop/bloody_ts.main.objects" "$dest/output/desktop-test.objects"
         mkdir "$dest/output/assets"
+        python3 ports/icons.py "$dest/output/BloodyTS.iconset"
         ports/assets "$dest/output/assets"
         mv "$dest/obj/"*.objects "$dest/output/"
         ;;

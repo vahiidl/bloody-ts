@@ -69,7 +69,20 @@ SDL_Window *bts_window(const char *title, int w, int h, SDL_WindowFlags flags) {
         if (width >= 320 && w > width) w = width;
         if (height >= 400 && h > height) h = height;
     }
-    return SDL_CreateWindow(title, w, h, flags);
+    SDL_Window *window = SDL_CreateWindow(title, w, h, flags);
+    if (window) {
+        HWND hwnd = SDL_GetPointerProperty(SDL_GetWindowProperties(window),
+                                            SDL_PROP_WINDOW_WIN32_HWND_POINTER, NULL);
+        if (hwnd) {
+            for (int i = 0; i < 2; ++i) {
+                int size = GetSystemMetrics(i ? SM_CXICON : SM_CXSMICON);
+                HICON icon = LoadImageW(GetModuleHandleW(NULL), MAKEINTRESOURCEW(1),
+                                        IMAGE_ICON, size, size, LR_SHARED);
+                if (icon) SendMessageW(hwnd, WM_SETICON, i ? ICON_BIG : ICON_SMALL, (LPARAM)icon);
+            }
+        }
+    }
+    return window;
 }
 #endif
 

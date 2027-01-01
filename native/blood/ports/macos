@@ -11,6 +11,7 @@ bundle=$app/Contents
 bin=$bundle/MacOS
 mkdir -p "$bin" "$bundle/Resources"
 cp -R "$input/assets/." "$bundle/Resources/"
+iconutil -c icns "$input/BloodyTS.iconset" -o "$bundle/Resources/BloodyTS.icns"
 python3 ports/mac-libs.py "$out/download" "$out/prefix" "$bundle"
 lib=$out/prefix/lib
 cc=(clang -arch arm64 -mmacosx-version-min=15.0 -O2 -Wno-deprecated-declarations

@@ -1,0 +1,323 @@
+namespace sonora
+
+priv const AVATAR_LOAD: u64 = 2650
+priv const AVATAR_CHOOSE: u64 = 2651
+priv const AVATAR_REMOVE: u64 = 2652
+priv const AVATAR_SAVE: u64 = 2653
+priv const CROP: u64 = 2654
+struct PortraitEdit {
+    drag: u64 = 0, start_x: i32 = 0, start_y: i32 = 0, origin_x: i32 = 0, origin_y: i32 = 0,
+    width: i32 = 0, height: i32 = 0, pasted: Vec<u8> = [],
+    confirmed: bool = false,
+    session: u64 = 0, ready: bool = false, x: i32 = 50, y: i32 = 50, zoom: i32 = 100,
+    work: str = "", pending: str = "", digest: str = "", data: str = "", note: str = "", error: str = ""
+}
+priv fn open_portrait(mut a: App) {
+    if !a.chat.connected || !a.chat.teamspeak {return}
+    home_page(mut a,"portrait",AVATAR_CHOOSE)
+    a.home.over_chat = true
+    a.home.identity = IdentityPanel {}
+    if a.pictures.edit.pending.is_empty() {a.pictures.edit = PortraitEdit {session:a.chat.session}}
+}
+priv fn portrait_dialog(mut c: Canvas,mut f: Flow,a: App) needs {Native,std.Unsafe} {
+    let v: view PortraitEdit = a.pictures.edit
+    tile(mut f,"title",tr(c.lang,"My picture"),NO_SLOT,most(sizes(a).heading,f.line))
+    home_copy(mut c,mut f,tr(c.lang,"PNG or JPEG · Max 8 MB and 4096×4096"),"copy")
+    let editing = v.ready && v.pending.is_empty() && !a.home.identity.manual
+    f.y += sizes(a).block-f.gap
+    tile(mut f,"portrait","",if editing {CROP} else {NO_SLOT},if a.compact {144} else {184})
+    f.y += sizes(a).block-f.gap
+    tile(mut f,"portrait_row",self_name(a),NO_SLOT,sizes(a).message+2*f.gap)
+    if !v.pending.is_empty() {
+        home_copy(mut c,mut f,tr(c.lang,"Updating your picture…"),"copy")
+        sheet_single(mut f,sizes(a),BACK_HOME,tr(c.lang,"Close"))
+        return
+    }
+    if v.ready && !a.home.identity.manual {
+        f.items.push(Tile {slot:CROP+1,kind:"zoom",box:area(f.x,f.y,f.w-84-f.gap,f.ctl)})
+        f.items.push(Tile {slot:CROP+2,kind:"neutral",text:tr(c.lang,"Reset"),box:area(f.x+f.w-84,f.y,84,f.ctl)})
+        f.y += f.ctl+f.gap
+        home_copy(mut c,mut f,tr(c.lang,"Drag to move · Scroll to zoom"),"copy")
+        home_button(mut f,AVATAR_CHOOSE,tr(c.lang,"Choose another picture…"),"neutral")
+    } else if a.home.identity.manual {
+        home_field(mut f,tr(c.lang,"Picture file"),tr(c.lang,"Full path"),SLOT_NAME)
+    } else {
+        home_copy(mut c,mut f,tr(c.lang,"Drop a picture here or paste with Ctrl+V."),"copy")
+    }
+    home_copy(mut c,mut f,v.note,"copy")
+    home_copy(mut c,mut f,if !v.error.is_empty() {local_status(c.lang,v.error)} else {tr(c.lang,a.home.error)},"error")
+    let has = if a.d.people.lookup("1/${a.chat.uid}") is .Some(i) {
+        !portrait_name(a.chat.session,a.d.entries[i]).is_empty()
+    } else {false}
+    if v.ready && !a.home.identity.manual {form_pair(mut f,BACK_HOME,tr(c.lang,"Cancel"),AVATAR_SAVE,tr(c.lang,"Use picture"),false)}
+    else if a.home.identity.manual {form_pair(mut f,BACK_HOME,tr(c.lang,"Cancel"),AVATAR_LOAD,tr(c.lang,"Preview"),false)}
+    else {
+        form_pair(mut f,if has {AVATAR_REMOVE} else {BACK_HOME},if has {tr(c.lang,"Remove picture")} else {tr(c.lang,"Cancel")},AVATAR_CHOOSE,tr(c.lang,"Choose picture…"),false)
+        if has {f.items[f.items.len()-2].kind = "danger"}
+    }
+}
+priv fn portrait_action(mut a: App,slot: u64) {
+    if slot == BACK_HOME {finish_bookmark(mut a);return}
+    if !a.chat.connected || a.chat.session != a.pictures.edit.session || !a.pictures.edit.pending.is_empty() {return}
+    a.home.error = ""
+    a.pictures.edit.error = ""
+    a.pictures.edit.note = ""
+    if slot == AVATAR_CHOOSE {
+        a.home.identity.pick = "portrait"
+    } else if slot == AVATAR_LOAD {
+        a.pictures.edit.work = "load"
+    } else if slot == AVATAR_REMOVE {a.pictures.edit.work = "remove_avatar"}
+    else if !a.pictures.edit.ready {return}
+    else if slot == CROP+2 {
+        a.pictures.edit.x = 50
+        a.pictures.edit.y = 50
+        a.pictures.edit.zoom = 100
+        a.pictures.edit.drag = 0
+        a.pictures.edit.work = "crop"
+    } else if slot == AVATAR_SAVE {a.pictures.edit.work = "avatar"}
+    a.home.revision += 1
+}
+priv fn portrait_slider(b: Area) -> Area {area(b.x+68,b.y,most(1,b.w-136),b.h)}
+priv fn portrait_key(mut v: PortraitEdit,key: str,code: u64) -> bool needs {Native,std.Unsafe} {
+    if !v.pending.is_empty() {return false}
+    if key == "Paste" {
+        let n = 0u64
+        let p = if Native.has_data(c"image/png") {Native.paste_data(c"image/png",mut n)}
+                else if Native.has_data(c"image/jpeg") {Native.paste_data(c"image/jpeg",mut n)} else {return false}
+        if p == 0 {return false}
+        defer Native.free_text(p)
+        if n == 0 || n > 8388608 {v.error = "Choose a picture up to 8 MB.";return true}
+        v.pasted = Vec.filled<u8>(n,0)
+        for i in 0..n {v.pasted[i] = byte_at(p+i)}
+        v.work = "paste"
+        return true
+    }
+    if !v.ready {return false}
+    if code == 43 || code == 61 || code == 0x40000057 {v.zoom = least(400,v.zoom+10)}
+    else if code == 45 || code == 0x40000056 {v.zoom = most(100,v.zoom-10)}
+    else if key == "Left" {v.x = least(100,v.x+5)}
+    else if key == "Right" {v.x = most(0,v.x-5)}
+    else if key == "Up" {v.y = least(100,v.y+5)}
+    else if key == "Down" {v.y = most(0,v.y-5)}
+    else {return false}
+    v.work = "crop"
+    true
+}
+priv fn portrait_drag(mut v: PortraitEdit,b: Area,slot: u64,x: i32,y: i32,press: bool) {
+    let old_x = v.x
+    let old_y = v.y
+    let old_zoom = v.zoom
+    if press {
+        v.drag = slot
+        v.start_x = x
+        v.start_y = y
+        v.origin_x = v.x
+        v.origin_y = v.y
+    }
+    if slot == CROP+1 {
+        let bar = portrait_slider(b)
+        v.zoom = 100+std.num.clamp(x-bar.x,0,bar.w)*300/bar.w
+    } else {
+        let size = most(1,least(v.width,v.height)*100/v.zoom)
+        if v.width > size {v.x = std.num.clamp(v.origin_x+(v.start_x-x)*size/b.h*100/(v.width-size),0,100)}
+        if v.height > size {v.y = std.num.clamp(v.origin_y+(v.start_y-y)*size/b.h*100/(v.height-size),0,100)}
+    }
+    if v.x != old_x || v.y != old_y || v.zoom != old_zoom {v.work = "crop"}
+}
+priv fn portrait_pointer(mut a: App,ev: [u64],kind: u64,mx: i32,my: i32) -> bool {
+    if !a.pictures.edit.ready || !a.pictures.edit.pending.is_empty() || a.home.identity.manual {return false}
+    let x = if kind == 0x403 {mx} else {coord((ev[3] >> 32).to_u32())}
+    let y = if kind == 0x403 {my} else {coord((ev[4] & 0xffffffff).to_u32())}
+    let slot = if kind == 0x400 {a.pictures.edit.drag} else {home_at(a,x,y)}
+    if slot != CROP && slot != CROP+1 {return false}
+    if slot == CROP && kind == 0x401 && !on_crop(a,x,y) {return false}
+    if kind == 0x403 {
+        let d = std.f32.from_bits((ev[3] >> 32).to_u32())
+        if d.is_finite() && d != 0.0 {
+            let step = if (d < 0.0) != ((ev[4] & 0xffffffff) == 1) {-10} else {10}
+            a.pictures.edit.zoom = std.num.clamp(a.pictures.edit.zoom+step,100,400)
+            a.pictures.edit.work = "crop"
+        }
+        return true
+    }
+    if (kind == 0x401 && ev[3]&255 != 1) || ev[3]&1 == 0 {return false}
+    for hit in a.home.hits {
+        if hit.slot == slot && hit.box.h > 0 {
+            // The crop box mirrors, the photograph and its pan direction do not.
+            let px = if a.lang.rtl && slot == CROP {a.width-1-x} else {x}
+            portrait_drag(mut a.pictures.edit,hit.box,slot,px,y,kind == 0x401)
+            return true
+        }
+    }
+    false
+}
+priv fn round_picture(mut img: Image) {
+    for y in 0..img.h {
+        let dy = (y*2+1).to_i32()-img.h.to_i32()
+        for x in 0..img.w {
+            let dx = (x*2+1).to_i32()-img.w.to_i32()
+            let at = (y*img.w+x)*4
+            let size = img.w.to_i32()
+            let d = (size+1)*(size+1)-dx*dx-dy*dy
+            if img.pixels[at+3] == 0 || d <= 0 {
+                for k in 0..4 {img.pixels[at+k] = 0}
+            } else if d < 4*size {
+                img.pixels[at+3] = (img.pixels[at+3].to_i32()*d/(4*size)).to_u8()
+            }
+        }
+    }
+}
+// Average the covered source samples, keeping fine detail at the small send size.
+priv fn crop_picture(src: Image,v: PortraitEdit) -> Image {
+    scaled_crop(src,v,80)
+}
+priv fn scaled_crop(src: Image,v: PortraitEdit,side: u64) -> Image {
+    let size = std.num.max(1u64,std.num.min(src.w,src.h)*100/v.zoom.to_u64())
+    let left = (src.w-size)*v.x.to_u64()/100
+    let top = (src.h-size)*v.y.to_u64()/100
+    let pixels = Vec.filled<u8>(side*side*4,0)
+    for y in 0..side {
+        let first = top+y*size/side
+        let end = std.num.max(first+1,top+(y+1)*size/side)
+        for x in 0..side {
+            let start = left+x*size/side
+            let last = std.num.max(start+1,left+(x+1)*size/side)
+            let sum = [0u64;4]
+            // Bound work while dragging a large source. Average up to
+            // eight evenly spaced samples per axis in each pixel.
+            let rows = std.num.min(8u64,end-first)
+            let cols = std.num.min(8u64,last-start)
+            for ry in 0..rows {
+                let j = first+(2*ry+1)*(end-first)/(rows*2)
+                for rx in 0..cols {
+                    let i = start+(2*rx+1)*(last-start)/(cols*2)
+                    let at = (j*src.w+i)*4
+                    for k in 0..4 {sum[k] += src.pixels[at+k].to_u64()}
+                }
+            }
+            for k in 0..4 {pixels[(y*side+x)*4+k] = (sum[k]/(rows*cols)).to_u8()}
+        }
+    }
+    let img = Image {pixels,w:side,h:side}
+    round_picture(mut img)
+    img
+}
+priv fn picture_png(img: Image) -> Vec<u8> needs {Native} {
+    let info = [0u64;13]
+    info[1] = 1 | (img.w<<32)
+    info[2] = img.h | (3u64<<32)
+    let size = 32768u64
+    let buf = Vec.filled<u8>(size,0)
+    if Native.save_png(mut info,mut buf.items.slice_mut(0,size),mut size,0,img.pixels,0,0) == 0 {return []}
+    buf.truncate(size)
+    buf
+}
+
+@derive(std.Json) priv struct PictureUpload {
+    address: str, port: u64, key: str, size: u64, picture: str,
+    local: str = "@portrait", put: bool = true, replace: bool = true
+}
+priv fn portrait_request(mut pic: Pictures,kind: str,bytes: u64) {
+    pic.id += 1
+    pic.waiting = true
+    pic.edit.pending = kind.clone()
+    pic.outbound = std.json.encode(FileRequest {session:pic.session,id:pic.id,kind:kind.clone(),room:0,target:"/avatar",
+        ticket:bytes,body:if kind == "publish_avatar" {pic.edit.digest.clone()} else {""}})
+}
+priv fn portrait_reply(mut pic: Pictures,r: FileReply) {
+    let kind = std.mem.take(mut pic.edit.pending)
+    if !r.error.is_empty() || kind != r.kind {
+        pic.edit.error = "The server refused your picture change. ${r.error}"
+        pic.edit.data = ""
+    } else if kind == "avatar" {
+        pic.edit.pending = "upload"
+        pic.plan = std.json.encode(PictureUpload {address:r.address.clone(),port:r.port,key:r.key.clone(),size:r.size,picture:std.mem.take(mut pic.edit.data)})
+    } else if kind == "remove_avatar" {
+        pic.edit.digest = ""
+        portrait_request(mut pic,"publish_avatar",0)
+    } else {
+        pic.edit.ready = false
+        pic.edit.confirmed = true
+        pic.edit.note = if !pic.edit.digest.is_empty() {"Picture updated."} else {"Picture removed."}
+    }
+}
+priv fn edit_picture(mut a: App,mut c: Canvas,mut p: Helper) -> bool needs {Child,Native,JPEG,std.sys.Fs} {
+    if a.pictures.edit.session == 0 {return false}
+    if a.pictures.edit.confirmed {
+        a.pictures.edit.confirmed = false
+        if !a.pictures.edit.digest.is_empty() && c.images.get_view("portrait-preview") is .Some(preview) {
+            let name = "avatar/${a.chat.session}/${a.chat.uid}/${a.pictures.edit.digest}"
+            let local = preview.to_owned()
+            c.images.insert(name.clone(),local)
+            retire_picture(mut a.pictures,name)
+            if !a.pictures.loaded.contains(name) {a.pictures.loaded.push(name.clone())}
+            let _ = a.pictures.seen.insert(name)
+        }
+    }
+    if a.pictures.edit.pending == "upload" {
+        if !a.pictures.plan.is_empty() && !launch_transfer(mut p,std.mem.take(mut a.pictures.plan)) {
+            a.pictures.edit.pending = ""
+            a.pictures.edit.error = tr(c.lang,"Cannot start the picture upload.")
+            return true
+        }
+        let progress = Files {}
+        let error = file_progress(mut p,mut progress) ?? {return false}
+        stop(mut p)
+        a.pictures.edit.pending = ""
+        if !error.is_empty() {a.pictures.edit.error = error;return true}
+        portrait_request(mut a.pictures,"publish_avatar",0)
+        return true
+    }
+    if !a.pictures.edit.pending.is_empty() {return false}
+    if a.home.page != "portrait" || a.privacy || a.pictures.edit.session != a.chat.session {
+        if !a.pictures.edit.error.is_empty() && !a.privacy {feedback(mut a,a.pictures.edit.error)}
+        a.pictures.edit = PortraitEdit {}
+        let _ = c.images.remove("portrait-source")
+        let _ = c.images.remove("portrait-detail")
+        let _ = c.images.remove("portrait-preview")
+        return false
+    }
+    if a.pictures.edit.work.is_empty() {return false}
+    let work = std.mem.take(mut a.pictures.edit.work)
+    if work == "avatar" || work == "remove_avatar" {
+        if p.process != 0 || !a.pictures.plan.is_empty() || a.pictures.waiting || !a.files.pending.is_empty() || !a.chat.pending.kind.is_empty() {
+            a.pictures.edit.error = tr(c.lang,"Please wait for the current transfer and try again.")
+            return true
+        }
+        let size = 0u64
+        if work == "avatar" {
+            let img = c.images.get_view("portrait-preview") ?? {return false}
+            let buf = picture_png(img)
+            if buf.is_empty() {a.pictures.edit.error = tr(c.lang,"Could not prepare this picture.");return true}
+            size = buf.len()
+            a.pictures.edit.data = std.enc.base64_str(buf,.Standard)
+            a.pictures.edit.digest = std.enc.hex_str(std.crypto.md5(buf))
+        }
+        portrait_request(mut a.pictures,work,size)
+        return true
+    }
+    if work == "load" || work == "paste" {
+        let pasted = std.mem.take(mut a.pictures.edit.pasted)
+        a.home.error = ""
+        a.pictures.edit = PortraitEdit {session:a.chat.session,error:tr(c.lang,"Choose a PNG or JPEG within the size limits.")}
+        let data = if work == "paste" {let b = std.bytes.Bytes.new();b.push_bytes(pasted);move b} else {std.sys.Fs.read_regular_bounded(a.home.identity.file,8388608) ?? {return true}}
+        let src = decoded_image(data,4096) ?? {return true}
+        a.pictures.edit.width = src.w.to_i32()
+        a.pictures.edit.height = src.h.to_i32()
+        c.images.insert("portrait-source",src)
+    }
+    let source = c.images.get_view("portrait-source") ?? {return false}
+    let preview = crop_picture(source,a.pictures.edit)
+    let detail = scaled_crop(source,a.pictures.edit,if a.compact {144} else {184})
+    c.images.insert("portrait-detail",detail)
+    c.images.insert("portrait-preview",preview)
+    a.pictures.edit.error = ""
+    a.unsaved = false
+    a.discard = false
+    a.pictures.edit.ready = true
+    a.home.identity.manual = false
+    a.home.identity.file = ""
+    a.home.revision += 1
+    if work == "load" || work == "paste" {focus_slot(mut a,AVATAR_SAVE)}
+    true
+}

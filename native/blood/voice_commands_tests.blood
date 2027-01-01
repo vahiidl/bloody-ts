@@ -1,0 +1,65 @@
+namespace sonora
+test "only ordinary PTT releases have a tail and pressing again cancels it" {
+    let v = VoicePanel {room:1,want_mic:true,focused:true}
+    start_hold(mut v,false)
+    local_release(mut v,talk_code(v.prefs).to_u64()<<32,0)
+    assert !maintain_hold(mut v,100)
+    v.queue.clear()
+    assert hold_wait(v,100) == 200 && !maintain_hold(mut v,199999999)
+    start_hold(mut v,false)
+    assert v.tail_at == 0 && v.held
+    end_talk_key(mut v)
+    let _ = maintain_hold(mut v,200000000)
+    assert maintain_hold(mut v,400000000) && !v.queue[v.queue.len()-1].on
+    start_hold(mut v,false)
+    end_talk_key(mut v)
+    voice_focus(mut v,false)
+    assert v.tail_at == 0
+}
+
+test "desktop request is asked once and permission is not implied by Yes" {
+    let a = voice_window(false,800,760)
+    press_row(mut a,V_PTT)
+    assert !a.audio.offer_desktop && !a.audio.prefs.asked_shortcut
+    a.guard.mode = ""
+    let code = talk_code(a.audio.prefs).to_u64()
+    assert voice_input(mut a,code,0,false) && a.audio.offer_desktop
+    assert offer_key(mut a,"Right") && a.audio.desktop_yes
+    assert offer_key(mut a,"Left") && !a.audio.desktop_yes && a.audio.offer_desktop
+    assert offer_key(mut a,"Right") && offer_key(mut a,"Return")
+    assert a.audio.prefs.global_ptt && !a.audio.global_ready
+    fail_shortcut(mut a.audio,0,SHORTCUT_MISSING)
+    assert a.audio.offer_desktop && a.audio.retry_desktop && !a.audio.prefs.global_ptt
+    assert offer_key(mut a,"Escape") && !a.audio.offer_desktop
+    assert voice_input(mut a,code,0,false) && !a.audio.offer_desktop
+    voice_open(mut a)
+    a.audio.row = V_GLOBAL
+    a.audio.desktop.lines[0] = "bind"
+    let box = hypr_copy_box(a,voice_row(a,V_GLOBAL))
+    voice_click(mut a,box.x+2,box.y+2)
+    assert a.keys.copy_line == "bind"
+}
+
+test "voice shortcuts use the joined channel and pinned server and target a live whisperer" {
+    provide {Unicode,Native} {
+        let a = find_fixture()?
+        sync_voice(mut a)
+        assert command_key(a,118,195) == "Paste" && command_key(a,98,195).is_empty()
+        for i in 23u64..30 {assert allowed_chord(binding(a,i)) && assigned(a,binding(a,i)) == i}
+        assert extra_voice_key(mut a,"Louder",false,2) && a.audio.prefs.output_gain == 105
+        assert extra_voice_key(mut a,"Softer",false,3) && a.audio.prefs.output_gain == 100
+        assert extra_voice_key(mut a,"TalkMode",false,4) && a.audio.prefs.activation
+        a.audio.want_mic = true
+        a.audio.whisper.reply = "Kai"
+        assert extra_voice_key(mut a,"ReplyWhisper",false,5)
+        assert !a.audio.whisper.empty && a.audio.queue[a.audio.queue.len()-1].targets[0].ticket == 4
+        a.audio.prefs.activation = false
+        assert extra_voice_key(mut a,"TalkMode",false,6) && !a.audio.prefs.activation
+        release_ptt(mut a.audio)
+        assert adjacent_room(a,true) == 2 && adjacent_room(a,false) == 2
+        pin_join(mut a)
+        a.audio.prefs.fixed_server = "different"
+        assert extra_voice_key(mut a,"JoinFixed",false,6) && a.chat.pending.kind.is_empty()
+        assert extra_voice_key(mut a,"JoinNext",false,7) && a.chat.pending.kind == "join"
+    }
+}

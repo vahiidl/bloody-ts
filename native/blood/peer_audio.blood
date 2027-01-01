@@ -1,0 +1,174 @@
+namespace sonora
+
+// Each TS3 roster UID already includes the verified server identity.
+// Store no temporary client ID, row position, or nickname on disk.
+@derive(std.Json) struct PeerLevel { priority: bool = false, placed: bool = false, x: i32 = 0, y: i32 = 0, uid: str, volume: u8 = 100, muted: bool = false }
+
+priv fn locally_muted(v: VoicePanel,uid: str) -> bool {
+    for l in v.prefs.levels { if l.uid == uid { return l.muted || l.volume == 0 } }
+    false
+}
+priv fn selected_level(v: VoicePanel) -> PeerLevel {level_for(v,v.peer)}
+priv fn level_for(v: VoicePanel,uid: str) -> PeerLevel {
+    for l in v.prefs.levels { if l.uid == uid { return l.clone() } }
+    PeerLevel {uid:uid.clone()}
+}
+priv fn set_level(mut v: VoicePanel,move level: PeerLevel) {
+    if level.uid == v.peer {store_level(mut v,move level)}
+}
+priv fn store_level(mut v: VoicePanel,move level: PeerLevel) {
+    if level.uid.is_empty() || level.volume > 200 {return}
+    for i in 0..v.prefs.levels.len() {
+        if v.prefs.levels[i].uid == level.uid { let _ = v.prefs.levels.try_remove(i); break }
+    }
+    v.key_error = ""
+    if level.priority || level.volume != 100 || level.muted || level.placed || level.x != 0 || level.y != 0 {
+        if v.prefs.levels.len() >= 256 { v.key_error = "Limit reached. Reset another person first."; return }
+        v.prefs.levels.push(move level)
+    }
+    v.save = true
+    audio_command(mut v,"levels",true)
+}
+
+priv fn open_speaker(mut a: App,pos: u64) -> bool {
+    if !can_adjust_voice(a) || at_start(a) || !a.focused || pos >= live_rows(a) || skip_row(a,pos) { return false }
+    let i = a.d.roster_rows[pos]
+    if a.d.entries[i].row.uid.is_empty() { return false }
+    voice_open(mut a)
+    a.audio.row = 0
+    a.audio.peer = a.d.entries[i].row.uid.clone()
+    a.audio.peer_name = a.d.entries[i].row.name.clone()
+    true
+}
+
+priv fn speaker_point(mut a: App,x: i32,y: i32,icon_only: bool) -> bool {
+    if !can_adjust_voice(a) || at_start(a) || !plan(a).tree { return false }
+    let first = chat_start(a)
+    for k in 0..chat_capacity(a) {
+        let b = chat_row(a,k)
+        if !b.has(x,y) || first+k >= live_rows(a) { continue }
+        let pos = first+k
+        if icon_only && !disclosure(b,a.d.entries[a.d.roster_rows[pos]]).has(x,y) { return false }
+        return open_speaker(mut a,pos)
+    }
+    false
+}
+
+priv fn speaker_highlight(mut a: App) -> bool {
+    let current = highlighted(a)
+    for pos in 0..live_rows(a) {
+        if row_scope(a,pos) == current { return open_speaker(mut a,pos) }
+    }
+    false
+}
+
+priv fn speaker_box(a: App) -> Area {
+    let s = sizes(a)
+    let w = least(s.dialog,a.width-2*s.gutter)
+    let h = least(a.height-2*s.gutter,2*s.dialog_pad+s.heading+s.line+s.banner+2*s.voice_button+s.caption+s.button+5*s.gap+9*s.line)
+    area((a.width-w)/2,(a.height-h)/2,w,h)
+}
+priv fn speaker_control(a: App,i: i32) -> Area {
+    let s = sizes(a)
+    let b = inset(speaker_box(a),s.dialog_pad)
+    let y = b.y+s.heading+s.line+s.gap
+    if i == 0 {return area(b.x+s.gap,y,b.w-2*s.gap,s.banner)}
+    if i == 1 {return area(b.x,y+s.banner,b.w,s.voice_button)}
+    let top = y+s.banner+s.voice_button
+    if i == 4 {return area(b.x,top,b.w,s.voice_button)}
+    if i == 5 {
+        let start = top+s.voice_button+s.gap
+        return area(b.x,start,b.w,most(1,b.y+b.h-s.button-s.caption-2*s.gap-start))
+    }
+    sheet_action(s,b,i == 3)
+}
+priv fn speaker_screen(mut c: Canvas,a: App) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    let t = c.theme
+    let v: view VoicePanel = a.audio
+    let l = selected_level(v)
+    let box = speaker_box(a)
+    let b = inset(box,s.dialog_pad)
+    ui_veil(mut c)
+    ui_dialog(mut c,box)
+    c.ui.close = sheet_close(s,box)
+    ui_icon(mut c,c.ui.close,"close",tr(c.lang,"Close · Esc"),"",false)
+    ui_text(mut c,area(b.x,b.y,b.w,s.heading),tr(c.lang,"Volume for you"),s.title,true,t.ink,false)
+    let name = if needs_code(a.d.known_names,v.peer_name) {actor(1,v.peer,v.peer_name)} else {v.peer_name.clone()}
+    ui_text(mut c,area(b.x,b.y+s.heading,b.w-s.percent,s.line),name,s.body,true,t.ink,false)
+    ui_text(mut c,area(b.x+b.w-s.percent,b.y+s.heading,s.percent,s.line),unit_value(c.lang,"{n}%","${l.volume}"),s.body,false,t.dim,true)
+    ui_slider(mut c,speaker_control(a,0),l.volume.to_i32()/2,v.row == 0,true)
+    let toggle = speaker_control(a,1)
+    ui_text(mut c,toggle,tr(c.lang,"Mute voice for me"),s.body,false,t.ink,false)
+    ui_switch(mut c,area(b.x+b.w-s.switch_w,toggle.y+(toggle.h-s.switch_h)/2,s.switch_w,s.switch_h),l.muted,v.row == 1,true)
+    position_map(mut c,a,l)
+    let note = if !v.key_error.is_empty() {v.key_error.clone()} else if v.save_failed {tr(c.lang,"Settings could not be saved.")} else {tr(c.lang,"Click the map or use arrow keys to position this voice.")}
+    ui_text(mut c,area(b.x,speaker_control(a,5).y+speaker_control(a,5).h+s.tight,b.w,s.caption),note,s.small,false,if v.key_error.is_empty() && !v.save_failed {t.dim} else {t.alert},false)
+    ui_button(mut c,speaker_control(a,2),tr(c.lang,"Reset"),"",v.row == 2)
+    ui_button(mut c,speaker_control(a,3),tr(c.lang,"Done"),"primary",v.row == 3)
+}
+
+priv fn change_speaker(mut a: App,i: i32,volume: i32) {
+    if i == 3 { resume_editing(mut a); return }
+    let l = selected_level(a.audio)
+    if i == 0 { l.volume = most(0,least(200,volume)).to_u8() }
+    if i == 1 { l.muted = !l.muted }
+    if i == 2 {l = PeerLevel {uid:l.uid.clone()}}
+    if i == 4 {
+        l.placed = !l.placed
+        if l.placed {
+            if l.x == 0 && l.y == 0 {l.x = 50;l.y = -35}
+            a.audio.row = 5
+        }
+    }
+    set_level(mut a.audio,move l)
+}
+
+priv fn speaker_click(mut a: App,x: i32,y: i32) {
+    if sheet_close(sizes(a),speaker_box(a)).has(x,y) || !speaker_box(a).has(x,y) {resume_editing(mut a);return}
+    let map = speaker_control(a,5)
+    if map.has(x,y) {
+        let pos = inset(map,least(12,map.h/4))
+        place_speaker(mut a,(x-pos.x)*200/most(pos.w,1)-100,(y-pos.y)*200/most(pos.h,1)-100)
+        return
+    }
+    for i in 0i32..5 {
+        let b = speaker_control(a,i)
+        if !b.has(x,y) { continue }
+        a.audio.row = i
+        change_speaker(mut a,i,(x-b.x)*200/(b.w-1))
+        return
+    }
+}
+priv fn speaker_key(mut a: App,key: str,shift: bool) {
+    if key == "Escape" { resume_editing(mut a); return }
+    if a.audio.row == 5 && (key == "Up" || key == "Down" || key == "Left" || key == "Right") {
+        let l = selected_level(a.audio)
+        place_speaker(mut a,l.x+if key == "Left" {-10} else if key == "Right" {10} else {0},
+            l.y+if key == "Up" {-10} else if key == "Down" {10} else {0})
+        return
+    }
+    if key == "Tab" || key == "Up" || key == "Down" {
+        let order = [0i32,1,4,5,2,3]
+        for j in 0..6 {
+            if order[j] == a.audio.row {a.audio.row = order[(j+if key == "Up" || (key == "Tab" && shift) {5u64} else {1})%6];break}
+        }
+    } else if key == "Return" && a.audio.row != 0 { change_speaker(mut a,a.audio.row,0) }
+    else if key == "Right" || key == "Left" {
+        a.audio.row = 0
+        let l = selected_level(a.audio)
+        change_speaker(mut a,0,l.volume.to_i32()+if key == "Left" {-5} else {5})
+    }
+}
+
+priv fn can_adjust_voice(a:App) -> bool {
+    voice_live(a) || (a.chat.connected && a.speaker.passive && a.speaker.playing)
+}
+// At this point audio holds the shared preferences of the voice owner.
+// Update the visible listener before returning that panel to the other helper.
+priv fn apply_visible_levels(a:App,mut helper:Helper) {
+    if !a.speaker.passive || !a.audio.save {return}
+    let q = listener_request(a,true)
+    q.action = "levels"
+    queue_audio(mut helper,q)
+}

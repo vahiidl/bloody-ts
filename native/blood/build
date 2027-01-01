@@ -1,0 +1,31 @@
+#!/bin/sh
+set -eu
+out=$(realpath -m "${1:?usage: native/blood/build OUT_DIR}")
+mkdir -p "$out"
+cd "$(dirname "$0")"
+export BLOOD_CALLS=off BLOOD_TOOLCHAIN_AUTO=0 BLOOD_TOOLCHAIN=local
+python3 locales/pack.py
+clang -x c -std=c11 -fsyntax-only $(pkg-config --cflags sdl3 freetype2 harfbuzz libpng) abi.h
+blood build --release --opt 3 --symbols --lto thin -o "$out/bloody-ts.symbols"
+strip -o "$out/bloody-ts" "$out/bloody-ts.symbols"
+(cd ts3 && blood build --release ts3helper.main -o "$out/bloody-ts-helper")
+cp assets/demo/demo.json "$out/bloody-ts.demo.json"
+cp bloody-ts.desktop "$out/"
+cp assets/bloody-ts.svg assets/bloody-ts.svg.tpl assets/bloody-ts-symbolic.svg "$out/"
+rsvg-convert assets/icons.svg -o "$out/bloody-ts.icons.png"
+for name in Sasha Kian Maya Otis dusk; do
+    rsvg-convert "assets/demo/$name.svg" -o "$out/bloody-ts.$name.png"
+done
+rsvg-convert assets/logo.svg -o "$out/bloody-ts.logo.png"
+rsvg-convert assets/bloody-ts.svg -o "$out/bloody-ts.icon.png"
+# The runtime is linked into both binaries. Preserve its exact release notices.
+tool=$(dirname "$(readlink -f "$(command -v blood)")")
+mkdir -p "$out/licences/Blood"
+cp ../../LICENSE "$out/licences/LICENSE"
+cp ts3/wire/docs/tsdeclarations-LICENSE-MIT "$out/licences/"
+for file in LICENSE THIRD-PARTY-NOTICES.md UNICODE-LICENSE.txt; do
+    cp "$tool/$file" "$out/licences/Blood/"
+done
+mkdir -p "$out/omarchy"
+cp -R ../../integrations/omarchy/. "$out/omarchy/"
+cp packaging/omarchy-bar "$out/"

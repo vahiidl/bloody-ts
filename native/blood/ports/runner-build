@@ -1,0 +1,33 @@
+#!/bin/bash
+# GitHub Ubuntu runner. Keep downloads and extracted tools private to this job.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+dest=${RUNNER_TEMP:?}/bloody
+tools=$dest/tools
+mkdir -p "$tools"
+(
+    cd "$tools"
+    url=https://github.com/anomalyco/blood/releases/download/v0.0.30/blood-0.0.30-linux-x86_64.tar.gz
+    curl -fsSL --retry 2 "$url" -o blood.tar.gz
+    echo "634709a5df3dcea0b6922ad6d48c426cfe92987f1457c4a13e678ab4915cf1ab  blood.tar.gz" | sha256sum --check
+    tar -xf blood.tar.gz
+    apt-get download librsvg2-bin libarchive-tools
+    for f in *.deb; do dpkg-deb -x "$f" .; done
+)
+compiler=$(find "$tools" -type f -name blood -print -quit)
+test -x "$compiler"
+export PATH="$(dirname "$compiler"):$tools/usr/bin:$PATH"
+export BLOOD_CALLS=off BLOOD_TOOLCHAIN_AUTO=0 BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1
+blood --version
+mkdir -p "$dest/output"
+case "$1" in
+    windows-x64) ports/windows "$dest/output" "$dest/cache" ;;
+    macos-arm64)
+        python3 locales/pack.py
+        ports/build macos-arm64 "$dest/obj" objects
+        mkdir "$dest/output/assets"
+        ports/assets "$dest/output/assets"
+        mv "$dest/obj/"*.objects "$dest/output/"
+        ;;
+    *) exit 2 ;;
+esac

@@ -1,0 +1,114 @@
+namespace sonora
+priv fn policy_back(page: str) -> bool {page == "overview" || page == "choice" || page == "rules" || page == "edit" || page == "remove" || page == "role"}
+priv fn policy_tile(mut c: Canvas,a: App,r: Tile,b: Area,active: bool) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    let t = c.theme
+    if r.kind == "policy_switch" {
+        ui_row(mut c,list_box(s,b),t.canvas,false,false)
+        ui_text(mut c,area(b.x,b.y,b.w-s.switch_hit,b.h),r.text,s.body,false,t.ink,false)
+        ui_switch(mut c,area(b.x+b.w-s.switch_w,b.y+(b.h-s.switch_h)/2,s.switch_w,s.switch_h),r.id == 1,active,true)
+        return
+    }
+    if r.kind == "policy_action" {ui_icon(mut c,b,if r.id == 1 {"copy"} else if r.id == 2 {"edit"} else {"close"},r.text,"",active);return}
+    let overview = a.home.tools.policy.page == "overview"
+    if !overview {ui_row(mut c,b,t.canvas,false,active)}
+    let left = b.x+s.gap
+    if r.kind == "policy_target" {
+        icon(mut c,"right",b.x+b.w-s.indent,b.y+(b.h-s.icon)/2,t.dim)
+        ui_text(mut c,area(left,b.y,b.w-s.indent-2*s.gap,b.h),r.text,s.body,false,t.ink,false)
+        return
+    }
+    let item: view AdminItem = a.home.tools.policy.rules[r.id]
+    let line = most(s.line,a.metrics.line)
+    let y = b.y+(b.h-line-s.caption)/2
+    let value = if item.note.is_empty() {tr(c.lang,"Unset")} else if item.title.starts_with("b_") && item.note == "1" {tr(c.lang,"Yes")}
+        else if item.title.starts_with("b_") && item.note == "0" {tr(c.lang,"No")} else {item.note.clone()}
+    let marks = if item.selected && item.disabled {tr(c.lang,"Skip · Negate")} else if item.selected {tr(c.lang,"Skip")} else if item.disabled {tr(c.lang,"Negate")} else {""}
+    let col = least(b.w/3,s.latest)
+    let end = b.x+b.w-s.gap-col
+    ui_text(mut c,area(left,y,end-left-s.gap,line),r.text,s.body,false,t.ink,false)
+    ui_text(mut c,area(left,y+line,end-left-s.gap,s.caption),if overview {item.actor.clone()} else {item.title.clone()},s.small,false,t.dim,false)
+    ui_aligned(mut c,area(end,y,col,line),value,s.body,!item.note.is_empty(),if item.note.is_empty() {t.dim} else {t.ink},false,true)
+    ui_aligned(mut c,area(end,y+line,col,s.caption),marks,s.small,false,t.dim,false,true)
+}
+priv fn policy_section(mut f: Flow,s: UiSizes,title: str) {
+    if !f.items.is_empty() {f.y += s.block}
+    tile(mut f,"section",title,NO_SLOT,most(s.group,f.line))
+}
+priv fn policy_toggle(mut f: Flow,s: UiSizes,slot: u64,title: str,on: bool) {
+    let b = area(f.x,f.y,least(f.w,s.dialog),most(s.voice_button,f.line))
+    f.items.push(Tile {slot,kind:"policy_switch",box:b,text:title.clone(),id:if on {1u64} else {0u64}})
+    f.y += b.h+s.gap
+}
+priv fn policy_button(mut f: Flow,s: UiSizes,slot: u64,text: str,style: str) {
+    f.items.push(Tile {slot,text:text.clone(),kind:style.clone(),box:area(f.x,f.y,least(f.w,s.title_width),f.ctl)})
+    f.y += f.ctl+s.gap
+}
+priv fn policy_header(mut c: Canvas,a: App,slot: u64,b: Area,name: str,label: str,selected: bool) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    let focus = a.start.slot == slot && a.focused
+    c.home_hits.push(HomeHit {slot,box:b})
+    if name.is_empty() {ui_button(mut c,b,label,"primary",focus)}
+    else if b.w == s.icon_button {ui_icon(mut c,b,name,label,if selected {"on"} else {""},focus)}
+    else {
+        ui_row(mut c,b,c.theme.side,selected,focus)
+        let x = b.x+s.pad-s.inset
+        icon_at(mut c,name,x,b.y+(b.h-s.large_icon)/2,s.large_icon.to_u64(),c.theme.dim)
+        ui_text(mut c,area(x+s.indent,b.y,b.w-s.indent-s.pad,b.h),label,s.body,selected,c.theme.ink,false)
+    }
+}
+priv fn policy_screen(mut c: Canvas,a: App) needs {Native,std.Unsafe} {
+    let p: view PolicyPage = a.home.tools.policy
+    let side = side_width(a)
+    let s = sizes(a)
+    let t = c.theme
+    let options = p.scope == "settings"
+    let current = current_tools(a,a.home.tools)
+    let left = side+s.margin
+    let top = (s.header-s.icon_button)/2
+    let right = voice_close(a).x
+    if side > 0 {
+        rect(mut c,s.rail,0,s.side,a.height,t.side)
+        ui_text(mut c,area(s.rail+s.pad,0,s.side-2*s.pad,s.header),a.chat.live.get(a.home.tools.scope) ?? a.home.tools.title.clone(),s.sub,true,t.ink,false)
+        server_dock(mut c,a,plan(a))
+        server_rail(mut c,a)
+    }
+    policy_header(mut c,a,BACK_HOME,voice_close(a),"close",tr(c.lang,"Close"),false)
+    if current {
+        for i in 0i32..2 {
+            let b = area(s.rail+s.inset,s.header+s.inset+i*s.row,s.side-2*s.inset,s.row)
+            if side == 0 {right -= s.icon_button+s.tight;b = area(right,top,s.icon_button,s.icon_button)}
+            policy_header(mut c,a,POLICY_SETTINGS+i.to_u64(),b,if i == 0 {"sliders"} else {"lock"},if i == 0 {tr(c.lang,"Server settings")} else {tr(c.lang,"Permissions")},options == (i == 0))
+        }
+        if p.page == "settings" && has_options(p) {
+            right -= s.join+s.gap
+            policy_header(mut c,a,POLICY_SAVE,area(right,(s.header-s.small_button)/2,s.join,s.small_button),"",tr(c.lang,"Save"),false)
+        }
+    }
+    if policy_back(p.page) {
+        policy_header(mut c,a,POLICY_TARGET,area(left,top,s.icon_button,s.icon_button),"left",tr(c.lang,"Back"),false)
+        left += s.icon_button+s.gap
+    } else if side > 0 {
+        icon_at(mut c,if options {"sliders"} else {"lock"},left,(s.header-s.large_icon)/2,s.large_icon.to_u64(),t.dim)
+        left += s.indent
+    }
+    ui_text(mut c,area(left,0,right-left-s.gap,s.header),if options {tr(c.lang,"Server settings")} else {tr(c.lang,"Permissions")},s.sub,true,t.ink,false)
+    rect(mut c,0,s.header-s.hair,a.width,s.hair,t.line)
+    let view = area(side,s.header,a.width-side,a.height-s.header)
+    let f = sheet_flow(a,side+s.margin,s.block,least(s.voice_max,view.w-2*s.margin))
+    if !current {home_copy(mut c,mut f,tr(c.lang,"The connection changed. Reopen this page from the server."),"error")}
+    else if p.page == "loading" && !a.chat.admin.done {home_copy(mut c,mut f,tr(c.lang,"Loading…"),"copy")}
+    else {
+        if p.page == "targets" || p.page == "settings" || p.page == "rules" {
+            home_copy(mut c,mut f,p.note,"copy")
+        }
+        home_copy(mut c,mut f,a.home.error,"error")
+        home_copy(mut c,mut f,a.editor.error,"error")
+        if p.page == "error" || p.page == "loading" {
+            if a.home.error.is_empty() {home_copy(mut c,mut f,a.chat.admin.error,"error")}
+            policy_button(mut f,s,POLICY_REFRESH,tr(c.lang,"Refresh"),"neutral")
+        } else if options {settings_fields(mut c,mut f,a)}
+        else {permission_content(mut c,mut f,a)}
+    }
+    paint_flow(mut c,a,f,view,false,false)
+}

@@ -1,0 +1,52 @@
+namespace wire
+
+// Only public data survives between batches. Re-read under lock before
+// committing so another window's import or higher level always wins.
+pub struct Search {
+    pub key: str, pub offset: u64, pub best: u64, pub attempts: u64 = 0
+}
+pub fn begin_search() -> Option<Search> needs { Native,std.os.Libc,std.sys.Env,std.sys.Fs } {
+    let id = Identity {}
+    let problem = load_identity(mut id)
+    erase(mut id.secret)
+    if !problem.is_empty() { return .None }
+    let best = security(id.encoded,id.offset)
+    .Some(Search {key:id.encoded,offset:id.offset,best})
+}
+
+pub fn advance(mut work: Search,target: u64) -> bool {
+    if work.best >= target { return true }
+    let data = bytes(work.key)
+    for _ in 0..8192 {
+        if work.offset == std.u64.MAX { work.offset = 0 } else { work.offset += 1 }
+        work.attempts += 1
+        data.resize(work.key.len(),0)
+        data.push_u64(work.offset)
+        let hash = std.crypto.sha1(data)
+        if hash[0] != 0 && work.best >= 8 { continue }
+        let current = bits(hash)
+        if current > work.best { work.best = current }
+        if current >= target { return true }
+    }
+    false
+}
+
+pub fn commit_level(work: Search) -> bool needs { Native,std.os.Libc,std.sys.Env,std.sys.Fs } {
+    let dir = profile_dir()
+    let lock = lock_dir(dir)
+    if lock < 0 { return false }
+    defer release_lock(lock)
+    let id = Identity {}
+    let path = "$dir/identity"
+    let ok = false
+    if load_locked(mut id,path,false).is_empty() && id.encoded == work.key &&
+       security(work.key,work.offset) == work.best {
+        ok = true
+        if security(id.encoded,id.offset) < work.best {
+            id.offset = work.offset
+            ok = install(path,record(id),true)
+        }
+    }
+    erase(mut id.secret)
+    ok
+}

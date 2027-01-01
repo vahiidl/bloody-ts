@@ -1,0 +1,37 @@
+#!/bin/bash
+set -eu
+root=${HOME:?}/.local
+data=${XDG_DATA_HOME:-}
+[[ $data == /* ]] || data=$root/share
+app=$root/opt/bloody-ts
+bin=$root/bin/bloody-ts
+apps=$data/applications
+if [[ -L $app || ! -f $app/.managed ]]; then
+    echo "No managed Bloody TS installation found." >&2; exit 1
+fi
+if [[ -x $app/omarchy-bar ]]; then "$app/omarchy-bar" uninstall; fi
+if [[ $(readlink "$bin" || :) == "$app/run" ]]; then rm -- "$bin"; fi
+icons=$data/icons/hicolor
+rm -f -- "$apps/bloody-ts.desktop" "$icons/scalable/apps/bloody-ts.svg" \
+    "$icons/symbolic/apps/bloody-ts-symbolic.svg" "$icons/512x512/apps/bloody-ts.png"
+for template in "$HOME"/.config/omarchy/icons/*/bloody-ts.svg.tpl; do
+    if [[ -f $template ]] && grep -q 'Installed by Bloody TS' "$template"; then
+        rm -- "$template"
+        rmdir --ignore-fail-on-non-empty -- "${template%/*}"
+    fi
+done
+if command -v omarchy-theme-set-icons >/dev/null; then omarchy-theme-set-icons || :; fi
+rm -rf -- "$app"
+if command -v update-desktop-database >/dev/null; then update-desktop-database "$apps"; fi
+config=${XDG_CONFIG_HOME:-}
+[[ $config == /* ]] || config=$HOME/.config
+if [[ -d $config/bloody-ts ]]; then
+    printf 'Also permanently delete settings, private identities, contacts and local history in %s? [y/N] ' "$config/bloody-ts"
+    if read -r reply && [[ $reply == y || $reply == Y || $reply == yes ]]; then
+        rm -rf -- "$config/bloody-ts"
+        echo 'Removed local data.'
+    else
+        echo 'Kept local data.'
+    fi
+fi
+echo 'Bloody TS uninstalled.'

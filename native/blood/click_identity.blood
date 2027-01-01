@@ -1,0 +1,172 @@
+namespace sonora
+// The current directory index can shift when someone joins an earlier
+// room. The selected server, session, joined room and chat key must agree.
+priv fn background_only(move old: Target,live: Target) -> bool {
+    if !old.manager || !old.connected {return false}
+    old.roster = live.roster
+    old.room = live.room
+    old.rows = live.rows.clone()
+    old.copy = live.copy
+    old.history = live.history
+    old == live
+}
+// Only used for controls with independently verified identity and geometry.
+// The first visible roster index may change to keep a selection in view.
+priv fn background_button(move old: Target,live: Target) -> bool {
+    if old.roster != live.roster {old.list = live.list}
+    background_only(move old,live)
+}
+// A queued right click only opens a menu. Require the exact published
+// hover target, and still apply the normal moved-under-pointer check.
+priv fn context_down(a: App,p: UnderPointer,ev: [u64]) -> bool {
+    if ev[3]&255 != 3 || a.privacy || !p.mode.is_empty() || p.layer.w > 0 ||
+       !a.extra.menu.owner.is_empty() || has_poke(a) {return false}
+    let x = coord((ev[3]>>32).to_u32())
+    let y = coord((ev[4]&0xffffffff).to_u32())
+    if !still_at(p,x,y) || p.action.is_empty() {return false}
+    let i = roster_at(a,x,y)
+    if i == NO_SLOT {return false}
+    let e: view Entry = a.d.entries[a.d.roster_rows[i]]
+    (e.row.uid.is_empty() || e.ticket != 0) && p.action == pointer_row(a,i)
+}
+// Only controls independent of the roster or verified by identity can
+// accept a down still queued in SDL across a background frame.
+priv fn fixed_button(a: App,b: Area) -> bool {
+    if !a.chat.teamspeak || a.privacy ||
+       !a.extra.menu.owner.is_empty() || has_poke(a) {return false}
+    if a.guard.mode == "close" && a.guard.close_shown && a.guard.loss == loss_state(a) {
+        for i in guard_actions(a) {if exit_area(a,i) == b {return true}}
+    }
+    if !a.guard.mode.is_empty() {
+        if a.alerts.editing || a.alerts.choice.field != 0 || a.keys.picking ||
+           (a.guard.mode == "voice" && (a.audio.menu >= 0 || a.audio.whisper.picking)) {return false}
+        if a.guard.mode == "voice" || a.guard.mode == "keys" || a.guard.mode == "appearance" ||
+           (a.guard.mode == "find" && a.finder.messages.page == "privacy") {
+            if b == voice_close(a) || b == settings_search(a) {return true}
+            for i in 0i32..PAGE_ABOUT+1 {if b == settings_tab(a,i) {return true}}
+        }
+        return false
+    }
+    if at_start(a) {return false}
+    let p = plan(a)
+    if returning_search(a) && (b == search_back_box(a,p) || (a.jump.origin != a.jump.scope && b == origin_box(a,p))) {return true}
+    if a.chat.kind == "past" && !offline_key(a).is_empty() &&
+       (b == offline_action(a,p,1) || (b == offline_action(a,p,0) && !offline_words(a).is_empty())) {return true}
+    if p.tree && !p.stacked && a.chat.connected && b.y >= 0 && b.y+b.h <= sizes(a).header &&
+       b.x >= rail_width(a) && b.x+b.w <= p.width && b.w != 9 {return true}
+    if p.tree && (b == inbox_control(a,p) || b == find_control(a,p) || b == server_options(a,p) || b == p.server) {return true}
+    if !p.tree || !p.stacked {
+        if b == message_search_button(a,p) || b == person_toggle(a,p) ||
+           (a.chat.kind == "room" && b == file_button(a,p)) || (can_join(a) && b == p.join) {return true}
+    }
+    false
+}
+priv fn fixed_down(a: App,u: Ui,ev: [u64],same_threads: bool) -> bool {
+    if ev[3]&255 != 1 || (u.layer.w > 0 && a.guard.mode != "find" && a.guard.mode != "close" && a.guard.mode != "menu") {return false}
+    let x = coord((ev[3]>>32).to_u32())
+    let y = coord((ev[4]&0xffffffff).to_u32())
+    let box = control_at(u,x,y)
+    if a.guard.mode == "find" {return !filter_identity(a,box).is_empty()}
+    if a.guard.mode == "menu" {
+        let id = click_identity(a,box,x,y)
+        return id.starts_with("menu/")
+    }
+    if fixed_button(a,box) {return true}
+    // An arrived message can reorder the list, and offline mail shifts
+    // every row. Compare both the presented hit and the entire queued span.
+    if same_threads && a.guard.mode.is_empty() && !a.privacy && !has_poke(a) &&
+       a.extra.menu.owner.is_empty() && !at_start(a) &&
+       a.published_rows.mail == (mail_total(a.chat) > 0) && !a.published_rows.threads.is_empty() {
+        let p = plan(a)
+        let list = recent_threads(a)
+        for j in 0..list.len() {
+            if p.tree && box == thread_area(a,p,j) && j < a.published_rows.threads.len() {
+                return a.chat.threads[list[j]].key == a.published_rows.threads[j]
+            }
+        }
+    }
+    false
+}
+priv fn click_identity(a: App,b: Area,x: i32,y: i32) -> str {
+    if !a.chat.teamspeak || a.privacy ||
+       !a.extra.menu.owner.is_empty() || (b.w == 9 && b.h == 9) {return ""}
+    if share_panel(a) && a.guard.mode.is_empty() && batch_visible(a) {
+        let n = share_at(a,share_box(a,plan(a)),x,y)
+        if n >= 0 {return "share/${chat_scope(a.chat)}/${a.shares.scope}/$n/${draft_version(a)}/${a.shares.serial}/${a.shares.items.len()}/${a.shares.page}"}
+    }
+    if search_window(a) {
+        return filter_identity(a,b)
+    }
+    if fixed_button(a,b) {
+        if a.guard.mode == "close" {return "close/${a.input.sequence}/${a.chat.serial}/${a.deck.change}"}
+        if a.chat.kind == "past" {return "past/${a.input.sequence}/${a.jump.expires}"}
+        if returning_search(a) {return "jump/${a.jump.expires}"}
+        return "fixed"
+    }
+    if a.guard.mode.is_empty() && voice_controls(a) && voice_button(a,0) == b {
+        return "mic/${a.audio.want_mic}/${a.audio.testing}/${a.deck.mic_session}"
+    }
+    if a.guard.mode.is_empty() && voice_controls(a) && voice_button(a,1) == b {return "sound/${a.audio.prefs.sound}"}
+    if a.guard.mode == "menu" && current_menu(a,a.guard.menu) {
+        let m: view ContextMenu = a.guard.menu
+        for i in m.first..m.first+menu_count(a) {
+            let row = command_row(a,i)
+            let option: view MenuChoice = m.options[i.to_u64()]
+            if menu_switch(option.action) && row.has(x,y) && m.pos < a.chat.saved.len() {
+                return "startup/${m.address}/${m.pos}/${option.action}/${menu_enabled(a,option.action)}"
+            }
+            if row != b {continue}
+            if option.action == "volume" {return ""}
+            return "menu/${m.address}/${m.scope}/${m.uid}/${m.ticket}/${m.room}/${option.action}/${option.slot}"
+        }
+    }
+    if a.guard.mode == "find" && a.finder.messages.page == "recent" {
+        for hit in a.finder.messages.view.buttons {
+            if !hit.box.has(x,y) {continue}
+            if hit.cmd == "kind" || hit.cmd == "close" {return "recent/${hit.cmd}/${hit.index}"}
+            if hit.index >= a.chat.recent.len() {return ""}
+            let r: view RecentEvent = a.chat.recent[hit.index]
+            return "recent/${hit.cmd}/${r.uid}/${r.room}/${r.epoch}/${r.at}/${r.kind}"
+        }
+    }
+    if a.guard.mode == "appearance" {
+        if a.guard.language_row >= 0 {return "language/${language_at(a,x,y)}"}
+        for i in appearance_order(a) {if appearance_hit(a,i).has(x,y) {return "appearance/$i"}}
+    }
+    if at_start(a) || !a.guard.mode.is_empty() {return ""}
+    let p = plan(a)
+    if p.tree && x >= rail_width(a) && x < p.width && y >= tree_top(a) {
+        return row_identity(a,x,y)
+    }
+    // Reuse keyboard identities for threads, dock buttons and panel rows.
+    // Submission, message actions and review have their own publication fences.
+    for stop in visible_stops(a,a.panel,[]) {
+        if stop.box != b || stop.id == "send" || stop.id == "editor" || stop.id == "review" ||
+           stop.id == "quote" || stop.id == "link" || stop.id.starts_with("rail/") {continue}
+        let uid = if stop.id.starts_with("peer/") {stop.id[5..stop.id.len()].clone()}
+                  else if stop.group == 5 {a.person.clone()} else {""}
+        if !uid.is_empty() {
+            let i = a.d.people.get("1/$uid") ?? {return ""}
+            return "${stop.id}/${a.d.entries[i].ticket}/$uid"
+        }
+        return stop.id.clone()
+    }
+    ""
+}
+
+priv fn row_identity(a: App,x: i32,y: i32) -> str {
+    let start = chat_start(a)
+    for k in 0..painted_rows(a) {
+        let row = chat_row(a,k)
+        if !row.has(x,y) {continue}
+        let i = start+k
+        if i >= row_count(a) {return ""}
+        let scope = row_scope(a,i)
+        if i >= live_rows(a) {return "archive/${row.y}/$scope"}
+        let e: view Entry = a.d.entries[a.d.roster_rows[i]]
+        let arrow = branch(e) && channel_disclosure(a,row,e).has(x,y)
+        let unread = !e.row.uid.is_empty() && (a.chat.unread.get(scope) ?? 0) > 0
+        return "row/${row.y}/${e.ticket}/${e.collapsed}/$arrow/$unread/$scope"
+    }
+    ""
+}

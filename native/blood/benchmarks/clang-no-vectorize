@@ -1,0 +1,8 @@
+#!/bin/sh
+# Optional BLOOD_CC for the Clang 23.1.5 comparison. Blood terminates
+# compile options with "--", and ThinLTO runs a separate pass in lld.
+case " $* " in
+    *" -c "*) exec clang -fno-vectorize "$@" ;;
+    *" -flto"* ) exec clang -fno-vectorize -Wl,-mllvm,-vectorize-loops=false "$@" ;;
+    *) exec clang -fno-vectorize "$@" ;;
+esac

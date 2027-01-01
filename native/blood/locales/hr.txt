@@ -1,0 +1,2111 @@
+# English source, tab, translation. Keep every {placeholder}.
+@name	Hrvatski
+    Search	    Traži
+  ·  TS3 default	  ·  Zadano za TS3
+ · Cancelling…	 · Otkazujem…
+ · Checking…	 · Provjeravam…
+ · Connecting	 · Povezujem
+ · Listening	 · Slušaš
+ · Mic here	 · Mikrofon je ovdje
+ · Not listening	 · Ne slušaš
+ · Offline	 · Izvan mreže
+ · Queued	 · Na čekanju
+ · Server muted	 · Server utišan
+ · Text kept	 · Tekst sačuvan
++ Add sound	+ Dodaj zvuk
++10 min · {time}	+10 min · {time}
+1 day	1 dan
+1 for yes, 0 for no	1 = da, 0 = ne
+1 hour	1 sat
+1 hour later	1 sat kasnije
+1 min	1 min
+10 min	10 min
+10 min later	10 min kasnije
+15 minutes	15 minuta
+18:00 has passed. Choose another time.	18:00 je već prošlo. Odaberi drugo vrijeme.
+3 to 30 characters	Od 3 do 30 znakova
+3D sound	3D zvuk
+8 hours	8 sati
+8 KiB limit	Ograničenje 8 KiB
+# Unread badge for more than 99 messages
+99+	99+
+<1 min	<1 min
+<1 ms	<1 ms
+A privilege key can grant a group on this server. Most keys work once.	Ključ privilegija može ti dati grupu na ovom serveru. Većina ključeva vrijedi samo jednom.
+A server address is required	Upiši adresu servera
+A time alone sets the next occurrence.	Samo vrijeme znači prvi sljedeći termin.
+A transfer is in progress.	Prijenos je u tijeku.
+About	O aplikaciji
+Absolute path	Puna putanja
+Accent	Naglasak
+Accepted later	Prihvaćeno kasnije
+Access	Pristup
+Across the entire server	Na cijelom serveru
+Action accepted.	Server je prihvatio radnju.
+Action not confirmed.	Radnja nije potvrđena.
+Action refused.	Server je odbio radnju.
+Action unavailable	Radnja nije dostupna
+Active	Aktivno
+Add	Dodaj
+Add bookmark	Dodaj oznaku
+Add contact or note	Dodaj kontakt ili bilješku
+Add emoji	Dodaj emoji
+Add friend	Dodaj prijatelja
+Add list	Dodaj popis
+Add people from their menu on a server.	Ljude dodaješ iz njihovog izbornika na serveru.
+Add server	Dodaj server
+Add sound	Dodaj zvuk
+Add WAV…	Dodaj WAV…
+Add words	Dodaj riječi
+Add {name} to {title}?	Dodati {name} u {title}?
+Adjust speech volume automatically.	Automatski prilagođavaj glasnoću govora.
+After	Nakon
+Alert output unavailable.	Izlaz za upozorenja nije dostupan.
+Alert settings full. Reset another channel first.	Postavke upozorenja su pune. Prvo vrati neki drugi kanal na zadano.
+alerts quiet keywords desktop channel do not disturb	upozorenja obavijesti tišina ključne riječi radna površina kanal ne ometaj
+All	Sve
+All channels	Svi kanali
+All except blocked	Svi osim blokiranih
+All off	Sve isključeno
+all servers	svi serveri
+All shortcuts	Svi prečaci
+All {number} messages	Sve poruke ({number})
+All {total} {ascii_lower_str}	Prikaži sve: {ascii_lower_str} ({total})
+Allow	Dopusti
+Allow in desktop dialog…	Dopusti u prozoru sustava…
+Allow request…	Dopusti zahtjev…
+Allow to talk…	Dopusti govor…
+Allow whispers	Dopusti šaputanje
+Allow {name} to talk in {name2}.	Dopusti govor: {name}, kanal {name2}.
+Already in Hyprland settings	Već je u postavkama Hyprlanda
+Already in Transfers. Resume or remove it there.	Već je u Prijenosima. Tamo ga nastavi ili ukloni.
+Also on	Također na
+Always show pictures	Uvijek prikaži slike
+An invitation includes the password. Share it only with your guests.	Pozivnica sadrži lozinku. Podijeli je samo sa svojim gostima.
+Answer last whisper	Odgovori na zadnji šapat
+App	Aplikacija
+Appearance	Izgled
+Applause	Pljesak
+April	travnja
+as {name}	kao {name}
+Ask a moderator for permission to talk in {name}.	Zamoli moderatora za dopuštenje za govor u kanalu {name}.
+Ask first. Others can see you record.	Prvo pitaj. Drugi vide da snimaš.
+Ask to talk	Traži riječ
+Ask to talk?	Zatražiti riječ?
+Assign	Dodijeli
+Assign a key to Talk in your desktop shortcut settings.	U postavkama prečaca radne površine dodijeli tipku radnji Govori.
+Assign {title} to {name} in {name2}?	Dodijeliti {title} osobi {name} na {name2}?
+At least 10 characters	Najmanje 10 znakova
+At the top	Na vrhu
+Attempt {number} · {reason}	Pokušaj {number} · {reason}
+Audio error · F4	Greška zvuka · F4
+Audio unavailable	Zvuk nije dostupan
+August	kolovoza
+Automatic	Automatski
+Automatic ({device})	Automatski ({device})
+# Presence status
+Away	Odsutnost
+Away message	Poruka odsutnosti
+B	B
+# Return to previous view
+Back	Natrag
+Back to chat	Natrag na chat
+Back to files	Natrag na datoteke
+Back to Inbox	Natrag u Sandučić
+Back to reply	Natrag na odgovor
+Back to results	Natrag na rezultate
+Back to review	Natrag na pregled
+Back to servers	Natrag na servere
+Back to Sounds	Natrag na zvukove
+Back to speakers  ‹	Natrag na govornike  ‹
+Background noise	Pozadinska buka
+Backup	Sigurnosna kopija
+Backup file	Datoteka sigurnosne kopije
+Backup password	Lozinka sigurnosne kopije
+Backup saved.	Sigurnosna kopija spremljena.
+Backups include bookmarks, folders, settings, profiles and contacts. Messages, saved passwords and media files stay on this computer.	Sigurnosna kopija sadrži oznake, mape, postavke, profile i kontakte. Poruke, spremljene lozinke i medijske datoteke ostaju na ovom računalu.
+Balance voices before per-person volume.	Ujednači glasove prije glasnoće pojedinih osoba.
+Ban	Banaj
+Ban accepted.	Ban je postavljen.
+Ban lifted.	Ban je skinut.
+Ban until removed	Ban do opoziva
+Ban {name}?	Banati {name}?
+Banned from the server	Imaš ban na ovom serveru
+Banner image URL	URL slike bannera
+Banner link	Poveznica bannera
+Banner unavailable	Banner nije dostupan
+Bans	Banovi
+Bans and complaints	Banovi i pritužbe
+Before	Prije
+Behind	Straga
+Below	Ispod
+Bind	Dodijeli
+Bind {key} in Hyprland · {command}	Dodijeli {key} u Hyprlandu · {command}
+# Local contact action
+Block	Blokiraj
+Blocked	Blokirani
+Bloody TS and Blood use the MIT licence. The licences folder includes the Blood runtime notices, Unicode licence and tsdeclarations notice.	Bloody TS i Blood koriste licencu MIT. Mapa s licencama sadrži napomene o izvršnom okruženju Blood, licencu Unicode i napomenu o tsdeclarations.
+Bloody TS needs a text font. Install Liberation Sans or Noto Sans and reopen the app.	Bloody TS treba font za tekst. Instaliraj Liberation Sans ili Noto Sans i ponovno otvori aplikaciju.
+Bloody TS {release_version}	Bloody TS {release_version}
+Bloody TS · Channel message	Bloody TS · Poruka u kanalu
+Bloody TS · Mention	Bloody TS · Spominjanje
+Bloody TS · MIC LIVE	Bloody TS · MIKROFON UKLJUČEN
+Bloody TS · MIC LIVE · Under 10 s left	Bloody TS · MIKROFON UKLJUČEN · Još manje od 10 s
+Bloody TS · Poke	Bloody TS · Bockanje
+Bloody TS · Private message	Bloody TS · Privatna poruka
+Bloody TS · Reminder	Bloody TS · Podsjetnik
+Bloody TS · Server message	Bloody TS · Poruka servera
+Bloody TS · Voice	Bloody TS · Glas
+# A saved server
+Bookmark	Oznaka
+Bookmarks	Oznake
+Bookmarks changed. Review them again.	Oznake su se promijenile. Ponovno ih pregledaj.
+Bookmarks without a matching imported identity use Bloody TS Default.	Oznake bez odgovarajućeg uvezenog identiteta koriste zadani identitet Bloody TS-a.
+Bright	Vedri
+Browse	Pregledaj
+Browse public servers	Pregledaj javne servere
+Bubbles	Mjehurići
+Busy. Wait for confirmation.	Zauzeto. Pričekaj potvrdu.
+Button image URL	URL slike gumba
+Button link	Poveznica gumba
+Button tooltip	Opis gumba
+# Administrator who set a ban
+By {name}	Od: {name}
+Cancel	Odustani
+Cancel and switch servers to review.	Odustani i promijeni server da ih pregledaš.
+Cancel file	Otkaži datoteku
+Cancel to keep uploading.	Odustani ako želiš nastaviti slanje.
+Cancel · Esc	Odustani · Esc
+Cancelled	Otkazano
+Cancelled. Original kept.	Otkazano. Izvornik je sačuvan.
+Cannot create Downloads. Choose a different folder.	Mapu Preuzimanja nije moguće stvoriti. Odaberi drugu mapu.
+Cannot open the folder.	Mapu nije moguće otvoriti.
+Cannot paste picture. Choose a PNG or JPEG up to 16 MB.	Sliku nije moguće zalijepiti. Odaberi PNG ili JPEG do 16 MB.
+Cannot read directory	Direktorij nije moguće pročitati
+Cannot read partial file.	Djelomično preuzetu datoteku nije moguće pročitati.
+Cannot read this backup.	Ovu sigurnosnu kopiju nije moguće pročitati.
+Cannot read this file. Check its permissions.	Ovu datoteku nije moguće pročitati. Provjeri njezine dozvole.
+Cannot read this picture.	Ovu sliku nije moguće pročitati.
+Cannot restore. Check the file, private keys option and folder permissions.	Vraćanje nije moguće. Provjeri datoteku, opciju privatnih ključeva i dozvole mape.
+Cannot resume this file.	Ovu datoteku nije moguće nastaviti.
+Cannot run the identity helper.	Pomoćni program za identitete nije moguće pokrenuti.
+Cannot show this picture. Use a PNG or JPEG up to 16 MB.	Ovu sliku nije moguće prikazati. Koristi PNG ili JPEG do 16 MB.
+Cannot start bloody-ts-helper. Reinstall Bloody TS.	bloody-ts-helper nije moguće pokrenuti. Ponovno instaliraj Bloody TS.
+Cannot start bloody-ts-transport.	bloody-ts-transport nije moguće pokrenuti.
+Cannot start the picture upload.	Slanje slike nije moguće pokrenuti.
+Cannot start the transfer helper.	Pomoćni program za prijenose nije moguće pokrenuti.
+Can’t access message storage. Check permissions and disk space.	Spremljene poruke nisu dostupne. Provjeri dozvole i prostor na disku.
+Can’t read this sound. Choose a short WAV file.	Ovaj zvuk nije moguće pročitati. Odaberi kratku WAV datoteku.
+Can’t save chat preferences.	Postavke chata nije moguće spremiti.
+Can’t stay on top here.	Prozor ovdje ne može ostati na vrhu.
+Can’t tell repeated messages apart.	Ponovljene poruke nije moguće razlikovati.
+Change	Promijeni
+Change group	Promijeni grupu
+Change nickname	Promijeni nadimak
+Change reminder	Promijeni podsjetnik
+Change the audio shortcut for {name} first.	Prvo promijeni prečac zvuka {name}.
+Change time	Promijeni vrijeme
+Change time or remove reminder	Promijeni vrijeme ili ukloni podsjetnik
+Changing channel or server stops recording.	Promjena kanala ili servera zaustavlja snimanje.
+Channel	Kanal
+Channel #{id}	Kanal #{id}
+Channel access denied	Pristup kanalu odbijen
+Channel alerts	Upozorenja kanala
+Channel Commander	Channel Commander
+Channel Commander off.	Channel Commander isključen.
+Channel Commander on.	Channel Commander uključen.
+Channel Commanders	Channel Commanders
+Channel created.	Kanal stvoren.
+Channel creator group	Grupa autora kanala
+Channel deleted.	Kanal izbrisan.
+Channel details	Detalji kanala
+Channel family	Obitelj kanala
+Channel files	Datoteke kanala
+Channel full	Kanal je pun
+Channel group	Grupa kanala
+Channel group changed.	Grupa kanala promijenjena.
+Channel groups	Grupe kanala
+Channel join	Ulazak u kanal
+Channel kick accepted.	Izbacivanje iz kanala uspjelo.
+Channel leave	Izlazak iz kanala
+Channel moved.	Kanal premješten.
+Channel name	Naziv kanala
+Channel password	Lozinka kanala
+Channel password required	Kanal traži lozinku
+Channel playback unavailable.	Reprodukcija u kanal nije dostupna.
+Channel saved.	Kanal spremljen.
+Channel unavailable	Kanal nije dostupan
+Channel {related}	Kanal {related}
+Channel {room} · {server}	Kanal {room} · {server}
+Channel · {channel}	Kanal · {channel}
+Channel · {name}	Kanal · {name}
+Channels	Kanali
+Channels changed. Refresh first.	Kanali su se promijenili. Prvo osvježi.
+Channels {count}	Kanali {count}
+Channels, people and servers	Kanali, ljudi i serveri
+Chat	Chat
+Chat and privacy	Chat i privatnost
+Chat drafts will stay.	Skice u chatu ostat će sačuvane.
+Chat preferences changed for this run only.	Postavke chata promijenjene su samo do zatvaranja aplikacije.
+Chat {count_label}	Chat {count_label}
+Chat · {target}	Chat · {target}
+Check access and the input device.	Provjeri pristup i ulazni uređaj.
+Check audio devices	Provjeri zvučne uređaje
+Check mic access and the selected device.	Provjeri pristup mikrofonu i odabrani uređaj.
+Check pending messages and local copies.	Provjeri poruke na čekanju i lokalne kopije.
+Check speakers	Provjeri zvučnike
+Check the channel password and try again.	Provjeri lozinku kanala i pokušaj ponovno.
+Check the destination and draft before replying.	Prije odgovora provjeri primatelja i skicu.
+Check the invitation link.	Provjeri poveznicu pozivnice.
+Check the password and backup file. Decryption requires libsodium.	Provjeri lozinku i datoteku sigurnosne kopije. Za dešifriranje je potreban libsodium.
+Check the server address or invitation.	Provjeri adresu servera ili pozivnicu.
+Check the server password and try again.	Provjeri lozinku servera i pokušaj ponovno.
+Check this group’s permissions. New members may gain or lose access.	Provjeri dozvole ove grupe. Novi članovi mogu dobiti ili izgubiti pristup.
+Check your destination and draft before adding emoji.	Prije dodavanja emojija provjeri primatelja i skicu.
+Check your microphone	Provjeri mikrofon
+Check your name and note.	Provjeri ime i bilješku.
+Check your playback device.	Provjeri uređaj za reprodukciju.
+Check your server address.	Provjeri adresu servera.
+Check your settings and identities before exporting.	Prije izvoza provjeri postavke i identitete.
+Checking desktop shortcuts…	Provjeravam prečace radne površine…
+Checking microphone	Provjeravam mikrofon
+Checking upload…	Provjeravam slanje…
+Choose	Odaberi
+Choose a channel	Odaberi kanal
+Choose a different name.	Odaberi drugi naziv.
+Choose a duration or use × to end quiet mode.	Odaberi trajanje ili s × završi tihi način.
+Choose a fixed channel in Shortcuts.	U Prečacima odaberi stalni kanal.
+Choose a folder with WAV files or drop it here.	Odaberi mapu s WAV datotekama ili je ispusti ovdje.
+Choose a free function key or Ctrl or Alt shortcut.	Odaberi slobodnu funkcijsku tipku ili prečac s Ctrl ili Alt.
+Choose a free shortcut.	Odaberi slobodan prečac.
+Choose a group	Odaberi grupu
+Choose a group for {room}	Odaberi grupu za {room}
+Choose a local file or enter its full path.	Odaberi lokalnu datoteku ili upiši punu putanju.
+Choose a local WAV file.	Odaberi lokalnu WAV datoteku.
+Choose a name, key and recipients.	Odaberi naziv, tipku i primatelje.
+Choose a new file in a writable folder.	Odaberi novu datoteku u mapi u koju možeš pisati.
+Choose a new name in this folder.	Odaberi novi naziv u ovoj mapi.
+Choose a person	Odaberi osobu
+Choose a picture up to 8 MB.	Odaberi sliku do 8 MB.
+Choose a PNG or JPEG within the size limits.	Odaberi PNG ili JPEG unutar ograničenja veličine.
+Choose a recipient	Odaberi primatelja
+Choose a regular file.	Odaberi običnu datoteku.
+Choose a server group	Odaberi grupu servera
+Choose a shortcut in your Server groups.	Odaberi prečac u svojim grupama servera.
+Choose a shortcut with Shift free to move back.	Odaberi prečac bez tipke Shift jer ona služi za povratak.
+Choose a valid filename.	Odaberi ispravan naziv datoteke.
+Choose an available channel.	Odaberi dostupan kanal.
+Choose an available identity.	Odaberi dostupan identitet.
+Choose an earlier After date or a later Before date.	Odaberi raniji datum „Nakon” ili kasniji datum „Prije”.
+Choose another picture	Odaberi drugu sliku
+Choose file	Odaberi datoteku
+Choose file to send	Odaberi datoteku za slanje
+Choose how long {name} must stay off the server.	Odaberi koliko dugo {name} nema pristup serveru.
+Choose local files to share.	Odaberi lokalne datoteke za dijeljenje.
+Choose location	Odaberi mjesto
+Choose picture	Odaberi sliku
+Choose Remind me on a message.	Na poruci odaberi „Podsjeti me”.
+Choose Save message in a message’s menu.	U izborniku poruke odaberi „Spremi poruku”.
+Choose Save to keep the name or Esc to discard.	Odaberi Spremi za novi naziv ili Esc za odbacivanje.
+Choose Send file to share a file here.	Odaberi „Pošalji datoteku” da je podijeliš ovdje.
+Choose Set to keep the time or Esc to discard.	Odaberi Postavi za novo vrijeme ili Esc za odbacivanje.
+Choose sound folder	Odaberi mapu sa zvukovima
+Choose sound · {clip}	Odaberi zvuk · {clip}
+Choose up to 16 recipients.	Odaberi do 16 primatelja.
+Choose WAV sound	Odaberi WAV zvuk
+Choose what to import…	Odaberi što želiš uvesti…
+Choose who hears you when you hold a list’s shortcut.	Odaberi tko te čuje dok držiš prečac popisa.
+Choose who will hear you.	Odaberi tko će te čuti.
+Choose your current channel	Odaberi svoj trenutačni kanal
+Classic	Klasični
+Clean up my voice	Pročisti moj glas
+Clear all	Očisti sve
+Clear all filters	Očisti sve filtre
+Clear dates	Očisti datume
+Clear search	Očisti pretragu
+Clear selection	Poništi odabir
+Clear the new password before removing the old one.	Očisti novu lozinku prije nego što ukloniš staru.
+Clear voices	Jasni glasovi
+Click a sound or press its key. Everyone here hears it, including you.	Klikni zvuk ili pritisni njegovu tipku. Čuju ga svi ovdje, pa i ti.
+Click the field.	Klikni polje.
+Click the map or use arrow keys to position this voice.	Klikni kartu ili strelicama postavi ovaj glas.
+Click to stop · {joined}	Klikni za zaustavljanje · {joined}
+Client identity	Identitet klijenta
+clips pads	isječci zvukovi gumbi
+Close	Zatvori
+Close Bloody TS?	Zatvoriti Bloody TS?
+Close chat	Zatvori chat
+Close folder	Zatvori mapu
+Close search	Zatvori pretragu
+Close settings	Zatvori postavke
+Close · Esc	Zatvori · Esc
+Closed	Zatvoreno
+Closing stops the upload.	Zatvaranje prekida slanje.
+Closing stops uploads and discards unsent text.	Zatvaranje prekida slanje i odbacuje neposlani tekst.
+Collapse	Sažmi
+Collapse channel	Sažmi kanal
+Collecting	Prikupljam podatke
+Colour	Boja
+Compact	Zbijeno
+Complaint removed.	Pritužba uklonjena.
+Complaint sent.	Pritužba poslana.
+Complaints	Pritužbe
+Confirm discard	Potvrdi odbacivanje
+Connect	Poveži se
+Connect and move voice to	Poveži i prebaci glas na
+Connect to a server to see its channels and people.	Poveži se sa serverom da vidiš njegove kanale i ljude.
+Connect to choose a channel.	Poveži se da odabereš kanal.
+Connect to test relay	Poveži se s testnim relejem
+Connect to use keys in other apps.	Poveži se da tipke rade u drugim aplikacijama.
+Connect when Bloody TS starts	Poveži pri pokretanju Bloody TS-a
+Connected	Povezano
+Connected as {name}	Povezano kao {name}
+Connected to test relay	Povezano s testnim relejem
+Connected · {name}	Povezano · {name}
+Connecting	Povezujem
+Connecting to test relay…	Povezujem s testnim relejem…
+Connecting to {address}…	Povezujem s {address}…
+Connection cancelled.	Povezivanje otkazano.
+Connection lost	Veza je prekinuta
+Connection lost · Drafts kept	Veza je prekinuta · Skice sačuvane
+Connection lost · Drafts kept in Review	Veza je prekinuta · Skice su u Pregledu
+Connection quality	Kvaliteta veze
+Connection timed out.	Vrijeme za povezivanje je isteklo.
+Connection timeout	Vrijeme za povezivanje je isteklo
+Connection to the server lost	Veza sa serverom je prekinuta
+Contact	Kontakt
+Contact actions	Radnje za kontakt
+Contact changed. Open it again.	Kontakt se promijenio. Ponovno ga otvori.
+Contact options	Opcije kontakta
+Contacts	Kontakti
+Contacts and notes stay on this computer.	Kontakti i bilješke ostaju na ovom računalu.
+Contacts for this identity	Kontakti za ovaj identitet
+Contacts updated.	Kontakti ažurirani.
+Context	Kontekst
+Copied	Kopirano
+Copied message.	Poruka kopirana.
+Copied. No personal data included.	Kopirano. Bez osobnih podataka.
+Copies the group permissions without adding members.	Kopira dozvole grupe bez dodavanja članova.
+Copy	Kopiraj
+Copy address	Kopiraj adresu
+Copy all	Kopiraj sve
+Copy binding · Ctrl+C	Kopiraj dodjelu · Ctrl+C
+Copy bottom message   Ctrl+C	Kopiraj donju poruku   Ctrl+C
+Copy channel link	Kopiraj poveznicu na kanal
+Copy current	Kopiraj trenutačni
+Copy details	Kopiraj detalje
+Copy details for a bug report	Kopiraj detalje za prijavu greške
+Copy failed	Kopiranje nije uspjelo
+Copy full ID	Kopiraj cijeli ID
+Copy group	Kopiraj grupu
+Copy invite link	Kopiraj poveznicu pozivnice
+Copy kept in {chord_label} until you close.	Kopija ostaje pod {chord_label} dok ne zatvoriš aplikaciju.
+Copy key	Kopiraj ključ
+Copy link	Kopiraj poveznicu
+Copy text	Kopiraj tekst
+Could not connect	Povezivanje nije uspjelo
+Could not copy. Refresh the list.	Kopiranje nije uspjelo. Osvježi popis.
+Could not disconnect. Try again.	Prekid veze nije uspio. Pokušaj ponovno.
+Could not load a PNG or JPEG up to 2 MB.	Nije moguće učitati PNG ili JPEG do 2 MB.
+Could not load contacts. Saved blocks are unavailable.	Kontakte nije moguće učitati. Spremljene blokade nisu dostupne.
+Could not open link. Copy it instead.	Poveznicu nije moguće otvoriti. Radije je kopiraj.
+Could not open {folder}	Nije moguće otvoriti {folder}
+Could not prepare this picture.	Ovu sliku nije moguće pripremiti.
+Could not read voice profiles.	Glasovne profile nije moguće pročitati.
+Could not save alerts.	Upozorenja nije moguće spremiti.
+Could not save appearance.	Izgled nije moguće spremiti.
+Could not save contacts. Changes apply only until you quit.	Kontakte nije moguće spremiti. Promjene vrijede samo do izlaska.
+Could not save reminders. Check local storage.	Podsjetnike nije moguće spremiti. Provjeri lokalnu pohranu.
+Could not save servers or identities.	Servere ili identitete nije moguće spremiti.
+Could not save shortcuts.	Prečace nije moguće spremiti.
+Could not save the password privately.	Lozinku nije moguće sigurno spremiti.
+Could not save voice profiles.	Glasovne profile nije moguće spremiti.
+Could not save voice settings.	Postavke glasa nije moguće spremiti.
+Could not save your identity list.	Popis identiteta nije moguće spremiti.
+Could not send the request.	Zahtjev nije moguće poslati.
+Could not update Hyprland · Check your config	Hyprland nije ažuriran · Provjeri konfiguraciju
+Couldn’t read messages on this computer	Poruke na ovom računalu nije moguće pročitati
+Country	Država
+Create	Stvori
+Create a backup	Stvori sigurnosnu kopiju
+Create a list	Stvori popis
+Create a one-use key granting {name}?	Stvoriti jednokratni ključ za grupu {name}?
+Create a single-use key for a group	Stvori jednokratni ključ za grupu
+Create channel	Stvori kanal
+Create folder	Stvori mapu
+Create group	Stvori grupu
+Create sub-channel…	Stvori potkanal…
+Creating	Stvaram
+Ctrl+R   Reconnect	Ctrl+R   Ponovno poveži
+current channel	trenutačni kanal
+Current channel	Trenutačni kanal
+Custom	Prilagođeno
+Cut	Izreži
+Cyan	Cijan
+Dark	Tamna
+December	prosinca
+# Standard interface size
+Default	Zadano
+Default already has a bookmark for {name}.	Zadani identitet već ima oznaku za {name}.
+Default groups	Zadane grupe
+Delete	Izbriši
+Delete a list before adding another.	Izbriši neki popis prije dodavanja novog.
+Delete channel	Izbriši kanal
+Delete channel?	Izbrisati kanal?
+Delete everything	Izbriši sve
+Delete everything kept	Izbriši sve spremljeno
+Delete group	Izbriši grupu
+Delete history older than 7 days?	Izbrisati povijest stariju od 7 dana?
+Delete history, saves and reminders?	Izbrisati povijest, spremljene poruke i podsjetnike?
+Delete identity	Izbriši identitet
+Delete {current}?	Izbrisati {current}?
+Delete {name} from this channel?	Izbrisati {name} iz ovog kanala?
+Delete {name}? The server will refuse if someone is still in the channel.	Izbrisati {name}? Server će to odbiti ako je netko još u kanalu.
+Delete “{title}” from this server?	Izbrisati „{title}” s ovog servera?
+Deleted	Izbrisano
+Deleting a group cannot be undone. You or other members may lose access to this server.	Brisanje grupe ne može se poništiti. Ti ili drugi članovi možete izgubiti pristup ovom serveru.
+Delivery unconfirmed. Check the original message.	Isporuka nije potvrđena. Provjeri izvornu poruku.
+Delivery unknown	Isporuka nije poznata
+Delivery unknown. Check before retrying.	Isporuka nije poznata. Provjeri prije novog pokušaja.
+Denoise	Ukloni šum
+Describe what happened.	Opiši što se dogodilo.
+Description	Opis
+Desktop	Radna površina
+Desktop alerts	Obavijesti na radnoj površini
+Desktop alerts appear when the window is in the background.	Obavijesti se pojavljuju dok je prozor u pozadini.
+Desktop did not assign this key	Radna površina nije dodijelila ovu tipku
+Desktop microphone live	Mikrofon uključen prečacem radne površine
+Desktop permission refused	Radna površina odbila je dozvolu
+Desktop shortcut request failed	Zahtjev za prečac radne površine nije uspio
+Desktop shortcut service unavailable	Usluga prečaca radne površine nije dostupna
+Desktop shortcuts unsupported	Prečaci radne površine nisu podržani
+Destination unavailable.	Primatelj nije dostupan.
+Destination unavailable. Draft kept.	Primatelj nije dostupan. Skica sačuvana.
+Destination unknown · Copy to use this text	Nepoznat primatelj · Kopiraj da iskoristiš tekst
+Destination · {name}	Primatelj · {name}
+Details include version, platform, interface size and protocol.	Detalji uključuju verziju, platformu, veličinu sučelja i protokol.
+Details requested.	Detalji zatraženi.
+Devices	Uređaji
+Dialog and disconnect	Prozor i prekid veze
+Direct	Privatno
+Direct   /   {recipient}	Privatno   /   {recipient}
+Direct unavailable	Privatni chat nije dostupan
+Discard	Odbaci
+Discard all	Odbaci sve
+Discard all held text?	Odbaciti sav zadržani tekst?
+Discard and close	Odbaci i zatvori
+Discard changes?	Odbaciti promjene?
+Discard copy?	Odbaciti kopiju?
+Discard draft?	Odbaciti skicu?
+Discard everything and close?	Odbaciti sve i zatvoriti?
+Discard held text?	Odbaciti zadržani tekst?
+Discard message?	Odbaciti poruku?
+Discard text?	Odbaciti tekst?
+Disconnect	Prekini vezu
+Disconnect all servers and finish your drafts before restoring.	Prije vraćanja prekini vezu sa svim serverima i dovrši skice.
+Disconnect before removing this server.	Prekini vezu prije uklanjanja ovog servera.
+Disconnect from {name} before switching bookmarks.	Prekini vezu s {name} prije promjene oznake.
+Disconnected	Veza prekinuta
+Disconnected · Drafts kept here	Veza prekinuta · Skice ostaju ovdje
+Disconnected. Delivery unknown.	Veza prekinuta. Isporuka nije poznata.
+Disconnected. Draft kept.	Veza prekinuta. Skica sačuvana.
+Disconnected. Drafts are in Review.	Veza prekinuta. Skice su u Pregledu.
+Disconnecting	Prekidam vezu
+Dismiss	Zatvori
+Dismiss all	Zatvori sve
+Display name	Prikazano ime
+Do not disturb	Ne ometaj
+Do not disturb is on.	Način Ne ometaj je uključen.
+Do not disturb silences sounds and desktop alerts.	Ne ometaj utišava zvukove i obavijesti na radnoj površini.
+Do not disturb until {stamp}	Ne ometaj do {stamp}
+Done	Gotovo
+# Group action result. The first number counts successes.
+Done · {done} of {total}	Gotovo · {done} od {total}
+Double knock	Dvostruko kucanje
+Down	Dolje
+Download	Preuzmi
+Downloading {name}	Preuzimam {name}
+Downloads resume where they stopped. Uploads restart.	Preuzimanje se nastavlja gdje je stalo. Slanje kreće ispočetka.
+Draft	Skica
+Draft storage full	Pohrana skica je puna
+Draft storage full. Edit rejected.	Pohrana skica je puna. Izmjena odbijena.
+Draft · {position} of {count} · {address}	Skica · {position} od {count} · {address}
+Drafts and handled copies will be lost.	Skice i riješene kopije bit će izgubljene.
+Drafts stay on this device.	Skice ostaju na ovom uređaju.
+Drag to move · Scroll to zoom	Povuci za pomicanje · Kotačić za zumiranje
+Drop a picture here or paste with Ctrl+V.	Ispusti sliku ovdje ili je zalijepi s Ctrl+V.
+Due · {date}	Rok · {date}
+Each identity has its own contacts and messages. Keep exported keys private.	Svaki identitet ima svoje kontakte i poruke. Izvezene ključeve ne dijeli ni s kim.
+Each person receives a private message.	Svaka osoba dobiva privatnu poruku.
+Earlier chat. Esc opens Channels.	Raniji chat. Esc otvara Kanale.
+Earlier messages	Ranije poruke
+Earlier {origin}	Ranije {origin}
+Earlier {origin} #{number}	Ranije {origin} #{number}
+Earlier {origin} · Channel	Ranije {origin} · Kanal
+Earlier {origin} · Server	Ranije {origin} · Server
+Edit	Uredi
+Edit bookmark	Uredi oznaku
+Edit channel	Uredi kanal
+Edit contact and note	Uredi kontakt i bilješku
+Edit contact…	Uredi kontakt…
+Edit direct rules	Uredi pojedinačne dozvole
+Edit filename	Uredi naziv datoteke
+Edit folder…	Uredi mapu…
+Edit message	Uredi poruku
+Edit refused. Maximum 8192 bytes.	Izmjena odbijena. Najviše 8192 bajta.
+Edit {server_title}	Uredi {server_title}
+Emoji does not fit in the draft.	Emoji ne stane u skicu.
+Emoji usage could not be saved.	Korištenje emojija nije moguće spremiti.
+Empty rooms	Prazni kanali
+Enable microphone	Uključi mikrofon
+Enable sound	Uključi zvuk
+Ends {visit_time}, {stamp}	Završava {visit_time}, {stamp}
+Enter   Review original	Enter   Pregledaj izvornik
+Enter   Send	Enter   Pošalji
+Enter   Send    Shift+Enter   New line	Enter   Pošalji    Shift+Enter   Novi redak
+Enter   Send    Shift+Enter   New line    Ctrl+U   Review	Enter   Pošalji    Shift+Enter   Novi redak    Ctrl+U   Pregledaj
+Enter a backup password of at least 10 characters.	Upiši lozinku sigurnosne kopije od najmanje 10 znakova.
+Enter a channel name up to 40 bytes.	Upiši naziv kanala do 40 bajtova.
+Enter a description up to 128 bytes.	Upiši opis do 128 bajtova.
+Enter a display name up to 64 bytes.	Upiši prikazano ime do 64 bajta.
+Enter a file name without slashes.	Upiši naziv datoteke bez kosih crta.
+Enter a folder name.	Upiši naziv mape.
+Enter a full path	Upiši punu putanju
+Enter a full path ending in .wav.	Upiši punu putanju koja završava na .wav.
+Enter a group name up to 30 bytes.	Upiši naziv grupe do 30 bajtova.
+Enter a message.	Upiši poruku.
+Enter a password up to 64 bytes.	Upiši lozinku do 64 bajta.
+Enter a password.	Upiši lozinku.
+Enter a server address, such as ts.example.com or 192.0.2.1:9987.	Upiši adresu servera, na primjer ts.example.com ili 192.0.2.1:9987.
+Enter a server name up to 64 bytes.	Upiši naziv servera do 64 bajta.
+Enter a server name.	Upiši naziv servera.
+Enter a short identity name.	Upiši kratak naziv identiteta.
+Enter a short profile name.	Upiši kratak naziv profila.
+Enter a subject up to 128 bytes and a message up to 1024 bytes.	Upiši predmet do 128 bajtova i poruku do 1024 bajta.
+Enter a valid value.	Upiši ispravnu vrijednost.
+Enter a whole number from 1 to 65535.	Upiši cijeli broj od 1 do 65535.
+Enter a whole number from −2147483648 to 2147483647.	Upiši cijeli broj od −2147483648 do 2147483647.
+Enter a whole number.	Upiši cijeli broj.
+Enter again	Ponovno Enter
+Enter chats   Ctrl+Enter details	Enter: chat   Ctrl+Enter: detalji
+Enter opens   Ctrl+Enter joins	Enter: otvori   Ctrl+Enter: pridruži se
+Enter opens conversation	Enter otvara razgovor
+Enter opens message	Enter otvara poruku
+Enter opens server	Enter otvara server
+Enter searches messages	Enter pretražuje poruke
+Enter sends files	Enter šalje datoteke
+Enter shows person	Enter prikazuje osobu
+Enter the full path to a file.	Upiši punu putanju do datoteke.
+Enter the full path, including a filename.	Upiši punu putanju zajedno s nazivom datoteke.
+Enter the original password	Upiši izvornu lozinku
+Enter to change a shortcut	Enter mijenja prečac
+Enter valid text.	Upiši ispravan tekst.
+Entire server	Cijeli server
+Equaliser	Ekvalizator
+Esc to leave chat input · Hold {key} in this window	Esc za izlaz iz polja chata · Drži {key} u ovom prozoru
+Esc to show again	Esc za ponovni prikaz
+Esc to stop · Mic off	Esc za kraj · Mikrofon isključen
+Esc to type	Esc za tipkanje
+Even out loud and quiet	Ujednači glasno i tiho
+Even out voices	Ujednači glasove
+Everyone	Svi
+Everyone here can read your message.	Tvoju poruku mogu pročitati svi ovdje.
+Everyone in this channel can read this	Ovo mogu pročitati svi u ovom kanalu
+Everyone on this server	Svi na ovom serveru
+Everyone on this server can read this	Ovo mogu pročitati svi na ovom serveru
+Everything	Sve
+Expand	Proširi
+Expand channel	Proširi kanal
+Experimental · Reduce speaker feedback.	Eksperimentalno · Smanjuje mikrofoniju iz zvučnika.
+Expiry unknown	Istek nije poznat
+Explore offline sample	Istraži primjer bez veze
+Explore rooms and write a local draft. Nothing is sent. Back or Esc returns here.	Istraži kanale i napiši lokalnu skicu. Ništa se ne šalje. Natrag ili Esc vraća te ovamo.
+Explore TeamSpeak test servers.	Istraži testne servere TeamSpeaka.
+Export	Izvezi
+Export backup	Izvezi sigurnosnu kopiju
+Export identity	Izvezi identitet
+export restore	izvoz vraćanje sigurnosna kopija
+Exported. Keep the file private.	Izvezeno. Datoteku ne dijeli ni s kim.
+Extra text not held. {keys}	Višak teksta nije sačuvan. {keys}
+F1 on a person · Volume and mute	F1 na osobi · Glasnoća i utišavanje
+Faces	Smajlići
+Failed	Nije uspjelo
+Family limit	Limit s potkanalima
+Favorites	Favoriti
+February	veljače
+Fewer options	Manje opcija
+File not found. Check the full path.	Datoteka nije pronađena. Provjeri punu putanju.
+File picker unavailable. Type or paste a path.	Birač datoteka nije dostupan. Upiši ili zalijepi putanju.
+File picker unavailable. Use built-in sounds.	Birač datoteka nije dostupan. Koristi ugrađene zvukove.
+File removed	Datoteka uklonjena
+File transfers	Prijenosi datoteka
+File unavailable.	Datoteka nije dostupna.
+Filename	Naziv datoteke
+Files in {title}	Datoteke u {title}
+Files removed	Datoteke uklonjene
+Files unavailable	Datoteke nisu dostupne
+Fill in readable passwords at the next sign-in	Ispuni čitljive lozinke pri sljedećoj prijavi
+Filter by person	Filtriraj po osobi
+Filter servers	Filtriraj servere
+Find	Pronađi
+Find a setting	Pronađi postavku
+Find an emoji	Pronađi emoji
+Find by name or address	Traži po nazivu ili adresi
+Find by name or ID	Traži po imenu ili ID-u
+Find in saved messages	Traži u spremljenim porukama
+Find people and channels	Pronađi ljude i kanale
+Find someone	Pronađi nekoga
+Finish the current action and choose a bookmark again.	Dovrši trenutačnu radnju i ponovno odaberi oznaku.
+Finish typing first	Prvo dovrši tipkanje
+Finish your drafts and disconnect before changing identity.	Dovrši skice i prekini vezu prije promjene identiteta.
+Finish your drafts and disconnect first.	Prvo dovrši skice i prekini vezu.
+Finish your drafts before changing identity.	Dovrši skice prije promjene identiteta.
+Flat	Ravno
+Folder	Mapa
+Folder created.	Mapa stvorena.
+Folder name	Naziv mape
+Follow	Prati
+Food	Hrana
+For	Trajanje
+For Arabic text, install Noto Sans Arabic and reopen the app.	Za arapski tekst instaliraj Noto Sans Arabic i ponovno otvori aplikaciju.
+For example, Headset	Na primjer: Slušalice
+Forget	Zaboravi
+Forget contact…	Zaboravi kontakt…
+Forget this contact? This also removes the local name, note and any block.	Zaboraviti ovaj kontakt? Uklanjaju se i lokalno ime, bilješka i eventualna blokada.
+Formatting exceeds 1024 bytes. Shorten to send.	Oblikovanje prelazi 1024 bajta. Skrati za slanje.
+Found {bookmarks} and {identities}	Pronađeno: {bookmarks} i {identities}
+Found {count} items @one	Pronađena je {count} stavka
+Found {count} items @few	Pronađene su {count} stavke
+Found {count} items @other	Pronađeno je {count} stavki
+Found {items}	Pronađeno: {items}
+Friday rehearsal	Proba petkom
+Friend	Prijatelj
+Friends	Prijatelji
+Friends only	Samo prijatelji
+From	Od
+From a person	Od osobe
+From TeamSpeak 3	Iz TeamSpeaka 3
+# Who filed a complaint
+From {name}	Od: {name}
+From {name} · {date}, {time}	Od: {name} · {date}, {time}
+From {sender_label}	Od: {sender_label}
+Front	Sprijeda
+Full path	Puna putanja
+GB	GB
+Give a reason	Navedi razlog
+Give permission to talk?	Dati dopuštenje za govor?
+Global key	Globalna tipka
+Go to message	Idi na poruku
+Go to original message	Idi na izvornu poruku
+Go to servers	Idi na servere
+Good	Dobra
+Group changed. Choose a group again.	Grupa se promijenila. Ponovno odaberi grupu.
+Group copied.	Grupa kopirana.
+Group created.	Grupa stvorena.
+Group deleted.	Grupa izbrisana.
+Group name	Naziv grupe
+Group renamed.	Grupa preimenovana.
+Group shortcut assigned	Prečac grupe dodijeljen
+Group shortcut removed	Prečac grupe uklonjen
+Group whisper	Šapat grupi
+Groups	Grupe
+Groups and permissions	Grupe i dozvole
+Groups for {name}	Grupe: {name}
+Guest password	Lozinka za goste
+Guest password created.	Lozinka za goste stvorena.
+Guest password removed.	Lozinka za goste uklonjena.
+Guest passwords	Lozinke za goste
+Guest passwords are no longer available.	Lozinke za goste više nisu dostupne.
+Handle	Riješi
+Handle this to clear the warning.	Riješi ovo da makneš upozorenje.
+Handle this to write again.	Riješi ovo da možeš opet pisati.
+Handled copies are deleted on close.	Riješene kopije brišu se pri zatvaranju.
+Handled locally	Riješeno lokalno
+Has	Ima
+Has link	Ima poveznicu
+Hear myself	Čujem sebe
+Hear · {server_title_for}	Slušaj · {server_title_for}
+Held text	Zadržani tekst
+Held text full. Extra text not kept.	Zadržani tekst je pun. Višak teksta nije sačuvan.
+Held text full. Extra text not kept. {keys}	Zadržani tekst je pun. Višak teksta nije sačuvan. {keys}
+Held text {count}	Zadržani tekst {count}
+Held text · {keys}	Zadržani tekst · {keys}
+Held {keys}	Zadržano {keys}
+Held · {held}	Pauzirano · {held}
+Held. Esc to continue.	Zadržano. Esc za nastavak.
+HH:MM or YYYY-MM-DD HH:MM	HH:MM ili YYYY-MM-DD HH:MM
+Hidden	Skriveno
+Hide banner	Sakrij banner
+Hide now	Sakrij sada
+Hide private details	Sakrij privatne podatke
+History is off. Only messages from this session are available.	Povijest je isključena. Dostupne su samo poruke ove sesije.
+history messages typing reactions hide	povijest poruke tipkanje reakcije sakrij
+History unavailable. Install SQLite 3 and restart.	Povijest nije dostupna. Instaliraj SQLite 3 i ponovno pokreni aplikaciju.
+History · {history}    Saved · {saved}    Reminders · {reminders}	Povijest · {history}    Spremljeno · {saved}    Podsjetnici · {reminders}
+Hold a key while you speak	Drži tipku dok govoriš
+Hold to mute	Drži za utišavanje
+Hold {binding}	Drži {binding}
+Hold {key} to talk from other windows.	Drži {key} za govor iz drugih prozora.
+Hold {key} to talk · All windows	Drži {key} za govor · Svi prozori
+Hold {key} to talk · Focused window only	Drži {key} za govor · Samo aktivni prozor
+# Server list
+Home	Početna
+Host message	Poruka domaćina
+How you talk	Kako govoriš
+ID · {id}	ID · {id}
+Identities	Identiteti
+# TeamSpeak identity
+Identity	Identitet
+Identity list full.	Popis identiteta je pun.
+Identity name	Naziv identiteta
+Identity operation timed out. Check the file before retrying.	Isteklo je vrijeme za radnju s identitetom. Provjeri datoteku prije novog pokušaja.
+Identity options	Opcije identiteta
+Identity unavailable	Identitet nije dostupan
+Identity unavailable. Edit this bookmark.	Identitet nije dostupan. Uredi ovu oznaku.
+Idle	Neaktivnost
+Import	Uvezi
+Import folder	Uvezi mapu
+Import from TeamSpeak 3	Uvezi iz TeamSpeaka 3
+Import identity	Uvezi identitet
+Import WAV folder	Uvezi WAV mapu
+Imported {count} items from TeamSpeak 3. @one	Uvezena je {count} stavka iz TeamSpeaka 3.
+Imported {count} items from TeamSpeak 3. @few	Uvezene su {count} stavke iz TeamSpeaka 3.
+Imported {count} items from TeamSpeak 3. @other	Uvezeno je {count} stavki iz TeamSpeaka 3.
+Imported · {done}    Skipped · {skipped} (duplicates or unavailable)	Uvezeno · {done}    Preskočeno · {skipped} (duplikati ili nedostupno)
+In	U
+In 1 hour	Za 1 sat
+In 10 minutes	Za 10 minuta
+In a conversation	U razgovoru
+In a dialog	U dijaloškom prozoru
+In chat, hold the list key to whisper.	U chatu drži tipku popisa za šaputanje.
+In other apps	U drugim aplikacijama
+In server chat	U chatu servera
+In your channel	U tvom kanalu
+In {room}	U kanalu {room}
+in {room}	u kanalu {room}
+In-app alerts only	Samo upozorenja u aplikaciji
+Inbox	Sandučić
+Inbox · {due} due	Sandučić · Čeka: {due}
+Include my sent voice	Uključi i moj poslani glas
+Include private keys	Uključi privatne ključeve
+Incorrect password. Try again or ask an administrator for the password.	Pogrešna lozinka. Pokušaj ponovno ili pitaj administratora za lozinku.
+Input during focus change. Copy to use it.	Uneseno tijekom promjene prozora. Kopiraj da iskoristiš.
+Input too large. Draft unchanged.	Previše teksta. Skica nije promijenjena.
+Inside	Unutra
+Install libsodium to protect private keys.	Instaliraj libsodium da zaštitiš privatne ključeve.
+Interface settings	Postavke sučelja
+Interface size	Veličina sučelja
+Invalid backup.	Neispravna sigurnosna kopija.
+Invalid directory	Neispravan direktorij
+Invalid measurements	Neispravna mjerenja
+Invalid message	Neispravna poruka
+Invalid or duplicate identity	Neispravan ili dupli identitet
+Invalid or duplicate server	Neispravan ili dupli server
+Invalid page	Neispravna stranica
+Invalid session	Neispravna sesija
+Invitation copied. Share it privately.	Pozivnica kopirana. Podijeli je privatno.
+Invitation queued · Waiting: {count}	Pozivnica na čekanju · Čeka: {count}
+Invitation {invite_index} of {invite_total}	Pozivnica {invite_index} od {invite_total}
+It may still have arrived.	Možda je ipak stiglo.
+I’ll meet you in the lobby.	Vidimo se u lobiju.
+January	siječnja
+# Enter a voice channel
+Join	Pridruži se
+Join a channel to share files.	Pridruži se kanalu za dijeljenje datoteka.
+Join a server to add friends from their menus.	Pridruži se serveru i dodaj prijatelje iz njihovih izbornika.
+Join a server to make a whisper list.	Pridruži se serveru da napraviš popis za šaputanje.
+Join a TeamSpeak 3 server.	Pridruži se TeamSpeak 3 serveru.
+Join a voice channel to play sounds.	Pridruži se glasovnom kanalu za puštanje zvukova.
+Join before sending	Pridruži se prije slanja
+Join channel	Pridruži se kanalu
+Join fixed channel	Pridruži se stalnom kanalu
+Join next channel	Pridruži se sljedećem kanalu
+Join not confirmed.	Pridruživanje nije potvrđeno.
+Join or leave chosen group	Uđi u odabranu grupu ili izađi iz nje
+Join previous channel	Pridruži se prethodnom kanalu
+Join the original channel first.	Prvo se pridruži izvornom kanalu.
+Join this channel first.	Prvo se pridruži ovom kanalu.
+Join to send	Pridruži se za slanje
+Join to send · To	Pridruži se za slanje · Za
+Join {channel_title} to read and write here	Pridruži se kanalu {channel_title} za čitanje i pisanje ovdje
+Join {title}	Pridruži se: {title}
+Is	Je
+Joined	U kanalu
+Joined the server	Ulazak na server
+Joined   {joined}	U kanalu   {joined}
+Joined room	Ulazak u kanal uspio
+Joined room unavailable	Kanal u kojem si nije dostupan
+Joining	Pridružujem
+Joins	Ulasci
+July	srpnja
+June	lipnja
+KB	KB
+Keep	Zadrži
+Keep 7 days	Zadrži 7 dana
+Keep current password	Zadrži trenutačnu lozinku
+Keep editing	Nastavi uređivati
+Keep hidden	Ostavi skriveno
+Keep in bookmarks	Zadrži u oznakama
+Keep leaves the original in Review.	Zadrži ostavlja izvornik u Pregledu.
+Keep listening here	Nastavi slušati ovdje
+Keep messages after closing	Čuvaj poruke nakon zatvaranja
+Keep running in the bar when closed	Nakon zatvaranja nastavi raditi u traci
+Keep the mic open after release	Drži mikrofon otvorenim nakon puštanja
+Keep them for	Čuvaj ih
+Keep your current choices for saving messages and how long to keep them.	Zadrži trenutačni odabir za spremanje poruka i vrijeme čuvanja.
+Keep your password safe. It can’t be recovered.	Dobro čuvaj lozinku. Ne može se vratiti.
+Kept in {origin}	Sačuvano u {origin}
+Kept on {title} until deleted.	Čuva se na {title} do brisanja.
+# Keyboard binding
+Key	Tipka
+Key already in use	Tipka se već koristi
+Key copied. Share it privately.	Ključ kopiran. Podijeli ga privatno.
+Key created.	Ključ stvoren.
+Key or side button…	Tipka ili bočni gumb…
+Key removed.	Ključ uklonjen.
+keyboard keys bindings hotkeys	tipkovnica tipke prečaci dodjele
+Keys	Tipke
+Keys work only in Bloody TS.	Tipke rade samo u Bloody TS-u.
+Keywords	Ključne riječi
+Kick	Izbaci
+Kick from channel…	Izbaci iz kanala…
+Kick from server…	Izbaci sa servera…
+Kick selection ({count})	Izbaci odabrane ({count})
+Kick {name} from channel?	Izbaciti {name} iz kanala?
+Kick {name} from server?	Izbaciti {name} sa servera?
+Kicked from channel	Izbacivanje iz kanala
+Kicked from server	Izbacivanje sa servera
+Kicks	Izbacivanja
+Kind	Vrsta
+Language	Jezik
+language theme size text compact motion window font	jezik tema veličina tekst zbijeno animacije prozor font
+Last joined	Zadnji dolazak
+Last messages	Zadnje poruke
+Last minute	Zadnja minuta
+Last visit	Zadnji posjet
+Last week	Zadnji tjedan
+Late press ignored. Press Enter again.	Prekasni pritisak se ne računa. Ponovno pritisni Enter.
+Latest	Najnovije
+Latest   Ctrl+J	Najnovije   Ctrl+J
+Latest message	Najnovija poruka
+Leave offline message	Ostavi izvanmrežnu poruku
+Leave unchanged	Ostavi nepromijenjeno
+Leave {voice_host}	Napusti {voice_host}
+Leaves	Izlasci
+Left	Lijevo
+Left the server	Odlazak sa servera
+Left {voice_host}	Veza prekinuta: {voice_host}
+Less bass	Manje basa
+Let others see when I’m typing	Neka drugi vide kad tipkam
+Lift ban	Skini ban
+Lift the ban on {title}?	Skinuti ban za {title}?
+Light	Svijetla
+Limit	Ograničenje
+Limit 8192 bytes	Ograničenje 8192 bajta
+Limit reached. Reset another person first.	Ograničenje dosegnuto. Prvo vrati neku drugu osobu na zadano.
+Lines {range}	Retci {range}
+Link	Poveznica
+Links	Poveznice
+Links must start with https:// or http://.	Poveznice moraju početi s https:// ili http://.
+List changed. Choose the entry again.	Popis se promijenio. Ponovno odaberi stavku.
+List name	Naziv popisa
+List name and shortcut	Naziv popisa i prečac
+List storage full. Clear a list first.	Pohrana popisa je puna. Prvo očisti neki popis.
+List {number}	Popis {number}
+Listen only · Moderated channel	Samo slušanje · Moderirani kanal
+Listen to {name}	Slušaj {name}
+Listeners	Slušatelji
+# Settings heading or page name. Use a noun, not an activity in progress.
+Listening (heading)	Slušanje
+# Current listening status in the voice dock.
+Listening	Slušaš
+Listening to {name}	Slušaš {name}
+lists recipients	popisi primatelji
+Loading	Učitavam
+Loading banner	Učitavam banner
+Loading files	Učitavam datoteke
+Loading picture	Učitavam sliku
+Local chat	Lokalni chat
+Local draft	Lokalna skica
+Local draft only	Samo lokalna skica
+Local draft only · Nothing sent	Samo lokalna skica · Ništa nije poslano
+Local draft · {channel_title}	Lokalna skica · {channel_title}
+Local only	Samo lokalno
+Local relay	Lokalni relej
+Local test · Mic off	Lokalni test · Mikrofon isključen
+Local tests only.	Samo lokalni testovi.
+Local time · {reminder_label}	Lokalno vrijeme · {reminder_label}
+Lock	Zaključaj
+Login nickname	Nadimak za prijavu
+Louder	Glasnije
+Lowering the limit may prevent people from reconnecting.	Niže ograničenje može spriječiti ljude da se ponovno povežu.
+Manage	Upravljaj
+March	ožujka
+Mark all read	Označi sve kao pročitano
+Mark as read	Označi kao pročitano
+Mark handled	Označi kao riješeno
+Mark handled?	Označiti kao riješeno?
+Mark mentions read	Označi spominjanja kao pročitana
+Mark this conversation read	Označi ovaj razgovor kao pročitan
+Mark unread from here	Označi kao nepročitano odavde
+Marked as read.	Označeno kao pročitano.
+Maximum people	Najviše ljudi
+May	svibnja
+MB	MB
+Measuring	Mjerim
+Measuring voice…	Mjerim glas…
+Mentions	Spominjanja
+Mentions includes private messages and pokes.	Spominjanja uključuju privatne poruke i bockanja.
+Menu	Izbornik
+Message	Poruka
+Message actions	Radnje za poruku
+Message deleted.	Poruka izbrisana.
+Message history	Povijest poruka
+Message history unavailable	Povijest poruka nije dostupna
+Message on {name}	Poruka na {name}
+Message previews	Pretpregledi poruka
+Message privately	Piši privatno
+Message saved on this computer.	Poruka spremljena na ovom računalu.
+Message selected…	Piši odabranima…
+Message selection ({count})	Piši odabranima ({count})
+Message spacing	Razmak među porukama
+Message text · {size} px	Tekst poruka · {size} px
+Message unavailable.	Poruka nije dostupna.
+Message {recipient_label}	Poruka za {recipient_label}
+Message {recipient_label} privately	Privatna poruka za {recipient_label}
+Messages	Poruke
+Mic	Mikrofon
+Mic closed · Press again	Mikrofon zatvoren · Pritisni ponovno
+Mic closed. Press again to talk.	Mikrofon zatvoren. Pritisni ponovno za govor.
+Mic closes in under 10 seconds. Release and press again.	Mikrofon se zatvara za manje od 10 sekundi. Pusti i pritisni ponovno.
+Mic live	Mikrofon uključen
+Mic live · Desktop	Mikrofon uključen · Radna površina
+Mic live · Release to stop	Mikrofon uključen · Pusti za kraj
+Mic live · Under 10 s	Mikrofon uključen · Manje od 10 s
+Mic live · Under 10 s left · Release and press again	Mikrofon uključen · Još manje od 10 s · Pusti i pritisni ponovno
+Mic live · Voice activation stays on in the background	Mikrofon uključen · Glasovna aktivacija radi i u pozadini
+Mic may resume · {chord_label} to mute	Mikrofon se može opet uključiti · {chord_label} ga utišava
+Mic off	Mikr. isklj.
+Mic off · F2 mic  F3 sound  F4 settings	Mikrofon isključen · F2 mikrofon  F3 zvuk  F4 postavke
+Mic off · F2 microphone   F3 sound   F4 voice settings	Mikrofon isključen · F2 mikrofon   F3 zvuk   F4 postavke glasa
+Mic on	Mikrofon uključen
+Mic paused	Mikr. na pauzi
+Mic · {owner}	Mikrofon · {owner}
+Microphone	Mikrofon
+Microphone check paused	Provjera mikrofona pauzirana
+Microphone level	Razina mikrofona
+microphone mic speakers device volume noise echo input output push to talk activation release key	mikrofon mic zvučnici uređaj glasnoća šum jeka ulaz izlaz pritisni za govor aktivacija puštanje tipka
+Microphone unavailable	Mikrofon nije dostupan
+More	Više
+More actions	Više radnji
+More details	Više detalja
+More options	Više opcija
+Move	Premjesti
+Move accepted.	Premještanje uspjelo.
+Move between areas	Kreći se između dijelova prozora
+Move channel	Premjesti kanal
+Move down	Pomakni dolje
+Move selected…	Premjesti odabrane…
+Move selection ({count})	Premjesti odabrane ({count})
+Move server down	Pomakni server dolje
+Move server up	Pomakni server gore
+Move the files from {name} or return there first.	Premjesti datoteke iz {name} ili se prvo vrati tamo.
+Move to channel…	Premjesti u kanal…
+Move to {name}	Premjesti u {name}
+Move up	Pomakni gore
+Move {count} files to {channel_title} @one	Premjesti {count} datoteku u {channel_title}
+Move {count} files to {channel_title} @few	Premjesti {count} datoteke u {channel_title}
+Move {count} files to {channel_title} @other	Premjesti {count} datoteka u {channel_title}
+Move {name}	Premjesti {name}
+Moved from {name}	Prije: {name}
+Moves	Premještanja
+Moves your voice	Premješta tvoj glas
+Moves your voice to {title}	Premješta tvoj glas na {title}
+Moving a band switches to Custom.	Pomicanje pojasa prebacuje na Prilagođeno.
+Mute all servers	Utišaj sve servere
+Mute microphone	Utišaj mikrofon
+Mute sound	Utišaj zvuk
+Mute this server	Utišaj ovaj server
+Mute voice for me	Utišaj ovaj glas samo meni
+Muted while held · {held}	Utišano dok držiš · {held}
+My groups…	Moje grupe…
+My picture	Moja slika
+My profile	Moj profil
+# Display name
+Name	Ime
+Name limit is 64 bytes.	Ime može imati najviše 64 bajta.
+Name shown here	Ime prikazano ovdje
+Names	Imena
+Names, addresses, IDs and chat are hidden.	Imena, adrese, ID-ovi i chat su skriveni.
+Nature	Priroda
+# Permission flag
+Negate	Negiraj
+Neutral	Neutralno
+New	Novo
+New connection. Chat unverified.	Nova veza. Chat nije provjeren.
+New folder	Nova mapa
+New group	Nova grupa
+New guest password	Nova lozinka za goste
+New identity	Novi identitet
+New mentions will appear here.	Nova spominjanja pojavit će se ovdje.
+New message	Nova poruka
+New messages will appear here.	Nove poruke pojavit će se ovdje.
+New name	Novi naziv
+New password	Nova lozinka
+New profile name	Novi naziv profila
+New server folder…	Nova mapa servera…
+Newer	Novije
+Next	Dalje
+Next day	Sljedeći dan
+Next page	Sljedeća stranica
+Next results	Sljedeći rezultati
+Next sounds	Sljedeći zvukovi
+Nickname	Nadimak
+Nickname changed.	Nadimak promijenjen.
+Nickname taken · Connected as {name}	Nadimak je zauzet · Povezano kao {name}
+Night	Noć
+No	Ne
+No active guest passwords.	Nema aktivnih lozinki za goste.
+No activity yet	Još nema aktivnosti
+No alerts	Bez upozorenja
+No available targets.	Nema dostupnih primatelja.
+No channels found	Nema pronađenih kanala
+No complaints.	Nema pritužbi.
+No days between these dates	Nema dana između ovih datuma
+No emoji found	Nema pronađenih emojija
+No expiry	Bez isteka
+No files yet	Još nema datoteka
+No groups available.	Nema dostupnih grupa.
+No incoming speech yet	Još nitko nije govorio
+No key	Nema tipke
+No longer connected	Više nema veze
+No matches	Nema rezultata
+No matches this session	Nema rezultata u ovoj sesiji
+No matches this session. Message history is off.	Nema rezultata u ovoj sesiji. Povijest poruka je isključena.
+No matches. Try another name or address.	Nema rezultata. Probaj drugo ime ili adresu.
+No matching activity	Nema odgovarajuće aktivnosti
+No matching assignments. Turn off Set only to see all permissions.	Nema odgovarajućih dodjela. Isključi „Samo postavljene” da vidiš sve dozvole.
+No matching channels, people or servers	Nema odgovarajućih kanala, ljudi ni servera
+No matching contacts.	Nema odgovarajućih kontakata.
+No matching permissions.	Nema odgovarajućih dozvola.
+No matching servers	Nema odgovarajućih servera
+No matching settings	Nema odgovarajućih postavki
+No messages found	Nema pronađenih poruka
+No messages yet	Još nema poruka
+No names or addresses	Bez imena i adresa
+No offline messages.	Nema izvanmrežnih poruka.
+No other channels available.	Nema drugih dostupnih kanala.
+No other people or saved contacts.	Nema drugih ljudi ni spremljenih kontakata.
+No people found	Nitko nije pronađen
+No readable passwords found. Encrypted passwords stay behind.	Nema čitljivih lozinki. Šifrirane lozinke se ne prenose.
+No recent speech	Nitko nije nedavno govorio
+No reminders	Nema podsjetnika
+No results	Nema rezultata
+No saved messages	Nema spremljenih poruka
+No saved servers	Nema spremljenih servera
+No server storage available.	Pohrana servera nije dostupna.
+No supported items found. Close TeamSpeak 3 and try again.	Nema pronađenih podržanih stavki. Zatvori TeamSpeak 3 i pokušaj ponovno.
+No topic	Bez teme
+No transfers yet.	Još nema prijenosa.
+No unread mentions	Nema nepročitanih spominjanja
+No unsent text remains.	Više nema neposlanog teksta.
+No unused keys to show.	Nema neiskorištenih ključeva za prikaz.
+No upload permission reported.	Server ne javlja dozvolu za slanje datoteka.
+No visible rooms	Nema vidljivih kanala
+No whisper lists	Nema popisa za šaputanje
+Nobody	Nitko
+Nobody is banned.	Nitko nema ban.
+Nobody is in {name} now	U kanalu {name} sada nema nikoga
+Nobody online · mic paused	Nitko nije na mreži · mikrofon pauziran
+None	Ništa
+None found	Ništa nije pronađeno
+Not available	Nije dostupno
+Not confirmed	Nije potvrđeno
+Not connected	Nije povezano
+Not followed	Ne pratiš
+Not followed · Follow channel	Ne pratiš · Prati kanal
+Not sent	Nije poslano
+Not sent   ·   {failure_reason}	Nije poslano   ·   {failure_reason}
+Not sent. Copy to use this text.	Nije poslano. Kopiraj da iskoristiš ovaj tekst.
+Not testing	Test nije u tijeku
+Not visible	Nije vidljivo
+Not visible · {title}	Nije vidljivo · {title}
+Note	Bilješka
+Notifications	Obavijesti
+November	studenoga
+October	listopada
+Off	Isključeno
+Off by default. Stored only on this computer.	Isključeno prema zadanim postavkama. Sprema se samo na ovom računalu.
+Off · Keep Bloody TS in front to talk.	Isključeno · Za govor drži Bloody TS u prvom planu.
+# Connection state
+Offline	Izvan mreže
+Offline directory	Izvanmrežni direktorij
+Offline directory   ·   Local draft only	Izvanmrežni direktorij   ·   Samo lokalna skica
+Offline draft	Izvanmrežna skica
+Offline draft · {name}	Izvanmrežna skica · {name}
+Offline message	Izvanmrežna poruka
+Offline message sent.	Izvanmrežna poruka poslana.
+Offline messages	Izvanmrežne poruke
+Offline messages fit 1024 bytes. Shorten this draft first.	Izvanmrežna poruka ima najviše 1024 bajta. Prvo skrati ovu skicu.
+Offline or not visible	Izvan mreže ili nije vidljivo
+Offline sample	Primjer bez veze
+Offline · {title}	Izvan mreže · {title}
+Older	Starije
+Older messages. Join to see new ones.	Starije poruke. Pridruži se da vidiš nove.
+Omarchy bar	Omarchy traka
+Omarchy bar unavailable	Omarchy traka nije dostupna
+On	Uključeno
+On server	Na serveru
+On this server · {real}	Na ovom serveru · {real}
+One file per person instead of one for all.	Jedna datoteka po osobi umjesto jedne za sve.
+One WAV per speaker in a .tracks folder.	Jedan WAV po govorniku u mapi .tracks.
+Online	Na mreži
+Online elsewhere	Na mreži drugdje
+Online on	Na mreži na
+Only Bloody TS users see reactions	Reakcije vide samo korisnici Bloody TS-a
+Only Bloody TS users see reactions and channel typing.	Reakcije i tipkanje u kanalu vide samo korisnici Bloody TS-a.
+Only events seen while connected appear here.	Ovdje su samo događaji viđeni dok postoji veza.
+Only followed channels show people	Samo praćeni kanali prikazuju ljude
+Only one login per address. Saving turns off startup for {server} ({name}).	Samo jedna prijava po adresi. Spremanjem se isključuje povezivanje pri pokretanju za {server} ({name}).
+Only when your microphone transmits.	Samo dok tvoj mikrofon odašilje.
+Only you	Samo ti
+Only you hear the test.	Test čuješ samo ti.
+Only you see this name and note. They follow this TeamSpeak ID.	Ovo ime i bilješku vidiš samo ti. Vezani su uz ovaj TeamSpeak ID.
+Only you see this.	Ovo vidiš samo ti.
+Only you · {pad_label}	Samo ti · {pad_label}
+# Switch to an already connected server or open an item
+Open	Otvori
+Open a private draft · Ctrl+Enter	Otvori privatnu skicu · Ctrl+Enter
+Open at	Prag otvaranja
+Open channel files	Otvori datoteke kanala
+Open chat	Otvori chat
+Open Client identity to create your first key before including keys.	Otvori Identitet klijenta i stvori prvi ključ prije uključivanja ključeva.
+Open draft	Otvori skicu
+Open folder	Otvori mapu
+Open licences	Otvori licence
+Open link	Otvori poveznicu
+Open menu	Otvori izbornik
+Open picture	Otvori sliku
+Open sample	Otvori primjer
+Open server	Otvori server
+Open someone’s menu and choose Add friend.	Otvori nečiji izbornik i odaberi „Dodaj prijatelja”.
+Open the original chat first.	Prvo otvori izvorni chat.
+Open this address?	Otvoriti ovu adresu?
+Open this identity first.	Prvo otvori ovaj identitet.
+Opened	Otvoreno
+Opened the licences folder.	Mapa s licencama je otvorena.
+Opened · {date}	Otvoreno · {date}
+Opens when you speak	Otvara se kad govoriš
+Optional	Neobavezno
+Or start here	Ili počni ovdje
+Or type a name, such as :joy:	Ili upiši naziv, na primjer :joy:
+Orange	Narančasta
+Organize servers	Organiziraj servere
+Original chat unavailable. Copy the draft to keep it.	Izvorni chat nije dostupan. Kopiraj skicu da je sačuvaš.
+Original message unavailable.	Izvorna poruka nije dostupna.
+Original unavailable. Showing the kept copy.	Izvornik nije dostupan. Prikazana je sačuvana kopija.
+Original unavailable. Showing the kept excerpt.	Izvornik nije dostupan. Prikazan je sačuvani isječak.
+Other	Ostalo
+Other contacts	Ostali kontakti
+Out	Izlaz
+Outgoing voice loss is not available.	Gubitak odlaznog glasa nije poznat.
+Outgoing voice loss not available. Incoming loss uses gaps in server voice packet IDs.	Gubitak odlaznog glasa nije poznat. Dolazni gubitak računa se iz praznina u ID-ovima glasovnih paketa servera.
+Over 1024 bytes. Shorten to send.	Više od 1024 bajta. Skrati za slanje.
+Overdue	Prošao rok
+Overdue · {date}	Prošao rok · {date}
+Overview	Općenito
+P to preview · Enter to turn a sound on or off	P: poslušaj · Enter: uključi ili isključi zvuk
+P to preview · Space to choose a sound	P: poslušaj · Razmaknica: odaberi zvuk
+Parent channel	Nadređeni kanal
+Parent folder	Nadređena mapa
+Participant {count}	Sudionik {count}
+Password	Lozinka
+Paste	Zalijepi
+Paste exceeds 8192 bytes.	Zalijepljeni tekst prelazi 8192 bajta.
+Pause	Pauziraj
+Pause or resume recording	Pauziraj ili nastavi snimanje
+Paused	Pauzirano
+Paused while muted	Pauzirano dok je utišano
+Pending	Na čekanju
+Pending server confirmation	Čeka potvrdu servera
+People	Ljudi
+People  {count}	Ljudi  {count}
+People and channels	Ljudi i kanali
+People and mail	Ljudi i pošta
+People in your channel can hear you.	Ljudi u tvom kanalu te čuju.
+People watching will see names and messages.	Tko god gleda vidjet će imena i poruke.
+Permanent	Trajan
+Permanent · Stays until deleted	Trajan · Ostaje do brisanja
+Permission denied	Nema dozvole
+Permission removed.	Dozvola uklonjena.
+Permission saved.	Dozvola spremljena.
+Permission to talk granted.	Govor dopušten.
+Permissions	Dozvole
+Permissions in this person’s channel at the time of lookup.	Dozvole u kanalu ove osobe u trenutku upita.
+Person	Osoba
+Person details	Detalji osobe
+Person no longer available.	Osoba više nije dostupna.
+Person volume	Glasnoća osobe
+Picture file	Datoteka slike
+Picture preview	Pretpregled slike
+Picture removed.	Slika uklonjena.
+Picture updated.	Slika ažurirana.
+Picture was removed	Slika je uklonjena
+Ping	Ping
+Ping good	Dobar ping
+Ping poor	Loš ping
+Ping unavailable	Ping nije dostupan
+Ping unstable	Nestabilan ping
+Ping variation	Kolebanje pinga
+Ping {latency}	Ping {latency}
+Pink	Ružičasta
+Games and sports	Igre i sport
+Play	Pusti
+Play to {room}	Pusti u {room}
+Play {name} to {room}	Pusti {name} u {room}
+Playing	Svira
+Playing {name}	Svira {name}
+Playing {name} · You hear it too	Svira {name} · Čuješ i ti
+Playing · {name}	Svira · {name}
+Please wait for the current transfer and try again.	Pričekaj trenutačni prijenos i pokušaj ponovno.
+Please wait…	Pričekaj…
+PNG or JPEG · Max 8 MB and 4096×4096	PNG ili JPEG · Najviše 8 MB i 4096×4096
+# Send an attention request
+Poke	Bocni
+Poke sent to {name}	Bockanje poslano: {name}
+Poke {name}	Bocni: {name}
+Poor	Loša
+Preset	Predložak
+Press a key	Pritisni tipku
+Press a key combination. Esc cancels.	Pritisni kombinaciju tipki. Esc odustaje.
+Press a key. Backspace clears it.	Pritisni tipku. Backspace je briše.
+Press again	Pritisni opet
+Press Enter again.	Ponovno pritisni Enter.
+Press Enter to save or Esc to discard.	Enter sprema, Esc odbacuje.
+Press Enter to save the name.	Enter sprema naziv.
+Press keys	Pritisni tipke
+Preview	Pretpregled
+Preview hidden	Pretpregled skriven
+Preview locally	Poslušaj samo lokalno
+Preview sound	Poslušaj zvuk
+Preview {name} · Only you	Proba: {name} · Samo ti
+Preview · Only you	Proba · Samo ti
+Preview · Only you hear {pad_label}	Proba · {pad_label} čuješ samo ti
+Preview · Voice in {name}	Pretpregled · Glas na {name}
+Previous chat	Prethodni chat
+Previous page	Prethodna stranica
+Previous results	Prethodni rezultati
+Previous sounds	Prethodni zvukovi
+Priority speaker for me	Prioritetni govornik za mene
+Privacy	Privatnost
+Private	Privatno
+Private details hidden	Privatni podaci skriveni
+Private draft · {name} · {address}	Privatna skica · {name} · {address}
+Private message	Privatna poruka
+Private messages	Privatne poruke
+Private test build	Privatna testna verzija
+Private to	Privatno za
+Private · Ctrl+Enter	Privatno · Ctrl+Enter
+Private · Not visible	Privatno · Nije vidljivo
+Private · Offline	Privatno · Izvan mreže
+Private · Only the two of you can read this	Privatno · Ovo možete čitati samo vas dvoje
+Privilege key	Ključ privilegija
+Privilege key accepted.	Ključ privilegija prihvaćen.
+Privilege keys	Ključevi privilegija
+# User profile
+Profile	Profil
+Programs you run can read these files.	Programi koje pokrećeš mogu čitati ove datoteke.
+Public servers	Javni serveri
+Purple	Ljubičasta
+Push to talk	Pritisni za govor
+Push to talk works in other apps. Click to change.	„Pritisni za govor” radi u drugim aplikacijama. Klikni za promjenu.
+Push to talk works only in Bloody TS. Click for settings.	„Pritisni za govor” radi samo u Bloody TS-u. Klikni za postavke.
+Push to talk works only while Bloody TS is in front.	„Pritisni za govor” radi samo dok je Bloody TS u prvom planu.
+Put back	Vrati natrag
+Quality must be between 0 and 10.	Kvaliteta mora biti između 0 i 10.
+Quality {value}	Kvaliteta {value}
+Quality · 0 to 10	Kvaliteta · od 0 do 10
+Queued	Na čekanju
+Quiet channel	Stišaj upozorenja kanala
+Quiet now · {len}	Sada stišano · {len}
+Quiet private chat	Stišaj upozorenja chata
+Quiet server	Stišaj upozorenja servera
+Quiet stops alerts. Voice and unread counts stay on.	Stišavaju se samo upozorenja. Glas i brojači nepročitanih rade dalje.
+Quiet until turned off	Stišano do isključivanja
+# Mute notifications until a local time
+Quiet until {stamp}	Stišano do {stamp}
+Quit	Izađi
+Quote does not fit in the draft.	Citat ne stane u skicu.
+# TeamSpeak identity security level and number of attempts
+Raising identity level · {level} of {goal} · Attempts {attempts}	Podižem razinu identiteta · {level} od {goal} · Pokušaji: {attempts}
+React	Reagiraj
+React with emoji	Reagiraj emojijem
+React · :{name}:	Reakcija · :{name}:
+Reaction limit reached. Remove a reaction first.	Ograničenje reakcija dosegnuto. Prvo ukloni neku reakciju.
+Reactions	Reakcije
+Reactions and typing	Reakcije i tipkanje
+Read mentions	Pročitaj spominjanja
+Read only. Esc opens Channels.	Samo za čitanje. Esc otvara Kanale.
+Ready for another round?	Idemo još jednu rundu?
+Reason	Razlog
+Reason (optional)	Razlog (neobavezno)
+Reason · {len} / 80 bytes	Razlog · {len} / 80 bajtova
+Reassign & delete	Prebaci i izbriši
+Reassign {count} to {name} before deleting this identity.	Prebaci {count} na {name} prije brisanja ovog identiteta.
+Recent	Nedavno
+Recent activity	Nedavna aktivnost
+Recent activity · {server}	Nedavna aktivnost · {server}
+Recent and suggested	Nedavno i predloženo
+Recipient ID · {uid}	ID primatelja · {uid}
+Reconnect	Ponovno poveži
+Reconnect stopped.	Ponovno povezivanje zaustavljeno.
+Reconnect stopped. Drafts kept.	Ponovno povezivanje zaustavljeno. Skice sačuvane.
+Reconnect to continue browsing files.	Ponovno se poveži za nastavak pregledavanja datoteka.
+Reconnect to open this inbox.	Ponovno se poveži da otvoriš ovaj sandučić.
+Reconnect to the original server or copy the draft.	Ponovno se poveži s izvornim serverom ili kopiraj skicu.
+Reconnect to {voice_host}	Ponovno poveži s {voice_host}
+Reconnected	Ponovno povezano
+Reconnected · Microphone off	Ponovno povezano · Mikrofon isključen
+Reconnected. Previous channel unavailable.	Ponovno povezano. Prethodni kanal nije dostupan.
+Reconnecting in {seconds} s	Ponovno povezivanje za {seconds} s
+Reconnecting · Attempt {number}	Ponovno povezujem · Pokušaj {number}
+Record conversation…	Snimi razgovor…
+Record · {recording_server}	Snimaj · {recording_server}
+# Settings heading or page name. Use a noun, not an activity in progress.
+Recording (heading)	Snimanje
+# Live status on a person who is recording.
+Recording	Snima
+Recording controls · {recording_server}	Kontrole snimanja · {recording_server}
+Recording · Stop	Snimanje · Zaustavi
+Recording · {state}	Snimanje · {state}
+Recovered draft · {name}	Vraćena skica · {name}
+Redo	Ponovi
+Reduce background noise	Smanji pozadinsku buku
+Reduce echo	Smanji jeku
+Reduce motion	Smanji animacije
+Refresh	Osvježi
+Refresh the list to copy this key.	Osvježi popis da kopiraš ovaj ključ.
+Registering with Hyprland…	Registriram u Hyprlandu…
+Rejected	Odbijeno
+# Time the microphone stays on after key-up
+Release delay	Odgoda nakon puštanja
+Release the talk key first.	Prvo pusti tipku za govor.
+Release to return to your usual talk mode.	Pusti za povratak na uobičajeni način govora.
+Release to stop	Pusti za kraj
+Release {chord_label}	Pusti {chord_label}
+Release {chord_label} to stop	Pusti {chord_label} za kraj
+Reload settings	Ponovno učitaj postavke
+Remember on this computer	Zapamti na ovom računalu
+Remind me	Podsjeti me
+Reminder cleared	Podsjetnik uklonjen
+Reminder set · Inbox	Podsjetnik postavljen · Sandučić
+Reminder · {author} · {place}	Podsjetnik · {author} · {place}
+Reminders	Podsjetnici
+Remove	Ukloni
+Remove #{name}. Channel no longer exists.	Ukloni #{name}. Kanal više ne postoji.
+Remove #{name}. Channel renamed.	Ukloni #{name}. Kanal je preimenovan.
+Remove a contact first. Limit 256.	Prvo ukloni neki kontakt. Ograničenje je 256.
+Remove a shortcut or sound first.	Prvo ukloni neki prečac ili zvuk.
+Remove an older handled copy first.	Prvo ukloni stariju riješenu kopiju.
+Remove finished transfers first.	Prvo ukloni završene prijenose.
+Remove friend	Ukloni prijatelja
+Remove from folder	Ukloni iz mape
+Remove from list	Ukloni s popisa
+Remove from saved	Ukloni iz spremljenih
+Remove guest password?	Ukloniti lozinku za goste?
+Remove my priority	Ukloni moj prioritet
+Remove password	Ukloni lozinku
+Remove permission	Ukloni dozvolu
+Remove picture	Ukloni sliku
+Remove quote	Ukloni citat
+Remove server?	Ukloniti server?
+Remove server…	Ukloni server…
+Remove these people from this server?	Izbaciti ove ljude s ovog servera?
+Remove this key for {name}?	Ukloniti ovaj ključ za {name}?
+Remove {actor}’s complaint about {title}?	Ukloniti pritužbu na {title}? (autor: {actor})
+Remove {label}	Ukloni {label}
+Remove {name} from {name2}.	Uklanjanje iz kanala {name2}: {name}.
+Remove {name} from {title}?	Ukloniti {name} iz {title}?
+Rename	Preimenuj
+Rename group	Preimenuj grupu
+Rename identity	Preimenuj identitet
+Rename server	Preimenuj server
+Rename sound · Enter to save	Preimenuj zvuk · Enter sprema
+Rename {name}	Preimenuj {name}
+Renamed	Preimenovano
+Repair the contacts file before editing contacts.	Popravi datoteku kontakata prije uređivanja kontakata.
+Replace	Zamijeni
+Replace the existing local file?	Zamijeniti postojeću lokalnu datoteku?
+Reply	Odgovori
+Replying to {colon}	Odgovor za {colon}
+Report {name}	Prijavi {name}
+Request	Zahtjev
+Request limit reached.	Ograničenje zahtjeva dosegnuto.
+Request rejected.	Zahtjev odbijen.
+Request sent.	Zahtjev poslan.
+Requested	Zatraženo
+Required	Obavezno
+Resend is off.	Ponovno slanje je isključeno.
+Resend original	Ponovno pošalji izvornik
+Resending may create a duplicate.	Ponovno slanje može stvoriti duplikat.
+Reserved key. Press another key or Esc.	Rezervirana tipka. Pritisni drugu tipku ili Esc.
+Reset	Vrati na zadano
+Resolve delivery before editing.	Riješi isporuku prije uređivanja.
+Resolve this chat’s previous message first.	Prvo riješi prethodnu poruku ovog chata.
+Restore	Vrati
+Restore and close	Vrati i zatvori
+Restore backup	Vrati sigurnosnu kopiju
+Restore defaults	Vrati zadane postavke
+Restore private keys	Vrati privatne ključeve
+Restore the identities file before editing identities.	Vrati datoteku identiteta prije uređivanja identiteta.
+Restored	Vraćeno
+Restored the key for {name}.	Vraćen je ključ za {name}.
+Restoring replaces settings and closes Bloody TS. Only open a file you trust.	Vraćanje zamjenjuje postavke i zatvara Bloody TS. Otvori samo datoteku kojoj vjeruješ.
+Results	Rezultati
+Resume	Nastavi
+Resume offline sample	Nastavi primjer bez veze
+Resume sample	Nastavi primjer
+Resume the sample and clear its drafts before connecting.	Nastavi primjer i očisti njegove skice prije povezivanja.
+Retry	Probaj opet
+Retry audio	Ponovno probaj zvuk
+Retry picture	Ponovno probaj sliku
+Retry · Space	Probaj opet · Razmaknica
+Return from away	Završi odsutnost
+Returning to channel…	Vraćam u kanal…
+Review	Pregled
+Review invitation	Pregledaj pozivnicu
+Review messages to free space.	Pregledaj poruke da oslobodiš mjesto.
+Review resend	Provjeri ponovno slanje
+Review unsent messages	Pregledaj neposlane poruke
+Review · {delivery_title}	Pregled · {delivery_title}
+Right	Desno
+Roster unavailable	Popis ljudi nije dostupan
+Same as system	Kao u sustavu
+# Keep changes
+Save	Spremi
+Save a bookmark in Bloody TS to connect here.	Spremi oznaku u Bloody TS-u za povezivanje odavde.
+Save as	Spremi kao
+Save bookmark	Spremi oznaku
+Save keywords	Spremi ključne riječi
+Save message	Spremi poruku
+Save permission	Spremi dozvolu
+Save recording	Spremi snimku
+Save to	Spremi u
+Saved	Spremljeno
+Saved messages	Spremljene poruke
+Saved messages do not expire.	Spremljene poruke ne istječu.
+Saved to {path}	Spremljeno u {path}
+Saved until you remove them	Čuvaju se dok ih ne ukloniš
+Saved · {amount}	Spremljeno · {amount}
+Saved · {label}	Spremljeno · {label}
+Scroll  ·  Line {start1} of {len}	Pomicanje  ·  Redak {start1} od {len}
+Scroll · {start1} of {len}	Pomicanje · {start1} od {len}
+Search	Traži
+Search channels, people, messages and servers	Traži kanale, ljude, poruke i servere
+Search limit is 64 characters.	Pretraga je ograničena na 64 znaka.
+Search people and channels	Traži ljude i kanale
+Search permissions	Traži dozvole
+Search · {chord_label}	Traži · {chord_label}
+Searching	Tražim
+Searching messages	Pretražujem poruke
+See the licences folder beside the app.	Pogledaj mapu s licencama uz aplikaciju.
+Select	Odaberi
+Select all	Odaberi sve
+Select another person.	Odaberi drugu osobu.
+Selected channels	Odabrani kanali
+Selected · {name}	Odabrano · {name}
+Selecting a channel here only changes its alerts.	Odabir kanala ovdje mijenja samo njegova upozorenja.
+Selection changed. Choose the target again.	Odabir se promijenio. Ponovno odaberi primatelja.
+Selection changed. Open the menu again.	Odabir se promijenio. Ponovno otvori izbornik.
+Selection no longer available.	Odabir više nije dostupan.
+Semi-perm.	Polutrajan
+Semi-permanent	Polutrajan
+Semi-permanent · Until server restart	Polutrajan · Do ponovnog pokretanja servera
+Send	Pošalji
+Send a complaint to the server administrators.	Pošalji pritužbu administratorima servera.
+Send a private message below.	Ispod pošalji privatnu poruku.
+Send complaint	Pošalji pritužbu
+Send file	Pošalji datoteku
+Send file to {channel_title}	Pošalji datoteku u {channel_title}
+Send file to {title} · {path}	Pošalji datoteku u {title} · {path}
+Send files · Enter	Pošalji datoteke · Enter
+Send message	Pošalji poruku
+Send or cancel files before adding more.	Pošalji ili otkaži datoteke prije dodavanja novih.
+Send text only	Pošalji samo tekst
+Sending as {name} · {voice_host}	Šalješ kao {name} · {voice_host}
+Sending {name}	Šaljem {name}
+Sent messages cannot be recalled.	Poslane poruke ne mogu se povući.
+Sent {file}.	Poslano: {file}.
+Separate tracks	Odvojene snimke
+Separate with commas · Enter saves · Esc cancels	Odvoji zarezima · Enter sprema · Esc odustaje
+September	rujna
+Server	Server
+Server  Draft	Server  Skica
+Server  {count_label}	Server  {count_label}
+Server accepted	Server je prihvatio
+Server address	Adresa servera
+Server address not found	Adresa servera nije pronađena
+Server address or invite link	Adresa servera ili poveznica pozivnice
+Server alerts	Upozorenja servera
+Server changed. Open the bookmark again.	Server se promijenio. Ponovno otvori oznaku.
+Server chat	Chat servera
+Server default	Zadano za server
+Server details	Detalji servera
+Server folder	Mapa servera
+Server group	Grupa servera
+Server group added.	Grupa servera dodana.
+Server group changed.	Grupa servera promijenjena.
+Server group removed.	Grupa servera uklonjena.
+Server groups	Grupe servera
+Server invitation	Pozivnica za server
+Server kick accepted.	Izbacivanje sa servera uspjelo.
+Server list full. Remove a server first.	Popis servera je pun. Prvo ukloni neki server.
+Server name	Naziv servera
+Server not found. Check the address and spelling.	Server nije pronađen. Provjeri je li adresa točno napisana.
+Server options	Opcije servera
+Server password	Lozinka servera
+Server removed · Ctrl+Z to undo	Server uklonjen · Ctrl+Z za poništavanje
+Server settings	Postavke servera
+Server settings saved.	Postavke servera spremljene.
+Server stopped	Server je zaustavljen
+Server volume	Glasnoća servera
+Server volume · Double-click to reset	Glasnoća servera · Dvoklik vraća na zadano
+Server welcome	Dobrodošlica servera
+Server · {server}	Server · {server}
+Servers	Serveri
+Servers {number}	Serveri {number}
+Session	Sesija
+Session limit reached.	Ograničenje sesija dosegnuto.
+Session timed out	Sesija je istekla
+# Apply the value
+Set	Postavi
+Set away	Postavi odsutnost
+Set away message	Postavi poruku odsutnosti
+Set key	Postavi tipku
+Set only	Samo postavljene
+Set talk power above 0 to moderate.	Za moderiranje postavi Talk Power iznad 0.
+Settings	Postavke
+Settings could not be saved	Postavke nije moguće spremiti
+Settings folder unavailable.	Mapa s postavkama nije dostupna.
+Shift+Up/Down	Shift+gore/dolje
+Shift+↑ ↓	Shift+↑ ↓
+Shortcut already in use.	Prečac se već koristi.
+Shortcut changed · Left your config alone	Prečac je promijenjen · Tvoja konfiguracija nije dirana
+Shortcut was edited · Check Hyprland settings	Prečac je uređen · Provjeri postavke Hyprlanda
+Shortcuts	Prečaci
+Shorten the message to 1024 bytes.	Skrati poruku na 1024 bajta.
+Shorten the reason to 80 bytes.	Skrati razlog na 80 bajtova.
+Shorten the topic or description.	Skrati temu ili opis.
+Show details	Prikaži detalje
+Show host message	Prikaži poruku domaćina
+Show less	Prikaži manje
+Show more	Prikaži više
+Show on click only	Prikaži samo na klik
+Show once	Prikaži jednom
+Show picture	Prikaži sliku
+Show preview	Prikaži pretpregled
+Show private details?	Prikazati privatne podatke?
+Show server banner	Prikaži banner servera
+Show typing notices	Prikaži tko tipka
+Side buttons are available for Push to talk.	Bočni gumbi dostupni su za „Pritisni za govor”.
+Signs	Znakovi
+# Permission flag
+Skip	Preskoči
+Skip interface animations.	Preskoči animacije sučelja.
+Skip · Negate	Preskoči · Negiraj
+Small voice window	Mali glasovni prozor
+Small voice window off	Mali glasovni prozor isključen
+Small voice window on when you switch apps	Mali glasovni prozor uključen kad promijeniš aplikaciju
+Snooze 1 hour	Odgodi 1 sat
+Snooze 10 min	Odgodi 10 min
+Snooze or mark done	Odgodi ili označi kao gotovo
+So your last word is not cut off.	Da ti se zadnja riječ ne odreže.
+Soft	Meki
+Soften fans, keyboards and street noise.	Ublaži ventilatore, tipkovnice i buku s ulice.
+Softer	Tiše
+Some data couldn’t be read	Neke podatke nije moguće pročitati
+Some emoji are missing. Install Noto Color Emoji and reopen the app.	Nedostaju neki emojiji. Instaliraj Noto Color Emoji i ponovno otvori aplikaciju.
+Some may already have arrived.	Neke su možda već stigle.
+Some TeamSpeak 3 data couldn’t be read. Close TeamSpeak 3 and try again. Locked or unsupported items stay behind.	Neke podatke TeamSpeaka 3 nije moguće pročitati. Zatvori TeamSpeak 3 i pokušaj ponovno. Zaključane ili nepodržane stavke se ne prenose.
+# Playback
+Sound	Zvuk
+Sound is off · {chord_label} to enable	Zvuk je isključen · {chord_label} ga uključuje
+Sound louder	Zvuk glasnije
+Sound name	Naziv zvuka
+Sound off	Zvuk isključen
+Sound options	Opcije zvuka
+Sound removed · Ctrl+Z to undo	Zvuk uklonjen · Ctrl+Z za poništavanje
+Sound restored.	Zvuk vraćen.
+Sound set	Skup zvukova
+sound set cues background noise comfort volume	skup zvukova signali pozadinska buka ugodna glasnoća
+Sound softer	Zvuk tiše
+Sound unavailable · Using the built-in cue	Zvuk nije dostupan · Koristi se ugrađeni
+Sound · {level}%	Zvuk · {level} %
+# Audio clips
+Soundboard	Zvučna ploča
+Soundboard settings	Postavke zvučne ploče
+Soundboard · Open {listener_title} to play	Zvučna ploča · Za puštanje otvori {listener_title}
+Sounds	Zvukovi
+Sounds · {count} · Choose a sound to preview it.	Zvukovi · {count} · Odaberi zvuk da ga poslušaš.
+Space to retry · Enter to change key	Razmaknica: ponovi · Enter: promijeni tipku
+Space to use this channel · Enter to change key	Razmaknica: koristi ovaj kanal · Enter: promijeni tipku
+Speak above this level to open the mic.	Mikrofon se otvara kad govoriš iznad ove razine.
+Speak to check your level.	Govori da provjeriš razinu.
+Speak to check your level. Only you see this meter.	Govori da provjeriš razinu. Ovaj mjerač vidiš samo ti.
+Speakers	Zvučnici
+Speaking	Govore
+Start Bloody TS	Pokreni Bloody TS
+Start channel	Početni kanal
+Start in	Počni u
+Start recording	Počni snimati
+Starting recording…	Pokrećem snimanje…
+Stop	Zaustavi
+Stop channel playback before previewing.	Zaustavi puštanje u kanal prije probe.
+Stop listening to {name}	Prestani slušati {name}
+Stop preview	Zaustavi probu
+Stop reconnecting	Prekini ponovno povezivanje
+Stop recording	Zaustavi snimanje
+Stop test	Zaustavi test
+Stopping recording…	Zaustavljam snimanje…
+Subchannels	Potkanali
+Subject	Predmet
+Switch talk mode	Promijeni način govora
+Switch voice	Prebaci glas
+Switch voice from {source}?	Prebaciti glas s {source}?
+System	Sustav
+Tab   Message	Tab   Poruka
+Tab changes the filter	Tab mijenja filtar
+# Voice action
+Talk	Govori
+Talk here · {name}	Govori ovdje · {name}
+Talk here · {server_title_for}	Govori ovdje · {server_title_for}
+Talk power	Talk Power
+Talk power must be between 0 and 75.	Talk Power mora biti između 0 i 75.
+Talk power · 0 to 75	Talk Power · od 0 do 75
+Talk with friends on any TeamSpeak 3 server.	Razgovaraj s prijateljima na bilo kojem TeamSpeak 3 serveru.
+# Settings heading or page name. Use a noun, not an activity in progress.
+Talking (heading)	Govor
+# Active speaker status in the dock, Find and the desktop bar.
+Talking	Govori
+Talking in {channel}	Govor u {channel}
+Talking with you	Govori s tobom
+Target unavailable or busy.	Odredište nije dostupno ili je zauzeto.
+Teal	Tirkizna
+TeamSpeak can’t send pictures in private chats. Send one in a channel.	TeamSpeak ne može slati slike u privatnim chatovima. Pošalji je u kanalu.
+TeamSpeak connections are unavailable in this build.	Veze s TeamSpeakom nisu dostupne u ovoj verziji.
+TeamSpeak error {code}	TeamSpeak greška {code}
+TeamSpeak identity	TeamSpeak identitet
+TeamSpeak identity file	Datoteka TeamSpeak identiteta
+TeamSpeak is unavailable. Local tests only. Voice is off.	TeamSpeak nije dostupan. Samo lokalni testovi. Glas je isključen.
+TeamSpeak only shows messages sent while you’re here.	TeamSpeak prikazuje samo poruke poslane dok si ovdje.
+TeamSpeak sends no earlier messages.	TeamSpeak ne šalje ranije poruke.
+TeamSpeak test servers	Testni serveri TeamSpeaka
+TeamSpeak unavailable.	TeamSpeak nije dostupan.
+TeamSpeak’s short name service is not answering. Try again in a few minutes, or use the full server address.	TeamSpeakova usluga kratkih imena ne odgovara. Pokušaj ponovno za nekoliko minuta ili koristi punu adresu servera.
+Tell them why	Reci im zašto
+Temporary	Privremen
+Temporary · Disappears when empty	Privremen · Nestaje kad je prazan
+Test	Testiraj
+Test relay	Testni relej
+Test relay   ·   Local messages only	Testni relej   ·   Samo lokalne poruke
+Test relay   ·   Only clients on this computer receive messages.	Testni relej   ·   Poruke primaju samo klijenti na ovom računalu.
+Test relay   ·   Voice off	Testni relej   ·   Glas isključen
+Test relay  {address}	Testni relej  {address}
+Test sound	Testiraj zvuk
+Test your audio locally.	Testiraj zvuk lokalno.
+Testing locally	Lokalni test
+Testing locally · Mic off on server	Lokalni test · Mikrofon na serveru isključen
+Text and copies here will be lost.	Tekst i kopije odavde bit će izgubljeni.
+Text kept here will be lost.	Ovdje sačuvani tekst bit će izgubljen.
+Text on other servers will be lost.	Tekst na drugim serverima bit će izgubljen.
+Text size	Veličina teksta
+That address is too long.	Ta adresa je preduga.
+That file does not exist.	Ta datoteka ne postoji.
+That nickname is in use. Choose another nickname.	Taj nadimak se već koristi. Odaberi drugi.
+The channel list changed. Open the menu again.	Popis kanala se promijenio. Ponovno otvori izbornik.
+The connection changed. Cancel and try again.	Veza se promijenila. Odustani i pokušaj ponovno.
+The connection changed. Reopen this page from the server.	Veza se promijenila. Ponovno otvori ovu stranicu sa servera.
+The destination or draft changed. Emoji not inserted.	Primatelj ili skica su se promijenili. Emoji nije umetnut.
+The file changed. Download it again.	Datoteka se promijenila. Ponovno je preuzmi.
+The file size changed. Download it again.	Veličina datoteke se promijenila. Ponovno je preuzmi.
+The file transfer stopped unexpectedly.	Prijenos datoteke neočekivano je stao.
+The invitation will stop working.	Pozivnica više neće raditi.
+The newer draft stays unchanged.	Novija skica ostaje nepromijenjena.
+The server cannot find that path.	Server ne može pronaći tu putanju.
+The server controls who can read and send files.	Server određuje tko može čitati i slati datoteke.
+The server did not answer. Check the address and port, then try again.	Server nije odgovorio. Provjeri adresu i port pa pokušaj ponovno.
+The server does not allow this file operation.	Server ne dopušta ovu radnju s datotekama.
+The server has not confirmed the upload. Refresh to check.	Server nije potvrdio primitak datoteke. Osvježi da provjeriš.
+The server is full. Try again when someone leaves.	Server je pun. Pokušaj ponovno kad netko izađe.
+The server refused that nickname. Choose another nickname.	Server je odbio taj nadimak. Odaberi drugi.
+The server refused the connection. Ask its administrator about the error below.	Server je odbio vezu. Pitaj njegovog administratora o grešci ispod.
+The server refused this request.	Server je odbio ovaj zahtjev.
+The server refused your picture change. {reason}	Server je odbio promjenu tvoje slike. {reason}
+The server rejected this identity	Server je odbio ovaj identitet
+The server returned an invalid name.	Server je vratio neispravno ime.
+Theme	Tema
+There are no changes to save.	Nema promjena za spremanje.
+Things	Stvari
+This affects every server. You cannot undo it.	Ovo utječe na svaki server. Ne može se poništiti.
+This can change your own access. Make sure another administrator can restore it.	Ovo može promijeniti tvoj pristup. Pobrini se da ga drugi administrator može vratiti.
+This can turn message history on or off and change how long messages are kept.	Ovo može uključiti ili isključiti povijest poruka i promijeniti koliko se poruke čuvaju.
+This can’t be undone.	Ovo se ne može poništiti.
+This changes their permissions on the server.	Ovo mijenja dozvole te osobe na serveru.
+This changes who can connect. Check the password before saving.	Ovo mijenja tko se može povezati. Provjeri lozinku prije spremanja.
+This changes your permissions on the server.	Ovo mijenja tvoje dozvole na serveru.
+This channel	Ovaj kanal
+This channel changed. Cancel and select it again.	Ovaj kanal se promijenio. Odustani i ponovno ga odaberi.
+This channel doesn’t allow uploads.	Ovaj kanal ne dopušta slanje datoteka.
+This channel is full.	Ovaj kanal je pun.
+This channel may not allow uploads.	Ovaj kanal možda ne dopušta slanje datoteka.
+This chat	Ovaj chat
+this chat	ovaj chat
+This connection only    Tab  Filter	Samo ova veza    Tab  Filtar
+This destination is offline.	Ovaj primatelj je izvan mreže.
+This evening · 18:00	Večeras · 18:00
+This forgets the bookmark, visit history and saved identity for this address.	Zaboravljaju se oznaka, povijest posjeta i spremljeni identitet za ovu adresu.
+This identity is already in your list.	Ovaj identitet je već na tvom popisu.
+This is {channel_title}	Ovo je {channel_title}
+this list	ovaj popis
+This may already have arrived.	Ovo je možda već stiglo.
+This mode disconnects people after showing the host message.	Ovaj način prekida vezu nakon prikaza poruke domaćina.
+This name is in use.	Ovaj naziv se već koristi.
+This only clears the warning here.	Ovo samo miče upozorenje ovdje.
+This permanently deletes the private key. Without a backup you will lose access to your server groups, permissions and local conversations.	Ovo trajno briše privatni ključ. Bez sigurnosne kopije gubiš pristup svojim grupama servera, dozvolama i lokalnim razgovorima.
+This person is no longer available on that server.	Ova osoba više nije dostupna na tom serveru.
+This person moved.	Ova osoba se premjestila.
+This server	Ovaj server
+this server	ovaj server
+This server sent something Bloody TS does not understand yet, so the connection was closed.	Ovaj server je poslao nešto što Bloody TS još ne razumije, pa je veza zatvorena.
+This server’s identity has changed. It may have been reinstalled, or someone may be intercepting the connection.	Identitet ovog servera se promijenio. Možda je ponovno instaliran ili netko presreće vezu.
+This session   Tab  Filter   Enter  Person   Ctrl+Enter  Channel	Ova sesija   Tab  Filtar   Enter  Osoba   Ctrl+Enter  Kanal
+This session and up to {days} days back	Ova sesija i do {days} dana unatrag
+This session only	Samo ova sesija
+This site will see your IP address.	Ova stranica vidjet će tvoju IP adresu.
+This text will be deleted.	Ovaj tekst bit će izbrisan.
+Time unknown	Vrijeme nije poznato
+To	Za
+To keep your server permissions on another computer, include your private keys and protect the backup with a password.	Da zadržiš dozvole na serverima na drugom računalu, uključi privatne ključeve i zaštiti sigurnosnu kopiju lozinkom.
+To {name}	Za: {name}
+Today	Danas
+Today {stamp}	Danas {stamp}
+Tomorrow	Sutra
+Tomorrow · 09:00	Sutra · 09:00
+Too many messages	Previše poruka
+Top matches	Najbolji rezultati
+Topic	Tema
+tracks wav	snimke wav
+Traffic in	Dolazni promet
+Traffic out	Odlazni promet
+Transfers	Prijenosi
+Transfers · {len}	Prijenosi · {len}
+Trust new identity and connect	Vjeruj novom identitetu i poveži se
+Try again	Pokušaj ponovno
+Try another name or a shorter search.	Probaj drugo ime ili kraću pretragu.
+Try another name or filter.	Probaj drugo ime ili filtar.
+Try another word or fewer filters.	Probaj drugu riječ ili manje filtara.
+Try searching after a few messages.	Probaj tražiti nakon nekoliko poruka.
+ts.example.com or ts3server://…	ts.example.com ili ts3server://…
+TS3 default	Zadano za TS3
+Turn off	Isključi
+Turn off Channel Commander	Isključi Channel Commander
+Turn off history and delete it?	Isključiti povijest i izbrisati je?
+Turn off in other apps · Space	Isključi u drugim aplikacijama · Razmaknica
+Turn off voice activation first.	Prvo isključi glasovnu aktivaciju.
+Turn on	Uključi
+Turn on ({chord_label})	Uključi ({chord_label})
+Turn on sound first.	Prvo uključi zvuk.
+Turn on sound to listen.	Uključi zvuk za slušanje.
+Turn on sound to preview.	Uključi zvuk za probu.
+Turn on the mic to play to the channel.	Uključi mikrofon za puštanje u kanal.
+Turn sound on to hear yourself.	Uključi zvuk da čuješ sebe.
+Turn your mic on to play to the channel. Previews work without it.	Uključi mikrofon za puštanje u kanal. Probe rade i bez njega.
+Turn your sound on to use the soundboard.	Uključi zvuk za korištenje zvučne ploče.
+Type a message first.	Prvo napiši poruku.
+Type a name and press Enter.	Upiši naziv i pritisni Enter.
+Type a new password	Upiši novu lozinku
+Type a reply first.	Prvo napiši odgovor.
+Type or click the field.	Piši ili klikni polje.
+Type or paste a WAV path	Upiši ili zalijepi putanju do WAV-a
+Typing is held. Press Esc to continue.	Tipkanje je zadržano. Pritisni Esc za nastavak.
+Unassigned	Nije dodijeljeno
+Unassigned input	Nedodijeljeni tekst
+Unassigned keys work only in Bloody TS.	Nedodijeljene tipke rade samo u Bloody TS-u.
+Unavailable	Nedostupno
+Unavailable · in-app alerts only	Nedostupno · samo upozorenja u aplikaciji
+Unbind	Makni dodjelu
+Unblock	Odblokiraj
+Unblock this person before sending a message.	Odblokiraj ovu osobu prije slanja poruke.
+Uncommitted input	Nepotvrđeni tekst
+Unconfirmed. Copy lost on close.	Nije potvrđeno. Kopija se gubi pri zatvaranju.
+Undo	Poništi
+Undo old key · {binding}	Poništi staru tipku · {binding}
+Unexpected file response.	Neočekivan odgovor za datoteku.
+Unfollow	Prestani pratiti
+Unfollowed channels hide names and counts.	Kanali koje ne pratiš skrivaju imena i broj ljudi.
+Ungroup servers	Razgrupiraj servere
+Unknown	Nepoznato
+Unknown date · Type YYYY-MM-DD or {yesterday}	Nepoznat datum · Upiši YYYY-MM-DD ili {yesterday}
+Unknown person	Nepoznata osoba
+Unknown sender	Nepoznat pošiljatelj
+Unknown server	Nepoznat server
+Unlimited	Neograničeno
+Unlock	Otključaj
+Unmute voice for me	Uključi ovaj glas samo meni
+Unmute {server_title_for}	Uključi zvuk: {server_title_for}
+Unofficial   ·   Voice off	Neslužbeno   ·   Glas isključen
+Unofficial client for TeamSpeak servers	Neslužbeni klijent za TeamSpeak servere
+Unofficial Linux client for TeamSpeak 3. No affiliation with TeamSpeak.	Neslužbeni Linux klijent za TeamSpeak 3. Nije povezan s TeamSpeakom.
+Unread	Nepročitano
+Unsent	Neposlano
+Unsent draft	Neposlana skica
+Unsent text and copies will be lost.	Neposlani tekst i kopije bit će izgubljeni.
+Unsent text will be lost.	Neposlani tekst bit će izgubljen.
+Unsent text, including offline mail, will be lost.	Neposlani tekst, uključujući izvanmrežne poruke, bit će izgubljen.
+Unset	Nije postavljeno
+Unstable	Nestabilna
+Unsupported operation	Nepodržana radnja
+Until I turn it off	Dok ne isključim
+Until removed	Do uklanjanja
+Until tomorrow	Do sutra
+Until turned off	Do isključivanja
+Until {stamp}	Do {stamp}
+Up Down	Gore Dolje
+Updating your picture	Ažuriram tvoju sliku
+Upload first, then send	Prvo prenesi, zatim pošalji
+Upload first, then send · Enter	Prvo prenesi, zatim pošalji · Enter
+Upload in progress	Slanje datoteke u tijeku
+Upload unconfirmed.	Primitak datoteke nije potvrđen.
+Use a function key or a free Ctrl or Alt shortcut.	Koristi funkcijsku tipku ili slobodan prečac s Ctrl ili Alt.
+Use a nickname of 3 to 30 characters.	Koristi nadimak od 3 do 30 znakova.
+Use a shorter server name.	Koristi kraći naziv servera.
+Use a shorter value without extra lines.	Koristi kraću vrijednost bez dodatnih redaka.
+Use a single file or folder name.	Koristi jedan naziv datoteke ili mape.
+Use a single line up to 128 bytes.	Koristi jedan redak do 128 bajtova.
+Use a single line.	Koristi jedan redak.
+Use a whole number or leave the limit empty.	Upiši cijeli broj ili ostavi ograničenje prazno.
+Use backup’s history settings	Koristi postavke povijesti iz kopije
+Use bloody-ts control status, watch, show, hide, mic, sound, volume, ptt, away, dnd, join, connect, disconnect or quit.	Koristi bloody-ts control uz status, watch, show, hide, mic, sound, volume, ptt, away, dnd, join, connect, disconnect ili quit.
+Use bloody-ts omarchy install or remove.	Koristi bloody-ts omarchy install ili remove.
+Use current	Koristi trenutačni
+Use HH:MM or a future YYYY-MM-DD HH:MM.	Koristi HH:MM ili budući YYYY-MM-DD HH:MM.
+Use in games and other apps	Koristi u igrama i drugim aplikacijama
+Use in offline message	Koristi u izvanmrežnoj poruci
+Use in other apps	Koristi u drugim aplikacijama
+Use in other apps · Space	Koristi u drugim aplikacijama · Razmaknica
+Use key	Iskoristi ključ
+Use one line up to {count} characters.	Koristi jedan redak, najviše znakova: {count}.
+Use picture	Koristi sliku
+Use privilege key	Iskoristi ključ privilegija
+Use server setting	Koristi postavku servera
+Use {key} in games and other apps too?	Koristiti {key} i u igrama i drugim aplikacijama?
+Use {key} in other apps?	Koristiti {key} u drugim aplikacijama?
+Used by a whisper list or sound.	Koristi je popis za šaputanje ili zvuk.
+Used by sound · {name}	Koristi je zvuk · {name}
+Used by the desktop talk shortcut.	Koristi je prečac radne površine za govor.
+Used by whisper · {name}	Koristi je šapat · {name}
+# A shortcut is already in use
+Used by {name}.	Već se koristi za: {name}.
+Used often	Često korišteno
+Valid for	Vrijedi
+Value	Vrijednost
+version licences	verzija licence
+View chat	Prikaži chat
+View poke	Prikaži bockanje
+View reminders	Prikaži podsjetnike
+Viewing {name}	Gledaš {name}
+# Settings page for microphone and playback
+Voice	Glas
+Voice activation	Glasovna aktivacija
+Voice activation stays on in other windows.	Glasovna aktivacija radi i u drugim prozorima.
+Voice in {name}	Glas na {name}
+Voice in {owner}	Glas na {owner}
+Voice loss · in	Gubitak glasa · dolazno
+Voice lost	Glas prekinut
+Voice off	Glas isključen
+Voice profile	Glasovni profil
+Voice settings	Postavke glasa
+Volume	Glasnoća
+Volume for you	Glasnoća za tebe
+Wait	Pričekaj
+Wait a moment before reacting again.	Pričekaj malo prije nove reakcije.
+Wait before speaking…	Pričekaj prije nego što progovoriš…
+Wait for confirmation.	Pričekaj potvrdu.
+Wait for the current transfer.	Pričekaj trenutačni prijenos.
+Wait for the previous request, then refresh.	Pričekaj prethodni zahtjev pa osvježi.
+Wait for the previous selection to finish.	Pričekaj da prethodni odabir završi.
+Wait for the server and try again.	Pričekaj server i pokušaj ponovno.
+Wait for the server.	Pričekaj server.
+Waiting for desktop approval…	Čekam odobrenje radne površine…
+Waiting for the server…	Čekam server…
+Waiting for your last session to end…	Čekam kraj tvoje zadnje sesije…
+# Previous nickname
+Was {name}	Prije: {name}
+Welcome message	Poruka dobrodošlice
+Welcome to Bloody TS	Dobro došli u Bloody TS
+What happened?	Što se dogodilo?
+When voice moves here, switch devices, levels, talk mode, shortcuts and sounds.	Kad se glas premjesti ovamo, promijeni uređaje, razine, način govora, prečace i zvukove.
+When you switch away · {chord_label}	Kad se prebaciš drugdje · {chord_label}
+# Settings heading or page name. Use a noun, not an activity in progress.
+Whisper (heading)	Šapat
+# Badge when a person is whispering to you.
+Whisper	Šapće
+Whisper from {recipient_name}	Šapat od: {recipient_name}
+Whisper keys · known servers only	Tipke za šaputanje · samo poznati serveri
+Whisper · {sending}	Šapat · {sending}
+Whispering	Šaputanje
+Whispering to {name}	Šapćeš: {name}
+Whispering to {name} · {detail}	Šapćeš: {name} · {detail}
+Who may whisper to you	Tko ti može šaptati
+Whole number	Cijeli broj
+# Shortcut group for app windows.
+Windows	Prozori
+Without keys, your server permissions won’t move.	Bez ključeva se tvoje dozvole na serverima ne prenose.
+Word	Riječ
+Working	U tijeku
+Working on {name}	U tijeku: {name}
+Working · {done} of {total}	U tijeku · {done} od {total}
+Write a local draft	Napiši lokalnu skicu
+Write a message	Napiši poruku
+Yes	Da
+Yesterday	Jučer
+# Label next to your name
+You	Ti
+You are already connected to this server with this identity.	Već imaš vezu s ovim serverom pod ovim identitetom.
+You are away.	Odsutnost je uključena.
+You are back.	Odsutnost je isključena.
+You are banned from this server. Contact its administrator.	Imaš ban na ovom serveru. Obrati se njegovom administratoru.
+You are in	Nalaziš se u
+You are in {room} on {host}.	Nalaziš se u {room} na {host}.
+You are muted.	Tvoj glas je utišan.
+You can review and remember each password at sign-in.	Svaku lozinku možeš pregledati i zapamtiti pri prijavi.
+You can write again in this chat.	Opet možeš pisati u ovom chatu.
+You don’t have permission to do this.	Nemaš dozvolu za ovo.
+You don’t have permission to make this change.	Nemaš dozvolu za ovu promjenu.
+You don’t have permission to read offline messages.	Nemaš dozvolu za čitanje izvanmrežnih poruka.
+You don’t have permission to send offline messages.	Nemaš dozvolu za slanje izvanmrežnih poruka.
+You don’t have permission to view this list.	Nemaš dozvolu za pregled ovog popisa.
+You have reminders waiting.	Čekaju te podsjetnici.
+You listen here	Slušaš ovdje
+You may need another administrator to restore your access.	Možda će ti pristup morati vratiti drugi administrator.
+You talk in	Govoriš u
+You talk in {room}	Govoriš u {room}
+You talk in {room} on {host}.	Govoriš u {room} na {host}.
+You were moved	Netko te premjestio
+You whisper to	Šapćeš
+Your account cannot change settings on this server.	Tvoj račun ne može mijenjati postavke na ovom serveru.
+your channel	tvoj kanal
+Your contacts	Tvoji kontakti
+Your data	Tvoji podaci
+Your desktop reduces motion.	Tvoja radna površina smanjuje animacije.
+Your effective permissions here and where they come from.	Tvoje stvarne dozvole ovdje i odakle dolaze.
+Your identity level is too low. Retry to raise it or ask the server administrator for help.	Razina tvog identiteta je preniska. Pokušaj ponovno da je podigneš ili zamoli administratora servera za pomoć.
+Your local draft is kept until you close the app. Nothing is sent. Back or Esc returns here.	Lokalna skica čuva se dok ne zatvoriš aplikaciju. Ništa se ne šalje. Natrag ili Esc vraća te ovamo.
+Your microphone is off.	Tvoj mikrofon je isključen.
+Your microphone works	Tvoj mikrofon radi
+Your name for them	Tvoje ime za tu osobu
+Your previous keys stay in the profile folder.	Prethodni ključevi ostaju u mapi profila.
+Your saved messages will stay on this computer.	Spremljene poruke ostaju na ovom računalu.
+Your servers	Tvoji serveri
+Your whisper lists	Tvoji popisi za šaputanje
+You’re all caught up	Sve je pročitano
+You’re here with {count} other people. Say hello. @one	Ovdje je s tobom još {count} osoba. Pozdravi.
+You’re here with {count} other people. Say hello. @few	Ovdje su s tobom još {count} osobe. Pozdravi.
+You’re here with {count} other people. Say hello. @other	Ovdje je s tobom još {count} osoba. Pozdravi.
+You’re here with {first} and {second}. Say hello.	Ovdje su s tobom {first} i {second}. Pozdravi.
+You’re here with {name}. Say hello.	Ovdje je s tobom {name}. Pozdravi.
+You’re in this channel.	Nalaziš se u ovom kanalu.
+You’re the first one here. Invite a friend.	Zasad si ovdje samo ti. Pozovi prijatelja.
+Zoom	Zumiranje
+{caption} · {config} · {hint} · Ctrl+C to copy	{caption} · {config} · {hint} · Ctrl+C za kopiranje
+{channel_title} visible again · {stamp}	{channel_title} opet vidljiv · {stamp}
+{codec}, quality {value}	{codec}, kvaliteta {value}
+{count_label} new   Ctrl+J	Novo: {count_label}   Ctrl+J
+{count} bookmarks @one	{count} oznaka
+{count} bookmarks @few	{count} oznake
+{count} bookmarks @other	{count} oznaka
+{count} days @one	{count} dan
+{count} days @few	{count} dana
+{count} days @other	{count} dana
+{count} drafts @one	{count} skica
+{count} drafts @few	{count} skice
+{count} drafts @other	{count} skica
+{count} found	Pronađeno: {count}
+{count} held items @one	{count} zadržana stavka
+{count} held items @few	{count} zadržane stavke
+{count} held items @other	{count} zadržanih stavki
+{count} identities @one	{count} identitet
+{count} identities @few	{count} identiteta
+{count} identities @other	{count} identiteta
+{count} messages @one	{count} poruka
+{count} messages @few	{count} poruke
+{count} messages @other	{count} poruka
+{count} new	Novo: {count}
+{count} of 16 selected	Odabrano {count} od 16
+{count} people @one	{count} osoba
+{count} people @few	{count} osobe
+{count} people @other	{count} osoba
+{count} results @one	{count} rezultat
+{count} results @few	{count} rezultata
+{count} results @other	{count} rezultata
+{count} selected	Odabrano: {count}
+{count} selected · Right-click for actions	Odabrano: {count} · Desni klik za radnje
+{count} servers @one	{count} server
+{count} servers @few	{count} servera
+{count} servers @other	{count} servera
+{count} unread messages @one	{count} nepročitana poruka
+{count} unread messages @few	{count} nepročitane poruke
+{count} unread messages @other	{count} nepročitanih poruka
+{day} {month}	{day}. {month}
+{done} of {total}	{done} od {total}
+{error} · Only in Bloody TS	{error} · Samo u Bloody TS-u
+{filter} · Choose a date or type YYYY-MM-DD	{filter} · Odaberi datum ili upiši YYYY-MM-DD
+{flag} · Draft	{flag} · Skica
+{found} · All servers · {coverage}	{found} · Svi serveri · {coverage}
+{group} in subchannels will hear you.	Čut će te: {group} u potkanalima.
+{group} in the parent channel will hear you.	Čut će te: {group} u nadređenom kanalu.
+{group} in this channel family will hear you.	Čut će te: {group} u ovoj obitelji kanala.
+{group} in this channel will hear you.	Čut će te: {group} u ovom kanalu.
+{group} on this server will hear you.	Čut će te: {group} na ovom serveru.
+{hours} h {minutes} min	{hours} h {minutes} min
+{key} works in Bloody TS only.	{key} radi samo u Bloody TS-u.
+{label} · By name	{label} · Po imenu
+{label} · Private	{label} · Privatno
+{lead} {room}. You also hear {hear}.	{lead} {room}. Čuješ i: {hear}.
+{len} more  ·  Next ›	Još {len}  ·  Dalje ›
+{len} quiet · Next ends {stamp}	Stišano: {len} · Sljedeće završava {stamp}
+{link_host} will see your IP	{link_host} vidjet će tvoju IP adresu
+{mark} Draft	{mark} Skica
+{name} (channel group)	{name} (grupa kanala)
+{name} (server group)	{name} (grupa servera)
+{name} (you)	{name} (ti)
+{name} can come back unless you ban them.	{name} se može vratiti ako ne dobije ban.
+{name} is typing…	{name} tipka…
+{name} is typing…  ·  Bloody TS	{name} tipka…  ·  Bloody TS
+{name} poked you	{name} te bocka
+{name} will be disconnected and cannot return until someone removes the ban.	{name} gubi vezu i ne može se vratiti dok netko ne skine ban.
+{name} will see your message at once.	{name} odmah vidi tvoju poruku.
+{name} · {count} online	Na mreži: {count} · {name}
+{n} B/s	{n} B/s
+{n} dB	{n} dB
+{n} kB/s	{n} kB/s
+{n} min	{n} min
+{n} ms	{n} ms
+{n} px	{n} px
+{n} s collected	Prikupljeno {n} s
+{n}%	{n} %
+{people}  ·  Bloody TS	{people}  ·  Bloody TS
+{place} on {server}	{place} na {server}
+{prefix}Files to {channel_title}	{prefix}Datoteke u {channel_title}
+{reason} · Stayed in {name}	{reason} · Ostaješ u {name}
+{state} · {done} of {total}	{state} · {done} od {total}
+{summary}. TS3 files stay unchanged.	{summary}. Datoteke TS3 ostaju nepromijenjene.
+{tip}  ·  Only Bloody TS users see reactions	{tip}  ·  Reakcije vide samo korisnici Bloody TS-a
+{title} · Assigned	{title} · Dodijeljeno
+{title} · Unavailable	{title} · Nedostupno
+{title} · You	{title} · Ti
+{verb} {chord_label} to join or leave	{verb} {chord_label} za ulazak ili izlazak
+← → Tabs   ↑ ↓ Move   Enter Open   Tab Actions	← → Kartice   ↑ ↓ Kretanje   Enter Otvori   Tab Radnje
+↑ ↓  Choose    Enter  Apply    Esc  Cancel	↑ ↓  Odaberi    Enter  Primijeni    Esc  Odustani
+↑ ↓  Select     Enter  Open message	↑ ↓  Odaberi     Enter  Otvori poruku
+✓ Remove password	✓ Ukloni lozinku

@@ -1,0 +1,549 @@
+namespace sonora
+test "display name requires a character outside Unicode White_Space before connecting" {
+    let addr = "127.0.0.1:8000"
+    for cp in [9u32,10,11,12,13,32,0x85,0xa0,0x1680,0x2000,0x2001,0x2002,0x2003,
+               0x2004,0x2005,0x2006,0x2007,0x2008,0x2009,0x200a,0x2028,0x2029,0x202f,0x205f,0x3000] {
+        let blank = std.text.from_scalar(cp)
+        let h = Chat {address:addr.clone(),name:" $blank "}
+        begin_session(mut h,1,1)
+        assert !h.connecting && h.outbound.is_empty() && h.session == 0
+        assert h.status == "Enter a display name up to 64 bytes."
+    }
+    let full = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa漢"
+    assert full.len() == 64
+    for name in ["","$full!","a\tb","a\nb","a\0b","a${std.text.from_scalar(0x85)}b"] {
+        let h = Chat {address:addr.clone(),name:name.clone()}
+        begin_session(mut h,1,1)
+        assert !h.connecting && h.outbound.is_empty()
+    }
+    for name in ["  Riley  ","　Marée é 漢 فارسی ",full] {
+        let h = Chat {address:addr.clone(),name:name.clone()}
+        begin_session(mut h,1,1)
+        assert h.connecting && h.name == name
+        assert std.json.decode<Connect>(h.outbound)?.name == name
+    }
+}
+test "editing mixed Unicode blanks keeps the name warning and preserves unrelated errors" {
+    provide { Unicode } {
+        let a = App {manager:true,d:Directory {}}
+        a.chat.address = "127.0.0.1:8000"
+        let _ = bind_editor(mut a)
+        begin_session(mut a.chat,1,1)
+        let warning = a.chat.status.clone()
+        assert !warning.is_empty()
+        replace_text(mut a," ")
+        assert a.chat.status == warning
+        replace_text(mut a,"　  ")
+        assert a.chat.status == warning
+        begin_session(mut a.chat,1,1)
+        assert a.chat.outbound.is_empty() && !a.chat.connecting
+        replace_text(mut a,"雪")
+        assert a.chat.status.is_empty() && a.chat.name == " 　  雪"
+        a.chat.status = "Test relay unavailable"
+        replace_text(mut a,"é")
+        assert a.chat.status == "Test relay unavailable"
+    }
+}
+test "manager thumb remains inside its track and contrasts with the canvas" {
+    let a = App {manager:true,d:Directory {}}
+    for light in [false,true] {
+        let t = roles(Palette {light})
+        assert contrast(t.canvas,t.control) >= 3.0
+        for offset in [0i32,1,16,31,32] {
+            let c = Canvas {theme:t,width:16,height:54,pixels:Vec.filled<u32>(864,t.canvas)}
+            scrollbar(mut c,a,"home",14,3,48,32,32,offset)
+            let thumb = c.ui.bars[0].thumb
+            assert thumb.h == 24 && thumb.y == 3+scale_bar(offset,32,24)
+            assert c.pixels[(thumb.y+12).to_u64()*16+7] == t.control
+            for i in 0..864 {
+                if !thumb.has((i%16).to_i32(),(i/16).to_i32()) {assert c.pixels[i] == t.canvas}
+            }
+        }
+    }
+}
+
+test "only accepted manager requests number their own failed retries" {
+    let a = App {manager:true,d:Directory {}}
+    a.chat.address = "127.0.0.1:8000"
+    let shown = StartControls {valid:true,enabled:true,relay:true}
+    a.shown_start = shown
+    activate_start(mut a,1)
+    assert a.start.attempts == 0 && start_status(a).text == NAME_WARNING
+    a.chat.name = "  Riley  "
+    a.shown_start = shown
+    activate_start(mut a,2)
+    assert a.chat.connecting && start_status(a).tone == 2 && a.start.request == 1 && a.chat.session == 1
+    activate_start(mut a,3)
+    assert a.start.attempts == 1
+    offline(mut a.chat,"Refused")
+    assert start_status(a).text == "Refused"
+    shown.session = a.chat.session
+    a.shown_start = shown
+    activate_start(mut a,2)
+    assert a.chat.connecting && a.start.attempts == 2 && a.start.request == 2 && a.chat.session == 2
+    a.shown_start = shown
+    activate_start(mut a,4)
+    assert a.start.attempts == 2 && a.start.request == a.chat.session && a.chat.session == 2
+    offline(mut a.chat,"Refused")
+    assert a.chat.status == "Refused" && start_status(a).text == "Attempt 2 · Refused"
+    a.editor.error = "Name limit is 64 bytes."
+    assert start_status(a).text == a.editor.error && !start_status(a).retry
+    a.editor.error = ""
+    assert start_status(a).retry
+    a.chat.status = "Copied."
+    assert start_status(a).text == "Copied." && !start_status(a).retry
+    shown.session = a.chat.session
+    a.shown_start = shown
+    a.chat.name = " "
+    activate_start(mut a,5)
+    assert a.start.attempts == 2 && start_status(a).text == NAME_WARNING
+    a.shown_start = shown
+    a.chat.name = "雪"
+    activate_start(mut a,6)
+    assert expire(mut a.chat,10000000006)
+    assert start_status(a).text == "Attempt 3 · Connection timed out."
+    a.chat.session = 7
+    assert !start_status(a).retry
+}
+
+test "sample Back uses the published rectangle and consumes the click across failed frames" {
+    provide { Native,std.Unsafe,Unicode } {
+        let a = fixture(1)?
+        a.sample = true
+        a.start.from_home = true
+        a.draft_focus = true
+        let _ = bind_editor(mut a)
+        replace_text(mut a,"  雪 é  ")
+        a.editor.anchor = 1
+        let selection = a.editor.caret
+        // Primary clicks at (34,30), encoded as SDL float coordinates.
+        let press = [0x401u64,0,0,(0x42080000u64 << 32) | 0x10001,0x41f00000]
+        let second = [0x401u64,0,0,(0x42080000u64 << 32) | 0x20001,0x41f00000]
+        let c = Canvas {}
+        let back = Area {x:10,y:13,w:48,h:36}
+        let prior = suspend_display(mut c)
+        c.start_controls.back = back
+        rollback_display(mut a,mut c,move prior)
+        process_event(mut a,press)
+        assert !a.manager && a.draft_focus
+        let next = suspend_display(mut c)
+        c.start_controls.back = back
+        let _ = accept_display(mut a,c,next,true)
+        process_event(mut a,second)
+        assert !a.manager
+        process_event(mut a,press)
+        assert a.manager && a.start.parked && !a.draft_focus && !a.shown_start.valid
+        assert a.editor.caret == selection && a.editor.anchor == 1
+        let _ = bind_editor(mut a)
+        assert a.editor.owner.is_empty()
+        let old = suspend_display(mut c)
+        c.start_controls = StartControls {valid:true,enabled:true,primary:back}
+        rollback_display(mut a,mut c,move old)
+        process_event(mut a,second)
+        assert a.manager && a.start.parked && !a.preview_request
+        let accepted = suspend_display(mut c)
+        c.start_controls = StartControls {valid:true,enabled:true,primary:back}
+        let _ = accept_display(mut a,c,accepted,true)
+        process_event(mut a,second)
+        assert a.manager && a.start.parked && !a.preview_request
+        process_event(mut a,press)
+        assert !a.manager && !a.start.parked
+        a.draft_focus = true
+        let _ = bind_editor(mut a)
+        assert current_text(a) == "  雪 é  " && a.editor.caret == selection && a.editor.anchor == 1
+    }
+}
+test "parking respects sample origin, held input, search, composition and focus" {
+    provide { Native,std.Unsafe,Unicode } {
+        let a = fixture(1)?
+        a.sample = true
+        park_sample(mut a)
+        assert !a.manager
+        a.start.from_home = true
+        a.sample = false
+        assert !can_park(a)
+        a.sample = true
+        a.focused = false
+        assert !can_park(a)
+        a.focused = true
+        a.guard.mode = "review"
+        assert !can_park(a)
+        a.guard.mode = ""
+        a.chat.preedit = "候補"
+        assert !can_park(a)
+        a.chat.preedit = ""
+        a.input.overflow = true
+        assert !can_park(a)
+        a.input.overflow = false
+        hold_input(mut a,"unassigned")
+        park_sample(mut a)
+        assert !a.manager && a.input.held[0].body == "unassigned"
+        a.input = Ingress {}
+        a.search.open = true
+        assert !can_park(a)
+        key_event(mut a,"Escape",false,false,true,0)
+        assert !a.search.open && !a.manager
+        key_event(mut a,"Escape",false,false,false,1)
+        key_event(mut a,"Escape",false,false,true,2)
+        assert a.manager && a.start.parked
+    }
+}
+
+test "manager reveals each failed request only on a visible accepted frame" {
+    provide { Native,std.Unsafe } {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {width:320,height:400}
+        defer close_fonts(c)
+        assert fonts(mut c,lib)
+        let a = App {manager:true,d:Directory {},width:320,height:400,metrics:Type {body:32,title:59,line:41}}
+        a.chat.address = "127.0.0.1:49195"
+        a.chat.name = "  Riley  "
+        a.editor.anchor = 2
+        a.editor.caret = 7
+        a.shown_start = StartControls {valid:true,relay:true,enabled:true}
+        for attempt in [1u64,2,3] {
+            activate_start(mut a,100+attempt)
+            assert a.chat.connecting && a.start.request == a.chat.session && a.start.attempts == attempt
+            let pending = suspend_display(mut c)
+            desktop(mut c,a)
+            let _ = accept_display(mut a,c,pending,true)
+            assert a.shown_start.limit > 0 && !a.shown_start.revealed
+            start_scroll(mut a,-1000)
+            let top = suspend_display(mut c)
+            desktop(mut c,a)
+            let _ = accept_display(mut a,c,top,true)
+            assert a.start.scroll == 0 && !a.start.follow
+            offline(mut a.chat,"Test relay timeout")
+            let denied = suspend_display(mut c)
+            desktop(mut c,a)
+            assert c.start_controls.offset > 0 && c.start_controls.revealed
+            rollback_display(mut a,mut c,move denied)
+            assert !ready_start(a) && a.start.scroll == 0 && !a.shown_start.revealed
+            // A covered or unrelated status cannot spend the pending reveal.
+            if attempt == 1 {a.guard.mode = "close"}
+            if attempt == 2 {a.editor.error = "Name limit is 64 bytes."}
+            if attempt == 3 {a.chat.status = "Copied."}
+            let masked = suspend_display(mut c)
+            desktop(mut c,a)
+            let _ = accept_display(mut a,c,masked,true)
+            assert !a.shown_start.revealed
+            a.guard.mode = ""
+            a.editor.error = ""
+            a.chat.status = "Test relay timeout"
+            a.chat.preedit = "候補"
+            start_scroll(mut a,-1000)
+            let shown = suspend_display(mut c)
+            desktop(mut c,a)
+            let _ = accept_display(mut a,c,shown,true)
+            assert a.shown_start.revealed && a.start.scroll > 0
+            assert a.chat.preedit == "候補" && !ready_start(a)
+            a.chat.preedit = ""
+            assert ready_start(a)
+            start_scroll(mut a,-1000)
+            for i in 0..2 {
+                let next = suspend_display(mut c)
+                desktop(mut c,a)
+                let _ = accept_display(mut a,c,next,true)
+                assert a.start.scroll == 0 && a.shown_start.revealed
+            }
+            assert a.chat.name == "  Riley  " && a.editor.anchor == 2 && a.editor.caret == 7
+        }
+    }
+}
+
+test "compact home sample leaves the full held target and readable transcript above the draft" {
+    let a = App {manager:false,sample:true,d:Directory {}}
+    a.start.from_home = true
+    hold_input(mut a,"held")
+    for w in [320i32,360,719] {
+        for h in [360i32,400,480,740] {
+            a.width = w
+            a.height = h
+            for line in [20i32,23,24,40,41,44,53,67] {
+                if line > h/9 {continue}
+                a.metrics = Type {body:least(line-2,w/10),line}
+                let head = sample_header(a)
+                let held = preview_notice(a)
+                let chat = preview_chat(a)
+                assert head.room >= 0 && head.room+line <= head.server
+                assert head.server+line <= head.warning && head.warning+line <= held.y
+                assert held.h == units(a.metrics,w,h).ctl && held.w == w-24
+                assert chat.y == held.y+held.h+6 && chat.h >= line+1
+                assert chat.y+chat.h == layout(a).draft.y-32
+                if h == 400 {assert chat.h >= 2*(line+1)}
+            }
+        }
+    }
+    a.start.from_home = false
+    a.input = Ingress {}
+    assert preview_chat(a).y == 93
+    a.start.from_home = true
+    a.width = 720
+    assert preview_chat(a).y == 124
+}
+
+test "sample labels retain whole graphemes and measure the final ellipsis" {
+    provide { Native,std.Unsafe } {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {}
+        defer close_fonts(c)
+        assert fonts(mut c,lib)
+        for bold in [false,true] {
+            for cluster in ["é","بِ","👩‍💻"] {
+                let name = "${cluster}WWWWWWWW"
+                let short = "${cluster}…"
+                let width = shape_text(c.fonts,short,bold,true).width
+                assert sample_name(c.fonts,name,bold,width) == short
+                assert sample_name(c.fonts,name,bold,width-1).is_empty()
+                assert sample_name(c.fonts,name,bold,500) == name
+            }
+        }
+    }
+}
+
+test "sample action distinguishes opening and resuming at every measured label width" {
+    provide { Native,std.Unsafe } {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {}
+        defer close_fonts(c)
+        assert fonts(mut c,lib)
+        for parked in [false,true] {
+            let full = if parked {"Resume offline sample"} else {"Explore offline sample"}
+            let brief = if parked {"Resume sample"} else {"Open sample"}
+            let verb = if parked {"Resume"} else {"Open"}
+            let wide = shape_text(c.fonts,full,true,true).width
+            let medium = shape_text(c.fonts,brief,true,true).width
+            let small = shape_text(c.fonts,verb,true,true).width
+            assert sample_action(c.fonts,parked,wide) == full
+            assert sample_action(c.fonts,parked,wide-1) == brief
+            assert sample_action(c.fonts,parked,medium-1) == verb
+            assert sample_action(c.fonts,parked,small-1).is_empty()
+        }
+    }
+}
+
+test "only a parked local draft warrants a retention message" {
+    let a = App {manager:true,d:Directory {}}
+    let initial = sample_description(a)
+    assert initial.contains("Back or Esc") && !initial.contains("kept")
+    a.start.parked = true
+    a.sample = true
+    a.start.from_home = true
+    assert sample_description(a) == initial
+    store(mut a.d,"r/1/1","  雪 é  ")?
+    assert sample_description(a).contains("kept until you close")
+    store(mut a.d,"r/1/1","")?
+    assert sample_description(a) == initial
+}
+
+test "only further presses on the originating sample control are consumed" {
+    let area = Area {x:12,y:346,w:296,h:36}
+    let opening = SamplePress {source:19,target:area}
+    // Encoded SDL primary presses at (160,355).
+    let ev = [0x401u64,0,19,(0x43200000u64 << 32) | 0x20001,0x43b18000]
+    assert repeated_sample_press(mut opening,ev)
+    ev[3] += 0x10000
+    assert repeated_sample_press(mut opening,ev)
+    ev[3] -= 0x20000
+    assert !repeated_sample_press(mut opening,ev)
+    ev[3] += 0x10000
+    assert !repeated_sample_press(mut opening,ev)
+    opening = SamplePress {source:20,target:area}
+    assert !repeated_sample_press(mut opening,ev)
+    opening = SamplePress {source:19,target:area}
+    ev[4] = 0x43ac8000 // y=345, just outside the original control.
+    assert !repeated_sample_press(mut opening,ev)
+    ev[4] = 0x43b18000
+    assert !repeated_sample_press(mut opening,ev)
+}
+
+test "compact relay fits local tests and TeamSpeak status at measured line heights" {
+    for line in [41i32,43,44] {
+        let ctl = line+12
+        let view = 400-ctl-42
+        let s = relay_space(view,line,ctl)
+        assert s.pad >= 4 && s.address >= 4 && s.label >= 6
+        assert 3*line+s.pad+s.address+line+(s.label+line+6+ctl+4) == view
+        let full = relay_space(view+100,line,ctl)
+        assert full.pad == 9 && full.address == 14 && full.label == 14
+    }
+}
+
+test "manager centers the group continuously without moving scrolled actions" {
+    let previous = 0i32
+    for height in 295..1441 {
+        let view = height.to_i32()
+        let group = start_fit(view,300)
+        let button = group.inset+least(view,300)+group.gap
+        assert group.inset >= 0 && group.gap >= 12 && group.gap <= 24
+        if view <= 300 {assert button == view+12 && group.inset == 0}
+        if view >= 312 {
+            assert group.gap == 24
+            assert view+12-button-group.inset == (view-312)%2
+        }
+        if previous != 0 {assert button >= previous && button-previous <= 1}
+        previous = button
+    }
+}
+
+test "name viewport clips both edges and fades only the continued twenty pixels" {
+    let c = Canvas {width:64,height:6,pixels:Vec.filled<u32>(384,0xffffff)}
+    let clip = Area {x:4,y:1,w:56,h:4}
+    c.theme.raised = 0
+    name_fade(mut c,clip,true)
+    name_fade(mut c,clip,false)
+    for i in 0..384 {
+        let x = (i%64).to_i32()
+        let y = (i/64).to_i32()
+        let edge = least(x-4,59-x)
+        let expected = if clip.has(x,y) && edge < 20 {blend(0xffffff,0,((20-edge)*256/20).to_u32())} else {0xffffffu32}
+        assert c.pixels[i] == expected
+    }
+    let run = Run {}
+    for i in 0..384 {run.dots.push(Dot {x:(i%64).to_i32(),y:(i/64).to_i32(),alpha:255})}
+    draw_run_in(mut c,0,0,clip,0,run)
+    for i in 0..384 {
+        assert c.pixels[i] == (if clip.has((i%64).to_i32(),(i/64).to_i32()) {0u32} else {0xffffffu32})
+    }
+}
+
+test "name hits retain their visual position through scrolling, dragging and denied publication" {
+    provide { Native,std.Unsafe,Unicode } {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {width:320,height:400}
+        defer close_fonts(c)
+        assert fonts(mut c,lib)
+        let a = App {manager:true,d:Directory {},width:320,height:400}
+        a.chat.address = "127.0.0.1:49195"
+        a.chat.name = "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW"
+        assert a.chat.name.len() == 64 && bind_editor(mut a)
+        let first = suspend_display(mut c)
+        desktop(mut c,a)
+        let _ = accept_display(mut a,c,first,true)
+        let edge = a.shown_start.name_offset
+        let box = a.shown_start.field
+        let x = box.x+12
+        let y = box.y+box.h/2
+        let w = box.w-24
+        assert edge > w && c.caret_x == x+w-2
+        assert edit_key(mut a,"Home",false)
+        let denied = suspend_display(mut c)
+        desktop(mut c,a)
+        assert c.start_controls.name_offset == 0 && c.caret_x == x
+        rollback_display(mut a,mut c,move denied)
+        assert a.shown_start.name_offset == edge && c.start_controls.name_offset == edge
+        assert c.caret_x == x+w-2 && nearest(c.hits,c.caret_x+edge,y) == 64
+        let shown = suspend_display(mut c)
+        desktop(mut c,a)
+        let _ = accept_display(mut a,c,shown,true)
+        for right in [true,false] {
+            let press = if right {x+w-6} else {x+6}
+            let old = a.shown_start.name_offset
+            let expected = nearest(c.hits,press+old,y)
+            pointer_edit(mut a.editor,c,press,y,false)
+            assert a.editor.caret == expected && a.editor.anchor == expected
+            let next = suspend_display(mut c)
+            desktop(mut c,a)
+            let _ = accept_display(mut a,c,next,true)
+            assert c.caret_x >= x+40 && c.caret_x <= x+w-42 && a.shown_start.name_offset != old
+            for i in 0..32 {
+                pointer_edit(mut a.editor,c,if right {x+w+12} else {x-12},y,true)
+                let drag = suspend_display(mut c)
+                desktop(mut c,a)
+                let _ = accept_display(mut a,c,drag,true)
+                assert a.editor.dragging && a.editor.anchor == expected
+                assert c.caret_x >= x && c.caret_x <= x+w-2
+            }
+            assert a.editor.caret == (if right {64u64} else {0u64})
+            assert a.shown_start.name_offset == (if right {edge} else {0i32})
+        }
+        assert edit_key(mut a,"End",false)
+        assert edit_key(mut a,"Backspace",false)
+        let shorter = suspend_display(mut c)
+        desktop(mut c,a)
+        let _ = accept_display(mut a,c,shorter,true)
+        assert c.caret_x == x+w-2 && a.shown_start.name_offset < edge
+        assert edit_key(mut a,"Select",false)
+        replace_text(mut a,"é")
+        desktop(mut c,a)
+        assert c.start_controls.name_offset == 0 && a.chat.name == "é"
+    }
+}
+
+test "the name line follows graphemes and visual RTL stops, including preedit" {
+    provide { Native,std.Unsafe } {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {}
+        defer close_fonts(c)
+        assert fonts(mut c,lib)
+        let a = App {manager:true,d:Directory {}}
+        let b = Area {x:12,y:14,w:128,h:36}
+        a.editor.owner = "name"
+        for name in ["مرحبا بالعالم مرحبا بالعالم","abc فارسی 123 ééé xyz áb","  WW éí WW 語 é WW  "] {
+            a.chat.name = name.clone()
+            let legal = boundaries(name)
+            let run = shape_text(c.fonts,name,false,true)
+            assert name.len() <= 64 && run.width > b.w-24
+            a.shown_start = StartControls {valid:true,relay:true}
+            let pos = 0u64
+            while pos <= name.len() {
+                a.editor.caret = pos
+                startup_field(mut c,a,b,true)
+                let shift = c.start_controls.name_offset
+                assert c.caret_x >= b.x+12 && c.caret_x <= b.x+b.w-14
+                let found = false
+                for s in c.hits {
+                    assert legal[s.at] != 0
+                    if s.at == pos && s.x-shift == c.caret_x {found = true}
+                }
+                assert found
+                if run.rtl && pos == 0 {assert shift > 0}
+                if run.rtl && pos == name.len() {assert shift == 0}
+                a.shown_start.name_offset = shift
+                if pos == name.len() {break}
+                pos = std.text.next_grapheme(name,pos)
+            }
+            a.chat.preedit = "語 é 語 é 語 é"
+            startup_field(mut c,a,b,true)
+            assert c.caret_x >= b.x+12 && c.caret_x <= b.x+b.w-14 && a.chat.name == name
+            assert a.editor.anchor == 0 && a.editor.caret == name.len()
+            a.chat.preedit = ""
+        }
+    }
+}
+
+test "composition stays at its own trailing edge beside opposite direction whitespace" {
+    provide { Native,std.Unsafe } {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {}
+        defer close_fonts(c)
+        assert fonts(mut c,lib)
+        let a = App {manager:true,d:Directory {}}
+        let b = Area {x:12,y:14,w:128,h:36}
+        a.chat.name = "فارسی WWWWWWWWWWWWWWWWWWWWWW  "
+        a.editor.caret = a.chat.name.len()-2
+        a.editor.anchor = a.editor.caret
+        a.chat.preedit = "ABC"
+        startup_field(mut c,a,b,true)
+        let end = a.editor.caret+a.chat.preedit.len()
+        let visible = false
+        for s in c.hits {
+            if s.at == end && !s.primary && s.side == -1 && s.x-c.start_controls.name_offset == c.caret_x {
+                visible = true
+            }
+        }
+        assert visible
+    }
+}

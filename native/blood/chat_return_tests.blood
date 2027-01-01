@@ -1,0 +1,151 @@
+namespace sonora
+
+test "typing on Home selects the quick address without adding hidden unsent input" {
+    provide {Unicode,Native,std.Unsafe} {
+        let a = alert_app()?
+        joined_server(mut a)
+        show_home(mut a)
+        show_servers(mut a)
+        assert a.start.slot == SLOT_ADDRESS && bind_editor(mut a)
+        input_frame(mut a.input,a.chat.session,10000000)
+        for word in ["voice","room"] {
+            let press = [0x300u64,15000000,1,(118u64 << 32)+25,0]
+            assert !foreign_press(mut a,press,16000000)
+            process_event(mut a,press)
+            admitted_edit(mut a,press)
+            deliver_text(mut a,word,false,false,16000000,17000000)
+            assert a.start.slot == SLOT_ADDRESS && owner(a) == "home/quick"
+            focus_slot(mut a,ADD_SERVER)
+            let _ = bind_editor(mut a)
+        }
+        assert a.home.quick == "voiceroom" && a.input.held.is_empty() && a.chat.drafts.is_empty()
+        request_close(mut a)
+        assert a.guard.quit
+    }
+}
+test "Home rejects delayed text and never treats the contact book as the quick field" {
+    provide {Unicode,Native} {
+        let a = alert_app()?
+        joined_server(mut a)
+        show_home(mut a)
+        assert bind_editor(mut a)
+        input_frame(mut a.input,a.chat.session,10000000)
+        deliver_text(mut a,"late",false,false,10000001,12000000)
+        assert a.input.held.len() == 1 && a.home.quick.is_empty()
+        show_contacts(mut a)
+        assert owner(a) != "home/quick"
+    }
+}
+
+test "rail plus returns to the same selection and scroll even after tabbing in the dialog" {
+    provide {Native,Unicode,std.Unsafe} {
+        for cancel in ["button","escape","backdrop","bookmark","changed"] {
+            let a = alert_app()?
+            joined_server(mut a)
+            a.draft_focus = true
+            assert save_words(mut a.chat,"draft in progress")
+            assert bind_editor(mut a)
+            a.editor.caret = 5
+            a.editor.anchor = 1
+            a.scroll = 14
+            a.scroll_byte = 58
+            a.anchor_char = 6
+            a.wheel_region = 6
+            a.wheel_scope = chat_scope(a.chat)
+            a.wheel_delta = 0.375
+            a.home.hits = [HomeHit {slot:RAIL_ADD,box:area(12,112,40,40)}]
+            process_event(mut a,[0x401u64,0,1,(0x42000000u64 << 32)|0x10001,0x43040000])
+            assert add_over_chat(a) && bind_editor(mut a)
+            assert a.editor.owner == "home/address"
+            a.wheel_region = 0
+            a.wheel_delta = 0.0
+            show_servers(mut a)
+            if cancel == "bookmark" {text_event(mut a,"new.invalid",false)}
+            server_key(mut a,"Tab",false,1)
+            assert bind_editor(mut a) && a.editor.owner == "home/name"
+            if cancel == "button" {activate_server(mut a,BACK_HOME,2)}
+            else if cancel == "backdrop" {dismiss_layer(mut a)}
+            else if cancel == "bookmark" {activate_server(mut a,SAVE_ONLY,2)}
+            else {
+                if cancel == "changed" {a.chat.session += 1}
+                process_event(mut a,[0x300u64,0,1,27u64 << 32,0])
+            }
+            if cancel == "changed" {
+                assert at_start(a) && !a.draft_focus && !add_over_chat(a)
+                continue
+            }
+            assert !at_start(a) && a.draft_focus && bind_editor(mut a)
+            assert current_text(a) == "draft in progress" && a.editor.caret == 5 && a.editor.anchor == 1
+            assert a.scroll == 14 && a.scroll_byte == 58 && a.anchor_char == 6
+            assert a.wheel_region == 6 && a.wheel_scope == chat_scope(a.chat) && a.wheel_delta == 0.375
+            assert a.input.waiting && !a.chat.connecting
+        }
+    }
+}
+
+test "rail plus preserves keyboard focus and Home add stays on Home" {
+    provide {Native,Unicode} {
+        let a = alert_app()?
+        joined_server(mut a)
+        a.tree = true
+        a.highlight = "1/1"
+        a.home.hits = [HomeHit {slot:RAIL_ADD,box:area(12,112,40,40)}]
+        a.nav = "rail/$RAIL_ADD"
+        a.nav_shown = a.nav.clone()
+        assert nav_key(mut a,"Return",false,false,1)
+        assert add_over_chat(a)
+        server_key(mut a,"Escape",false,1)
+        assert a.tree && a.highlight == "1/1" && !a.draft_focus && a.nav == "rail/$RAIL_ADD"
+        show_home(mut a)
+        show_servers(mut a)
+        activate_server(mut a,RAIL_ADD,1)
+        assert !add_over_chat(a)
+        server_key(mut a,"Escape",false,2)
+        assert at_start(a) && a.home.page.is_empty()
+    }
+}
+
+test "Hold label distinguishes an active desktop binding and opens push to talk settings" {
+    provide {Native,Unicode} {
+        for compact in [false,true] {
+            let a = alert_app()?
+            joined_server(mut a)
+            a.compact = compact
+            sync_voice(mut a)
+            a.audio.mic = true
+            a.audio.want_mic = true
+            a.audio.prefs.global_ptt = true
+            let link = talk_link(a)
+            assert link.w > 0 && talk_tip(a.audio).contains("only")
+            a.audio.global_ready = true
+            a.audio.binding = "F6"
+            assert talk_tip(a.audio).contains("other apps")
+            chat_click(mut a,link.x+3,link.y+3,false,2)
+            assert a.guard.mode == "voice" && a.audio.row == V_GLOBAL && a.audio.want_mic
+            a.audio.prefs.activation = true
+            assert talk_link(a).w == 0
+        }
+    }
+}
+
+test "single line fields center the caret with the hint and path at both densities" {
+    provide {Native,std.Unsafe} {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {library:lib}
+        defer close_fonts(c)
+        assert acquire_type(mut c,"Liberation Sans","",Type {body:14,title:16,line:20},800,760)
+        for compact in [false,true] {
+            c.ui.compact = compact
+            for height in [30i32,36,40] {
+                let b = area(40,100,480,height)
+                for text in ["","/srv/group/Documents/example.txt"] {
+                    composer_text(mut c,b,Editor {},text,true,"","Enter a full path")
+                    let delta = 2*c.caret_y+c.caret_h-(2*b.y+b.h)
+                    assert delta >= -2 && delta <= 2
+                }
+            }
+        }
+    }
+}

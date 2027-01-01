@@ -1,0 +1,61 @@
+#!/bin/bash
+# Keep the native Linux build untouched. Select providers in a private
+# source tree so Blood can reject any leftover target-restricted imports.
+set -euo pipefail
+target=${1:?usage: ports/build TARGET OUT [ir|objects|exe] [ENTRY]}
+case $target in
+    macos-arm64) triple=arm64-apple-macos15 ;;
+    windows-x64) triple=x86_64-w64-windows-gnu ;;
+    *) exit 2 ;;
+esac
+mkdir -p "${2:?provide a scratch output directory}"
+out=$(cd "$2" && pwd -P)
+export BLOOD_OFFLINE=1 BLOOD_TOOLCHAIN_AUTO=0 BLOOD_TOOLCHAIN=local BLOOD_CALLS=off
+emit=${3:-ir}
+case $emit in ir|exe) ;; objects) emit=ir ;; *) exit 2 ;; esac
+mkdir -p "$out"
+src=$(mktemp -d "$out/source.XXXXXXXX")
+trap 'rm -rf -- "$src"' EXIT
+cd "$(dirname "$0")/.."
+cp *.blood "$src/"
+cp -r ts3 "$src/"
+# Keep the common SDL/FreeType declarations, Fontconfig and settings
+# accessors. Use the SDL surface path and focused shortcuts.
+rm "$src"/{linux_paths,linux_desktop,linux_wait,linux_session,linux_shm,linux_wayland,linux_picker,linux_runtime,shortcut_bus,shortcut_portal,notification_bus,voice_layer,session_activation,control_socket,appearance_watch}.blood
+# Windows wchar_t is only 16 bits. SDL fills full pixels on both targets.
+cp ports/desktop.in "$src/desktop_port.blood"
+cp ports/services.in "$src/services_port.blood"
+cp ports/runtime.in "$src/runtime_port.blood"
+cp ports/dns.in "$src/ts3/helper/linux_dns.blood"
+cp ports/transfer.in "$src/ts3/helper/linux_transfer.blood"
+if [[ $target == windows-x64 ]]; then
+    for part in helper/linux_io wire/linux_io wire/linux_files clips/linux_files voice/linux_files; do
+        cp "ports/${part%/*}-${part#*/linux_}.in" "$src/ts3/$part.blood"
+    done
+    cp ports/storage.in "$src/linux_storage.blood"
+fi
+python3 ports/stage.py "$target" "$src"
+cd "$src"
+entries=(checkdriver.main ts3helper.main sonora.main)
+if [[ $# == 4 ]]; then
+    case $4 in checkdriver.main|ts3helper.main|sonora.main) entries=("$4") ;; *) exit 2 ;; esac
+fi
+for entry in "${entries[@]}"; do
+    dir=ts3
+    if [[ $entry == sonora.main ]]; then dir=.; fi
+    dest=$out/$entry.$emit
+    (cd "$dir" && blood build --dev "$entry" --target "$target" --emit "$emit" -o "$dest")
+    if [[ $emit == ir ]]; then
+        # A successful cross build can still contain Linux-only imports.
+        if grep -Eh '^declare .*@(sd_bus_|wl_|epoll_|eventfd|timerfd_|inotify_|memfd_create|renameat2|__errno_location)' "$dest"/*.ll; then
+            echo "Linux import in $entry" >&2
+            exit 1
+        fi
+        if [[ $target == windows-x64 ]] && grep -Eh '^declare .*@(poll|flock|wmemset)\(' "$dest"/*.ll; then exit 1; fi
+    fi
+    if [[ ${3-} == objects ]]; then
+        mkdir -p "$out/$entry.objects"
+        (cd "$out/$entry.objects" && printf '%s\0' "$dest"/*.ll |
+            xargs -0 -P4 -n1 clang -target "$triple" -Wno-override-module -c)
+    fi
+done

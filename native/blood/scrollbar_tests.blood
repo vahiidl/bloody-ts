@@ -1,0 +1,85 @@
+namespace sonora
+test "a captured scrollbar owns track clicks, motion outside the window and release" {
+    for compact in [false,true] {
+        let a = App {manager:true,compact,d:Directory {}}
+        let track = area(40,20,bar_width(a),224)
+        assert track.w == if compact {10} else {12}
+        let thumb = bar_shape(track,20,2000,0)
+        assert thumb.h == 24 && thumb.y == 20
+        a.bars.push(ScrollBar {kind:"home",track,thumb,limit:2000})
+        let ev = [0x401u64,0,9,(45.0f32.to_bits().to_u64()<<32)|0x10001,132.0f32.to_bits().to_u64()]
+        assert pointer_capture(mut a,Ui {},ev,true)
+        assert a.start.scroll == 1000 && a.bar_drag.kind == "home"
+        ev[0] = 0x20d
+        assert pointer_capture(mut a,Ui {},ev,false) && a.bar_drag.kind == "home"
+        ev[0] = 0x400;ev[3] = 1;ev[4] = 400.0f32.to_bits().to_u64()
+        assert pointer_capture(mut a,Ui {},ev,false) && a.start.scroll == 2000
+        ev[0] = 0x402
+        assert pointer_capture(mut a,Ui {},ev,false) && a.bar_drag.kind.is_empty()
+        a.bar_drag.kind = "home";ev[0] = 0x20f
+        let _ = pointer_capture(mut a,Ui {},ev,false)
+        assert a.bar_drag.kind.is_empty()
+    }
+}
+test "a frame callback between pointer samples keeps the split captured across pages" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        for width in [1261i32,800] {
+            a.width = width
+            for page in ["","voice","appearance","keys","home"] {
+                a.start.home = page == "home"
+                a.guard.mode = if a.start.home {""} else {page.clone()}
+                a.extra.side = 0
+                let edge = side_width(a)
+                let ev = [0x401u64,0,9,((edge-4).to_f32().to_bits().to_u64()<<32)|0x10001,0x42a80000]
+                assert pointer_capture(mut a,Ui {},ev,true)
+                let _ = pointer_capture(mut a,Ui {},[FRAME_READY,0,0,0,0],false)
+                assert a.extra.split == 1
+                ev[0] = 0x400;ev[3] = ((edge-24).to_f32().to_bits().to_u64()<<32)|1
+                assert pointer_capture(mut a,Ui {},ev,false) && side_width(a) == edge-20
+                ev[0] = 0x402
+                assert pointer_capture(mut a,Ui {},ev,false) && a.extra.split == 0 && a.save_size
+            }
+        }
+    }
+}
+test "server resources use scoped cache keys, built-ins and unsigned file paths" {
+    assert icon_path("-92") == "/icon_4294967204" && icon_path("4294967204") == icon_path("-92")
+    for id in ["100","200","300","500","600"] {assert builtin_badge(id) && !badge_symbol(id).is_empty()}
+    assert icon_file("servers","../server").is_empty()
+    assert server_image("alpha","10") != server_image("beta","10")
+}
+test "an arrival or page load keeps the captured chat thumb under the pointer" {
+    let a = App {manager:true,d:Directory {},bar_drag:BarDrag {kind:"chat",y:240,grab:10}}
+    let c = Canvas {}
+    for limit in [700i32,703,9000] {
+        ui_begin(mut c.ui)
+        scrollbar(mut c,a,"chat",360,20,440,440,limit,190)
+        assert c.ui.bars[0].thumb.y == 230
+    }
+    ui_menu(mut c,area(5,5,50,50))
+    assert c.ui.bars.is_empty()
+}
+test "a remembered server symbol survives a restart and is removed on change" {
+    provide {Unicode,Native,JPEG,std.Unsafe,std.sys.Host,std.os.Libc} {
+        let tmp = std.r#test.TempDir.new()?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let a = find_fixture()?
+        a.start.store = "${tmp.path()}/servers"
+        a.chat.saved[0].pin = TEST_PIN
+        a.chat.pin = TEST_PIN
+        cache_icon(a.start.store,TEST_PIN,"100",[])
+        let c = Canvas {}
+        restore_icons(a,mut c)
+        assert (c.server_icons.get(TEST_PIN) ?? "") == "100"
+        a.chat.server_icon = "4294967204"
+        request_server_icon(mut a,mut c)
+        assert a.pictures.queue[0].path == "/icon_4294967204"
+        let next = Canvas {}
+        restore_icons(a,mut next)
+        assert next.server_icons.is_empty()
+        cache_icon(a.start.store,TEST_PIN,"4294967204",[1,2])
+        restore_icons(a,mut next)
+        assert next.server_icons.is_empty()
+    }
+}

@@ -1,0 +1,24 @@
+{
+  "start": "Start Bloody TS",
+  "offline": "Ikke forbundet",
+  "online": "Forbundet",
+  "desktopMic": "Skrivebordsmikrofonen er tændt",
+  "micWarning": "Mikrofonen lukker om under 10 sekunder. Slip, og tryk igen.",
+  "micClosed": "Mikrofonen er lukket. Tryk igen for at tale.",
+  "micOff": "Mikrofon fra",
+  "soundOff": "Lyd fra",
+  "mic": "Mikrofon",
+  "sound": "Lyd",
+  "talking": "Taler",
+  "away": "Væk",
+  "back": "Tilbage",
+  "volume": "Lydstyrke",
+  "open": "Åbn",
+  "leave": "Afbryd",
+  "recent": "Bogmærker",
+  "empty": "Gem et bogmærke i Bloody TS for at forbinde herfra.",
+  "unread": {
+    "one": "%1 ulæst besked",
+    "other": "%1 ulæste beskeder"
+  }
+}

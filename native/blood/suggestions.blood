@@ -1,0 +1,197 @@
+namespace sonora
+// A candidate inserts plain text. It never selects a conversation or owns
+// the draft. Keep the token and its receiver together until dismissal.
+struct Suggestion {
+    private_offer: bool = false, name: str, glyph: str = "", uid: str = "", ticket: u64 = 0, index: u64 = 0
+}
+struct Suggestions {
+    since: u64 = 0,
+    field: str = "", session: u64 = 0, revision: u64 = 0, roster: u64 = 0,
+    text: str = "", lo: u64 = 0, hi: u64 = 0,
+    rows: Vec<Suggestion> = [], selected: u64 = 0,
+    shown: FindLayout = FindLayout {box:area(0,0,0,0),head:0,row:0,count:0,start:0}
+}
+priv fn suggestion_field(a: App) -> bool {
+    if !a.focused || a.privacy || a.discard || paused_input(a) || !a.guard.mode.is_empty() ||
+       !a.extra.menu.owner.is_empty() || !a.chat.preedit.is_empty() ||
+       a.editor.owner.is_empty() || owner(a) != a.editor.owner {return false}
+    let id = a.editor.owner.clone()
+    if id.starts_with("chat/") {return !paused_input(a) || preview_only(a)}
+    if id == "home/action" {return a.home.tools.kind == "poke" || a.home.tools.kind == "away"}
+    id.starts_with("offline/") || id.starts_with("r/") || id == "home/letter"
+}
+priv fn suggestion_current(a: App) -> bool {
+    let v: view Suggestions = a.suggest
+    !v.field.is_empty() && v.hi == a.editor.caret && v.hi == a.editor.anchor &&
+    v.session == a.chat.session && suggestion_field(a) && v.field == history_key(a) &&
+    v.revision == edit_revision(a) && v.text == current_text(a)
+}
+priv fn mention_rows(a: App,query: str,include_self: bool) -> Vec<Suggestion> needs {Unicode} {
+    let result: Vec<Suggestion> = []
+    let term = fold(query)
+    let room = if !a.manager {a.d.entries[a.d.current].rid} else if a.chat.kind == "room" {review_room(chat_scope(a.chat))} else {a.chat.joined}
+    let groups = Vec.filled<Vec<u64>>(4,[])
+    for i in 0..a.d.entries.len() {
+        let e: view Entry = a.d.entries[i]
+        if e.row.uid.is_empty() || (!include_self && e.row.uid == a.chat.uid) || (!a.manager && e.sid != a.d.entries[a.d.current].sid) {continue}
+        let local = e.rid == room
+        let prefix = e.index.starts_with(term)
+        if !prefix && !e.index.contains(term) {continue}
+        let rank = (if local {0u64} else {2u64})+if prefix {0u64} else {1u64}
+        if groups[rank].len() < 96 && (!a.manager || relationship(a.chat,e.row.uid) != "blocked") {
+            groups[rank].push(i)
+            if groups[0].len() == 96 {break}
+        }
+    }
+    for group in groups {
+        for i in group {
+            let e: view Entry = a.d.entries[i]
+            let private_offer = a.manager && a.chat.kind == "room" && a.editor.owner.starts_with("chat/") && e.rid != room
+            result.push(Suggestion {private_offer,name:e.row.name.clone(),uid:e.row.uid.clone(),ticket:e.ticket,index:i})
+            if result.len() >= 96 {return result}
+        }
+    }
+    result
+}
+priv fn face_rows(a: App,query: str) -> Vec<Suggestion> {
+    let result: Vec<Suggestion> = []
+    if query.len() < 2 {return result}
+    let term = emoji_alias(std.text.ascii_lower_str(query))
+    for i in 0..2 {if term.byte(i) < 97 || term.byte(i) > 122 {return result}}
+    let recent: Vec<u64> = []
+    for i in 0..a.picker.often.len() {
+        if !a.picker.often[i].name.contains(term) {continue}
+        recent.push(i)
+        let j = recent.len()-1
+        while j > 0 && a.picker.often[recent[j-1]].recent < a.picker.often[i].recent {
+            recent.swap(j-1,j)
+            j -= 1
+        }
+    }
+    let used = Set.new<str>()
+    for i in recent {
+        let name = a.picker.often[i].name.clone()
+        let _ = used.insert(name.clone())
+        result.push(Suggestion {name:name.clone(),glyph:face_for(name)})
+    }
+    let more: Vec<Suggestion> = []
+    for group in FACES {
+        if !group.contains(term) {continue}
+        let name = ""
+        for part in group.split_whitespace() {
+            if name.is_empty() {name = part.clone();continue}
+            if name.contains(term) && !used.contains(name) {
+                let item = Suggestion {name:name.clone(),glyph:part.clone()}
+                if name.starts_with(term) {result.push(move item)} else {more.push(move item)}
+            }
+            name = ""
+        }
+    }
+    for item in more {result.push(item.clone())}
+    // An exact shortcut or the common :smi prefix wins over recency.
+    let first = if term == "smi" {"smile"} else {term.clone()}
+    for i in 0..result.len() {
+        if result[i].name == first {result.swap(0,i);break}
+    }
+    result
+}
+priv fn suggest_edit(mut a: App,trigger: bool,after_mention:bool) needs {Unicode} {
+    if !trigger && a.suggest.field.is_empty() {return}
+    let lo = if trigger && a.editor.caret > 0 {a.editor.caret-1} else {a.suggest.lo}
+    let continuing = !trigger && !a.suggest.field.is_empty()
+    a.suggest = Suggestions {}
+    let hi = a.editor.caret
+    if hi <= lo || hi-lo > 129 || hi != a.editor.anchor || !suggestion_field(a) {return}
+    let text = current_text(a)
+    if hi > text.len() || (!after_mention && !continuing && lo > 0 && text.byte(lo-1) > 32) {return}
+    let marker = text.byte(lo)
+    if marker != 64 && marker != 58 {return}
+    for i in lo+1..hi {if text.byte(i) <= 32 || text.byte(i) == 58 {return}}
+    let query = text[lo+1..hi].clone()
+    let rows = if marker == 64 {mention_rows(a,query,false)} else {face_rows(a,query)}
+    a.suggest = Suggestions {field:history_key(a),session:a.chat.session,revision:edit_revision(a),
+        roster:a.chat.roster,text,lo,hi,rows}
+}
+priv fn refresh_suggestions(mut a: App) needs {Unicode} {
+    if a.suggest.field.is_empty() {return}
+    if !suggestion_current(a) {a.suggest = Suggestions {};return}
+    if a.suggest.roster == a.chat.roster {return}
+    a.suggest.roster = a.chat.roster
+    if a.suggest.text.byte(a.suggest.lo) != 64 {return}
+    let rows = mention_rows(a,a.suggest.text[a.suggest.lo+1..a.suggest.hi].clone(),false)
+    let selected = 0u64
+    if a.suggest.selected < a.suggest.rows.len() {
+        let uid = a.suggest.rows[a.suggest.selected].uid.clone()
+        for i in 0..rows.len() {if rows[i].uid == uid {selected = i;break}}
+    }
+    // Keep the published boundary through unrelated joins. Never admit
+    // an old press over a row that acquired a new name, UID or ticket.
+    let l = a.suggest.shown
+    if selected != a.suggest.selected || rows.len() != a.suggest.rows.len() {
+        a.suggest.shown.count = 0
+    } else {
+        for i in l.start..l.start+l.count.to_u64() {
+            if rows[i].uid != a.suggest.rows[i].uid || rows[i].name != a.suggest.rows[i].name || rows[i].ticket != a.suggest.rows[i].ticket {
+                a.suggest.shown.count = 0
+                break
+            }
+        }
+    }
+    a.suggest.selected = selected
+    a.suggest.rows = move rows
+}
+priv fn mention_punctuation(text:str,at:u64) -> bool {
+    let end = at+1
+    text.byte(at) < 128 && ",.!?:;)]}".contains(text[at..end])
+}
+priv fn select_suggestion(mut a: App,i: u64) needs {Unicode} {
+    if !suggestion_current(a) || i >= a.suggest.rows.len() {return}
+    let v = move a.suggest
+    a.suggest = Suggestions {}
+    let r: view Suggestion = v.rows[i]
+    let value = r.glyph.clone()
+    if !value.is_empty() && v.lo > 0 && v.text.byte(v.lo-1) > 32 {value = " $value"}
+    if value.is_empty() {
+        let sid = if a.manager {1u32} else {a.d.entries[a.d.current].sid}
+        let n = a.d.people.get("$sid/${r.uid}") ?? {return}
+        let e: view Entry = a.d.entries[n]
+        if e.ticket != r.ticket || e.row.name != r.name || relationship(a.chat,r.uid) == "blocked" {return}
+        if a.manager && a.chat.kind == "room" && a.editor.owner.starts_with("chat/") {
+            if r.private_offer {
+                let key = scope_key(a.chat,"direct",r.uid)
+                depart_draft(mut a)
+                if open_scope(mut a,key) {a.tree = false;a.draft_focus = true;a.editor.reset = true}
+                return
+            }
+            if e.rid != review_room(chat_scope(a.chat)) {return}
+        }
+        value = "@${r.name}"
+    }
+    let space = v.hi == v.text.len() || (v.text.byte(v.hi) > 32 && (!r.glyph.is_empty() || !mention_punctuation(v.text,v.hi)))
+    if space {value.push(" ")}
+    a.editor.anchor = v.lo
+    a.extra.batch = EditBatch {}
+    replace_text(mut a,value)
+    if !a.editor.error.is_empty() {a.editor.anchor = a.editor.caret;return}
+    if space && r.glyph.is_empty() {a.editor.mention_space = a.editor.caret}
+    if !r.glyph.is_empty() {used_emoji(mut a.picker,r.name)}
+}
+priv fn suggestion_key(mut a: App,key: str,repeat: bool) -> bool needs {Unicode} {
+    if a.suggest.rows.is_empty() {return false}
+    if key == "Escape" {
+        a.editor.escape = true
+        a.suggest = Suggestions {}
+        return true
+    }
+    if key == "Return" || key == "Tab" || key == "PrivateOffer" {
+        if a.suggest.rows[a.suggest.selected].private_offer && key != "PrivateOffer" {return true}
+        let accept = !repeat && !a.enter_down && a.suggest.shown.count > 0
+        if key != "Tab" {a.enter_down = true}
+        if accept {select_suggestion(mut a,a.suggest.selected)}
+        return true
+    }
+    if key != "Up" && key != "Down" {return false}
+    let n = a.suggest.rows.len()
+    a.suggest.selected = (a.suggest.selected+if key == "Up" {n-1} else {1u64})%n
+    true
+}

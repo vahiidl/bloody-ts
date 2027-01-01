@@ -1,0 +1,126 @@
+namespace wire
+
+priv const LIMIT: u64 = 65536
+priv const SECOND: u64 = 1000000000
+priv const WINDOW: u64 = 16
+priv const BACKLOG: u64 = 16
+priv const MAX_SEQ: u64 = 281474976710655
+
+priv fn valid(data: [u8]) -> bool {
+    if data.is_empty() || data.len() > LIMIT || !std.bytes.is_valid_utf8(data) { return false }
+    for b in data { if b == 0 || b == 10 || b == 13 { return false } }
+    true
+}
+priv fn short(d: [u8], at: u64) -> u64 { d[at].to_u64()*256 + d[at+1].to_u64() }
+priv fn pid(seq: u64) -> u16 { (seq & 65535).to_u16() }
+
+// Resolve each u16 relative to the next expected sequence, including the
+// previous and next generation at a wrap. No future generation speculation.
+priv fn sequence(expected: u64, raw: u64) -> Option<u64> {
+    let n = expected - expected%65536 + raw
+    if n+32768 < expected { n += 65536 }
+    if n > expected+32768 {
+        if n < 65536 { return .None }
+        n -= 65536
+    }
+    if n > MAX_SEQ { return .None }
+    .Some(n)
+}
+
+// Public pre-agreement framing parameters only. A bootstrap MAC cannot
+// authenticate a peer. Callers must explicitly request bootstrap mode.
+priv fn material(iv: [u8], outbound: bool, kind: u8, seq: u64, bootstrap: bool) -> Option<std.bytes.Bytes> needs { Native } {
+    if bootstrap { return .Some(bytes("c:\\windows\\system\\firewall32.cpl")) }
+    if iv.len() != 64 || seq > MAX_SEQ { return .None }
+    let input = std.bytes.Bytes.with_capacity(70)
+    defer erase(mut input)
+    input.push_byte(if outbound { 49 } else { 48 })
+    input.push_byte(kind)
+    input.push_u32_be((seq >> 16).to_u32())
+    input.push_bytes(iv)
+    let kn = std.bytes.Bytes.zeroed(32)
+    let raw = kn.slice_mut(0,32)
+    if !Native.hash(input,mut raw) { return .None }
+    raw[0] = raw[0] ^ ((seq >> 8) & 255).to_u8()
+    raw[1] = raw[1] ^ (seq & 255).to_u8()
+    .Some(move kn)
+}
+
+priv fn seal(iv: [u8], seq: u64, cid: u16, flags: u8, data: [u8], bootstrap: bool) -> Option<std.bytes.Bytes> needs { Native } {
+    if data.is_empty() || data.len() > 487 || seq > MAX_SEQ { return .None }
+    let key = material(iv,true,flags & 15,seq,bootstrap)?
+    defer erase(mut key)
+    let meta = std.bytes.Bytes.new()
+    meta.push_u16_be(pid(seq))
+    meta.push_u16_be(cid)
+    meta.push_byte(flags)
+    let tag = [0u8;8]
+    let out = [0u8;487]
+    if !Native.eax(true,key,meta,data,mut out[..data.len()],mut tag) { return .None }
+    let packet = bytes(tag)
+    packet.push_bytes(meta)
+    packet.push_bytes(out[..data.len()])
+    .Some(move packet)
+}
+
+priv fn unseal(iv: [u8], seq: u64, d: [u8], bootstrap: bool) -> Option<std.bytes.Bytes> needs { Native } {
+    if d.len() <= 11 || d.len() > 500 { return .None }
+    let key = material(iv,false,d[10] & 15,seq,bootstrap)?
+    defer erase(mut key)
+    let tag = bytes(d[..8])
+    let n = d.len()-11
+    let out = std.bytes.Bytes.zeroed(n)
+    if !Native.eax(false,key,d[8..11],d[11..],mut out.slice_mut(0,n),mut tag.slice_mut(0,8)) { return .None }
+    .Some(move out)
+}
+
+priv struct Piece { seq: u64, flags: u8, payload: std.bytes.Bytes }
+priv struct Stream {
+    expected: u64 = 1, queue: Vec<Piece> = [], partial: std.bytes.Bytes = std.bytes.Bytes.new(),
+    compressed: bool = false, fragments: u64 = 0,
+    gap_since: u64 = 0, fragment_since: u64 = 0
+}
+
+priv fn assemble(mut s: Stream, p: Piece, cap: u64) -> bool {
+    let first = s.fragments == 0
+    if p.payload.is_empty() || s.partial.len()+p.payload.len() > cap || s.fragments >= 256 { return false }
+    if first { s.compressed = p.flags & 64 != 0 }
+    else if p.flags & 64 != 0 { return false }
+    s.partial.push_bytes(p.payload)
+    s.fragments += 1
+    true
+}
+priv fn ordered(mut s: Stream, move piece: Piece, mut inbox: Vec<std.bytes.Bytes>, now: u64, cap: u64) -> bool {
+    if piece.seq < s.expected { return true }
+    if piece.seq >= s.expected+WINDOW { return false }
+    for held in s.queue { if held.seq == piece.seq { return true } }
+    // The queue contains only future packets between calls. Age the missing
+    // position, independently of the lifetime of a partially assembled command.
+    let first_gap = s.queue.is_empty()
+    let expected = s.expected
+    s.queue.push(move piece)
+    loop {
+        let i = 0u64
+        while i < s.queue.len() && s.queue[i].seq != s.expected { i += 1 }
+        if i == s.queue.len() { break }
+        let p = s.queue.swap_remove(i) ?? { return false }
+        let final = (s.fragments == 0) == (p.flags & 16 == 0)
+        if s.fragments == 0 { s.fragment_since = now }
+        if !assemble(mut s,p,cap) { return false }
+        s.expected += 1
+        if !final { continue }
+        if inbox.len() >= BACKLOG+WINDOW { return false }
+        let data = std.mem.replace(mut s.partial,std.bytes.Bytes.new())
+        s.fragments = 0
+        if s.compressed {
+            let plain = inflate(data,cap) ?? { return false }
+            if !valid(plain) { return false }
+            inbox.push(move plain)
+        } else {
+            if !valid(data) { return false }
+            inbox.push(move data)
+        }
+    }
+    if !s.queue.is_empty() && (first_gap || s.expected != expected) { s.gap_since = now }
+    true
+}

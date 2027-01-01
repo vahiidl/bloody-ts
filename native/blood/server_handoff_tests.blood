@@ -1,0 +1,113 @@
+namespace sonora
+
+test "switching while whispering drops the hold and never resolves it on the new server" {
+    provide {Unicode} {
+        let a = tools_fixture()?
+        let uid = a.home.tools.uid.clone()
+        close_tools(mut a)
+        sync_voice(mut a)
+        let key = Chord {code:0x40000042,mods:0}
+        a.audio.prefs.lists.push(WhisperList {pin:TEST_PIN,slot:0,key,targets:[WhisperTarget {uid}]})
+        voice_toggle(mut a.audio,0)
+        assert whisper_press(mut a,key,false) && a.audio.held
+        let sent: view VoiceCommand = a.audio.queue[a.audio.queue.len()-1]
+        assert sent.action == "whisper" && sent.session == 1 && sent.targets[0].ticket == 4
+        let ready = SendReadiness {}
+        let helper = Helper {process:1}
+        let others: Vec<Background> = []
+        open_connection(mut a,"second.invalid","Morgan")
+        assert connection_switch(mut a,mut helper,mut ready,mut others,2)
+        assert !others[0].state.audio.whisper.sending.is_empty() && others[0].state.audio.held
+        assert others[0].helper.park == 0 && others[0].state.audio.want_mic
+        let welcome = server_welcome(a,"b".repeat(64))
+        assert receive(mut a.chat,mut a.d,welcome)?
+        assert !route_voice(mut a,helper,mut others)
+        a.deck.take_voice = true
+        assert route_voice(mut a,helper,mut others)
+        assert others[0].helper.park != 0 && others[0].state.audio.queue.is_empty()
+        assert !assign_voice(mut a,helper,others) && !whisper_press(mut a,key,false)
+        others[0].helper.park = 0
+        assert assign_voice(mut a,helper,others) && !whisper_press(mut a,key,false)
+        assert a.audio.queue.len() == 2 && a.audio.queue[0].action == "setup" && a.audio.want_mic && !a.audio.held
+    }
+}
+
+test "mic test and recording consent cannot survive parking or be restored by a late status" {
+    let a = voice_window(false,1280,800)
+    a.chat.address = "Studio"
+    assert recording_server(a) == "Studio"
+    mic_test(mut a.audio,true)
+    let id = a.audio.test_id
+    assert a.audio.testing
+    let h = Helper {process:1}
+    park_audio(mut a,mut h,5)
+    assert h.park == 5 && !a.audio.testing && !a.audio.confirmed && a.audio.queue.is_empty()
+    let others: Vec<Background> = []
+    assert !assign_voice(mut a,h,others)
+    h.park = 0
+    assert assign_voice(mut a,h,others)
+    assert voice_notice(mut a.audio,Notice {event:"voice",session:11,room:2,test_id:id,testing:true})
+    assert !a.audio.testing && !a.audio.confirmed && !a.audio.want_mic
+    a.audio.recorder = Recorder {id:11,path:"/private/studio.wav",state:2,include_mic:true}
+    park_audio(mut a,mut h,6)
+    assert h.park == 6 && a.audio.recorder.path.is_empty() && !a.audio.recorder.include_mic
+    h.park = 0
+    assert assign_voice(mut a,h,others)
+    assert voice_notice(mut a.audio,Notice {event:"voice",session:11,room:2,record_id:11,record_state:2})
+    assert a.audio.recorder.state == 0 && a.audio.recorder.id > 11
+}
+
+test "hidden friends follow UID and global blocks without lending a message target" {
+    provide {Unicode} {
+        let parked = tools_fixture()?
+        let uid = parked.home.tools.uid.clone()
+        let raw = uid[65..93].clone()
+        let a = server_app()
+        a.chat.address = "elsewhere"
+        a.chat.contacts = [Contact {uid:raw.clone(),name:"Kai",state:"friend"}]
+        a.chat.saved = parked.chat.saved.clone()
+        a.chat.saved[0].alias = "Second"
+        let scope = chat_scope(parked.chat)
+        parked.chat.poke = "test"
+        parked.chat.poke_uid = uid.clone()
+        parked.chat.posts.push(Post {scope:scope.clone(),sender:uid,author:"Kai",body:"Hello",at:1,mention:true})
+        parked.chat.mentions.insert(scope.clone(),1)
+        parked.chat.unread.insert(scope,1)
+        let others: Vec<Background> = [Background {state:parked,helper:Helper {},ready:SendReadiness {}}]
+        refresh_friends(mut a,others)
+        assert friend_servers(a,raw).contains("Second") && live_contact(a,raw) is .None
+        a.chat.contacts[0].state = "blocked"
+        update_parked_contacts(mut a,mut others)
+        assert friend_servers(a,raw).is_empty() && others[0].state.chat.poke.is_empty()
+        assert others[0].state.chat.posts[0].hidden && !a.deck.badges[0].unread && a.deck.badges[0].mentions == 0
+        a.chat.contacts[0].state = "friend"
+        others[0].state.chat.connected = false
+        update_parked_contacts(mut a,mut others)
+        assert friend_servers(a,raw).is_empty()
+    }
+}
+
+test "administration cannot switch servers mid-dialog or reuse an earlier server confirmation" {
+    provide {Unicode} {
+        for slot in [ADMIN_BANS,ADMIN_COMPLAINTS,ADMIN_GROUPS,ADMIN_ROLES,COMPLAIN] {
+            let a = tools_fixture()?
+            if slot == ADMIN_BANS || slot == ADMIN_COMPLAINTS {open_tools(mut a,"server","")}
+            tools_activate(mut a,slot,2)
+            let t = a.home.tools.clone()
+            let helper = Helper {}
+            let ready = SendReadiness {}
+            let others: Vec<Background> = []
+            open_connection(mut a,"second.invalid","Morgan")
+            assert !connection_switch(mut a,mut helper,mut ready,mut others,3)
+            assert a.chat.session == 1 && others.is_empty()
+            // Same pin, roster, room, ticket and pending identifier. Only
+            // the connection generation differs.
+            a.chat.session = 4294967297
+            a.chat.outbound = ""
+            a.chat.pending = Outgoing {}
+            assert !admin_current(a,t)
+            admin_activate(mut a,SLOT_CONNECT,4)
+            assert a.chat.outbound.is_empty() && a.home.error.contains("changed")
+        }
+    }
+}

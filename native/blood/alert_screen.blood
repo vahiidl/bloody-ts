@@ -1,0 +1,182 @@
+namespace sonora
+priv fn bank_box(a: App,row: i32) -> Area {
+    let b = alert_row(a,0)
+    let s = sizes(a)
+    let y = b.y-s.button-s.gap
+    let label = if !a.alerts.prefs.clips.is_empty() && b.w >= 550 {clip_box(a,0).x-b.x} else {least(164,b.w/4)}
+    let btn = least(188,b.w/3)
+    if row == 10 {return area(b.x,y,label,s.button)}
+    if row == 12 {return area(b.x+b.w-btn,y,btn,s.button)}
+    let w = least(220,b.w-label-btn-s.gap)
+    area(b.x+b.w-btn-s.gap-w,y,w,s.button)
+}
+priv fn play_button(a:App,i:i32) -> Area {
+    let bar = sound_slider(a,i)
+    let d = least(bar.h,sizes(a).small_button)
+    area(bar.x-d-sizes(a).gap,bar.y+(bar.h-d)/2,d,d)
+}
+priv fn set_comfort(mut a:App,n:i32) {
+    if n < 0 {a.audio.prefs.comfort = !a.audio.prefs.comfort}
+    else {a.audio.prefs.comfort_level = least(n,100).to_u8()}
+    a.audio.save = true
+    audio_command(mut a.audio,"gain",true)
+}
+priv fn bank_name(i: u64) -> str {["Classic","Soft","Bright"][i].clone()}
+priv fn alert_screen(mut c: Canvas,a: App) needs {Native,std.Unsafe} {
+    if a.alerts.page == "equaliser" {equaliser_screen(mut c,a);return}
+    if a.alerts.page == "about" {about_screen(mut c,a);return}
+    if a.alerts.page == "backup" {backup_screen(mut c,a);return}
+    if a.alerts.page == "options" {options_screen(mut c,a);return}
+    let t = c.theme
+    let s = sizes(a)
+    settings_page(mut c,a,PAGE_SOUNDS)
+    let bank = bank_box(a,11)
+    let final_row = alert_row(a,9)
+    settings_rows(mut c,a,bank.y,final_row.y+final_row.h)
+    let comfort = alert_row(a,10)
+    let eq = alert_row(a,11)
+    settings_rows(mut c,a,comfort.y,eq.y+eq.h)
+    ui_text(mut c,bank_box(a,10),tr(c.lang,"Sound set"),s.body,true,t.ink,false)
+    ui_field(mut c,bank,c.ui.keyboard && a.alerts.row == 10,false,true)
+    ui_text(mut c,area(bank.x+s.field_pad,bank.y,bank.w-s.icon-2*s.field_pad,bank.h),tr(c.lang,bank_name(a.alerts.prefs.bank.to_u64())),s.body,false,t.ink,false)
+    icon(mut c,"down",bank.x+bank.w-s.field_pad-s.icon,bank.y+(bank.h-s.icon)/2,t.dim)
+    let add = bank_box(a,12)
+    ui_button(mut c,add,if add.w < 154 {tr(c.lang,"Import folder…")} else {tr(c.lang,"Import WAV folder")},"neutral",a.alerts.row == 11)
+    for i in 0i32..option_count() {
+        let b = alert_row(a,i)
+        let _ = setting_row(mut c,b,false,true,false)
+        let slider = sound_slider(a,i)
+        let cue = a.alerts.prefs.sounds.get(i.to_u64()) ?? Cue {}
+        let focus = a.alerts.row == i && a.focused
+        let play = play_button(a,i)
+        ui_icon(mut c,play,"play",tr(c.lang,"Preview sound"),"",false)
+        let end = play.x
+        if !a.alerts.prefs.clips.is_empty() {
+            let box = clip_box(a,i)
+            let clip = clip_name(a.alerts.prefs,cue.file)
+            if b.w < 550 {ui_icon(mut c,box,"folder",phrase(c.lang,"Choose sound · {clip}",["clip","$clip"]),"",false)}
+            else {ui_button(mut c,box,clip,"neutral",false)}
+            end = box.x
+        }
+        ui_text(mut c,area(b.x,b.y,end-b.x-s.gap,b.h),tr(c.lang,cue_name(i.to_u64())),s.body,false,t.ink,false)
+        ui_slider(mut c,slider,cue.volume.to_i32(),focus,true)
+        ui_text(mut c,area(slider.x+slider.w+s.gap,b.y,s.percent,b.h),unit_value(c.lang,"{n}%","${cue.volume}"),s.small,false,t.dim,true)
+        ui_switch(mut c,cue_switch(a,i),cue.enabled,false,true)
+    }
+    let noise = alert_row(a,10)
+    let _ = setting_row(mut c,noise,true,true,false)
+    let bar = sound_slider(a,10)
+    ui_text(mut c,area(noise.x,noise.y,bar.x-noise.x-s.gap,noise.h),tr(c.lang,"Background noise"),s.body,false,t.ink,false)
+    ui_slider(mut c,bar,a.audio.prefs.comfort_level.to_i32(),a.alerts.row == 12 && a.focused,true)
+    ui_text(mut c,area(bar.x+bar.w+s.gap,noise.y,s.percent,noise.h),"${a.audio.prefs.comfort_level}%",s.small,false,t.dim,true)
+    ui_switch(mut c,cue_switch(a,10),a.audio.prefs.comfort,false,true)
+    let _ = setting_row(mut c,eq,false,true,false)
+    let w = least(s.add_width,eq.w/2)
+    ui_text(mut c,area(eq.x,eq.y,eq.w-w-s.gap,eq.h),tr(c.lang,"Equaliser"),s.body,false,t.ink,false)
+    let h = least(s.button,eq.h-s.tight)
+    ui_button(mut c,area(eq.x+eq.w-w,eq.y+(eq.h-h)/2,w,h),tr(c.lang,tone_name(a.audio.prefs.tone.preset)),"neutral",a.alerts.row == 13)
+    let note = if a.alerts.failed {tr(c.lang,"Could not save alerts.")} else if a.alerts.silent {tr(c.lang,"Alert output unavailable.")}
+        else if !a.audio.prefs.sound {phrase(c.lang,"Sound is off · {chord_label} to enable",["chord_label","${chord_label(binding(a,2))}"])} else if a.alerts.prefs.dnd {tr(c.lang,"Do not disturb is on.")} else {""}
+    settings_footer(mut c,a,if !note.is_empty() {note} else if !a.alerts.pack_note.is_empty() {tr(c.lang,a.alerts.pack_note)} else if !a.alerts.prefs.clips.is_empty() {tr(c.lang,"P to preview · Space to choose a sound")} else {tr(c.lang,"P to preview · Enter to turn a sound on or off")})
+    if a.alerts.choice.field != 0 {alert_choices(mut c,a)}
+}
+
+priv fn adjust_cue(mut a: App,n: i32) {
+    let i = a.alerts.row.to_u64()
+    if i >= CUE_COUNT {return}
+    if a.alerts.prefs.sounds.len() <= i {
+        for _ in a.alerts.prefs.sounds.len()..i+1 {a.alerts.prefs.sounds.push(Cue {})}
+    }
+    if n < 0 {a.alerts.prefs.sounds[i].enabled = !a.alerts.prefs.sounds[i].enabled}
+    else {a.alerts.prefs.sounds[i].volume = least(100,n).to_u8()}
+    a.alerts.save = true
+    if n > 0 {preview_cue(mut a,i)} else if n < 0 {queue_cue(mut a,i)}
+}
+
+priv fn alert_click(mut a: App,x: i32,y: i32) {
+    if a.alerts.page == "equaliser" {tone_click(mut a,x,y);return}
+    if a.alerts.page == "about" {
+        for i in 0i32..2 {if about_button(a,i).has(x,y) {about_choose(mut a.alerts,i);return}}
+        return
+    }
+    if a.alerts.page == "backup" {
+        for i in 0i32..2 {if backup_button(a,i).has(x,y) {open_backup(mut a,i);return}}
+        return
+    }
+    if a.alerts.editing {
+        if alert_row(a,10).has(x,y) {finish_keywords(mut a,true)}
+        return
+    }
+    if a.alerts.page == "options" {
+        if a.alerts.choice.field != 0 {alert_choice_click(mut a,x,y);return}
+        if !a.alerts.prefs.pauses.is_empty() && quiet_summary(a).has(x,y) {alert_choice_open(mut a,QUIET_LIST);return}
+        if missing_notice(a) && retry_desktop(a).has(x,y) {a.alerts.retry_desktop = true;return}
+        for i in 1i32..option_count() {
+            let b = alert_row(a,i)
+            if !list_box(sizes(a),b).has(x,y) {continue}
+            if quiet_field(i) && quiet_close(a,i).has(x,y) {
+                let key = quiet_key(a,i)
+                if paused(a.alerts.prefs,key) {stop_quiet(mut a,key);return}
+            }
+            if i == 5 || i == 7 || i == 8 {alert_choice_open(mut a,i)}
+            else {change_option(mut a,i,false)}
+            return
+        }
+        return
+    }
+    if a.alerts.choice.field != 0 {alert_choice_click(mut a,x,y);return}
+    if list_box(sizes(a),alert_row(a,11)).has(x,y) {a.alerts.page = "equaliser";a.alerts.row = 0;return}
+    if bank_box(a,12).has(x,y) {a.alerts.row = 11;a.alerts.choose_pack = true;return}
+    if list_box(sizes(a),alert_row(a,10)).has(x,y) {
+        a.alerts.row = 12
+        let slider = sound_slider(a,10)
+        if inset(slider,0-sizes(a).knob/2).has(x,y) {a.audio.drag = 10;drag_voice(mut a,x)}
+        else if x < slider.x || x >= cue_switch(a,10).x-sizes(a).gap {set_comfort(mut a,-1)}
+        return
+    }
+    for row in 10i32..12 {
+        if bank_box(a,row).has(x,y) {alert_choice_open(mut a,10);return}
+    }
+    for i in 0i32..option_count() {
+        let b = alert_row(a,i)
+        if !list_box(sizes(a),b).has(x,y) {continue}
+        a.alerts.row = i
+        if play_button(a,i).has(x,y) {preview_cue(mut a,i.to_u64());return}
+        if !a.alerts.prefs.clips.is_empty() && clip_box(a,i).has(x,y) {alert_choice_open(mut a,20+i);return}
+        let bar = sound_slider(a,i)
+        if inset(bar,0-sizes(a).knob/2).has(x,y) {a.audio.drag = i;drag_voice(mut a,x)}
+        else if x < bar.x || x >= cue_switch(a,i).x-sizes(a).gap {adjust_cue(mut a,-1)}
+        return
+    }
+}
+priv fn alert_key(mut a: App,key: str,shift: bool) {
+    if a.alerts.page == "equaliser" {tone_key(mut a,key,shift);return}
+    if a.alerts.page == "options" {options_key(mut a,key,shift);return}
+    if a.alerts.choice.field != 0 {alert_choice_key(mut a,key,shift);return}
+    if key == "Escape" {a.alerts.page = "";resume_editing(mut a);return}
+    if a.alerts.page == "backup" || a.alerts.page == "about" {
+        if key == "Tab" || key == "Up" || key == "Down" {a.alerts.row = 1-a.alerts.row}
+        if key == "Return" || key == "Space" {
+            if a.alerts.page == "about" {about_choose(mut a.alerts,a.alerts.row)} else {open_backup(mut a,a.alerts.row)}
+        }
+        return
+    }
+    if key == "Tab" || key == "Up" || key == "Down" {
+        a.alerts.row = (a.alerts.row+if key == "Up" || (key == "Tab" && shift) {13} else {1})%14
+    } else if a.alerts.row == 13 {
+        if key == "Return" || key == "Space" {a.alerts.page = "equaliser";a.alerts.row = 0}
+    } else if a.alerts.row == 12 {
+        if key == "Return" || key == "Space" {set_comfort(mut a,-1)}
+        if key == "Left" || key == "Right" {set_comfort(mut a,most(0,a.audio.prefs.comfort_level.to_i32()+if key == "Left" {-5} else {5}))}
+    } else if a.alerts.row == 11 {
+        if key == "Return" || key == "Space" {a.alerts.choose_pack = true}
+    } else if a.alerts.row == 10 {
+        if key == "Return" {alert_choice_open(mut a,10)}
+    } else {
+        let cue = a.alerts.prefs.sounds.get(a.alerts.row.to_u64()) ?? Cue {}
+        if key == "Space" && !a.alerts.prefs.clips.is_empty() {alert_choice_open(mut a,20+a.alerts.row);return}
+        if key == "P" || key == "Space" {preview_cue(mut a,a.alerts.row.to_u64())}
+        if key == "Return" {adjust_cue(mut a,-1)}
+        if key == "Left" || key == "Right" {adjust_cue(mut a,most(0,cue.volume.to_i32()+if key == "Left" {-5} else {5}))}
+    }
+}

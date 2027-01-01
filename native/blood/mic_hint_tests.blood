@@ -1,0 +1,53 @@
+namespace sonora
+
+test "muted talk hint expires above the unchanged composer and needs a fresh click" {
+    provide {Unicode,Native,std.Unsafe} {
+        let a = voice_site(TEST_PIN,11)
+        sync_voice(mut a)
+        let old = plan(a)
+        let code = talk_code(a.audio.prefs).to_u64()
+        process_event(mut a,[0x300u64,0,0,code<<32,0])
+        let t = now()
+        assert hint_tick(mut a.audio,t) && !a.audio.want_mic && !a.audio.held
+        assert old.compose == plan(a).compose && old.chat == plan(a).chat
+        let box = mic_card(a)
+        assert box.w > 0 && box.y+box.h < old.compose.y
+        publish_mic_card(mut a,10)
+        let b = mic_enable(a,box)
+        let hit = [0x401u64,9,0,((b.x+1).to_f32().to_bits().to_u64()<<32)+0x10001,(b.y+1).to_f32().to_bits().to_u64()]
+        process_event(mut a,hit)
+        assert !a.audio.want_mic
+        assert !hint_tick(mut a.audio,t+3999999999) && hint_tick(mut a.audio,t+4000000000)
+        assert mic_card(a).w == 0
+        process_event(mut a,[0x300u64,0,0,code<<32,0])
+        assert hint_tick(mut a.audio,t)
+        publish_mic_card(mut a,10)
+        hit[1] = 11
+        let c = Canvas {bounds:box}
+        a.editor.owner = "field"
+        let g = Gesture {}
+        assert press_action(mut g,a,c,hit)
+        let up = hit
+        up[0] = 0x402
+        assert release_matches(g,a,c.ui,up)
+        up[4] = 0
+        assert !release_matches(g,a,c.ui,up)
+        let again = hit
+        again[3] += 0x10000
+        process_event(mut a,again)
+        assert !a.audio.want_mic
+        process_event(mut a,hit)
+        assert a.audio.want_mic && !a.audio.held && a.audio.hint.until == 0
+    }
+}
+
+test "Voice shortcut works before a first connection without granting capture" {
+    provide {Unicode,Native,std.Unsafe} {
+        let a = server_app()
+        a.focused = true
+        a.extra.page = PAGE_SOUNDS
+        process_event(mut a,[0x300u64,0,0,0x4000003du64<<32,0])
+        assert a.guard.mode == "voice" && a.extra.page == PAGE_VOICE
+        assert a.audio.queue.is_empty() && !a.audio.want_mic
+    }
+}

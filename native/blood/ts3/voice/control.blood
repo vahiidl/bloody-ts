@@ -1,0 +1,43 @@
+namespace voice
+
+// Construct without touching SDL. A text-only caller never initializes audio.
+pub fn idle() -> Session { Session {} }
+
+pub fn prepare(mut v: Session) -> bool needs { Audio } {
+    if !v.initialized { v.initialized = initialize_audio() }
+    v.initialized
+}
+
+pub fn configure(mut v: Session, activation: bool, threshold: u8) needs { Audio } {
+    if threshold >= 1 && threshold <= 100 { v.threshold = threshold }
+    voice_activation(mut v,activation)
+}
+
+pub fn can_wait(v: Session) -> bool {
+    (v.comfort == 0 || !playback(v) || v.server_gain == 0 || v.output_gain == 0) && v.mic_muted && !v.testing && !v.pending && !v.call.transmitting && v.call.mixer.speakers.is_empty()
+}
+pub fn monitoring(v: Session) -> u8 { v.level }
+pub fn microphone(v: Session) -> bool { v.input != 0 && !v.mic_muted }
+pub fn playback(v: Session) -> bool { v.speaker.handle != 0 }
+pub fn has_input(v: Session) -> bool { v.input != 0 }
+pub fn removed(mut v: Session) -> bool {
+    let lost = v.lost
+    v.lost = false
+    lost
+}
+
+pub fn current(v: Session, s: ts3session.Session) -> bool {
+    let room = ts3session.audio_room(s) ?? { return false }
+    room == v.call.room
+}
+
+pub fn talkers(v: Session) -> Vec<str> {
+    let ids = Vec.new<str>()
+    if v.call.transmitting { ids.push(v.call.local_uid.clone()) }
+    for speaker in v.call.mixer.speakers {
+        if speaker.talking && !speaker.uid.is_empty() && !ids.contains(speaker.uid) {
+            ids.push(speaker.uid.clone())
+        }
+    }
+    ids
+}

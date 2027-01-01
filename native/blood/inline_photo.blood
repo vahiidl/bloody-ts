@@ -1,0 +1,216 @@
+namespace sonora
+
+// Only a single leaf in this channel's root is eligible for inline loading.
+// Neither the computer to contact nor a local pathname comes from chat text.
+const PHOTO_ANCHOR:u64 = NEW_LINE-1
+priv fn photo_key(body:str) -> str {"photo/$body"}
+priv fn photo_height(a:App,p:Post) -> i32 {
+    if !share_room(a) ||
+       !picture_name(link_name(p.body,a.chat.joined)) {return 0}
+    let s = sizes(a)
+    for key in a.shares.loaded {if key == photo_key(p.body) {return least(a.height/4,if a.compact {128} else {176})}}
+    s.small_button+s.gap
+}
+priv fn fit_photo(mut c:Canvas,b:Area,key:str,center:bool,q:Shares) -> Area needs {Native} {
+    let .Some(img) = c.images.get_view(key) else {return area(0,0,0,0)}
+    let scale = if center && b.w > 160 {4u64} else {1u64}
+    let w = std.num.max(1u64,std.num.min(scale*img.w,std.num.min(most(1,b.w).to_u64(),most(1,b.h).to_u64()*img.w/img.h)))
+    let h = std.num.max(1u64,w*img.h/img.w)
+    let box = area(b.x+if center {(b.w-w.to_i32())/2} else {0},b.y+(b.h-h.to_i32())/2,w.to_i32(),h.to_i32())
+    if center || !inline_pixels(mut c,key,box,q) {image(mut c,key,box.x,box.y,w,h)}
+    box
+}
+
+// The same five decoded photos are repainted on every message and wheel
+// event. Keep one bounded thumbnail with its source. Verify the paper in
+// each visible row so highlighted messages still blend against actual ink.
+priv fn inline_pixels(mut c:Canvas,key:str,b:Area,q:Shares) -> bool needs {Native} {
+    if b.x < 0 || b.y < 0 || b.x+b.w > c.width || b.y+b.h > c.height || b.w*b.h > 131072 {return false}
+    let w = b.w.to_u64()
+    let h = b.h.to_u64()
+    let stride = c.width.to_u64()
+    let .Some(img) = c.images.get_view(key) else {return false}
+    let ready = img.thumb_width == w && img.thumb.len() == w*h && img.paper == c.theme.canvas
+    if !ready && photo_memory(c,q)+w*h*4 > PHOTO_LIMIT+img.thumb.len()*4 {return false}
+    let blank = Vec.filled<u32>(w,c.theme.canvas)
+    for y in 0..h {
+        if !paint_y(c,b.y+y.to_i32()) {if !ready {return false};continue}
+        let at = (b.y.to_u64()+y)*stride+screen_x(c,b.x,b.w).to_u64()
+        if Native.compare_pixels(c.pixels[at..at+w],blank,4*w) != 0 {return false}
+    }
+    if ready {
+        cover(mut c,b)
+        for y in 0..h {
+            if !paint_y(c,b.y+y.to_i32()) {continue}
+            let at = (b.y.to_u64()+y)*stride+screen_x(c,b.x,b.w).to_u64()
+            let _ = Native.copy_span(mut c.pixels.items.slice_mut(at,at+w),img.thumb[y*w..y*w+w],4*w)
+        }
+    } else {
+        image(mut c,key,b.x,b.y,w,h)
+        let .Some(source) = c.images.remove(key) else {return true}
+        source.paper = c.theme.canvas
+        source.thumb_width = w
+        source.thumb = Vec.filled<u32>(w*h,0)
+        for y in 0..h {
+            let at = (b.y.to_u64()+y)*stride+screen_x(c,b.x,b.w).to_u64()
+            let _ = Native.copy_span(mut source.thumb.items.slice_mut(y*w,y*w+w),c.pixels[at..at+w],4*w)
+        }
+        c.images.insert(key.clone(),move source)
+    }
+    true
+}
+priv fn photo_row(mut c:Canvas,a:App,p:Post,b:Area) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    let key = photo_key(p.body)
+    let box = area(b.x,b.y+s.tight,least(b.w,150),s.small_button)
+    let loading = a.shares.wanted == key
+    let cmd = "@load"
+    if a.shares.missing.contains(key) {
+        ui_text(mut c,area(box.x,box.y,b.w,box.h),tr(c.lang,"Picture was removed"),s.body,false,c.theme.dim,false)
+        return
+    }
+    if c.images.contains(key) {
+        box = fit_photo(mut c,area(b.x,b.y+s.tight,b.w,b.h-2*s.tight),key,false,a.shares)
+        if hot(mut c,box,tr(c.lang,"Open picture")) {
+            let ink = if c.ui.down {c.theme.ink} else {c.theme.accent}
+            rect(mut c,box.x,box.y+box.h,box.w,s.hair+1,ink)
+        }
+        cmd = "@zoom"
+    } else {
+        let failed = a.shares.failed.contains(key)
+        let title = if loading {tr(c.lang,"Loading…")} else if failed {tr(c.lang,"Retry picture")} else {tr(c.lang,"Show picture")}
+        ui_button(mut c,box,title,if loading {"disabled"} else {""},false)
+    }
+    c.reaction_hits.push(ReactionHit {box,number:p.number,name:cmd,enabled:!loading})
+}
+priv fn photo_action(mut a:App,number:u64,open:bool) {
+    let i = viewed_post(a,number) ?? {return}
+    let body = displayed_post(a.chat,i).body.clone()
+    let leaf = link_name(body,a.chat.joined)
+    if !picture_name(leaf) || !share_room(a) || !a.guard.mode.is_empty() || !a.chat.preedit.is_empty() {return}
+    // Reading a picture does not acquire or retarget an upload batch.
+    if a.shares.session == 0 && !stage_target(mut a) {return}
+    if a.shares.session != a.chat.session {return}
+    let key = photo_key(body)
+    if a.shares.missing.contains(key) {return}
+    if open {
+        a.shares.showing = chat_scope(a.chat)
+        a.shares.picture = key
+        a.guard.focus = 0
+        message_modal(mut a,"chat_picture")
+        return
+    }
+    if a.shares.active != 0 || !a.shares.wanted.is_empty() || !a.files.pending.is_empty() {
+        a.chat.status = "Wait for the current transfer."
+        return
+    }
+    a.shares.wanted = key
+    a.files = Files {id:a.files.id,session:a.chat.session,room:a.chat.joined,scope:chat_scope(a.chat),title:channel_title(a)}
+    file_query(mut a.files,"get",child_path("/",leaf),"",0)
+}
+priv fn auto_picture(mut a:App) {
+    if !a.shares.always || !a.chat.preedit.is_empty() || !a.guard.mode.is_empty() || !a.shares.wanted.is_empty() || a.shares.active != 0 ||
+       !a.focused || !a.files.pending.is_empty() || !share_room(a) {return}
+    for h in a.messages.hits {
+        if h.name != "@load" {continue}
+        let i = viewed_post(a,h.number) ?? {continue}
+        let key = photo_key(displayed_post(a.chat,i).body)
+        if a.shares.failed.contains(key) {continue}
+        let n = h.number
+        photo_action(mut a,n,false)
+        return
+    }
+}
+priv fn receive_photo(mut a:App,mut c:Canvas,mut p:Helper,mut cache:ShareCache) -> bool needs {Child,Native,JPEG} {
+    if !a.files.pending.is_empty() && a.files.pending != "transfer" {return false}
+    let status = -1
+    let n = a.files.size
+    if a.files.pending == "transfer" && n > 0 && n <= IMAGE_LIMIT {
+        if !a.files.plan.is_empty() {
+            let plan = std.mem.replace(mut a.files.plan,"")
+            let _ = launch_transfer(mut p,plan)
+        }
+        if p.process != 0 && write_picture_request(mut p) {
+            status = read_picture(mut p,n)
+            if status == 0 {return false}
+        }
+    }
+    let key = std.mem.replace(mut a.shares.wanted,"")
+    if status == 1 && p.line.len() == n && decoded_image(p.line,8192) is .Some(img) {
+        remember_photo(mut a,mut c,mut cache,key,move img)
+    } else if a.files.error == "That file does not exist." || a.files.error == "The server cannot find that path." {
+        let _ = a.shares.missing.insert(key)
+    } else {
+        let _ = a.shares.failed.insert(key)
+        a.chat.status = if a.files.error.is_empty() {"Cannot show this picture. Use a PNG or JPEG up to 16 MB."} else {a.files.error.clone()}
+    }
+    if p.process != 0 {stop(mut p)}
+    a.files = Files {id:a.files.id}
+    true
+}
+const PHOTO_LIMIT:u64 = 96000000
+priv fn remember_photo(mut a:App,mut c:Canvas,mut cache:ShareCache,move key:str,move img:Image) {
+    if c.images.contains(key) {return}
+    // Give up disposable thumbnails before evicting an original.
+    if photo_memory(c,a.shares)+img.pixels.len() > PHOTO_LIMIT {
+        for k in a.shares.loaded {
+            if c.images.remove(k) is .Some(source) {
+                source.thumb = []
+                c.images.insert(k.clone(),move source)
+            }
+        }
+    }
+    while !a.shares.loaded.is_empty() && (a.shares.loaded.len() >= 5 || photo_memory(c,a.shares)+img.pixels.len() > PHOTO_LIMIT) {
+        let old = a.shares.loaded.try_remove(0) ?? {break}
+        for j in 0..cache.keys.len() {if cache.keys[j] == old {let _ = cache.keys.try_remove(j);break}}
+        let _ = c.images.remove(old)
+        let _ = a.shares.failed.insert(old)
+    }
+    c.images.insert(key.clone(),move img)
+    a.shares.loaded.push(key.clone())
+    cache.keys.push(key)
+}
+// Only recheck references after a file link has actually left the ring.
+// A second post or an earlier history page may still show the same image.
+priv fn trim_photos(mut a:App,mut c:Canvas,mut cache:ShareCache) {
+    cache.eviction = a.chat.file_eviction
+    let i = a.shares.loaded.len()
+    while i > 0 {
+        i -= 1
+        let key:view str = a.shares.loaded[i]
+        let body = key[6..key.len()]
+        let live = for p in a.chat.posts {if p.body == body {break true}} else {false}
+        if live {continue}
+        let earlier = for p in a.chat.earlier.rows {if p.body == body {break true}} else {false}
+        if earlier {continue}
+        for j in 0..cache.keys.len() {if cache.keys[j] == key {let _ = cache.keys.try_remove(j);break}}
+        let _ = c.images.remove(key)
+        let _ = a.shares.loaded.try_remove(i)
+    }
+}
+priv fn photo_memory(c:Canvas,q:Shares) -> u64 {
+    let total = 0u64
+    for k in q.loaded {if c.images.get_view(k) is .Some(img) {total += img.pixels.len()+img.thumb.len()*4}}
+    total
+}
+
+// Keep the unmodified link for copying, replies, history and other clients.
+// The local caption opens the same folder as the channel header.
+priv fn file_caption(mut c:Canvas,a:App,p:Post,b:Area,full:bool) -> bool needs {Native,std.Unsafe} {
+    if a.chat.kind != "room" || a.chat.target != "${a.chat.joined}" {return false}
+    let name = link_name(p.body,a.chat.joined)
+    if name.is_empty() {return false}
+    let s = sizes(a)
+    let px = if column_width(mut c,name,s.body,true)+s.indent <= b.w {s.body} else {s.small}
+    let w = least(b.w,column_width(mut c,name,px,true)+s.indent)
+    let hit = area(b.x,b.y,w,b.h)
+    let over = full && a.chat.connected && hot(mut c,hit,tr(c.lang,"Open channel files"))
+    let pen = if over && c.ui.down {c.theme.ink} else {c.theme.accent}
+    icon(mut c,"file",b.x,b.y+(b.h-s.icon)/2,pen)
+    ui_text(mut c,area(b.x+s.indent,b.y,b.w-s.indent,b.h),name,px,true,pen,false)
+    if full {
+        c.message_rows.push(MessageRow {box:hit,number:p.number,base:0,origin:b.x,cells:[]})
+        if a.chat.connected {c.reaction_hits.push(ReactionHit {box:hit,number:p.number,name:"@files"})}
+    }
+    true
+}

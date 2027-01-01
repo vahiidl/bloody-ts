@@ -1,0 +1,218 @@
+namespace sonora
+
+// Visual rectangles only narrow a gesture. Activation still uses the original
+// admitted event and the application's published controls and receiver checks.
+struct Gesture {
+    mic_card: u64 = 0,
+    destination: Area = area(0,0,0,0), room_epoch: u64 = 0,
+    action: str = "", uid: str = "", ticket: u64 = 0, room: u64 = 0, moved: bool = false,
+    send: bool = false, event: Vec<u64> = [], box: Area = area(0,0,0,0), layer: Area = area(0,0,0,0),
+    outside: bool = false, page: str = "", from: Option<Target> = .None
+}
+priv fn control_at(u: Ui,x: i32,y: i32) -> Area {
+    let hit = area(x-4,y-4,9,9)
+    for b in u.items {if b.has(x,y) {hit = b}}
+    hit
+}
+priv fn gesture_page(a: App) -> str {
+    "${a.chat.address}/${a.extra.page}/${a.guard.mode}/${a.guard.menu.parent.len()}/${a.home.page}/${a.home.tools.kind}/${a.files.form}/${a.files.menu}/${a.guard.item.id}/${a.guard.armed}/${a.audio.menu}/${a.alerts.page}/${a.alerts.choice.field}/${a.audio.board.page}/${a.audio.whisper.page}/${a.audio.recorder.page}/${a.privacy}/${draft_version(a)}"
+}
+priv fn gesture_inside(g: Gesture,ev: [u64]) -> bool {
+    if g.event.is_empty() || g.event[2] != ev[2] {return false}
+    let x = coord((ev[3] >> 32).to_u32())
+    let y = coord((ev[4]&0xffffffff).to_u32())
+    g.box.has(x,y) && (!g.outside || !g.layer.has(x,y))
+}
+priv fn release_matches(g: Gesture,a: App,u: Ui,ev: [u64]) -> bool {
+    let .Some(shown) = g.from else {return false}
+    if !a.focused || !gesture_inside(g,ev) || ev[3]&255 != g.event[3]&255 ||
+        u.layer != g.layer || gesture_page(a) != g.page {return false}
+    let live = target(a)
+    if g.outside && search_window(a) {return shown.session == live.session && shown.w == live.w && shown.h == live.h}
+    if g.action == "rejoin" {return a.deck.left.until != 0 && g.box == return_call(a)}
+    if g.action.starts_with("filter/") || g.action.starts_with("search/") {
+        let x = coord((ev[3]>>32).to_u32())
+        let y = coord((ev[4]&0xffffffff).to_u32())
+        return shown.session == live.session && shown.w == live.w && shown.h == live.h &&
+               control_at(u,x,y) == g.box && filter_identity(a,g.box) == g.action
+    }
+    if g.action.starts_with("suggest/") {
+        let i = suggestion_at(a,coord((ev[3]>>32).to_u32()),coord((ev[4]&0xffffffff).to_u32()))
+        return i != NO_SLOT && g.box == find_row(a.suggest.shown,i-a.suggest.shown.start) &&
+               suggestion_current(a) && suggestion_identity(a,i) == g.action &&
+               (shown == live || background_only(shown.clone(),live))
+    }
+    if !g.action.is_empty() {
+        let down_x = coord((g.event[3] >> 32).to_u32())
+        let down_y = coord((g.event[4]&0xffffffff).to_u32())
+        if control_at(u,down_x,down_y) != g.box || click_identity(a,g.box,down_x,down_y) != g.action {return false}
+    }
+    if shown != live {
+        if g.send || (g.action.is_empty() && g.mic_card == 0) {return false}
+        let fixed = g.action.starts_with("menu/") || g.action == "fixed"
+        if fixed && !background_button(shown.clone(),live) {return false}
+        if !fixed && !background_only(shown.clone(),live) {return false}
+    }
+    let x = coord((ev[3] >> 32).to_u32())
+    let y = coord((ev[4]&0xffffffff).to_u32())
+    if g.mic_card != 0 {return g.mic_card == a.audio.hint.shown && g.box == a.audio.hint.target && mic_card(a).has(x,y)}
+    g.outside || control_at(u,x,y) == g.box || (g.box.w == 9 && g.box.h == 9)
+}
+priv fn dimmed(a: App,u: Ui,x: i32,y: i32) -> bool {
+    if a.guard.mode == "menu" && beside_parent(a) && parent_box(a).has(x,y) {return false}
+    if u.layer.w == 0 || u.layer.has(x,y) || has_poke(a) {return false}
+    // The undimmed server rail remains available during login and errors.
+    if a.guard.mode.is_empty() && x < rail_width(a) && !placement_open(a) && !a.unsaved &&
+       (a.home.page == "add" || a.chat.connecting || a.home.switching || !a.home.error.is_empty()) {
+        let slot = home_at(a,x,y)
+        if slot == HOME || slot == RAIL_ADD || (slot >= RAIL && slot != NO_SLOT) {return false}
+    }
+    !a.guard.mode.is_empty() || !a.home.page.is_empty()
+}
+priv fn press_action(mut g: Gesture,a: App,c: Canvas,ev: [u64]) -> bool {
+    if ev[3]&255 != 1 {return false}
+    let x = coord((ev[3] >> 32).to_u32())
+    let y = coord((ev[4]&0xffffffff).to_u32())
+    // The hint overlaps the transcript. A message hit underneath must
+    // never turn a press into an immediate microphone grant.
+    if a.deck.left.until != 0 && a.guard.mode.is_empty() && !at_start(a) && return_call(a).has(x,y) {
+        g = Gesture {event:ev.to_vec(),box:return_call(a),layer:c.ui.layer,page:gesture_page(a),from:.Some(target(a)),action:"rejoin"}
+        return true
+    }
+    if a.audio.hint.until != 0 && mic_card(a).has(x,y) {
+        g = Gesture {event:ev.to_vec(),box:a.audio.hint.target,layer:c.ui.layer,
+                     mic_card:a.audio.hint.shown,page:gesture_page(a),from:.Some(target(a))}
+        return true
+    }
+    // The undimmed dock remains a stop control beside an open menu.
+    let stop = !a.privacy && voice_button(a,0).has(x,y) && (
+        (a.guard.mode == "menu" && voice_controls(a) && a.audio.want_mic) ||
+        (a.guard.mode == "voice" && a.audio.menu >= 0 && side_width(a) > 0 && (a.audio.want_mic || a.audio.testing)))
+    let outside = !stop && dimmed(a,c.ui,x,y)
+    if !a.discard && !stop && !outside && !a.privacy && a.extra.menu.owner.is_empty() &&
+       !(a.guard.mode.is_empty() && a.manager && !at_start(a) && !a.d.entries.is_empty() && plan(a).submit.has(x,y)) {
+        for h in a.messages.hits {if a.guard.mode.is_empty() && h.box.has(x,y) {return false}}
+        if c.bounds.has(x,y) && !a.editor.owner.is_empty() && !(preview_only(a) && plan(a).join.has(x,y)) {return false}
+        if c.ui.slider.has(x,y) && (a.guard.mode == "appearance" || a.guard.mode == "voice" || a.guard.mode == "menu") {return false}
+        if a.guard.mode.is_empty() && !at_start(a) && a.chat.teamspeak && message_point(a,x,y).number != 0 {return false}
+    }
+    g = Gesture {event:ev.to_vec(),box:if outside {area(0,0,a.width,a.height)} else {control_at(c.ui,x,y)},
+                 layer:c.ui.layer,outside,page:gesture_page(a),from:.Some(target(a))}
+    if !a.discard && !outside && !a.privacy && a.extra.menu.owner.is_empty() && !has_poke(a) {
+        g.action = click_identity(a,g.box,x,y)
+        let j = roster_at(a,x,y)
+        if j != NO_SLOT {
+            let e: view Entry = a.d.entries[a.d.roster_rows[j]]
+            g.uid = e.row.uid.clone();g.ticket = e.ticket
+        }
+    }
+    true
+}
+priv fn protect_form(mut a: App) -> bool {
+    if !a.unsaved || a.discard || placement_open(a) {return false}
+    if a.guard.mode.is_empty() && !a.home.page.is_empty() {
+        a.drop_edits = false
+        a.discard = true
+        return true
+    }
+    false
+}
+// Short message forms do not use the Home editor's dirty flag.
+priv fn keep_message_edit(mut a: App) -> bool needs {Native} {
+    if a.guard.mode == "chat_reminder" && !a.deck.reminders.text.is_empty() {
+        feedback(mut a,"Choose Set to keep the time or Esc to discard.")
+        return true
+    }
+    if a.guard.mode == "chat_filename" && share_index(a.shares,a.shares.edit) is .Some(i) && a.shares.value != a.shares.items[i].name {
+        feedback(mut a,"Choose Save to keep the name or Esc to discard.")
+        return true
+    }
+    false
+}
+priv fn dismiss_layer(mut a: App) needs {Native,std.Unsafe,Unicode} {
+    if a.privacy {
+        if a.guard.mode == "reveal" {private_action(mut a,2)}
+        else if a.guard.mode == "close" {resume_editing(mut a)}
+        return
+    }
+    if !a.chat.preedit.is_empty() {a.editor.reset = true;return}
+    if a.guard.mode == "voice" && a.audio.board.page && a.audio.board.rename >= 0 {
+        if a.audio.board.text.is_empty() {a.audio.board.rename = -1;a.audio.board.note = ""}
+        else {a.audio.board.note = "Press Enter to save or Esc to discard."}
+        return
+    }
+    if a.guard.mode == "menu" {resume_editing(mut a);return}
+    if a.discard || protect_form(mut a) || keep_message_edit(mut a) {return}
+    if a.guard.mode.is_empty() {server_key(mut a,"Escape",false,now());return}
+    if a.guard.mode == "files" {file_command(mut a,"cancel",0);return}
+    if a.guard.mode == "find" {find_key(mut a,"Escape",false,false,now());return}
+    if a.guard.mode.starts_with("chat_") {close_message(mut a);return}
+    guard_key(mut a,"Escape",false)
+}
+
+struct Cursors {grab: u64 = 0, closed: u64 = 0, hand: u64, text: u64, resize: u64, current: i32 = 0}
+priv fn drop_cursors(p: Cursors) needs {Native} {
+    let _ = Native.set_cursor(Native.default_cursor())
+    for id in [p.hand,p.text,p.resize,p.grab,p.closed] {if id != 0 {Native.destroy_cursor(id)}}
+}
+priv fn pointer_shape(mut p: Cursors,c: Canvas,a: App) needs {Native} {
+    let u: view Ui = c.ui
+    let crop = a.home.page == "portrait" && a.guard.mode.is_empty() && !a.privacy
+    let shape = if crop && a.pictures.edit.drag == CROP {5i32}
+                else if crop && on_crop(a,u.x,u.y) {4}
+                else if u.resize || a.extra.split != 0 || u.slider.has(u.x,u.y) {3i32} else if u.text || (u.layer.w == 0 && c.bounds.has(u.x,u.y)) {2}
+                else if u.hand {1} else {0}
+    if shape == p.current {return}
+    if shape == 4 && p.grab == 0 {p.grab = crop_hand(false)}
+    if shape == 5 && p.closed == 0 {p.closed = crop_hand(true)}
+    let cursor = if shape == 5 {p.closed} else if shape == 4 {p.grab} else if shape == 3 {p.resize} else if shape == 2 {p.text} else if shape == 1 {p.hand} else {Native.default_cursor()}
+    if cursor != 0 && Native.set_cursor(cursor) {p.current = shape}
+}
+
+priv fn manage_at(a: App,x: i32,y: i32) -> i32 {
+    if !a.focused || a.privacy || a.guard.mode != "menu" {return -1}
+    let m:view ContextMenu = a.guard.menu
+    if !m.parent.is_empty() {
+        if beside_parent(a) {
+            let b = parent_box(a)
+            for i in m.scroll..m.scroll+menu_rows(a,m.parent.len()) {
+                if i != m.previous && option_row(a,b,m.scroll,i).has(x,y) {return i}
+            }
+        }
+        return -1
+    }
+    for i in a.guard.menu.first..a.guard.menu.first+menu_count(a) {
+        let action: view str = a.guard.menu.options[i.to_u64()].action
+        if submenu(action) && command_row(a,i).has(x,y) {return i}
+    }
+    -1
+}
+
+// Give diagonal travel towards either edge of a flyout time to cross
+// neighbouring rows. Always recheck the current hit before switching.
+priv fn menu_motion(mut c:Canvas,a:App,x:i32,y:i32,held:bool,t:u64) {
+    if !held && x == c.ui.x && y == c.ui.y {return}
+    let i = if held {-1i32} else {manage_at(a,x,y)}
+    if i < 0 {c.motion.manage = 0;c.motion.candidate = -1;return}
+    let toward = false
+    if beside_parent(a) {
+        let b = menu_box(a)
+        let dx = x-c.ui.x
+        let dy = y-c.ui.y
+        let edge = if b.x > c.ui.x {b.x} else {b.x+b.w}
+        if dx != 0 && (edge-c.ui.x)*dx > 0 {
+            let at = c.ui.y+dy*(edge-c.ui.x)/dx
+            toward = at >= b.y && at < b.y+b.h
+        }
+    }
+    if i != c.motion.candidate || c.motion.manage == 0 || toward {
+        c.motion.candidate = i
+        c.motion.manage = t+if toward {320000000} else {150000000}
+    }
+}
+priv fn hover_command(mut a:App,i:i32) {
+    if !a.guard.menu.parent.is_empty() {manage_menu(mut a,0)}
+    if a.guard.mode != "menu" || i < 0 || i.to_u64() >= a.guard.menu.options.len() {return}
+    if submenu(a.guard.menu.options[i.to_u64()].action) {manage_menu(mut a,i)}
+    a.guard.menu.keyboard = false
+}

@@ -1,0 +1,23 @@
+{
+  "start": "Bloody TS 시작",
+  "offline": "연결되지 않음",
+  "online": "연결됨",
+  "desktopMic": "데스크톱 마이크 켜짐",
+  "micWarning": "10초 안에 마이크가 닫혀요. 뗐다가 다시 누르세요.",
+  "micClosed": "마이크가 닫혔어요. 말하려면 다시 누르세요.",
+  "micOff": "마이크 꺼짐",
+  "soundOff": "소리 꺼짐",
+  "mic": "마이크",
+  "sound": "소리",
+  "talking": "말하는 중",
+  "away": "자리 비움",
+  "back": "뒤로",
+  "volume": "음량",
+  "open": "열기",
+  "leave": "연결 끊기",
+  "recent": "북마크",
+  "empty": "여기에 연결하려면 Bloody TS에서 북마크를 저장하세요.",
+  "unread": {
+    "other": "읽지 않은 메시지 %1개"
+  }
+}

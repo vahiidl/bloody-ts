@@ -1,0 +1,752 @@
+namespace sonora
+priv fn refresh_targets(mut h: Chat,d: Directory) {
+    let epochs = Map.new<str,u64>()
+    for i in 0..d.entries.len() {
+        if d.entries[i].room != i { continue }
+        let id = "${d.entries[i].rid}"
+        epochs.insert(id.clone(),h.room_epochs.get(id) ?? h.roster)
+    }
+    h.room_epochs = epochs
+    let live = Map.new<str,str>()
+    let labels = Map.new<str,str>()
+    for k in h.labels.keys_view() {
+        if h.drafts.contains(k) || h.failures.contains(k) || k == h.pending.scope {
+            labels.insert(k.clone(),h.labels.get(k) ?? "")
+        }
+    }
+    h.retained_labels = false
+    for i in 0..d.entries.len() {
+        let e: view Entry = d.entries[i]
+        let key = if i == e.room {scope_key(h,"room","${e.rid}")} else {scope_key(h,"direct",e.row.uid)}
+        let title = if i == e.room {e.row.name.clone()} else {actor(e.sid,e.row.uid,e.row.name)}
+        live.insert(key.clone(),title.clone())
+        if i == e.room && labels.get_view(key) is .Some(prior) {
+            if prior != title {h.retained_labels = true}
+        } else {labels.insert(key,title)}
+    }
+    for uid in h.replies.keys_view() {
+        let key = scope_key(h,"direct",uid)
+        if live.contains(key) || relationship(h,uid) == "blocked" {continue}
+        let title = actor(1,uid,h.replies.get(uid) ?? "")
+        live.insert(key.clone(),title.clone())
+        labels.insert(key,title)
+    }
+    let server = server_scope(h)
+    live.insert(server.clone(),d.entries[0].row.server.clone())
+    if labels.get_view(server) is .Some(prior) {
+        if prior != d.entries[0].row.server {h.retained_labels = true}
+    } else {labels.insert(server,d.entries[0].row.server.clone())}
+    h.labels = labels
+    h.live = live
+}
+priv fn available_target(h: Chat,scope: str) -> bool {
+    let title = h.live.get(scope) ?? { return false }
+    title == (h.labels.get(scope) ?? "")
+}
+priv fn can_retry(h: Chat) -> bool {
+    h.kind != "past" && h.connected && available_target(h,chat_scope(h)) && (h.kind != "room" || h.target == "${h.joined}")
+}
+priv fn uncertain(h: Chat) -> bool {
+    let f = h.failures.get(chat_scope(h)) ?? {return false}
+    f.unknown
+}
+priv fn failure_reason(h: Chat) -> str {
+    let f = h.failures.get(chat_scope(h)) ?? {return ""}
+    f.reason
+}
+// Copy stays left of the confirmation column even across a resize.
+// Compact Copy ends before x=164, wide Copy spans only x=400..530.
+// Compact confirmations end before x=384, wide ones begin at x=540.
+priv fn review_area(a: App,n: i32) -> Area {
+    let edge = sidebar(a)+16
+    let split = if a.width < 720 {164i32} else {540i32}
+    let pitch = if n < 2 {(split-edge)/2} else {least(110,(a.width-split)/2)}
+    let x = if n < 2 {edge+n*pitch} else {split+(n-2)*pitch}
+    Area {x,y:a.height-72,w:pitch-9,h:36}
+}
+
+priv fn review_button(mut c: Canvas,b: Area,title: str,style: str,focus: bool) needs { Native,std.Unsafe } {
+    ui_button(mut c,b,"",style,focus)
+    let ink = if style == "primary" {c.theme.on_accent} else if style == "danger" {c.theme.alert} else {c.theme.ink}
+    review_label(mut c,Area {x:b.x+4,y:b.y+5,w:b.w-8,h:b.h-10},title,ink,true,true)
+}
+
+struct Item {
+    ticket: u64 = 0, route: str = "", origin: str = "",
+    identity: ReviewIdentity = ReviewIdentity {},
+    kind: str = "", key: str = "", title: str = "", body: str = "", audience: str = "",
+    session: u64 = 0, id: u64 = 0
+}
+// While close is open the editor is suspended. Submissions are immutable,
+// failures can only arrive or resolve, and handled receipts only advance.
+// Track those changes even when both captions stay identical.
+@derive(Eq) struct Loss {
+    upload: bool = false, mail: bool = false, background: u64 = 0,
+    pending: u64 = 0, session: u64 = 0, failures: u64 = 0, copies: u64 = 0,
+    unresolved: u64 = 0, edits: u64 = 0, held: u64 = 0, composing: str = ""
+}
+priv fn loss_state(a: App) -> Loss {
+    let count = 0u64
+    for p in a.chat.handled { if p.unknown { count += 1 } }
+    Loss { upload:uploading(a),mail:unsent_mail(a),background:a.deck.change,pending:a.chat.pending.id,session:a.chat.session,failures:a.chat.failures.len(),
+           copies:a.chat.handled.len(),unresolved:count,edits:a.chat.serial,
+           held:a.input.sequence,composing:a.chat.preedit.clone() }
+}
+struct Guard {
+    language_row:i32 = -1, language_top:i32 = 0, language_prefix:str = "", language_typed:u64 = 0,
+    suspend_meter:bool = false, filtering:bool = false, setting:str = "", match_page:u64 = 0,
+    copied_input: u64 = 0,
+    close_shown: bool = false, return_files: bool = false,
+    menu: ContextMenu = ContextMenu {},
+    late: str = "", late_version: u64 = 0, held_button: bool = false,
+    loss: Loss = Loss {}, returned: bool = false,
+    reason_byte: u64 = 0, wheel_reason: bool = false, review_delta: f32 = 0.0,
+    handling: bool = false, cancelled: bool = false, resend: bool = false, generation: u64 = 0, edit: u64 = 0, offset: u64 = 0, page: ReviewPage = ReviewPage {},
+    position: u64 = 0, count: u64 = 0,
+    mode: str = "", focus: i32 = 0, armed: bool = false,
+    item: Item = Item {}, quit: bool = false
+}
+priv fn at_risk(a: App) -> bool {
+    !a.input.held.is_empty() || !a.chat.pending.body.is_empty() || message_composition(a) ||
+    a.chat.failures.len()+a.chat.drafts.len()+a.d.drafts.len() > 0
+}
+priv fn disarm(mut a: App) {
+    a.guard.review_delta = 0.0
+    a.guard.focus = 0
+    a.guard.armed = false
+    if a.guard.resend || a.guard.handling {
+        a.guard.cancelled = true
+        a.guard.offset = a.guard.page.top
+        a.guard.reason_byte = a.guard.page.reason.byte
+    }
+    a.guard.handling = false
+    a.guard.resend = false
+}
+priv fn delivery_pending(h: Chat) -> bool {
+    if !h.pending.body.is_empty() { return true }
+    for k in h.failures.keys_view() {
+        if h.failures.get_view(k) is .Some(f) && f.unknown {return true}
+    }
+    false
+}
+priv fn loss_warning(a: App) -> str {
+    if uploading(a) {
+        return if a.deck.retained || unsent_text(a) {"Closing stops uploads and discards unsent text."} else {"Closing stops the upload."}
+    }
+    if unsent_mail(a) {return "Unsent text, including offline mail, will be lost."}
+    if a.deck.retained {return "Text on other servers will be lost."}
+    if delivery_pending(a.chat) {
+        return if a.chat.handled.is_empty() {"Text kept here will be lost."} else {"Text and copies here will be lost."}
+    }
+    if a.chat.handled.is_empty() {
+        return if at_risk(a) {"Unsent text will be lost."} else {"No unsent text remains."}
+    }
+    if !at_risk(a) { return "Handled copies are deleted on close." }
+    if !a.chat.failures.is_empty() ||
+       !a.chat.preedit.is_empty() || !a.input.held.is_empty() {
+        return "Unsent text and copies will be lost."
+    }
+    "Drafts and handled copies will be lost."
+}
+priv fn discard_title(kind: str) -> str {
+    if kind == "Handled locally" || kind == "Accepted later" {return "Discard copy?"}
+    if kind == "Draft" || kind == "Local draft" {return "Discard draft?"}
+    if kind == "Rejected" {return "Discard message?"}
+    "Discard text?"
+}
+priv fn request_close(mut a: App) {
+    disarm(mut a)
+    if !confirm_exit(a) {a.guard.quit = true;return}
+    if a.guard.mode != "close" {a.guard.return_files = a.guard.mode == "files" && uploading(a)}
+    a.guard.cancelled = false
+    a.guard.close_shown = false
+    a.guard.loss = loss_state(a)
+    seal_input(mut a.input)
+    a.guard.mode = "close"
+    a.guard.item = Item {}
+}
+priv fn resume_editing(mut a: App) {
+    disarm(mut a)
+    let files = a.guard.mode == "close" && a.guard.return_files && file_destination(a)
+    a.guard = Guard {mode:if files {"files"} else {""},returned:!a.guard.mode.is_empty(),edit:a.chat.serial}
+}
+priv fn refresh_close(mut a: App) -> bool {
+    if a.guard.mode != "close" { return false }
+    let current = loss_state(a)
+    if a.guard.loss == current { return false }
+    a.guard.close_shown = false
+    a.guard.loss = move current
+    disarm(mut a)
+    true
+}
+priv fn pending_item(h: Chat,p: Outgoing,state: str) -> Item {
+    let key = p.scope.clone()
+    let title = if p.kind == "server" {"Server chat"} else if p.kind == "direct" {"Direct"} else {"Room"}
+    if !h.live.contains(key) { title = archive_label(h,key) }
+    let identity = review_identity(h,key)
+    if key.starts_with("direct/") && (p.kind != "direct" || key != "direct/${p.session}/${p.target}") {identity.code = ""}
+    if key.starts_with("room/") && (p.kind != "room" || !key.starts_with("room/${p.session}/") || p.target != "${identity.rid}") {identity.rid = 0}
+    Item {identity,kind:state.clone(),key:key.clone(),title:"$title  /  ${p.audience}",audience:p.audience.clone(),body:p.body.clone(),session:p.session,id:p.id}
+}
+priv fn draft_item(h: Chat,key: str,body: str) -> Item {
+    let audience = h.labels.get(key) ?? "Unavailable"
+    let title = review_title(h,key,audience)
+    Item {identity:review_identity(h,key),kind:"Draft",key:key.clone(),title,audience,body:body.clone()}
+}
+// The notice and its shortcut refer to the oldest held text. Generic
+// Review and Next keep their existing draft, failure and receipt order.
+priv fn review_input(mut a: App) {
+    if a.input.held.is_empty() {review_next(mut a); return}
+    disarm(mut a)
+    seal_input(mut a.input)
+    a.guard.mode = "review"
+    a.guard.cancelled = false
+    a.guard.item = a.input.held[0].clone()
+    a.guard.count = review_count(a)
+    if held_panel(a) {a.guard.focus = if can_put_back(a) {6} else {1}}
+    a.review_visit += 1
+    a.guard.page = ReviewPage {}
+    a.guard.reason_byte = 0
+    a.guard.offset = 0
+}
+priv fn review_next(mut a: App) {
+    disarm(mut a)
+    let h: view Chat = a.chat
+    let list: Vec<Item> = []
+    if !h.pending.body.is_empty() { list.push(pending_item(h,h.pending,"Pending")) }
+    if message_composition(a) { list.push(Item {kind:"Composition",title:"Uncommitted input",body:h.preedit.clone()}) }
+    for entry in a.input.held { list.push(entry.clone()) }
+    for k in h.failures.keys_view() {
+        let f = h.failures.get(k) ?? {continue}
+        list.push(pending_item(h,f,if f.unknown {"Delivery unknown"} else {"Rejected"}))
+    }
+    for k in h.drafts.keys_view() {
+        list.push(draft_item(h,k,h.drafts.get(k) ?? ""))
+    }
+    for k in a.d.drafts.keys_view() {
+        let identity = ReviewIdentity {}
+        let title = if k.starts_with("r/") && a.d.rooms.lookup(k[2..k.len()]) is .Some(i) {
+            let r: view Row = a.d.entries[i].row
+            identity = ReviewIdentity {code:"[${badge(a.d.entries[i].sid,"")}]",server:r.server.clone(),room:r.name.clone(),rid:a.d.entries[i].rid}
+            "${actor(a.d.entries[i].sid,"",r.server)} / ${r.name}"
+        } else {"Offline draft"}
+        list.push(Item {identity,kind:"Local draft",key:k.clone(),title,body:a.d.drafts.get(k) ?? ""})
+    }
+    for p in h.handled { list.push(pending_item(h,p,if p.unknown {"Handled locally"} else {"Accepted later"})) }
+    if list.is_empty() { resume_editing(mut a); return }
+    let next = 0u64
+    if a.guard.mode.is_empty() && a.manager {
+        let scope = chat_scope(h)
+        for i in 0..list.len() {
+            if list[i].key != scope { continue }
+            if unresolved(list[i]) { next = i; break }
+            if list[i].kind == "Draft" { next = i }
+        }
+    }
+    for i in 0..list.len() {
+        if list[i].kind == a.guard.item.kind && list[i].key == a.guard.item.key && list[i].id == a.guard.item.id && list[i].session == a.guard.item.session { next = (i+1)%list.len(); break }
+    }
+    let archive_draft = a.guard.mode.is_empty() && h.kind == "past" &&
+                        list[next].kind == "Draft" && list[next].key == chat_scope(h)
+    a.guard.cancelled = false
+    seal_input(mut a.input)
+    a.guard.mode = "review"
+    a.guard.item = list[next].clone()
+    if held_panel(a) {a.guard.focus = if can_put_back(a) {6} else {1}}
+    a.guard.count = list.len()
+    a.guard.position = next+1
+    if openable(a) {a.guard.focus = 5}
+    if unresolved(a.guard.item) || archive_draft { a.guard.focus = 3 }
+    a.review_visit += 1
+    a.guard.page = ReviewPage {}
+    a.guard.reason_byte = 0
+    a.guard.offset = 0
+}
+// A receipt may replace a pending row while the user is looking at it.
+// Never move a destructive action onto whichever row follows it.
+priv fn refresh_review(mut a: App) {
+    // Multiple evictions may move the viewport before a successful frame.
+    // The offset can also return to its old value through a wheel gesture.
+    if a.tree && !a.chat.live.contains(highlighted(a)) {
+        let follow = a.follow_row == highlighted(a)
+        restore_cursor(mut a,follow)
+    }
+    if a.guard.resend && !valid_confirmation(a) { disarm(mut a) }
+    if refresh_close(mut a) { return }
+    if a.guard.mode != "review" { return }
+    if a.guard.item.kind == "Handled locally" {
+        for p in a.chat.handled { if p.session == a.guard.item.session && p.id == a.guard.item.id && p.scope == a.guard.item.key && !p.unknown { disarm(mut a); a.guard.item.kind = "Accepted later" } }
+    }
+    if a.guard.item.kind != "Pending" && a.guard.item.kind != "Delivery unknown" { return }
+    let id = a.guard.item.id
+    let session = a.guard.item.session
+    let key = a.guard.item.key.clone()
+    if a.chat.pending.id == id && a.chat.pending.session == session && a.chat.pending.scope == key { return }
+    if a.chat.failures.lookup(key) is .Some(f) && f.id == id && f.session == session {
+        let state = if f.unknown {"Delivery unknown"} else {"Rejected"}
+        if a.guard.item.kind != state { disarm(mut a); a.guard.item.kind = state }
+        return
+    }
+    // Disappearance alone cannot prove acceptance, even across a reset.
+    disarm(mut a)
+    for post in a.chat.posts {
+        if post.request == id && post.scope == key && post.state == "Server accepted" {
+            a.guard.item.kind = "Server accepted"
+            return
+        }
+    }
+    resume_editing(mut a)
+}
+priv fn unresolved(v: Item) -> bool { v.kind == "Rejected" || v.kind == "Delivery unknown" }
+priv fn reviewable(a: App) -> bool { at_risk(a) || !a.chat.handled.is_empty() }
+priv fn delivery_title(kind: str) -> str {
+    if kind == "Rejected" {"Not sent"} else if kind == "Delivery unknown" {"Not confirmed"} else {kind.clone()}
+}
+priv fn reconcile_review(mut a: App,key: str) {
+    let visible = tree_visible(a)
+    reconcile_work(mut a.chat,key)
+    restore_cursor(mut a,visible)
+}
+priv fn mark_handled(mut a: App) {
+    let v = a.guard.item.clone()
+    let f = a.chat.failures.get(v.key) ?? {return}
+    if !a.focused || !a.guard.handling || !f.unknown || f.id != v.id || f.session != v.session || f.body != v.body || a.chat.handled.len() >= 128 {return}
+    a.chat.handled.push(f)
+    let _ = a.chat.failures.remove(v.key)
+    reconcile_review(mut a,v.key)
+    if v.key == chat_scope(a.chat) { a.chat.status = "" }
+    resume_editing(mut a)
+}
+priv fn removable(v: Item) -> bool { v.kind != "Pending" && v.kind != "Server accepted" }
+// The same ordered actions drive presentation, mouse and keyboard.
+priv fn openable(a: App) -> bool {
+    let v: view Item = a.guard.item
+    if !a.chat.teamspeak || v.kind != "Draft" || !a.chat.connected || !available_target(a.chat,v.key) ||
+       (a.chat.drafts.get(v.key) ?? "") != v.body || a.chat.failures.contains(v.key) || a.chat.pending.scope == v.key {return false}
+    !v.key.starts_with("room/") || v.key == scope_key(a.chat,"room","${a.chat.joined}")
+}
+priv fn guard_actions(a: App) -> Vec<i32> {
+    if a.guard.mode != "review" {
+        if close_review(a) { return [0,1,2] }
+        return [0,2]
+    }
+    if a.guard.armed { return [2,3] }
+    if held_panel(a) {
+        let actions:Vec<i32> = []
+        if a.guard.count > 1 || a.input.held.len() > 1 || a.guard.copied_input == a.guard.item.id {actions.push(0)}
+        actions.push(1)
+        if can_put_back(a) {actions.push(6)}
+        actions.push(2);actions.push(3)
+        return actions
+    }
+    let actions: Vec<i32> = []
+    if openable(a) {actions.push(5)}
+    if a.guard.count != 1 || !a.chat.teamspeak {actions.push(0)}
+    actions.push(1)
+    if removable(a.guard.item) && (a.guard.item.kind != "Delivery unknown" || a.chat.handled.len() < 128) {
+        actions.push(2)
+    }
+    if retry_item(a) { actions.push(4) }
+    actions.push(3)
+    actions
+}
+priv fn guard_area(a: App,index: i32) -> Area {
+    if a.guard.mode != "review" {return exit_area(a,index)}
+    if held_panel(a) || unavailable_edit(a) {return held_action(a,index)}
+    if index == 4 || index == 5 {return retry_option(a)}
+    review_area(a,index)
+}
+priv fn review_click(mut a: App,x: i32,y: i32) needs { Native } {
+    if a.guard.cancelled {
+        if cancel_back(a).has(x,y) { a.guard.cancelled = false; a.guard.focus = 3 }
+        return
+    }
+    if a.guard.handling {
+        if retry_button(a,0).has(x,y) { resume_editing(mut a) }
+        else if retry_button(a,1).has(x,y) { mark_handled(mut a) }
+        return
+    }
+    if a.guard.resend {
+        if retry_button(a,0).has(x,y) { resume_editing(mut a) }
+        else if retry_button(a,1).has(x,y) {
+            if valid_confirmation(a) { send_chat(mut a.chat,now(),true); resume_editing(mut a) }
+            else { disarm(mut a) }
+        }
+        return
+    }
+    let action = -1i32
+    for i in guard_actions(a) {
+        if guard_area(a,i).has(x,y) { action = i; break }
+    }
+    if held_panel(a) {
+        if action == 0 && a.guard.copied_input == a.guard.item.id {
+            for i in 0..a.input.held.len() {
+                if a.input.held[i].id == a.guard.item.id && a.input.held[i].body == a.guard.item.body {
+                    forget_held(mut a,i)
+                    break
+                }
+            }
+            resume_editing(mut a)
+            return
+        }
+        if action == 6 {put_back(mut a);return}
+        if action == 2 && a.guard.armed {
+            if a.guard.generation != a.input.sequence {disarm(mut a);return}
+            let i = a.input.held.len()
+            while i > 0 {
+                i -= 1
+                if a.input.held[i].key.starts_with("input/") {forget_held(mut a,i)}
+            }
+            resume_editing(mut a)
+            return
+        }
+        if action == 2 {a.guard.generation = a.input.sequence}
+        if !held_box(a).has(x,y) {resume_editing(mut a);return}
+    }
+    if unavailable_edit(a) && !held_box(a).has(x,y) {resume_editing(mut a);return}
+    if action == 5 && openable(a) {
+        let key = a.guard.item.key.clone()
+        if open_scope(mut a,key) {resume_editing(mut a)}
+        return
+    }
+    if action == 4 {
+        disarm(mut a)
+        a.guard.resend = true
+        a.guard.generation = a.chat.roster
+        a.guard.edit = a.chat.serial
+        return
+    }
+    if action == 0 { review_next(mut a) }
+    else if action == 1 {
+        provide { std.mem.Arena } {
+            let value = std.ffi.CStr.from_str(a.guard.item.body) ?? { return }
+            if Native.copy(value) {
+                if held_panel(a) {a.guard.copied_input = a.guard.item.id;a.guard.focus = 0}
+                else {a.chat.status = "Copied.";resume_editing(mut a)}
+            }
+        }
+    } else if action == 2 && removable(a.guard.item) {
+        if a.guard.item.kind == "Delivery unknown" {
+            if a.chat.handled.len() < 128 { a.guard.handling = true; a.guard.focus = 0 }
+            return
+        }
+        if !a.guard.armed { a.guard.armed = true; a.guard.focus = 3; return }
+        let k = a.guard.item.key.clone()
+        let kind = a.guard.item.kind.clone()
+        if kind == "Unassigned input" {
+            for i in 0..a.input.held.len() {
+                if a.input.held[i].id == a.guard.item.id {
+                    if a.input.held[i].body != a.guard.item.body { disarm(mut a); return }
+                    a.input.sequence += 1
+                    a.input.bytes -= a.input.held[i].body.len()
+                    a.input.overflow = false
+                    let _ = a.input.held.remove(i) ?? {return}
+                    break
+                }
+            }
+        }
+        else if kind == "Handled locally" || kind == "Accepted later" {
+            for i in 0..a.chat.handled.len() {
+                if a.chat.handled[i].session == a.guard.item.session && a.chat.handled[i].id == a.guard.item.id {
+                    let _ = a.chat.handled.remove(i) ?? {return}
+                    break
+                }
+            }
+        }
+        else if kind == "Composition" { a.chat.preedit = "" }
+        else if kind == "Local draft" { let _ = a.d.drafts.remove(k) }
+        else if kind == "Draft" { let _ = a.chat.quotes.remove(k); let _ = a.chat.drafts.remove(k); let _ = a.chat.versions.remove(k) }
+        else if a.chat.failures.lookup(k) is .Some(f) && f.id == a.guard.item.id && f.session == a.guard.item.session {
+            let _ = a.chat.failures.remove(k)
+            if k == chat_scope(a.chat) { a.chat.status = "" }
+        }
+        if kind == "Draft" || kind == "Rejected" || kind == "Handled locally" || kind == "Accepted later" {
+            reconcile_review(mut a,k)
+        }
+        resume_editing(mut a)
+    } else if action == 3 { resume_editing(mut a) }
+}
+priv fn review_reason(a: App,resend: bool) -> str {
+    let prefix = if resend {"Not sent."} else {"Reason:"}
+    if a.chat.failures.get_view(a.guard.item.key) is .Some(issue) && issue.id == a.guard.item.id &&
+        issue.session == a.guard.item.session {return "$prefix ${issue.reason}"}
+    "$prefix "
+}
+priv fn review_disabled(a: App) -> str {
+    let v: view Item = a.guard.item
+    if v.session != a.chat.session {"New connection. Chat unverified."}
+    else if !a.chat.connected {"Disconnected."}
+    else if !a.chat.live.contains(v.key) {"This destination is offline."}
+    else if chat_scope(a.chat) != v.key {"Open the original chat first."}
+    else if can_join(a) {"Join this room first."} else {"Target unavailable or busy."}
+}
+priv fn review_screen(mut c: Canvas,a: App) needs { Native,std.Unsafe } {
+    if held_panel(a) || unavailable_edit(a) {held_screen(mut c,a);return}
+    let x = sidebar(a)+25
+    let w = a.width-x-25
+    ui_veil(mut c)
+    c.ui.layer = area(x-25,0,w+50,a.height)
+    rect(mut c,x-25,0,w+50,a.height,c.theme.canvas)
+    let v: view Item = a.guard.item
+    let row = audience_rows(c.lang,c.fonts,a.chat,v,w)
+    let plan = plan_reason(mut c,a,w,row.rows)
+    let heading = if a.guard.handling {tr(c.lang,"Mark handled?")} else if a.guard.armed {discard_title(v.kind)}
+        else if a.chat.teamspeak && v.kind == "Draft" && a.guard.count > 0 {phrase(c.lang,"Draft · {position} of {count} · {address}",["position","${a.guard.position}","count","${a.guard.count}","address","${a.chat.address}"])}
+        else {phrase(c.lang,"Review · {delivery_title}",["delivery_title",tr(c.lang,delivery_title(v.kind))])}
+    let top = review_body(mut c,a,x,w,heading,row,plan.reserve)
+    if a.guard.cancelled {
+        review_label(mut c,Area {x,y:89,w,h:30},tr(c.lang,"Cancelled. Original kept."),c.theme.ink,true,false)
+        review_button(mut c,cancel_back(a),tr(c.lang,"Back to review"),"neutral",a.focused)
+        return
+    }
+    let unknown = v.kind == "Delivery unknown"
+    let readonly = !a.chat.connected || !available_target(a.chat,v.key) ||
+                   (v.key.starts_with("room/") && v.key != scope_key(a.chat,"room","${a.chat.joined}"))
+    if a.guard.handling || a.guard.resend {
+        let local = a.guard.handling
+        let warning = if local && readonly {tr(c.lang,"This only clears the warning here.")} else if local {tr(c.lang,"You can write again in this chat.")} else {tr(c.lang,"Resending may create a duplicate.")}
+        if local || unknown {review_label(mut c,Area {x,y:a.height-189,w,h:21},warning,c.theme.warn,true,false)}
+        else {paint_reason(mut c,a,Area {x,y:top,w,h:a.height-166-top},plan)}
+        review_label(mut c,Area {x,y:a.height-164,w,h:21},if local {tr(c.lang,"It may still have arrived.")} else {tr(c.lang,"Keep leaves the original in Review.")},c.theme.ink,false,false)
+        review_label(mut c,Area {x,y:a.height-139,w,h:21},if local {phrase(c.lang,"Copy kept in {chord_label} until you close.",["chord_label","${chord_label(binding(a,8))}"])} else {tr(c.lang,"The newer draft stays unchanged.")},c.theme.ink,false,false)
+        let titles = [tr(c.lang,"Keep"),if local {tr(c.lang,"Mark handled")} else {tr(c.lang,"Resend original")}]
+        let base = action_baseline(mut c,titles,retry_button(a,0).h-10)
+        for i in [0i32,1] {
+            let b = retry_button(a,i)
+            ui_button(mut c,b,"",if i == 0 {"neutral"} else {"primary"},a.guard.focus == i)
+            action_label(mut c,Area {x:b.x+4,y:b.y+5,w:b.w-8,h:b.h-10},titles[i.to_u64()],
+                         if i == 0 {c.theme.ink} else {c.theme.on_accent},base,true)
+        }
+        return
+    }
+    let actions = guard_actions(a)
+    if unresolved(v) && !a.guard.armed {
+        if unknown {review_label(mut c,Area {x,y:a.height-189,w,h:21},tr(c.lang,"This may already have arrived."),c.theme.warn,true,false)}
+        else {
+            let bottom = a.height-if actions.contains(4) {148i32} else {170}
+            paint_reason(mut c,a,Area {x,y:top,w,h:bottom-top},plan)
+        }
+        if actions.contains(4) {
+            review_button(mut c,retry_option(a),tr(c.lang,"Review resend"),"neutral",a.guard.focus == 4)
+            review_label(mut c,Area {x:x+170,y:a.height-135,w:w-170,h:26},"Shift+Tab",c.theme.dim,false,false)
+        } else if unknown {
+            review_label(mut c,Area {x,y:a.height-164,w,h:21},review_disabled(a),c.theme.ink,false,false)
+            review_label(mut c,Area {x,y:a.height-139,w,h:21},tr(c.lang,"Resend is off."),c.theme.ink,false,false)
+        } else {
+            review_warning(mut c,Area {x,y:a.height-168,w,h:21},a.height-151,review_disabled(a),c.theme.ink,false)
+            review_warning(mut c,Area {x,y:a.height-145,w,h:23},a.height-127,tr(c.lang,"Resend is off."),c.theme.ink,false)
+        }
+        if unknown {
+            // Reserve four clear pixels on each side of the focus outlines.
+            let band = if actions.contains(4) {Area {x,y:a.height-94,w,h:14}} else {Area {x,y:a.height-104,w,h:21}}
+            let hint = if a.chat.handled.len() >= 128 {tr(c.lang,"Remove an older handled copy first.")} else if readonly {tr(c.lang,"Handle this to clear the warning.")} else {tr(c.lang,"Handle this to write again.")}
+            review_label(mut c,band,hint,c.theme.dim,false,false)
+        }
+    }
+    if a.guard.armed { review_label(mut c,Area {x,y:a.height-135,w,h:21},tr(c.lang,"This can’t be undone."),c.theme.warn,true,false) }
+    else if v.kind == "Handled locally" { review_label(mut c,Area {x,y:a.height-135,w,h:21},tr(c.lang,"Unconfirmed. Copy lost on close."),c.theme.warn,true,false) }
+    if actions.contains(5) {review_button(mut c,retry_option(a),tr(c.lang,"Open draft"),"primary",a.guard.focus == 5)}
+    else if a.chat.teamspeak && v.kind == "Draft" && !a.guard.armed {
+        review_label(mut c,area(x,a.height-135,w,25),if !a.chat.connected {tr(c.lang,"Reconnect to the original server or copy the draft.")} else if !available_target(a.chat,v.key) {tr(c.lang,"Original chat unavailable. Copy the draft to keep it.")} else if readonly {tr(c.lang,"Join the original channel first.")} else {tr(c.lang,"Resolve delivery before editing.")},c.theme.dim,false,false)
+    }
+    let titles = [tr(c.lang,"Next"),tr(c.lang,"Copy"),if unknown {tr(c.lang,"Handle")} else {tr(c.lang,"Discard")},tr(c.lang,"Back")]
+    let base = action_baseline(mut c,titles,review_area(a,0).h-10)
+    for i in actions {
+        if i == 4 || i == 5 {continue}
+        let b = guard_area(a,i)
+        let danger = i == 2 && !unknown
+        ui_button(mut c,b,"",if danger {"danger"} else {"neutral"},a.focused && a.guard.focus == i)
+        action_label(mut c,Area {x:b.x+4,y:b.y+5,w:b.w-8,h:b.h-10},titles[i.to_u64()],
+                     if danger && b.has(c.ui.x,c.ui.y) {c.theme.on_alert} else if danger {c.theme.alert} else {c.theme.ink},base,false)
+    }
+}
+priv fn exit_box(a: App) -> Area {
+    let s = sizes(a)
+    let w = least(s.source_width,a.width-2*s.gutter)
+    let h = 2*s.dialog_pad+s.heading+(if a.chat.teamspeak {3} else {2})*s.line+s.block+s.panel_gap+s.button+if w < s.max_form {2*(s.gap+s.button)} else {0}
+    area((a.width-w)/2,(a.height-h)/2,w,h)
+}
+priv fn exit_area(a: App,i: i32) -> Area {
+    let s = sizes(a)
+    let box = exit_box(a)
+    let b = inset(box,s.dialog_pad)
+    if box.w < s.max_form {return area(b.x,b.y+b.h-s.button-(2-i)*(s.button+s.gap),b.w,s.button)}
+    let w = (b.w-2*s.gap)/3
+    area(b.x+i*(w+s.gap),b.y+b.h-s.button,w,s.button)
+}
+priv fn close_screen(mut c: Canvas,a: App) needs { Native,std.Unsafe } {
+    let s = sizes(a)
+    let box = exit_box(a)
+    let b = inset(box,s.dialog_pad)
+    ui_veil(mut c)
+    ui_dialog(mut c,box)
+    c.ui.close = sheet_close(s,box)
+    ui_icon(mut c,c.ui.close,"close",tr(c.lang,"Close · Esc"),"",false)
+    let title = if a.guard.armed {tr(c.lang,"Discard everything and close?")} else {tr(c.lang,"Close Bloody TS?")}
+    ui_text(mut c,area(b.x,b.y,b.w,s.heading),title,if box.w < s.dialog {s.sub} else {s.title},true,c.theme.ink,false)
+    let y = b.y+s.heading+s.block
+    if a.chat.teamspeak {
+        review_label(mut c,area(b.x,y,b.w,s.line),draft_summary(a),c.theme.ink,true,false)
+        y += s.line
+    }
+    review_label(mut c,area(b.x,y,b.w,s.line),loss_warning(a),c.theme.ink,false,false)
+    review_label(mut c,area(b.x,y+s.line,b.w,s.line),if uploading(a) {tr(c.lang,"Cancel to keep uploading.")} else if a.deck.retained {tr(c.lang,"Cancel and switch servers to review.")} else if delivery_pending(a.chat) {tr(c.lang,"Some may already have arrived.")} else {tr(c.lang,"Sent messages cannot be recalled.")},c.theme.dim,false,false)
+    let titles = [tr(c.lang,"Cancel"),tr(c.lang,"Review"),if !confirm_exit(a) {tr(c.lang,"Close")} else if a.guard.armed {tr(c.lang,"Confirm discard")} else {tr(c.lang,"Discard and close")}]
+    for i in guard_actions(a) {
+        ui_button(mut c,guard_area(a,i),titles[i.to_u64()],if i == 1 {"primary"} else if i == 2 && confirm_exit(a) {"danger"} else {"neutral"},a.focused && a.guard.focus == i)
+    }
+}
+priv fn guard_click(mut a: App,x: i32,y: i32) needs { Native } {
+    if a.guard.mode == "welcome" {greeting_click(mut a,x,y);return}
+    if a.guard.mode == "quality" {quality_click(mut a,x,y);return}
+    if a.guard.mode == "keys" {keys_click(mut a,x,y);return}
+    if a.guard.mode == "files" {file_click(mut a,x,y);return}
+    if a.guard.mode == "find" {find_click(mut a,x,y,now());return}
+    if a.guard.mode == "menu" {menu_click(mut a,x,y);return}
+    if a.guard.mode == "appearance" {appearance_click(mut a,x,y);return}
+    if a.guard.mode == "channel" {channel_click(mut a,x,y);return}
+    if a.guard.mode == "person" {person_click(mut a,x,y);return}
+    if a.guard.mode == "voice" { voice_click(mut a,x,y); return }
+    if a.guard.mode == "review" { review_click(mut a,x,y); return }
+    if refresh_close(mut a) { return }
+    if exit_area(a,0).has(x,y) { resume_editing(mut a) }
+    else if close_review(a) && exit_area(a,1).has(x,y) { review_next(mut a) }
+    else if exit_area(a,2).has(x,y) {
+        if a.chat.teamspeak {
+            if a.guard.close_shown && a.focused {a.guard.quit = true}
+        } else if (!confirm_exit(a)) || a.guard.armed {a.guard.quit = true}
+        else {a.guard.armed = true; a.guard.focus = 0}
+    }
+}
+priv fn guard_key(mut a: App,key: str,shift: bool) needs { Native } {
+    if a.guard.mode == "welcome" {greeting_key(mut a,key);return}
+    if a.guard.mode == "quality" {quality_key(mut a,key);return}
+    if a.guard.mode == "keys" {keys_key(mut a,key,shift);return}
+    if a.guard.mode == "menu" {menu_key(mut a,key,shift);return}
+    if a.guard.mode == "appearance" {appearance_key(mut a,key,shift);return}
+    if a.guard.mode == "channel" || a.guard.mode == "person" {panel_key(mut a,key,shift);return}
+    if a.guard.mode == "voice" { voice_key(mut a,key,shift); return }
+    if refresh_close(mut a) { return }
+    let review = a.guard.mode == "review"
+    if key == "Escape" { resume_editing(mut a); return }
+    if review && (key == "PageDown" || key == "PageUp") && !a.guard.cancelled {
+        let step = page_delta(key,a.guard.page.visible.to_i32())
+        a.guard.offset = std.num.clamp(a.guard.offset.to_i32()+step,0,a.guard.page.limit.to_i32()).to_u64()
+        a.guard.review_delta = 0.0
+        return
+    }
+    if review && (key == "Up" || key == "Down") {
+        a.guard.review_delta = 0.0
+        if shift && a.guard.item.kind == "Rejected" {
+            if visible_reason(a) {step_reason(mut a,key == "Down")}
+        }
+        else {review_scroll(mut a,key == "Down")}
+        return
+    }
+    if review && a.guard.cancelled {
+        if key == "Return" { a.guard.cancelled = false; a.guard.focus = 3 }
+        return
+    }
+    if review && (a.guard.resend || a.guard.handling) {
+        if key == "Tab" || key == "Left" || key == "Right" { a.guard.focus = 1-a.guard.focus }
+        else if key == "Return" {
+            let b = retry_button(a,a.guard.focus)
+            review_click(mut a,b.x+1,b.y+1)
+        } else { disarm(mut a) }
+        return
+    }
+    if key == "Tab" || key == "Right" || key == "Left" {
+        let actions = guard_actions(a)
+        let count = actions.len()
+        let step = if shift || key == "Left" {count-1} else {1u64}
+        for pos in 0..count {
+            if actions[pos] == a.guard.focus {
+                a.guard.focus = actions[(pos+step)%count]
+                return
+            }
+        }
+        a.guard.focus = if review {3} else {0}
+    }
+    if key == "Return" {
+        if !guard_actions(a).contains(a.guard.focus) {return}
+        let b = guard_area(a,a.guard.focus)
+        guard_click(mut a,b.x+1,b.y+1)
+    }
+}
+
+priv fn retry_allowed(h: Chat,f: Outgoing) -> bool {
+    // The test protocol has no persistent server identifier. Even the
+    // same port and name can represent a different relay after reconnect.
+    f.session == h.session && f.scope == chat_scope(h) && f.kind == h.kind && f.target == h.target &&
+    h.pending.kind.is_empty() && h.outbound.is_empty() && can_retry(h) &&
+    f.audience == (h.live.get(chat_scope(h)) ?? "")
+}
+priv fn retry_item(a: App) -> bool {
+    if paused_input(a) {return false}
+    let v: view Item = a.guard.item
+    if v.kind != "Rejected" && v.kind != "Delivery unknown" { return false }
+    let f = a.chat.failures.get(v.key) ?? {return false}
+    f.session == v.session && f.id == v.id && f.body == v.body && retry_allowed(a.chat,f)
+}
+priv fn valid_confirmation(a: App) -> bool {
+    a.focused && a.guard.resend && a.guard.mode == "review" &&
+    a.guard.generation == a.chat.roster && a.guard.edit == a.chat.serial && retry_item(a)
+}
+priv fn review_count(a:App) -> u64 {
+    let count = a.input.held.len()+a.chat.drafts.len()+a.d.drafts.len()+a.chat.failures.len()+a.chat.handled.len()
+    if !a.chat.pending.body.is_empty() {count += 1}
+    if message_composition(a) {count += 1}
+    count
+}
+priv fn review_archive(mut a: App) {
+    if failed_here(a.chat) { review_failure(mut a); return }
+    let key = chat_scope(a.chat)
+    let body = a.chat.drafts.get(key) ?? {return}
+    a.review_visit += 1
+    a.guard = Guard {mode:"review",focus:3,item:draft_item(a.chat,key,body),count:review_count(a),position:1}
+}
+priv fn review_failure(mut a: App) {
+    let f = a.chat.failures.get(chat_scope(a.chat)) ?? {return}
+    a.review_visit += 1
+    a.guard = Guard {mode:"review",focus:3,item:pending_item(a.chat,f,if f.unknown {"Delivery unknown"} else {"Rejected"})}
+}
+priv fn review_scroll(mut a: App,down: bool) {
+    if a.guard.cancelled {return}
+    if down && a.guard.offset < a.guard.page.limit { a.guard.offset += 1 }
+    if !down && a.guard.offset > 0 { a.guard.offset -= 1 }
+}
+priv fn retry_button(a: App,n: i32) -> Area {
+    let left = review_area(a,2*n)
+    let right = review_area(a,2*n+1)
+    Area {x:left.x,y:left.y,w:right.x+right.w-left.x,h:left.h}
+}
+priv fn retry_option(a: App) -> Area { Area {x:sidebar(a)+16,y:a.height-140,w:165,h:38} }
+priv fn cancel_back(a: App) -> Area { Area {x:sidebar(a)+22,y:140,w:165,h:38} }
+
+// The authenticated TS3 self ID combines the server pin and client identity.
+// Only plain unsent edits follow a channel, never a failed or uncertain send.
+struct RoomEdit {owner:str, room:str, scope:str}
+priv fn retain_room_edits(mut h:Chat) {
+    if !h.teamspeak || !person_key(h.uid) || h.drafts.is_empty() {return}
+    for id in h.room_epochs.keys_view() {
+        let scope = scope_key(h,"room",id)
+        if h.drafts.contains(scope) && !h.failures.contains(scope) && !h.quotes.contains(scope) {
+            h.resume_rooms.push(RoomEdit {owner:h.uid.clone(),room:id.clone(),scope})
+        }
+    }
+}
+priv fn restore_room_edits(mut h:Chat) {
+    if h.resume_rooms.is_empty() {return}
+    let edits = std.mem.replace(mut h.resume_rooms,[])
+    for item in edits {
+        if !h.drafts.contains(item.scope) {continue}
+        if item.owner != h.uid {h.resume_rooms.push(item.clone());continue}
+        let key = scope_key(h,"room",item.room)
+        if !h.live.contains(key) || h.drafts.contains(key) || (h.labels.get(item.scope) ?? "") != (h.live.get(key) ?? "") {continue}
+        let draft = h.drafts.remove(item.scope) ?? {continue}
+        let _ = h.versions.remove(item.scope)
+        h.serial += 1
+        h.versions.insert(key.clone(),h.serial)
+        h.drafts.insert(key,draft)
+    }
+}

@@ -1,0 +1,192 @@
+namespace sonora
+@derive(std.Json) struct ChannelSpec {
+    version: u64 = 0, parent: u64 = 0, after: u64 = 0,
+    name: str = "", topic: str = "", description: str = "", pass: str = "", clear: bool = false,
+    limit: str = "", quality: str = "", power: str = "", lifetime: str = "Temporary"
+}
+@derive(std.Json) struct ChannelRequest {
+    op: str = "channel", session: u64, id: u64, kind: str, target: str = "", ticket: u64 = 0, room: u64, body: str
+}
+priv const NEW_ROOM: u64 = 600
+priv const EDIT_ROOM: u64 = 601
+priv const DROP_ROOM: u64 = 602
+priv const MOVE_ROOM: u64 = 603
+priv const ASK_TALK: u64 = 604
+priv const GIVE_TALK: u64 = 605
+priv const FIELD_BASE: u64 = 9500
+priv const ROOM_NAME: u64 = 9500
+priv const ROOM_TOPIC: u64 = 9501
+priv const ROOM_DESCRIPTION: u64 = 9502
+priv const ROOM_LIMIT: u64 = 9503
+priv const ROOM_QUALITY: u64 = 9504
+priv const ROOM_POWER: u64 = 9505
+priv const ROOM_PASSWORD: u64 = 9506
+priv const ROOM_REMOVE_PASSWORD: u64 = 9507
+priv const ROOM_PARENT: u64 = 9508
+priv const ROOM_AFTER: u64 = 9509
+priv const ROOM_TYPE: u64 = 9510
+priv const ROOM_MORE:u64 = 9513
+priv const ROOM_PICK: u64 = 100000
+priv const ROOM_KINDS: [str;3] = ["Temporary","Semi-permanent","Permanent"]
+
+priv fn room_form(kind: str) -> bool {
+    kind == "create_channel" || kind == "edit_channel" || kind == "delete_channel" || kind == "position_channel" ||
+    kind == "ask_talk" || kind == "give_talk"
+}
+priv fn form_value(t: ServerTools,slot: u64) -> str {
+    let v: view ChannelSpec = t.channel
+    match slot {
+        ROOM_NAME => v.name.clone(), ROOM_TOPIC => v.topic.clone(), ROOM_DESCRIPTION => v.description.clone(),
+        ROOM_LIMIT => v.limit.clone(), ROOM_QUALITY => v.quality.clone(), ROOM_POWER => v.power.clone(), _ => ""
+    }
+}
+priv fn set_form_value(mut t: ServerTools,slot: u64,value: str) {
+    match slot {
+        ROOM_NAME => {t.channel.name = value.clone()}, ROOM_TOPIC => {t.channel.topic = value.clone()},
+        ROOM_DESCRIPTION => {t.channel.description = value.clone()}, ROOM_LIMIT => {t.channel.limit = value.clone()},
+        ROOM_QUALITY => {t.channel.quality = value.clone()}, ROOM_POWER => {t.channel.power = value.clone()}, _ => {}
+    }
+}
+priv fn channel_revision(a: App) -> u64 {
+    a.chat.channel_version
+}
+priv fn place_label(a: App,id: u64,fallback: str) -> str {
+    let i = a.d.rooms.get("1/$id") ?? {return fallback.clone()}
+    a.d.entries[i].row.name.clone()
+}
+priv fn room_form_open(mut a: App,slot: u64) {
+    let t = a.home.tools.clone()
+    t.kind = match slot {
+        NEW_ROOM => "create_channel", EDIT_ROOM => "edit_channel", DROP_ROOM => "delete_channel",
+        MOVE_ROOM => "position_channel", ASK_TALK => "ask_talk", GIVE_TALK => "give_talk", _ => {return}
+    }
+    let v = ChannelSpec {version:channel_revision(a),quality:"6",power:"0"}
+    if slot == NEW_ROOM {v.parent = t.room;t.room = 0}
+    else if slot == GIVE_TALK {t.room = t.source.id}
+    else {
+        let i = a.d.rooms.get("1/${t.room}") ?? {return}
+        let e: view Entry = a.d.entries[i]
+        let info: view ChannelInfo = e.info
+        v.name = e.row.name.clone()
+        v.parent = e.parent
+        v.after = info.after
+        v.topic = info.topic.clone()
+        v.description = info.description.clone()
+        v.lifetime = if info.lifetime == 2 {"Permanent"} else if info.lifetime == 1 {"Semi-permanent"} else {"Temporary"}
+        v.limit = if info.limit == "Unlimited" {""} else {info.limit.clone()}
+        v.quality = info.quality.clone()
+        v.power = info.power.clone()
+        t.locked = e.locked
+    }
+    t.more_options = false
+    t.request = 0
+    t.channel = move v
+    home_page(mut a,"tools",if slot == NEW_ROOM || slot == EDIT_ROOM {ROOM_NAME} else {BACK_HOME})
+    a.home.tools = move t
+}
+priv fn numeric_setting(value: str,max: u64) -> bool {
+    if value.is_empty() {return true}
+    let n = std.num.parse_u64(value) ?? {return false}
+    n <= max && "$n" == value
+}
+priv fn room_submit(mut a: App,time: u64) {
+    let t: view ServerTools = a.home.tools
+    let d = t.channel.clone()
+    if !current_tools(a,t) || d.version == 0 || d.version != channel_revision(a) {
+        a.home.error = "The channel list changed. Open the menu again."
+        return
+    }
+    if t.kind == "give_talk" && !admin_current(a,t) {a.home.error = "This person moved.";return}
+    if t.kind == "create_channel" || t.kind == "edit_channel" {
+        if !valid(d.name) || d.name.len() > 40 {a.home.error = "Enter a channel name up to 40 bytes.";return}
+        if d.topic.len() > 255 || d.description.len() > 8192 {a.home.error = "Shorten the topic or description.";return}
+        if !numeric_setting(d.limit,2147483647) {a.home.error = "Use a whole number or leave the limit empty.";return}
+        if !numeric_setting(d.quality,10) || (d.quality.is_empty() && t.kind == "create_channel") {a.home.error = "Quality must be between 0 and 10.";return}
+        if !numeric_setting(d.power,75) || (d.power.is_empty() && t.kind == "create_channel") {a.home.error = "Talk power must be between 0 and 75.";return}
+        if !a.home.password.value.is_empty() {
+            if d.clear {a.home.error = "Clear the new password before removing the old one.";return}
+            d.pass = std.enc.base64_str(std.crypto.sha1(a.home.password.value),.Standard)
+        }
+    }
+    if !a.chat.pending.kind.is_empty() || !a.chat.outbound.is_empty() {a.home.error = "Wait for the server.";return}
+    if !reserve_request(mut a.chat) {a.home.error = a.chat.status.clone();return}
+    let q = ChannelRequest {session:t.session,id:a.chat.sequence,kind:t.kind.clone(),room:t.room,
+        target:t.uid.clone(),ticket:t.ticket,body:std.json.encode(d)}
+    a.chat.pending = Outgoing {kind:"action",scope:if t.kind == "delete_channel" || t.kind == "create_channel" {t.scope.clone()} else {""},target:q.kind.clone(),id:q.id,session:q.session,deadline:time+patience(a.chat,false)}
+    a.chat.outbound = std.json.encode(q)
+    a.chat.status = "Waiting for the server…"
+    if q.kind == "create_channel" {
+        a.home.error = ""
+        a.home.tools.request = q.id
+        a.home.revision += 1
+    } else {close_tools(mut a)}
+}
+priv fn created_channel(mut a:App,e:Notice) {
+    if e.event != "action" || a.home.page != "tools" || a.home.tools.kind != "create_channel" ||
+       a.home.tools.session != e.session || e.id == 0 || a.home.tools.request != e.id {return}
+    if e.error.is_empty() {close_tools(mut a);return}
+    a.home.tools.request = 0
+    a.home.error = a.chat.status.clone()
+    a.chat.confirmation = ""
+    a.chat.status = ""
+    a.home.revision += 1
+    focus_slot(mut a,ROOM_NAME)
+}
+priv fn valid_place(a: App,t: ServerTools,i: u64) -> bool {
+    let e: view Entry = a.d.entries[i]
+    if e.room != i || e.rid == t.room {return false}
+    if t.selection == ROOM_AFTER {return e.parent == t.channel.parent}
+    let parent = e.parent
+    while parent != 0 {
+        if parent == t.room {return false}
+        let n = a.d.rooms.get("1/$parent") ?? {return false}
+        parent = a.d.entries[n].parent
+    }
+    true
+}
+priv fn room_activate(mut a: App,slot: u64,time: u64) {
+    if a.home.tools.kind.is_empty() {room_form_open(mut a,slot);return}
+    if a.home.tools.selection != 0 {
+        let field = a.home.tools.selection
+        if slot != BACK_HOME {
+            if slot < ROOM_PICK || channel_revision(a) != a.home.tools.channel.version {return}
+            let i = slot-ROOM_PICK
+            if i > a.home.tools.places.len() {return}
+            let id = if i == 0 {0u64} else {a.home.tools.places[i-1]}
+            if field == ROOM_PARENT && id != a.home.tools.channel.parent {
+                a.home.tools.channel.parent = id
+                a.home.tools.channel.after = 0
+            } else if field == ROOM_AFTER {a.home.tools.channel.after = id}
+        }
+        a.home.tools.selection = 0
+        a.home.revision += 1
+        a.shown_start.valid = false
+        focus_slot(mut a,field)
+        return
+    }
+    if slot == BACK_HOME {close_tools(mut a);return}
+    if slot == ROOM_MORE && a.home.tools.kind == "create_channel" {
+        a.home.tools.more_options = !a.home.tools.more_options
+        a.home.revision += 1
+        focus_slot(mut a,ROOM_MORE)
+        return
+    }
+    if slot == SLOT_CONNECT {room_submit(mut a,time);return}
+    if slot == ROOM_PARENT || slot == ROOM_AFTER {
+        a.home.tools.selection = slot
+        a.home.revision += 1
+        a.home.tools.places.clear()
+        for i in 0..a.d.entries.len() {if valid_place(a,a.home.tools,i) {a.home.tools.places.push(a.d.entries[i].rid)}}
+        a.shown_start.valid = false
+        let selected = if slot == ROOM_PARENT {a.home.tools.channel.parent} else {a.home.tools.channel.after}
+        a.home.tools.place_index = 0;a.home.tools.place_first = -1
+        for i in 0..a.home.tools.places.len() {
+            if a.home.tools.places[i] == selected {a.home.tools.place_index = i.to_i32()+1; break}
+        }
+        focus_slot(mut a,slot)
+        return
+    }
+    if slot == ROOM_REMOVE_PASSWORD {a.home.tools.channel.clear = !a.home.tools.channel.clear}
+    if slot >= ROOM_TYPE && slot < ROOM_TYPE+3 {a.home.tools.channel.lifetime = ROOM_KINDS[slot-ROOM_TYPE].clone()}
+    focus_slot(mut a,slot)
+}

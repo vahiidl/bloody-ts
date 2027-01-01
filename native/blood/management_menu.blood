@@ -1,0 +1,53 @@
+namespace sonora
+
+// Use the very same command builder for the parent and child. An
+// unknown permission remains available. Do not infer access from names,
+// group membership, a timeout or failure to change a particular field.
+priv fn offer_management(mut m: ContextMenu,a: App) {
+    let child = ContextMenu {kind:m.kind.clone(),uid:m.uid.clone(),scope:m.scope.clone(),room:m.room}
+    management_commands(mut child,a)
+    if !child.options.is_empty() {offer(mut m,"manage","Manage","sliders")}
+}
+priv fn management_commands(mut m: ContextMenu,a: App) {
+    if m.kind == "server" {
+        if channel_revision(a) != 0 && !a.chat.limited.contains("create") && !a.chat.denied.contains("create_channel/${server_scope(a.chat)}") {offer_tool(mut m,NEW_ROOM,"Create channel…","plus")}
+        if a.chat.guest_rights > 0 {offer_tool(mut m,GUEST_LIST,"Guest passwords…","lock")}
+        if !a.chat.limited.contains("b_virtualserver_token_list") {offer_tool(mut m,TOKENS,"Privilege keys…","lock")}
+        offer_tool(mut m,USE_KEY,"Use privilege key…","lock")
+        if !a.chat.denied.contains("catalog") {
+            if !a.chat.limited.contains("settings") && !a.chat.denied.contains("settings") {offer_tool(mut m,POLICY_SETTINGS,"Server settings","sliders")}
+            if !a.chat.limited.contains("catalog") {offer_tool(mut m,POLICY_RULES,"Permissions","lock")}
+        }
+        if !a.chat.limited.contains("b_client_ban_list") && !a.chat.denied.contains("bans") {offer_tool(mut m,ADMIN_BANS,"Bans and complaints…","alert")}
+        else if !a.chat.limited.contains("b_client_complain_list") && !a.chat.denied.contains("complaints") {offer_tool(mut m,ADMIN_COMPLAINTS,"Complaints…","alert")}
+    } else if m.kind == "channel" {
+        let idx = a.d.rooms.get("1/${m.room}") ?? {return}
+        channel_commands(mut m,a,a.d.entries[idx])
+    } else {person_management(mut m,a)}
+}
+priv fn group_choice(mut m: ContextMenu,a: App,title: str) {
+    if !a.chat.denied.contains("server_groups/${m.uid}") {offer_tool(mut m,ADMIN_GROUPS,title,"people")}
+    else if !a.chat.denied.contains("channel_groups/${m.uid}") {offer_tool(mut m,ADMIN_ROLES,"Channel groups…","people")}
+}
+
+priv fn bookmark_commands(mut m:ContextMenu,a:App) {
+    let v = selected_server(a,m.pos)
+    if v.address.is_empty() || v.address != m.address {return}
+    offer(mut m,"edit_bookmark",if v.bookmark {"Edit bookmark…"} else {"Add bookmark…"},"star")
+    if m.pos < a.chat.saved.len() && !bookmark_busy(a,m.pos) {
+        offer(mut m,"remove","Remove server…","close")
+    }
+}
+priv fn editable_contact(a:App,uid:str) -> bool {
+    !a.chat.contacts_damaged && person_key(uid) && uid.starts_with("${a.chat.pin}:") && canonical_uid(uid[65..uid.len()])
+}
+priv fn person_contact_commands(mut m:ContextMenu,a:App) {
+    if !editable_contact(a,m.uid) {return}
+    let rel = relationship(a.chat,m.uid)
+    if rel != "blocked" {
+        offer_tool(mut m,FRIEND_PERSON,if rel == "friend" {"Remove friend"} else {"Add friend"},if rel == "friend" {"unfriend"} else {"friend"})
+    }
+    offer(mut m,"contact","Edit contact…","edit")
+    offer_tool(mut m,COMPLAIN,"Send complaint…","alert")
+    offer_tool(mut m,BLOCK_PERSON,if rel == "blocked" {"Unblock"} else {"Block"},"sound-off")
+}

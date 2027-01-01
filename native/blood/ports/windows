@@ -1,0 +1,37 @@
+#!/bin/bash
+# Cross-link Blood IR using the open source MinGW-w64 UCRT ABI.
+set -euo pipefail
+out=$(realpath -m "${1:?usage: ports/windows OUT CACHE}")
+cache=$(realpath -m "${2:?use a private build cache}")
+mkdir -p "$cache" "$out"
+cd "$(dirname "$0")/.."
+while read -r hash file; do
+    if [[ ! -f $cache/$file ]]; then
+        curl -fLsS --retry 2 "https://repo.msys2.org/mingw/ucrt64/$file" -o "$cache/$file.part"
+        mv "$cache/$file.part" "$cache/$file"
+    fi
+    (cd "$cache"; echo "$hash  $file" | sha256sum --check --quiet)
+done < ports/ucrt64.sha256
+work=$(mktemp -d "$cache/link.XXXXXXXX")
+trap 'rm -rf -- "$work"' EXIT
+while read -r hash file; do bsdtar -xf "$cache/$file" -C "$work" ucrt64; done < ports/ucrt64.sha256
+sdk=$work/ucrt64
+mkdir -p "$work/rt/lib/x86_64-w64-windows-gnu"
+ln -s "$(clang -print-resource-dir)/include" "$work/rt/include"
+ln -s "$sdk"/lib/clang/*/lib/windows/libclang_rt.builtins-x86_64.a "$work/rt/lib/x86_64-w64-windows-gnu/libclang_rt.builtins.a"
+ln -s "$sdk"/lib/clang/*/lib/windows "$work/rt/lib/windows"
+cc=(clang --target=x86_64-w64-windows-gnu --sysroot="$sdk" -resource-dir="$work/rt"
+    -I"$sdk/include/freetype2" -fuse-ld=lld -rtlib=compiler-rt -Wno-deprecated-declarations -O2)
+python3 locales/pack.py
+ports/build windows-x64 "$work" objects
+for entry in checkdriver.main ts3helper.main; do
+    name=bloody-ts-helper
+    if [[ $entry == checkdriver.main ]]; then name=checkdriver; fi
+    "${cc[@]}" "$work/$entry.objects/"*.o ts3/wire/primitives.c ports/network.c ports/private.c \
+        -lcrypto -lgcrypt -lsodium -lSDL3 -lopus -lbcrypt -lsynchronization -luserenv -lws2_32 -ladvapi32 -o "$out/$name.exe"
+done
+"${cc[@]}" "$work/sonora.main.objects/"*.o ports/desktop.c -DBTS_DESKTOP ports/private.c -ladvapi32 -mwindows \
+    -lSDL3 -lopus -lfreetype -lharfbuzz -lutf8proc -lpng16 -lz -lfribidi -lfontconfig -lbcrypt -lsynchronization -luserenv -lws2_32 -o "$out/bloody-ts.exe"
+python3 ports/dlls.py "$sdk/bin" "$out"
+cp -R "$sdk/share/licenses" "$out/licences"
+ports/assets "$out"

@@ -1,0 +1,53 @@
+namespace sonora
+
+// Only the rail + over a conversation has an origin. Save positions, never
+// draft bytes or permission to edit. Normal input publication still applies.
+struct AddFromChat {
+    session: u64, address: str, scope: str, version: u64,
+    draft: bool, tree: bool, highlight: str, nav: str, position: Reading,
+    caret: u64, anchor: u64, viewport: u64, returning: bool = false
+}
+priv fn add_origin(a: App) -> AddFromChat {
+    AddFromChat {session:a.chat.session,address:a.chat.address.clone(),scope:chat_scope(a.chat),
+        version:draft_version(a),draft:a.draft_focus,tree:a.tree,highlight:a.highlight.clone(),
+        nav:a.nav.clone(),position:reading(a),caret:a.editor.caret,anchor:a.editor.anchor,viewport:a.editor.viewport}
+}
+priv fn same_add_chat(a: App,origin: AddFromChat) -> bool {
+    !a.d.entries.is_empty() && !a.start.parked && origin.session == a.chat.session &&
+        origin.address == a.chat.address && origin.scope == chat_scope(a.chat)
+}
+priv fn add_over_chat(a: App) -> bool {
+    if a.home.page == "add" && a.home.add_from is .Some(origin) {return same_add_chat(a,origin)}
+    false
+}
+priv fn close_add(mut a: App) -> bool {
+    if !add_over_chat(a) {return false}
+    let .Some(origin) = std.mem.replace(mut a.home.add_from,.None) else {return false}
+    return_chat(mut a)
+    restore_reading(mut a,origin.position)
+    // Presenting the modal retires the fractional chat scroll. The origin
+    // above has already proved that this is the same conversation.
+    if origin.position.zone == 6 {
+        a.wheel_region = 6
+        a.wheel_scope = origin.scope.clone()
+        a.wheel_delta = origin.position.delta
+    }
+    a.tree = origin.tree
+    a.highlight = origin.highlight.clone()
+    a.nav = origin.nav.clone()
+    a.draft_focus = origin.draft && a.chat.connected && a.chat.kind != "past"
+    if a.draft_focus {
+        origin.returning = true
+        a.home.add_from = .Some(origin)
+    }
+    true
+}
+priv fn restore_add_caret(mut a: App) {
+    if a.home.add_from is .None || at_start(a) {return}
+    let .Some(origin) = std.mem.replace(mut a.home.add_from,.None) else {return}
+    if origin.returning && a.editor.owner.starts_with("chat/") && same_add_chat(a,origin) && origin.version == draft_version(a) {
+        a.editor.caret = origin.caret
+        a.editor.anchor = origin.anchor
+        a.editor.viewport = origin.viewport
+    }
+}

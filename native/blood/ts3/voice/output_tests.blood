@@ -1,0 +1,58 @@
+namespace voice
+
+test "normalise real voices but freeze on silence and loss" {
+    let s = Speaker {uid:"",id:1,handle:0,next:0,delay:0,whisper:false}
+    for rms in [700i16,14000] {
+        s.measured = false
+        let factor = ride(mut s,[rms;960],true,false,true)
+        let result = rms.to_f64()*factor
+        assert result > 3899.0 && result < 3901.0
+        assert ride(mut s,[0i16;960],true,false,true) == factor
+        assert ride(mut s,[500i16;960],true,true,false) == factor*0.25
+    }
+    assert ride(mut s,[500i16;960],false,false,true) == 1.0
+}
+test "twenty concurrent decoders with priority and per-person volume" {
+    provide {Opus} {
+        let enc = encoder(4)
+        defer Opus.free_encoder(enc)
+        let d = compress(enc,signal()) ?? {assert false;return}
+        let m = Mixer {preroll:0}
+        defer reset(mut m)
+        for id in 1u64..21 {enqueue(mut m,audio(0,id.to_u16(),d),"$id")}
+        m.speakers[19].priority = true
+        m.gains.insert("10",150)
+        let sum = [0i32;1920]
+        accumulate(mut m,mut sum)
+        assert m.speakers.len() == 20
+        assert m.speakers[0].applied == 0.25 && m.speakers[19].applied == 1.0
+        clips.process(mut m.output,clips.Tone {preset:1},mut sum,1)
+        for x in sum {assert x >= -26000 && x <= 26000}
+        m.gains.insert("20",0)
+        for id in 1u64..21 {enqueue(mut m,audio(1,id.to_u16(),d),"$id")}
+        accumulate(mut m,mut sum)
+        assert m.speakers[0].applied == 1.0
+    }
+}
+test "synthetic listening workload" {
+    provide {Opus,std.Unsafe,std.sys.Host} { provide {std.os.Libc} {
+        let enc = encoder(4)
+        defer Opus.free_encoder(enc)
+        let d = compress(enc,signal()) ?? {assert false;return}
+        let m = Mixer {preroll:0,tone:clips.Tone {preset:1,even:true}}
+        defer reset(mut m)
+        let ns = 0u64
+        let peak = 0i32
+        for frame in 0..500 {
+            for id in 1u64..21 {enqueue(mut m,audio(frame.to_u16(),id.to_u16(),d),"$id")}
+            let before = std.sys.Clock.now()
+            let sum = [0i32;1920]
+            accumulate(mut m,mut sum)
+            clips.process(mut m.output,m.tone,mut sum,1)
+            ns += std.sys.Clock.now()-before
+            for x in sum {if x > peak {peak = x}; if x < -peak {peak = -x}}
+        }
+        assert m.speakers.len() == 20 && peak <= 26000
+        std.sys.Stdio.eprintln("20 speakers stereo 500 frames: $ns ns elapsed, peak $peak")
+    }
+}}

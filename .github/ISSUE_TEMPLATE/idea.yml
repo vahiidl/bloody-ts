@@ -1,0 +1,16 @@
+name: Feature idea
+description: Suggest an improvement for a task you do.
+body:
+  - type: textarea
+    id: task
+    attributes:
+      label: What are you trying to do?
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: How would you like it to work?
+      description: Describe your current workaround if you have one. Leave out personal information.
+    validations:
+      required: true

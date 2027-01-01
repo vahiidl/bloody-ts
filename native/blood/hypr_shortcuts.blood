@@ -1,0 +1,87 @@
+namespace sonora
+priv fn desktop_description(i: u64) -> str {"Bloody TS - ${KEY_LABELS[shortcut_index(i.to_i32())]}"}
+priv fn manual_bindings(m: [bool;4]) -> bool {m[0] || m[1] || m[2] || m[3]}
+
+// The portal supplies no app ID or physical binding on Hyprland. Look up
+// the registered action once, without blocking the window or running a shell.
+priv fn hypr_line(lua: bool,trigger: str,id: str) -> str {
+    if trigger.is_empty() || id.is_empty() {return ""}
+    for j in 0..id.len() {
+        let b = id.byte(j)
+        if !(b >= 48 && b <= 57 || b >= 65 && b <= 90 || b >= 97 && b <= 122 ||
+            b == 45 || b == 46 || b == 58 || b == 95) {return ""}
+    }
+    // Only portal key names, never an expression in either config syntax.
+    for j in 0..trigger.len() {
+        let b = trigger.byte(j)
+        if !(b >= 48 && b <= 57 || b >= 65 && b <= 90 || b >= 97 && b <= 122 ||
+            b == 43 || b == 95) {return ""}
+    }
+    let parts = std.text.split(trigger,"+")
+    let mods = ""
+    for i in 0..parts.len()-1 {
+        if i > 0 {mods.push(if lua {" + "} else {" "})}
+        mods.push(if parts[i] == "LOGO" {"SUPER"} else {parts[i].clone()})
+    }
+    let key = parts[parts.len()-1].clone()
+    if key == "Mouse4" {key = "mouse:275"}
+    if key == "Mouse5" {key = "mouse:276"}
+    if lua {
+        if !mods.is_empty() {mods.push(" + ")}
+        return "hl.bind(\"$mods$key\", hl.dsp.global(\"$id\"))"
+    }
+    "bind = $mods, $key, global, $id"
+}
+priv fn hypr_parse(mut v: VoicePanel,text: str,lua: bool) {
+    for line in std.text.split(text,"\n") {
+        let pair = std.text.split(line," -> ")
+        if pair.len() != 2 {continue}
+        for i in 0..4 {
+            if v.desktop.manual[i] && pair[0].ends_with(":${DESKTOP_IDS[i]}") &&
+               pair[1] == desktop_description(i) {
+                v.desktop.lines[i] = hypr_line(lua,v.triggers[i],pair[0])
+            }
+        }
+    }
+}
+priv fn hypr_read(mut h: Helper,mut v: VoicePanel,t: u64) -> bool needs {Child,std.sys.Env,std.sys.Fs} {
+    if v.desktop.lookup {
+        v.desktop.lookup = false
+        stop(mut h)
+        let bin = c"hyprctl"
+        let cmd = c"globalshortcuts"
+        h.process = Child.launch([bin.as_ptr(),cmd.as_ptr(),0u64],true)
+        if h.process == 0 || !attach(mut h) {return false}
+        h.generation = t+1000000000
+    }
+    if h.process == 0 {return false}
+    if t >= h.generation || !manual_bindings(v.desktop.manual) {stop(mut h);return false}
+    let n = Child.read(h.output,mut h.buffer.items.slice_mut(0,16384))
+    if n > 0 {h.line.push_bytes(h.buffer[0..n]);return false}
+    if Child.status(h.output) == 3 {return false}
+    let config = paths().config
+    let lua = std.sys.Fs.exists("$config/hypr/hyprland.lua") ?? false
+    hypr_parse(mut v,h.line.to_str() ?? "",lua)
+    let path = if lua {"$config/hypr/hyprland.lua"} else {"$config/hypr/hyprland.conf"}
+    hypr_inspect(mut v.desktop,path)
+    stop(mut h)
+    true
+}
+
+priv fn hypr_copy_box(a: App,row: Area) -> Area {
+    let b = key_box(a)
+    let s = sizes(a)
+    area(b.x+b.w-s.switch_hit-68,row.y+(row.h-s.small_button)/2,64,s.small_button)
+}
+
+test "Hyprland lines use reported IDs with Lua and classic bind syntax" {
+    let v = VoicePanel {}
+    v.desktop.manual[1] = true
+    v.triggers[1] = "F2"
+    hypr_parse(mut v,"org.test:mic -> Bloody TS - Mute microphone\nother:mic -> Mute microphone\n:talk -> Push to talk",true)
+    assert v.desktop.lines[1] == "hl.bind(\"F2\", hl.dsp.global(\"org.test:mic\"))"
+    assert v.desktop.lines[0].is_empty()
+    assert hypr_line(false,"F5",":hold-mute") == "bind = , F5, global, :hold-mute"
+    assert hypr_line(false,"CTRL+LOGO+F9","ts:mic") == "bind = CTRL SUPER, F9, global, ts:mic"
+    assert hypr_line(true,"F2","bad\"id:mic").is_empty()
+}

@@ -1,0 +1,104 @@
+namespace wire
+
+priv fn bytes(d: [u8]) -> std.bytes.Bytes {
+    let b = std.bytes.Bytes.new()
+    b.push_bytes(d)
+    b
+}
+priv fn b64(data: [u8]) -> str { std.enc.base64_str(data,.Standard) }
+priv fn field64(data: [u8]) -> str { b64(data).replace("/","\\/") }
+priv fn decode(s: str) -> Option<Vec<u8>> {
+    let plain = s.replace("\\/","/")
+    let v = std.enc.base64_decode_vec(plain,.Standard) ?? { return .None }
+    if b64(v) != plain { return .None }
+    .Some(move v)
+}
+priv fn erase(mut b: std.bytes.Bytes) needs { Native } {
+    let n = b.len()
+    Native.wipe(mut b.slice_mut(0,n))
+    b.clear()
+}
+priv fn put_integer(mut dst: std.bytes.Bytes, src: [u8]) {
+    let i = 0u64
+    while i < 31 && src[i] == 0 { i += 1 }
+    dst.push_byte(2)
+    if src[i] >= 128 {
+        dst.push_byte((33-i).to_u8())
+        dst.push_byte(0)
+    } else { dst.push_byte((32-i).to_u8()) }
+    dst.push_bytes(src[i..])
+}
+priv fn omega(point: [u8]) -> std.bytes.Bytes {
+    let der = bytes([48u8,0,3,2,7,0,2,1,32])
+    put_integer(mut der,point[1..33])
+    put_integer(mut der,point[33..65])
+    let size = (der.len()-2).to_u8()
+    let header = der.slice_mut(1,2)
+    header[0] = size
+    der
+}
+// Re-encode to reject negative integers, redundant padding and ambiguous DER.
+priv fn public_point(der: [u8]) -> Option<std.bytes.Bytes> {
+    if der.len() < 15 || der.len() > 79 { return .None }
+    let p = bytes([4u8])
+    let at = 9u64
+    for _ in 0..2 {
+        if at+2 > der.len() { return .None }
+        let n = der[at+1].to_u64()
+        at += 2
+        if n == 0 || n > 33 || at+n > der.len() { return .None }
+        if n < 32 { p.resize(p.len()+32-n,0) }
+        let start = if n == 33 { at+1 } else { at }
+        p.push_bytes(der[start..at+n])
+        at += n
+    }
+    let check = omega(p)
+    if check.len() != der.len() || std.bytes.common_prefix_len(check,der) != der.len() || at != der.len() { return .None }
+    .Some(move p)
+}
+priv struct Identity {
+    secret: std.bytes.Bytes = std.bytes.Bytes.new(), encoded: str = "", uid: str = "", offset: u64 = 0
+}
+priv fn create(mut id: Identity) -> bool needs { Native } {
+    let point = [0u8;65]
+    id.secret.resize(256,0)
+    let n = Native.generate(mut id.secret.slice_mut(0,256),mut point)
+    if n <= 0 { return false }
+    id.secret.resize(n.to_u64(),0)
+    id.encoded = b64(omega(point))
+    let hash = [0u8;20]
+    if !Native.hash(id.encoded,mut hash) { return false }
+    id.uid = b64(hash)
+    // Level eight for initial registration. Never search without a bound.
+    for offset in 0u64..8192 {
+        let data = bytes(id.encoded)
+        data.push_u64(offset)
+        if !Native.hash(data,mut hash) { return false }
+        if hash[0] == 0 { id.offset = offset; return true }
+    }
+    false
+}
+priv fn pin_of(der: [u8]) -> str needs { Native } {
+    let hash = [0u8;32]
+    if !Native.hash(der,mut hash) { return "" }
+    std.enc.hex_str(hash)
+}
+
+// TS3 counts each digest byte from the low bit up, in wire order.
+priv fn security(public_key: str,offset: u64) -> u64 {
+    let block = bytes(public_key)
+    block.push_u64(offset)
+    bits(std.crypto.sha1(block))
+}
+priv fn bits(digest: [u8]) -> u64 {
+    let result = 0u64
+    for b in digest {
+        let v = b
+        for _ in 0..8 {
+            if v & 1 != 0 { return result }
+            result += 1
+            v = v >> 1
+        }
+    }
+    result
+}

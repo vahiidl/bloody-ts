@@ -1,0 +1,123 @@
+namespace sonora
+
+// Linux abstract AF_UNIX sockets are released by the kernel on exit.
+// The name scopes delivery. Peer credentials, checked on both ends before
+// exchanging data, are what authorize it. No descriptor survives exec.
+priv extern service SessionSocket {
+    fn wait_process(process:u64,block:bool,mut code:i32) -> bool = "SDL_WaitProcess";
+    fn hide(win:u64) -> bool = "SDL_HideWindow";
+    fn uid() -> u32 = "geteuid";
+    fn open(domain: i32,kind: i32,protocol: i32) -> i32 = "socket";
+    fn bind(fd: i32,@ptr name: [u8],size: u32) -> i32 = "bind";
+    fn connect(fd: i32,@ptr name: [u8],size: u32) -> i32 = "connect";
+    fn listen(fd: i32,backlog: i32) -> i32 = "listen";
+    fn accept(fd: i32,name: u64,size: u64,flags: i32) -> i32 = "accept4";
+    fn peer(fd: i32,level: i32,option: i32,@ptr mut cred: [u32],mut size: u32) -> i32 = "getsockopt";
+    fn send(fd: i32,data: [u8],flags: i32) -> i64 = "send";
+    fn recv(fd: i32,mut data: [u8],flags: i32) -> i64 = "recv";
+}
+priv fn session_address(uid: u32,home: str,runtime: str,display: str) -> Vec<u8> {
+    let scope: Vec<str> = [home.clone(),runtime.clone(),display.clone()]
+    let digest = std.enc.hex_str(std.crypto.sha256(std.json.encode(scope)))
+    let name = "bloody-ts-$uid-$digest"
+    let bytes: Vec<u8> = [1,0,0]
+    for i in 0..name.len() {bytes.push(name.byte(i))}
+    bytes
+}
+priv fn session_peer(fd: i32) -> bool needs {SessionSocket} {
+    let cred = [0u32,0,0]
+    let size = 12u32
+    SessionSocket.peer(fd,1,17,mut cred,mut size) == 0 && size == 12 && cred[1] == SessionSocket.uid()
+}
+priv fn await_launch(fd: i32,v: Launch,until: u64) -> bool needs {Native,SessionSocket,Changes} {
+    if !session_peer(fd) {return false}
+    let text = std.json.encode(v)
+    if text.len() > SESSION_PACKET || SessionSocket.send(fd,std.bytes.of_str(text),0x4000) != text.len().to_i64() {return false}
+    let set = [fd,1i32]
+    let reply = [0u8,0]
+    Changes.listen(mut set,1,wait_ms(until,now())) > 0 &&
+        SessionSocket.recv(fd,mut reply,0) == 1 && reply[0] == 1
+}
+priv fn session_start(request: Launch) -> i32 needs {Native,SessionSocket,Changes,Child,std.sys.Env} {
+    let display = std.os.env("WAYLAND_DISPLAY") ?? std.os.env("DISPLAY") ?? ""
+    let addr = session_address(SessionSocket.uid(),std.os.env("HOME") ?? "",std.os.env("XDG_RUNTIME_DIR") ?? "",display)
+    let size = addr.len().to_u32()
+    let until = now()+1000000000
+    loop {
+        // SOCK_SEQPACKET | SOCK_NONBLOCK | SOCK_CLOEXEC
+        let fd = SessionSocket.open(1,0x80805,0)
+        if fd < 0 {return -1}
+        if SessionSocket.bind(fd,addr,size) == 0 {
+            if SessionSocket.listen(fd,16) == 0 {return fd}
+            close_shared_fd(fd)
+            return -1
+        }
+        if SessionSocket.connect(fd,addr,size) == 0 {
+            defer close_shared_fd(fd)
+            return if await_launch(fd,request,until) {FORWARDED} else {-1}
+        }
+        close_shared_fd(fd)
+        // The winner of two simultaneous starts may still be between
+        // bind and listen. A crashed winner leaves the name free to bind.
+        if now() >= until {return -1}
+        Child.pause(2)
+    }
+}
+priv fn subscribe_launch(poller: i32,fd: i32) -> bool needs {Native} {
+    // Edge-triggered. The existing pipe thread posts PIPE_READY to SDL.
+    poller >= 0 && Native.subscribe(poller,1,fd,[0x80000001u32,0,0]) == 0
+}
+priv fn close_inbox(inbox: LaunchInbox) needs {Native} {
+    for fd in inbox.bus.clients {close_shared_fd(fd)}
+    for fd in inbox.peers {close_shared_fd(fd)}
+}
+priv fn read_launch(fd: i32,mut bus:ControlBus,room:bool) -> Option<Launch> needs {SessionSocket} {
+    let packet = [0u8;8192]
+    let n = SessionSocket.recv(fd,mut packet,32)
+    if n <= 0 || n > SESSION_PACKET.to_i64() {return .None}
+    let text = std.bytes.to_str(packet[..n.to_u64()]) ?? {return .None}
+    if text.starts_with("control ") {
+        let rest = text[8..text.len()]
+        let pos = rest.find(" ") ?? rest.len()
+        bus.requests.push(ControlRequest {fd,op:rest[0..pos].clone(),arg:if pos < rest.len() {rest[pos+1..rest.len()].clone()} else {""}})
+        return .None
+    }
+    if !room {return .None}
+    let v = decode_launch(packet[..n.to_u64()])?
+    // An unresponsive window must not present a stale review after the
+    // launcher timed out and opened its own window.
+    if SessionSocket.send(fd,[1u8],0x4000) != 1 {return .None}
+    .Some(v)
+}
+priv fn drain_launches(mut inbox: LaunchInbox,poller: i32,win: u64) needs {Native,SessionSocket,Changes,ShortcutBus,std.Unsafe} {
+    loop {
+        let fd = SessionSocket.accept(inbox.listener,0,0,0x80800)
+        if fd < 0 {break}
+        if inbox.peers.len() >= 16 || !session_peer(fd) {close_shared_fd(fd);continue}
+        if !subscribe_launch(poller,fd) {inbox.polling = true}
+        inbox.peers.push(fd)
+    }
+    // A queued key-up must follow the corresponding key-down.
+    let i = 0u64
+    while i < inbox.peers.len() {
+        let fd = inbox.peers[i]
+        let set = [fd,1i32]
+        if Changes.listen(mut set,1,0) == 0 {i += 1;continue}
+        let _ = inbox.peers.try_remove(i)
+        let count = inbox.bus.requests.len()
+        if read_launch(fd,mut inbox.bus,inbox.reviews.len() < 16) is .Some(v) {
+            activate_window(win,v.token)
+            if !v.address.is_empty() || !v.nickname.is_empty() {
+                v.token = ""
+                inbox.reviews.push(v)
+            }
+        }
+        if count == inbox.bus.requests.len() {close_shared_fd(fd)}
+    }
+}
+priv fn close_listener(fd: i32) needs {Native} {
+    if fd >= 0 {close_shared_fd(fd)}
+}
+// A new launch has no authority to dismiss an editor, accept a warning,
+// abandon composition or change the voice owner. Wait for the user to
+// finish first. A plain activation never even enters this queue.

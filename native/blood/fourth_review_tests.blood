@@ -1,0 +1,77 @@
+namespace sonora
+
+test "bookmark protects the whole form through a profile detour and saves without connecting" {
+    provide {Unicode,Native,std.Unsafe} {
+        let a = server_app()
+        show_home(mut a)
+        show_servers(mut a)
+        activate_server(mut a,ADD_SERVER,1)
+        assert a.home.page == "bookmark" && owner(a) == "home/address"
+        track_bookmark(mut a)
+        assert !a.unsaved
+        a.home.address = "local.invalid"
+        a.home.start_in.alias = "Evening"
+        a.home.name = "Robin"
+        open_sets(mut a)
+        a.home.name = "Headset"
+        pick_set(mut a,SLOT_CONNECT)
+        track_bookmark(mut a)
+        assert a.unsaved && a.home.name == "Robin"
+        dismiss_layer(mut a)
+        assert a.discard && owner(a).is_empty()
+        resolve_edits(mut a,false)
+        assert a.home.start_in.alias == "Evening" && a.home.start_in.voice_set == "Headset"
+        pick_arrival(mut a,BOOK_START)
+        pick_arrival(mut a,SLOT_CONNECT)
+        assert !a.chat.connecting && a.chat.saved.len() == 1
+        let v = a.chat.saved[0]
+        assert v.bookmark && v.name == "Robin" && v.alias == "Evening" && v.voice_set == "Headset" && v.startup
+        a.home.selection = 0
+        open_bookmark(mut a)
+        pick_arrival(mut a,BOOK_START)
+        pick_arrival(mut a,BOOK_START)
+        track_bookmark(mut a)
+        assert !a.unsaved
+    }
+}
+test "identity removal can reassign disconnected bookmarks without moving trust" {
+    let a = server_app()
+    let id = "1".repeat(32)
+    a.deck.profiles.push(ClientProfile {id:id.clone(),name:"Work"})
+    a.chat.saved = [Saved {profile:id.clone(),address:"office.invalid",name:"Robin",alias:"Office",pin:TEST_PIN,bookmark:true}]
+    identity_action(mut a,IDENTITY)
+    identity_action(mut a,PROFILE_ROW+1)
+    placement_choose(mut a,ROOM_PICK+3,0)
+    assert a.home.identity.mode == "delete" && a.home.identity.reassign == 1
+    assert a.chat.saved[0].profile == id
+    a.chat.saved.push(Saved {address:"office.invalid",name:"Robin",bookmark:true})
+    assert reassign_count(mut a,id) is .None
+    let _ = a.chat.saved.try_remove(1)
+    reassign_servers(mut a.chat,id)
+    let v = a.chat.saved[0]
+    assert v.profile.is_empty() && v.pin.is_empty() && v.pins.is_empty() && v.alias == "Office"
+}
+test "a server flyout follows the parent and an outside click closes the stack" {
+    provide {Unicode,Native,std.Unsafe} {
+        let a = find_fixture()?
+        a.width = 1280
+        let m = ContextMenu {header:true,session:a.chat.session,roster:a.chat.roster,revision:a.home.revision}
+        menu_server(mut m,a,saved_index(a.chat,a.chat.address))
+        assert m.options.len() <= 7 && follow_choice(m,"folders") == -1
+        let sound = follow_choice(m,"server_sound")
+        let manage = follow_choice(m,"manage")
+        let b = Canvas {}
+        show_commands(mut a,m.clone())
+        hover_command(mut a,sound)
+        a.guard.menu.width = 245
+        measure_columns(mut a,b)
+        assert beside_parent(a) && flat_child(a.guard.menu) && a.guard.menu.options[0].action == "listen"
+        let row = option_row(a,parent_box(a),0,manage)
+        menu_motion(mut b,a,row.x+8,row.y+8,false,100)
+        assert b.motion.candidate == manage && b.motion.manage == 150000100
+        hover_command(mut a,manage)
+        assert a.guard.menu.previous == manage
+        dismiss_layer(mut a)
+        assert a.guard.mode.is_empty()
+    }
+}

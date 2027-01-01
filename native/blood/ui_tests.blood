@@ -1,0 +1,569 @@
+namespace sonora
+test "soft circles are symmetric and obey the scroll clip" {
+    let c = Canvas {width:20,height:20,pixels:Vec.filled<u32>(400,0)}
+    rounded(mut c,0,0,20,20,10,0xffffff)
+    assert c.pixels[0] == 0 && c.pixels[210] == 0xffffff
+    assert c.pixels[6] > 0 && c.pixels[6] < 0xffffff
+    for i in 0..400 {
+        assert c.pixels[i] == c.pixels[399-i]
+        assert c.pixels[i] == c.pixels[(i%20)*20+i/20]
+    }
+    assert c.pixels[6] < c.pixels[7] && c.pixels[7] < c.pixels[8] && c.pixels[8] < c.pixels[9]
+    c.clip_top = 10
+    rounded(mut c,0,0,20,20,10,0)
+    assert c.pixels[6] != 0 && c.pixels[210] == 0
+}
+test "live panel shades and avatar tints keep legible initials" {
+    let p = valid_colors("background='#17161a'\nforeground='#eceaf0'\naccent='#7db3ff'\ndark_background='#101015'\ndarker_background='#09090c'") ?? {assert false;return}
+    let t = roles(p)
+    assert contrast(t.canvas,t.side) >= 1.12 && contrast(t.canvas,t.rail) >= 1.1
+    for i in 0..6 {assert contrast(t.people[i],t.letters[i]) >= 4.5}
+    assert t.rail == t.side && t.card == t.raised
+}
+test "interface styles preserve body metrics and truncate by grapheme" {
+    provide { Native,std.Unsafe } {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {}
+        defer close_fonts(c)
+        assert fonts(mut c,lib)
+        let width = shape_text(c.fonts,"office",false,true).width
+        assert shape_text(c.styles[0],"office",false,false).width < width
+        assert shape_text(c.styles[1],"office",false,false).width > width
+        assert shape_text(c.styles[2],"office",false,false).width > width
+        assert shape_text(c.fonts,"office",false,false).width == width
+        let r = ui_run(c.styles[1],"Á long channel name",true,64)
+        assert r.width <= 64 && r.missing == 0 && r.clipped
+        ui_button(mut c,area(5,5,90,36),"Button","disabled",false)
+        assert c.ui.items.is_empty()
+        ui_button(mut c,area(5,5,90,36),"Button","primary",true)
+        assert c.ui.items.len() == 1
+    }
+}
+test "connected person inspection preserves the recipient and crosses no sessions" {
+    provide {Unicode,Native} {
+        let a = App {manager:true,d:Directory {},width:1280,height:800}
+        a.chat = connected(mut a.d)?
+        a.chat.teamspeak = true
+        let scope = chat_scope(a.chat)
+        edit_chat(mut a.chat,"private draft",false)
+        let row = chat_row(a,2)
+        chat_click(mut a,row.x+72,row.y+4,false,0)
+        assert visible_person(a) && chat_scope(a.chat) == scope
+        assert plan(a).side == 328 && plan(a).compose.w == 592 && plan(a).compose.h == 52
+        assert plan(a).compose.y == 716 && plan(a).dock == 116
+        message_person(mut a)
+        assert a.chat.kind == "direct" && a.chat.target == "b" && (a.chat.drafts.get(scope) ?? "") == "private draft"
+        a.width = 400
+        inspect_person(mut a,"b")
+        assert a.guard.mode == "person" && owner(a).is_empty()
+        a.chat.session += 1
+        assert !visible_person(a)
+        let before = chat_scope(a.chat)
+        message_person(mut a)
+        assert chat_scope(a.chat) == before
+    }
+}
+test "hidden duplicate names stay disambiguated in direct chat" {
+    provide {Unicode} {
+        let a = App {manager:true,d:Directory {}}
+        a.chat = connected(mut a.d)?
+        a.chat.teamspeak = true
+        let rooms = [Room {id:1,name:"Lobby",people:[Person {name:"Sam",uid:"b"}]},Room {id:2,name:"Studio",people:[Person {name:"Sam",uid:"c"}]}]
+        a.d = live_directory("Server",rooms)?
+        a.d.entries[2].collapsed = true
+        refresh(mut a.d,0)
+        choose(mut a,1)
+        assert needs_code(roster_names(a,plan(a)),"Sam")
+        assert recipient_label(a) == actor(1,"b","Sam")
+    }
+}
+test "interface size persists independently and malformed preferences fall back" {
+    provide {std.sys.Host} {
+        let tmp = std.r#test.TempDir.new()?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let path = tmp.join("interface.json")?
+        assert !load_compact(path)
+        assert store_compact(path,true) && load_compact(path)
+        assert store_compact(path,false) && !load_compact(path)
+        std.sys.Fs.write(path,std.bytes.of_str("{"))?
+        assert !load_compact(path)
+    }
+}
+test "density change fences the frame and leaves the saved recipient alone" {
+    provide {Native} {
+        provide {Unicode} {
+            let a = App {manager:true,d:Directory {},width:1280,height:800}
+            a.chat = connected(mut a.d)?
+            a.chat.teamspeak = true
+            edit_chat(mut a.chat,"keep",false)
+            let old = target(a)
+            let recipient = chat_scope(a.chat)
+            let wide = plan(a)
+            open_appearance(mut a)
+            appearance_key(mut a,"Right",false)
+            appearance_key(mut a,"Return",false)
+            assert a.compact && a.save_size
+            appearance_key(mut a,"Escape",false)
+            assert old != target(a) && plan(a).side < wide.side
+            assert plan(a).row < wide.row && plan(a).compose.h < wide.compose.h
+            assert chat_scope(a.chat) == recipient && (a.chat.drafts.get(recipient) ?? "") == "keep"
+            for width in [320i32,400,719,720,1100,2560] {
+                a.width = width
+                a.height = 400
+                for compact in [true,false] {
+                    a.compact = compact
+                    let p = plan(a)
+                    assert p.submit.y >= p.compose.y && p.submit.y+p.submit.h <= p.compose.y+p.compose.h
+                    assert p.link.y+p.link.h <= voice_button(a,0).y
+                    assert p.compose.w > SEND_SPACE+EDIT_INSET
+                    assert chat_row(a,chat_capacity(a)-1).y+p.row <= a.height-p.dock
+                }
+            }
+        }
+    }
+}
+test "person volume follows a live identity and never redirects a draft" {
+    provide {Unicode} {
+        let a = App {manager:true,d:Directory {},width:1280,height:800,focused:true}
+        a.chat = connected(mut a.d)?
+        a.chat.teamspeak = true
+        a.audio.room = a.chat.joined
+        let scope = chat_scope(a.chat)
+        inspect_person(mut a,"b")
+        assert can_mix(a)
+        let slider = person_level(a,0)
+        let toggle = person_level(a,1)
+        person_click(mut a,slider.x+slider.w-1,slider.y)
+        person_click(mut a,toggle.x,toggle.y)
+        let l = level_for(a.audio,"b")
+        assert l.volume == 200 && l.muted && a.audio.save && a.audio.peer.is_empty()
+        assert a.audio.queue.len() == 1 && a.audio.queue[0].action == "levels"
+        assert chat_scope(a.chat) == scope
+        a.chat.session += 1
+        person_click(mut a,toggle.x,toggle.y)
+        assert locally_muted(a.audio,"b") && a.person.is_empty()
+    }
+}
+test "compact transcript shares anchors without granting partial receipts" {
+    provide { Native,std.Unsafe,Unicode } {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {}
+        defer close_fonts(c)
+        assert fonts(mut c,lib)
+        let a = parked_edit()?
+        a.chat.teamspeak = true
+        a.compact = true
+        c.ui.compact = true
+        let scope = chat_scope(a.chat)
+        for i in 0..16 {post(mut a.chat,Post {scope:scope.clone(),body:"row $i",author:"Bob",at:0})}
+        let b = area(40,40,520,120)
+        transcript_layout(mut c,a,b,history_step(a),true)
+        assert c.read_char == 0 && c.read_index == 16 && c.copy_post == 16
+        a.wheel_region = 6
+        a.wheel_scope = scope.clone()
+        a.wheel_delta = -0.25
+        c.copy_post = 0; c.shown = 0
+        transcript_layout(mut c,a,b,history_step(a),true)
+        assert c.shift > 0 && c.shown == 0 && c.copy_post != 16
+        a.compact = false; c.ui.compact = false
+        a.scroll_byte = c.read_index; a.anchor_char = c.read_char
+        transcript_layout(mut c,a,b,history_step(a),true)
+        assert c.read_index == 16 && c.read_char == 0
+    }
+}
+test "Home address is a separate editor and uses the selected server nickname" {
+    provide {Unicode} {
+        let a = server_app()
+        a.focused = true
+        a.chat.saved = [Saved {address:"one.invalid",name:"Robin",bookmark:true}]
+        show_home(mut a)
+        show_servers(mut a)
+        focus_slot(mut a,SLOT_ADDRESS)
+        let _ = bind_editor(mut a)
+        assert a.editor.owner == "home/quick"
+        let old = a.home.address.clone()
+        replace_text(mut a,"one.invalid")
+        assert a.home.address == old && a.home.quick == "one.invalid"
+        server_key(mut a,"Return",false,10)
+        assert a.chat.connecting && a.chat.name == "Robin" && a.chat.address == "one.invalid"
+        assert a.home.quick.is_empty() && a.home.page == "add"
+    }
+}
+test "Home content and the two voice layouts keep distinct targets" {
+    let a = server_app()
+    for compact in [false,true] {
+        a.compact = compact
+        for width in [320i32,400,720,1280,2560] {
+            a.width = width
+            a.height = 400
+            let close = voice_row(a,V_DONE)
+            assert close.x+close.w <= width && close.y+close.h <= sizes(a).header
+            a.audio.error = "Sound unavailable"
+            reveal_voice(mut a,V_RETRY)
+            let last = voice_row(a,V_RETRY)
+            assert last.x+last.w <= width && last.y+last.h <= a.height
+            assert voice_row(a,V_GLOBAL).y+voice_row(a,V_GLOBAL).h < last.y
+            assert voice_control(a,V_THRESHOLD).w > 0
+            let f = sheet_flow(a,0,0,width)
+            server_cards(mut f,a,[0u64],0)
+            let row = f.items[1].box
+            let menu = f.items[2].box
+            assert row.x+row.w < menu.x && menu.y >= row.y
+        }
+    }
+}
+test "context actions follow the live recipient and reject stale session and roster changes" {
+    provide {Unicode,Native} {
+        let a = App {manager:true,d:Directory {},width:1280,height:800}
+        a.chat = connected(mut a.d)?
+        a.chat.teamspeak = true
+        let key = chat_scope(a.chat)
+        edit_chat(mut a.chat,"keep",false)
+        let person = chat_row(a,2)
+        context_at(mut a,person.x+80,person.y+4)
+        assert a.guard.mode == "menu" && a.guard.menu.uid == "b" && owner(a).is_empty()
+        menu_click(mut a,plan(a).submit.x,plan(a).submit.y)
+        assert a.guard.mode.is_empty() && a.chat.outbound.is_empty() && chat_scope(a.chat) == key
+        context_at(mut a,person.x+80,person.y+4)
+        a.chat.roster += 1
+        menu_accept(mut a,0,1)
+        assert chat_scope(a.chat) == key
+        context_at(mut a,person.x+80,person.y+4)
+        menu_accept(mut a,0,2)
+        assert a.chat.kind == "direct" && a.chat.target == "b" && (a.chat.drafts.get(key) ?? "") == "keep"
+        let room = chat_row(a,3)
+        context_at(mut a,room.x+80,room.y+4)
+        assert a.guard.menu.kind == "channel" && a.guard.menu.options[0].action == "join"
+        a.chat.session += 1
+        menu_accept(mut a,0,3)
+        assert a.chat.outbound.is_empty()
+    }
+}
+test "saved server menu checks the endpoint before activation and fits above the dock" {
+    provide {Native} {
+        let a = server_app()
+        a.width = 400; a.height = 400
+        show_home(mut a); show_servers(mut a)
+        a.chat.saved = [Saved {address:"one.invalid",name:"Robin",bookmark:true}]
+        let row = a.home.hits[5].box
+        context_at(mut a,row.x+1,row.y+1)
+        assert a.guard.mode == "menu" && a.guard.menu.address == "one.invalid"
+        let b = menu_box(a)
+        assert b.y+b.h < rail_bottom(a) && b.x+b.w < a.width
+        a.chat.saved[0].address = "two.invalid"
+        menu_accept(mut a,0,5)
+        assert !a.chat.connecting && a.chat.outbound.is_empty()
+    }
+}
+test "channel and account panels preserve drafts and capture a specific room epoch" {
+    provide {Unicode,Native} {
+        let a = App {manager:true,d:Directory {},width:1280,height:800}
+        a.chat = connected(mut a.d)?
+        a.chat.teamspeak = true
+        assert show_channel(a)
+        inspect_channel(mut a,a.chat.target)
+        assert show_channel(a)
+        let key = chat_scope(a.chat)
+        edit_chat(mut a.chat,"keep",false)
+        let toggle = person_toggle(a,plan(a))
+        chat_click(mut a,toggle.x,toggle.y,false,0)
+        assert !show_channel(a)
+        let room = chat_row(a,3)
+        context_at(mut a,room.x+80,room.y+4)
+        menu_accept(mut a,2,1)
+        assert inspected_room(a) == "2" && chat_scope(a.chat) == key
+        a.chat.room_epochs.insert("2",999)
+        assert !show_channel(a)
+        a.width = 400
+        inspect_channel(mut a,"1")
+        assert a.guard.mode == "channel" && owner(a).is_empty()
+        guard_key(mut a,"Escape",false)
+        let own = own_area(a)
+        chat_click(mut a,own.x+2,own.y+2,false,0)
+        assert a.guard.menu.kind == "own" && a.guard.menu.options[0].slot == AWAY
+        menu_accept(mut a,0,1)
+        assert a.home.page == "tools" && a.home.tools.kind == "away"
+        assert chat_scope(a.chat) == key && (a.chat.drafts.get(key) ?? "") == "keep"
+    }
+}
+test "person menu carries a membership ticket into poke and rejects reuse before opening" {
+    provide {Unicode,Native} {
+        let a = tools_fixture()?
+        let uid = a.home.tools.uid.clone()
+        close_tools(mut a)
+        a.height = 250
+        inspect_person(mut a,uid)
+        panel_menu(mut a,90,90)
+        assert a.guard.menu.options[1].slot == POKE
+        assert menu_count(a) < a.guard.menu.options.len().to_i32()
+        menu_key(mut a,"Up",false)
+        assert a.guard.menu.first > 0
+        menu_scroll(mut a,1.0,false)
+        let idx = a.d.people.get("1/$uid") ?? {assert false;return}
+        a.d.entries[idx].ticket += 1
+        menu_accept(mut a,1,1)
+        assert !at_start(a)
+        panel_menu(mut a,90,90)
+        menu_accept(mut a,1,2)
+        assert a.home.tools.kind == "poke" && a.home.tools.uid == uid && a.home.tools.ticket == 5
+    }
+}
+test "small roster pictures avoid repeating tints and visits use local calendar dates" {
+    provide {Unicode,Native} {
+        let d = live_directory("Server",[Room {id:1,name:"Lobby",people:[Person {name:"Alex",uid:"a"},Person {name:"Sasha",uid:"s"}]}])?
+        assert d.entries[1].tint != d.entries[2].tint
+        let today = 1798738200u64
+        let date = Vec.filled<i32>(9,0)
+        assert Native.local_time(today.to_i64()*1000000000,mut date.items.slice_mut(0,9),true)
+        assert visit_label(date,today) == "Today"
+        assert visit_label(date,today+86400) == "Yesterday"
+        date[1] = 12; date[2] = 28
+        assert visit_label(date,today) == "28 December"
+    }
+}
+test "an open menu still permits microphone off and the voice slider reaches its end" {
+    provide {Unicode,Native} {
+        let a = App {manager:true,d:Directory {},width:1280,height:800}
+        a.chat = connected(mut a.d)?
+        a.chat.teamspeak = true
+        a.audio.want_mic = true
+        let row = chat_row(a,2)
+        context_at(mut a,row.x+80,row.y+4)
+        assert a.guard.mode == "menu"
+        let mic = voice_button(a,0)
+        guard_click(mut a,mic.x,mic.y)
+        assert !a.audio.want_mic && a.guard.mode.is_empty()
+        a.audio.prefs.activation = true
+        voice_open(mut a)
+        let slider = voice_control(a,V_THRESHOLD)
+        voice_click(mut a,slider.x+slider.w-1,slider.y)
+        assert a.audio.prefs.threshold == 100
+    }
+}
+test "details scroll publishes member hits only for the painted roster and offset" {
+    provide {Unicode,Native,std.Unsafe} {
+        let a = App {manager:true,d:Directory {},width:1280,height:400}
+        a.chat = connected(mut a.d)?
+        a.chat.teamspeak = true
+        assert show_channel(a)
+        inspect_channel(mut a,a.chat.target)
+        assert show_channel(a)
+        a.d.entries[0].info.description = "A longer channel description that wraps on several lines. ".repeat(10)
+        a.d.entries[2].profile.description = "A biography that wraps onto several lines in the person panel. ".repeat(3)
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {width:1280,height:400,pixels:Vec.filled<u32>(512000,0)}
+        defer close_fonts(c)
+        assert fonts(mut c,lib)
+        channel_screen(mut c,a)
+        assert c.panel.limit > 0 && c.panel.top > a.height
+        a.panel = c.panel
+        let ev = [0x403u64,0,0,(-96.0f32).to_bits().to_u64() << 32,1100.0f32.to_bits().to_u64() << 32,290.0f32.to_bits().to_u64()]
+        assert panel_wheel(mut a,ev) && a.panel_offset == c.panel.limit
+        channel_screen(mut c,a)
+        let row = panel_row(a,c.panel.top,1)
+        assert row.y+row.h <= a.height
+        channel_click(mut a,row.x+1,row.y+1)
+        assert !visible_person(a)
+        a.panel = c.panel
+        a.chat.roster += 1
+        channel_click(mut a,row.x+1,row.y+1)
+        assert !visible_person(a)
+        channel_screen(mut c,a)
+        a.panel = c.panel
+        channel_click(mut a,row.x+1,row.y+1)
+        assert visible_person(a) && a.person == "b" && a.panel_offset == 0
+        person_screen(mut c,a)
+        assert c.panel.limit > 0 && c.clip_top == 0
+    }
+}
+test "voice navigation exposes separate alert and sound pages with the full volume range" {
+    provide {Unicode} {
+        let a = App {manager:true,d:Directory {},width:1280,height:800}
+        a.chat = connected(mut a.d)?
+        a.chat.teamspeak = true
+        for compact in [true,false] {
+            a.compact = compact
+            for width in [320i32,400,720,1280,2560] {
+                a.width = width
+                a.height = 400
+                voice_open(mut a)
+                let tab = voice_row(a,V_NOTIFICATIONS)
+                voice_click(mut a,tab.x+1,tab.y+1)
+                assert a.alerts.page == "options" && alert_row(a,9).y+alert_row(a,9).h <= a.height
+                let option = settings_tab(a,2)
+                voice_click(mut a,option.x+1,option.y+1)
+                assert a.alerts.page == "sounds"
+                let bar = sound_slider(a,2)
+                let toggle = cue_switch(a,2)
+                assert bar.w > 0 && bar.x+bar.w < toggle.x && toggle.x+toggle.w <= width
+                voice_click(mut a,bar.x,bar.y+1)
+                assert a.alerts.prefs.sounds[2].volume == 0
+                voice_click(mut a,bar.x+bar.w-1,bar.y+1)
+                assert a.alerts.prefs.sounds[2].volume == 100
+                voice_key(mut a,"Escape",false)
+                assert a.alerts.page.is_empty() && a.guard.mode.is_empty()
+                voice_open(mut a)
+                adjust_voice(mut a,V_NOTIFICATIONS,false)
+                voice_key(mut a,"Escape",false)
+                assert a.alerts.page.is_empty() && a.guard.mode.is_empty()
+            }
+        }
+    }
+}
+test "saved server keyboard menu and pointer menu share endpoint guards" {
+    let a = server_app()
+    show_home(mut a)
+    a.chat.saved = [Saved {address:"one.invalid",name:"Robin",bookmark:true}]
+    show_servers(mut a)
+    a.home.hits.push(HomeHit {slot:CARD+1,box:area(200,210,32,32)})
+    a.start.slot = CARD+1
+    server_key(mut a,"Return",false,0)
+    assert a.guard.mode == "menu" && a.guard.menu.keyboard
+    assert a.home.page.is_empty() && a.guard.menu.address == "one.invalid"
+    a.chat.saved[0].address = "two.invalid"
+    assert !current_menu(a,a.guard.menu)
+}
+test "grouped contacts retain their UID and separate menu hits for matching names" {
+    provide { Native,std.Unsafe } {
+        let a = server_app()
+        a.chat.contacts = [Contact {name:"Robin",uid:"first",state:"blocked"},Contact {name:"Robin",uid:"second",state:"friend"}]
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {width:400,height:400,pixels:Vec.filled<u32>(160000,0)}
+        defer close_fonts(c)
+        assert fonts(mut c,lib)
+        for compact in [true,false] {
+            a.compact = compact
+            let f = sheet_flow(a,0,0,248)
+            contacts_panel(mut c,mut f,a)
+            assert f.items[2].slot == CONTACT_ROW+2 && f.items[5].slot == CONTACT_ROW
+            let hit = contact_hit(a,f.items[2].slot,f.items[2].box)
+            assert hit.uid == "second" && hit.box.x+hit.box.w < f.items[3].box.x
+            assert contact_hit(a,f.items[5].slot,f.items[5].box).uid == "first"
+        }
+    }
+}
+test "find hit rows and link confirmation geometry follow density at narrow widths" {
+    provide {Unicode} {
+        for compact in [true,false] {
+            let a = fixture(97)?
+            a.width = 320; a.height = 400; a.compact = compact
+            dispatch(mut a,"Ctrl+K","")
+            let panel = layout(a)
+            let i = a.search.page.rows[1]
+            click(mut a,panel.results.x+1,panel.results.y+sizes(a).result_h+1)
+            assert !a.search.open && a.d.current == i
+            let s = sizes(a)
+            let step = most(s.line,a.metrics.line)
+            let h = 2*s.dialog_pad+most(step,s.heading)+s.gap+s.block+s.button+step
+            let copy_y = link_dialog(a,h).y+s.dialog_pad+most(step,s.heading)+s.gap
+            let cancel = link_control(a,0,h)
+            let accept = link_control(a,1,h)
+            assert copy_y+step < cancel.y && cancel.x+cancel.w < accept.x
+            assert cancel.h == accept.h && accept.x+accept.w < a.width
+        }
+    }
+}
+test "offline Find distinguishes people and rooms with the same name" {
+    provide {Unicode} {
+        let d = load(r#"[{"id":1,"name":"Night Shift","rooms":[{"id":1,"name":"Blue","people":[{"name":"Sam","uid":"a"}]},{"id":2,"name":"Red","people":[{"name":"Sam","uid":"b"}]},{"id":3,"name":"Blue"}]}]"#)?
+        assert needs_code(d.known_names,"Blue") && needs_code(d.known_names,"Sam")
+        assert !needs_code(d.known_names,"Red")
+    }
+}
+test "offline sample opened from Home never indexes live posts or publishes message targets" {
+    provide {Unicode,Native,std.Unsafe} {
+        let d = load(r#"[{"id":1,"name":"Night Shift","rooms":[{"id":1,"name":"Lounge"}],"messages":[{"target":{"room":1},"id":1,"at":1,"author":"Sam","body":"Hi"}]}]"#)?
+        let a = App {d,width:400,height:400,sample:true,manager:false}
+        a.chat.teamspeak = true
+        a.start.from_home = true
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {width:400,height:400,pixels:Vec.filled<u32>(160000,0)}
+        defer close_fonts(c)
+        assert fonts(mut c,lib)
+        for compact in [true,false] {
+            a.compact = compact
+            transcript(mut c,a,area(0,0,400,300))
+            assert c.anchored && c.read_index == 1 && c.message_rows.is_empty()
+            assert c.copy_post == 0 && c.shown == 0
+        }
+    }
+}
+test "Manage preserves focus and membership across keyboard navigation" {
+    provide {Unicode,Native} {
+        let a = tools_fixture()?
+        let uid = a.home.tools.uid.clone()
+        close_tools(mut a)
+        inspect_person(mut a,uid)
+        let _ = a.chat.denied.insert("ban/$uid")
+        panel_menu(mut a,90,90)
+        menu_key(mut a,"Up",false)
+        if a.guard.menu.options[a.guard.focus.to_u64()].slot == BLOCK_PERSON {menu_key(mut a,"Up",false)}
+        let pos = a.guard.focus
+        assert a.guard.menu.options[pos.to_u64()].action == "manage"
+        menu_key(mut a,"Right",false)
+        assert a.guard.menu.options[1].slot == ADMIN_GROUPS
+        for opt in a.guard.menu.options {assert opt.slot != BAN_PERSON}
+        menu_key(mut a,"Escape",false)
+        assert a.guard.focus == pos && a.guard.menu.parent.is_empty()
+        menu_key(mut a,"Return",false)
+        a.chat.roster += 1
+        assert current_menu(a,a.guard.menu)
+        let i = a.d.people.get("1/$uid")?
+        a.d.entries[i].ticket += 1
+        menu_key(mut a,"Return",false)
+        assert a.guard.mode.is_empty() && a.chat.outbound.is_empty()
+    }
+}
+test "Alt H routes to Home and consumes only its own printable shortcut echo" {
+    provide {Unicode,Native,std.Unsafe} {
+        let a = tools_fixture()?
+        close_tools(mut a)
+        let ev = [0x300u64,130000000,0,(104u64 << 32)+11,256]
+        input_frame(mut a.input,a.chat.session,100000000)
+        assert !foreign_press(mut a,ev,140000000)
+        process_event(mut a,ev)
+        assert at_start(a) && shortcut_echo(mut a.keys,"h")
+        assert !shortcut_echo(mut a.keys,"h")
+        a.keys.echo = 104
+        assert !shortcut_echo(mut a.keys,"hello")
+        process_event(mut a,[0x300u64,131000000,0,104u64 << 32,256])
+        process_event(mut a,[0x301u64,132000000,0,104u64 << 32,256])
+        assert !shortcut_echo(mut a.keys,"h")
+    }
+}
+test "person card keeps actions apart and poke follows the displayed session" {
+    provide {Unicode} {
+        for compact in [true,false] {
+            let a = App {manager:true,d:Directory {},width:2560,height:1440,focused:true,compact}
+            a.chat = connected(mut a.d)?
+            a.chat.teamspeak = true
+            let i = a.d.people.get("1/b") ?? {fail Invalid {why:"peer"}}
+            a.d.entries[i].ticket = 31
+            inspect_person(mut a,"b")
+            let card = person_card(a)
+            let m = person_message(a)
+            let p = person_poke(a)
+            let more = person_more(a)
+            assert m.x == card.x+sizes(a).pad && m.x+m.w < p.x && p.x+p.w < more.x
+            assert m.y+m.h < card.y+card.h && person_level(a,0).y > card.y+card.h
+            assert show_person_poke(a)
+            a.d.entries[i].ticket = 32
+            assert !show_person_poke(a)
+            a.d.entries[i].ticket = 31
+            person_click(mut a,p.x+1,p.y+1)
+            assert a.home.tools.panel && a.home.tools.uid == "b" && a.home.tools.kind == "poke"
+            close_tools(mut a)
+            assert visible_person(a)
+        }
+    }
+}

@@ -1,0 +1,131 @@
+namespace sonora
+priv fn placement_choose(mut a: App,slot: u64,time: u64) {
+    if a.home.page == "identity" {
+        let n = placement_count(a).to_u64()
+        a.home.tools.selection = 0
+        a.home.revision += 1
+        if slot >= ROOM_PICK && slot-ROOM_PICK < n {
+            identity_action(mut a,[PROFILE_RENAME,PROFILE_COPY,EXPORT_ID,PROFILE_DELETE][slot-ROOM_PICK])
+        }
+        return
+    }
+    if a.home.tools.selection == PROFILE_PICK {
+        if slot >= ROOM_PICK && slot-ROOM_PICK < a.deck.profiles.len() {
+            let id = a.deck.profiles[slot-ROOM_PICK].id.clone()
+            if a.home.page == "bookmark" && id != chosen_profile(a) {
+                let i = bookmark_index(a.chat,a.home.start_in.address,a.home.start_in.shortcut)
+                if i < a.chat.saved.len() {
+                    let s = a.chat.saved[i].clone()
+                    bind_profile(mut s,id)
+                    a.home.start_in.value = s.landing.clone()
+                    a.home.start_in.visited = !s.pin.is_empty()
+                }
+            }
+            a.home.profile = .Some(id)
+        }
+        a.home.tools.selection = 0
+        focus_slot(mut a,PROFILE_PICK)
+        a.home.revision += 1
+        return
+    }
+    if a.home.page == "bookmark" {pick_arrival(mut a,slot)}
+    else {room_activate(mut a,slot,time)}
+}
+priv fn placement_count(a: App) -> i32 {
+    if a.home.page == "identity" {return if a.home.identity.selected == 0 {3} else {4}}
+    if a.home.tools.selection == PROFILE_PICK {return a.deck.profiles.len().to_i32()}
+    if a.home.page == "bookmark" {a.home.start_in.choices.len().to_i32()+2} else {a.home.tools.places.len().to_i32()+1}
+}
+priv fn placement_open(a: App) -> bool {
+    if a.home.page == "identity" {return a.home.tools.selection == PROFILE_ROW+a.home.identity.selected}
+    if a.home.tools.selection == PROFILE_PICK {return a.home.page == "add" || a.home.page == "bookmark"}
+    if a.home.page == "bookmark" {return a.home.tools.selection == ROOM_PARENT}
+    let t: view ServerTools = a.home.tools
+    a.home.page == "tools" && room_form(t.kind) && (t.selection == ROOM_PARENT || t.selection == ROOM_AFTER) &&
+        t.channel.version == channel_revision(a) && current_tools(a,t)
+}
+priv fn placement_step(mut a: App,step: i32) {
+    let count = placement_count(a)
+    a.home.tools.place_first = -1
+    a.home.tools.place_index = (a.home.tools.place_index+count+step)%count
+    a.home.revision += 1
+}
+priv fn scroll_places(mut a: App,key: str,step: i32) {
+    if a.home.hits.is_empty() || a.home.hits[0].slot < ROOM_PICK {return}
+    let first = (a.home.hits[0].slot-ROOM_PICK).to_i32()
+    let count = placement_count(a)
+    let rows = a.home.hits.len().to_i32()
+    if key.is_empty() {a.home.tools.place_first = std.num.clamp(first+step,0,most(0,count-rows))}
+    else {
+        let page = list_page(key,first,a.home.tools.place_index,rows,count)
+        a.home.tools.place_first = page.first
+        a.home.tools.place_index = page.selected
+    }
+    a.home.revision += 1
+}
+priv fn placement_buttons(mut f: Flow,a: App,v: ChannelSpec) {
+    let width = f.w
+    let x = f.x
+    let top = f.y
+    let paired = width >= sizes(a).panel_min
+    if paired {f.w = (width-f.gap)/2}
+    for slot in [ROOM_PARENT,ROOM_AFTER] {
+        let parent = slot == ROOM_PARENT
+        if !parent && paired {f.x += f.w+f.gap; f.y = top}
+        tile(mut f,"section",if parent {"Inside"} else {"Below"},NO_SLOT,f.line)
+        f.y += f.label_gap-f.gap
+        let label = if parent {place_label(a,v.parent,"Server")} else {place_label(a,v.after,"At the top")}
+        tile(mut f,"placement",label,slot,f.field)
+        f.y += f.gap
+    }
+    f.w = width
+    f.x = x
+}
+priv fn paint_placement(mut c: Canvas,b: Area,text: str,focus: bool) needs {Native,std.Unsafe} {
+    let s = density(c.ui.compact)
+    ui_field(mut c,b,focus,false,true)
+    ui_text(mut c,area(b.x+s.field_pad,b.y,b.w-2*s.field_pad-s.indent,b.h),text,s.body,false,c.theme.ink,false)
+    icon(mut c,"down",b.x+b.w-s.field_pad-s.icon,b.y+(b.h-s.icon)/2,c.theme.dim)
+}
+priv fn placement_menu(mut c: Canvas,a: App) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    let t: view ServerTools = a.home.tools
+    let anchor = area(0,0,0,0)
+    for hit in c.home_hits {if hit.slot == t.selection {anchor = hit.box;break}}
+    c.home_hits.clear()
+    ui_begin(mut c.ui)
+    if anchor.h == 0 {return}
+    if a.home.page == "identity" {anchor.x += anchor.w-s.menu;anchor.w = s.menu}
+    let below = anchor.y+anchor.h+s.tight
+    let above = anchor.y-s.tight
+    let room = most(a.height-below,above)-2*s.menu_pad-s.gutter
+    let count = placement_count(a)
+    let rows = least(count,most(1,room/s.menu_row))
+    let first = std.num.clamp(if t.place_first < 0 {t.place_index-rows/2} else {t.place_first},0,count-rows)
+    let height = rows*s.menu_row+2*s.menu_pad
+    let y = if below+height+s.gutter <= a.height {below} else {above-height}
+    let width = placement_width(a,anchor)
+    let box = area(least(anchor.x,a.width-s.gutter-width),y,width,height)
+    ui_menu(mut c,box)
+    let row = inset(box,s.menu_pad)
+    scrollbar(mut c,a,"placement",box.x+box.w,row.y,row.h,rows,count-rows,first)
+    row.h = s.menu_row
+    for i in first..first+rows {
+        let text = if t.selection == ROOM_PARENT {tr(c.lang,"Server")} else {tr(c.lang,"At the top")}
+        if a.home.page == "identity" {text = [tr(c.lang,"Rename"),tr(c.lang,"Copy full ID"),tr(c.lang,"Export…"),tr(c.lang,"Delete…")][i.to_u64()].clone()}
+        else if t.selection == PROFILE_PICK {text = a.deck.profiles[i.to_u64()].name.clone()}
+        else if a.home.page == "bookmark" {text = start_label(a.home.start_in,i.to_u64())}
+        else if i > 0 {
+            let id = t.places[i.to_u64()-1]
+            let j = a.d.rooms.get("1/$id") ?? {return}
+            let r: view Row = a.d.entries[j].row
+            text = if r.path.is_empty() {r.name.clone()} else {"${r.path} / ${r.name}"}
+        }
+        dropdown_row(mut c,row,text,i == t.place_index)
+        c.home_hits.push(HomeHit {slot:ROOM_PICK+i.to_u64(),box:row})
+        row.y += row.h
+    }
+}
+priv fn placement_width(a:App,anchor:Area) -> i32 {
+    least(a.width-2*sizes(a).gutter,anchor.w)
+}

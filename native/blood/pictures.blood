@@ -1,0 +1,179 @@
+namespace sonora
+struct Portrait {name: str = "", path: str = ""}
+struct Pictures {
+    server_icon:str = "pending",
+    edit: PortraitEdit = PortraitEdit {},
+    versions: Map<str,str> = Map.new<str,str>(),
+    session: u64 = 0, roster: u64 = 0, id: u64 = 32767, next: u64 = 0,
+    queue: Vec<Portrait> = [], seen: Set<str> = Set.new<str>(),
+    active: str = "", outbound: str = "", plan: str = "", bytes: u64 = 0,
+    waiting: bool = false, loaded: Vec<str> = []
+}
+priv fn avatar_path(uid: str) -> str {
+    if !person_key(uid) || uid.byte(64) != 58 {return ""}
+    let raw = std.enc.base64_decode_vec(uid[65..uid.len()],.Standard) ?? {return ""}
+    if raw.len() != 20 && raw.len() != 32 {return ""}
+    let path = "/avatar_"
+    for b in raw {
+        path.push(std.text.from_scalar(97+(b>>4).to_u32()))
+        path.push(std.text.from_scalar(97+(b&15).to_u32()))
+    }
+    path
+}
+priv fn icon_path(id: str) -> str {
+    let n = std.num.parse_i64(id) ?? {return ""}
+    if n == 0 || n < -2147483648 || n > 4294967295 {return ""}
+    let number = if n < 0 {4294967296+n} else {n}
+    "/icon_$number"
+}
+priv fn portrait_name(session: u64,e: Entry) -> str {
+    if e.row.uid.is_empty() {
+        if e.info.icon.is_empty() || e.info.icon == "0" {return ""}
+        return "icon/$session/${e.info.icon}"
+    }
+    if e.profile.avatar.is_empty() || e.profile.avatar == "0" {return ""}
+    "avatar/$session/${e.row.uid}/${e.profile.avatar}"
+}
+priv fn retire_picture(mut pic: Pictures,name: str) {
+    for j in 0..pic.queue.len() {
+        if pic.queue[j].name == name {let _ = pic.queue.try_remove(j);break}
+    }
+}
+priv fn collect_pictures(mut a: App,mut c: Canvas) {
+    let first = a.pictures.roster == 0
+    for e in a.d.entries {
+        let name = portrait_name(a.chat.session,e)
+        let priority = false
+        if !e.row.uid.is_empty() {
+            if relationship(a.chat,e.row.uid) == "blocked" {continue}
+            for id in e.badges {
+                if a.pictures.seen.len() >= 64 {break}
+                let path = icon_path(id)
+                let key = "icon/${a.chat.session}/$id"
+                if !path.is_empty() && !builtin_badge(id) && a.pictures.seen.insert(key.clone()) {
+                    a.pictures.queue.push(Portrait {name:key,path})
+                }
+            }
+            let prior = a.pictures.versions.get(e.row.uid) ?? ""
+            if prior == name {continue}
+            if !prior.is_empty() {
+                retire_picture(mut a.pictures,prior)
+                let _ = a.pictures.seen.remove(prior)
+                let _ = c.images.remove(prior)
+                for j in 0..a.pictures.loaded.len() {
+                    if a.pictures.loaded[j] == prior {let _ = a.pictures.loaded.try_remove(j);break}
+                }
+            }
+            if name.is_empty() {let _ = a.pictures.versions.remove(e.row.uid);continue}
+            a.pictures.versions.insert(e.row.uid.clone(),name.clone())
+            priority = e.row.uid == a.chat.uid || !first
+        }
+        if name.is_empty() || (e.row.uid.is_empty() && builtin_badge(e.info.icon)) || a.pictures.seen.contains(name) {continue}
+        if a.pictures.seen.len() >= 64 {
+            if !priority {continue}
+            let old = if !a.pictures.queue.is_empty() {
+                let item = a.pictures.queue.pop() ?? {continue}
+                item.name
+            } else {a.pictures.loaded.remove(0) ?? {continue}}
+            let _ = c.images.remove(old)
+            let _ = a.pictures.seen.remove(old)
+        }
+        let path = if e.row.uid.is_empty() {icon_path(e.info.icon)} else {avatar_path(e.row.uid)}
+        if path.is_empty() {continue}
+        let _ = a.pictures.seen.insert(name.clone())
+        let item = Portrait {name,path}
+        if priority {a.pictures.queue.insert(0,item) ?? {continue};a.pictures.next = 0}
+        else {a.pictures.queue.push(item)}
+    }
+}
+priv fn portrait_result(mut pic: Pictures,r: FileReply) {
+    if !pic.waiting || r.session != pic.session || r.id != pic.id {return}
+    pic.waiting = false
+    if !pic.edit.pending.is_empty() {portrait_reply(mut pic,r);return}
+    if !r.error.is_empty() || r.kind != "picture" || r.size == 0 || r.size > 524288 {return}
+    pic.bytes = r.size
+    pic.plan = std.json.encode(Transfer {address:r.address.clone(),port:r.port,key:r.key.clone(),
+        size:r.size,local:"",put:false,replace:false})
+}
+// Throttle background requests and give the file browser priority. Cache
+// avatars and channel icons only for this session. Server tiles survive a disconnect.
+priv fn service_pictures(mut a: App,mut c: Canvas,mut p: Helper) -> bool needs {Child,Native,JPEG,std.sys.Fs,std.os.Libc} {
+    let restoring = !c.restored_icons
+    if restoring {restore_icons(a,mut c)}
+    if !a.chat.connected || a.pictures.session != a.chat.session {
+        if a.pictures.edit.session != 0 {
+            let _ = c.images.remove("portrait-source")
+            let _ = c.images.remove("portrait-detail")
+            let _ = c.images.remove("portrait-preview")
+        }
+        if p.process != 0 {stop(mut p)}
+        if a.pictures.session != 0 {
+            for name in a.pictures.loaded {let _ = c.images.remove(name)}
+            a.pictures = Pictures {}
+        }
+        if !a.chat.connected || !a.chat.teamspeak {return restoring && !c.server_icons.is_empty()}
+        a.pictures.session = a.chat.session
+        collect_pictures(mut a,mut c)
+        a.pictures.roster = a.chat.roster
+    }
+    if a.pictures.roster != a.chat.roster {
+        collect_pictures(mut a,mut c)
+        a.pictures.roster = a.chat.roster
+    }
+    if a.pictures.server_icon != a.chat.server_icon {request_server_icon(mut a,mut c)}
+    if edit_picture(mut a,mut c,mut p) {return true}
+    if a.pictures.edit.pending == "upload" {return false}
+    if !a.pictures.plan.is_empty() {
+        let plan = std.mem.replace(mut a.pictures.plan,"")
+        if !launch_transfer(mut p,plan) {return false}
+    }
+    if p.process != 0 {
+        let state = if write_picture_request(mut p) {read_picture(mut p,a.pictures.bytes)} else {-1}
+        if state == 0 {return false}
+        if state == 1 && a.pictures.seen.contains(a.pictures.active) && p.line.len() == a.pictures.bytes && decoded_image(p.line,256) is .Some(img) {
+            let name = a.pictures.active.clone()
+            if name.starts_with("avatar/") {round_picture(mut img)}
+            if name.starts_with("server/") {
+                if name == server_image(a.chat.pin,a.chat.server_icon) {
+                    c.images.insert(name,img)
+                    cache_icon(a.start.store,a.chat.pin,a.chat.server_icon,p.line)
+                }
+            } else {
+                c.images.insert(name.clone(),img)
+                a.pictures.loaded.push(name)
+            }
+        }
+        stop(mut p)
+        return true
+    }
+    if a.pictures.waiting || a.pictures.queue.is_empty() || !a.files.pending.is_empty() || a.guard.mode == "files" ||
+        !a.chat.pending.kind.is_empty() || now() < a.pictures.next {return false}
+    let item = a.pictures.queue.remove(0) ?? {return false}
+    a.pictures.id += 1
+    a.pictures.active = item.name
+    a.pictures.next = now()+1000000000
+    a.pictures.waiting = true
+    a.pictures.outbound = std.json.encode(FileRequest {session:a.chat.session,id:a.pictures.id,
+        kind:"picture",room:0,target:item.path})
+    false
+}
+priv fn draw_portrait(mut c: Canvas,a: App,uid: str,b: Area) {
+    if a.pictures.loaded.is_empty() || a.pictures.session != a.chat.session || relationship(a.chat,uid) == "blocked" {return}
+    let i = a.d.people.lookup("1/$uid") ?? {return}
+    let key = portrait_name(a.chat.session,a.d.entries[i])
+    if !key.is_empty() {image(mut c,key,b.x,b.y,b.w.to_u64(),b.h.to_u64())}
+}
+priv fn builtin_badge(id:str) -> bool {
+    id == "100" || id == "200" || id == "300" || id == "500" || id == "600"
+}
+priv fn group_badge(mut c:Canvas,a:App,id:str,x:i32,y:i32) needs {Native,std.Unsafe} {
+    let name = "icon/${a.chat.session}/$id"
+    if c.images.contains(name) {image(mut c,name,x,y,16,16);return}
+    icon(mut c,badge_symbol(id),x,y,if builtin_badge(id) {c.theme.accent} else {c.theme.dim})
+}
+priv fn badge_symbol(id:str) -> str {
+    match id {
+        "100" => "shield-crown", "200" => "shield-star", "300" => "shield-check",
+        "500" => "shield-voice", "600" => "shield-user", _ => "people"
+    }
+}

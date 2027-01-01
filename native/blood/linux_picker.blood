@@ -1,0 +1,80 @@
+namespace sonora
+
+priv fn pick_start(mut p: ShortcutPortal,l:Language,save: bool,upload: bool,path: str,identity: bool) -> bool needs {ShortcutBus} {
+    if ShortcutBus.open(mut p.bus) < 0 || !match_bus(p.bus,"type='signal',sender='org.freedesktop.portal.Desktop',interface='org.freedesktop.portal.Request',member='Response'") {return false}
+    if !match_bus(p.bus,"type='signal',sender='org.freedesktop.DBus',interface='org.freedesktop.DBus',member='NameOwnerChanged',arg0='org.freedesktop.portal.Desktop'") {return false}
+    let m = 0u64
+    if ShortcutBus.call(p.bus,mut m,c"org.freedesktop.portal.Desktop",c"/org/freedesktop/portal/desktop",
+        c"org.freedesktop.portal.FileChooser",if save {c"SaveFile"} else {c"OpenFile"}) < 0 {return false}
+    defer ShortcutBus.unref(m)
+    let label = if path == "Bloody TS.backup" || path.ends_with(".backup") {if save {"Export backup"} else {"Restore backup"}}
+        else if identity {if save {"Export identity"} else {"Import identity"}}
+        else if save {"Save recording"} else if upload && path == "portrait" {"Choose picture"}
+        else if upload {"Choose file to send"} else if path == "sounds" {"Choose sound folder"} else {"Choose WAV sound"}
+    provide {std.mem.Arena} {
+        let title = std.ffi.CStr.from_str(tr(l,label)) ?? {return false}
+        if ShortcutBus.append(m,115,c"") < 0 || ShortcutBus.append(m,115,title) < 0 {return false}
+    }
+    if ShortcutBus.begin(m,97,c"{sv}") < 0 || !bus_pair(m,c"handle_token",c"audiofile") {return false}
+    if path == "sounds" && (ShortcutBus.begin(m,101,c"sv") < 0 || ShortcutBus.append(m,115,c"directory") < 0 ||
+        ShortcutBus.begin(m,118,c"b") < 0 || ShortcutBus.scalar(m,98,[1i32]) < 0 ||
+        ShortcutBus.finish(m) < 0 || ShortcutBus.finish(m) < 0) {return false}
+    if save {
+        provide {std.mem.Arena} {
+            let name = "Recording.wav"
+            for part in std.text.split(path,"/") {if !part.is_empty() {name = part.clone()}}
+            let leaf = std.ffi.CStr.from_str(name) ?? {return false}
+            if !bus_pair(m,c"current_name",leaf) {return false}
+        }
+    }
+    ShortcutBus.finish(m) >= 0 && ShortcutBus.send(p.bus,m,mut p.serial) >= 0
+}
+priv fn file_response(p: ShortcutPortal,m: u64) -> Option<str> needs {ShortcutBus,std.Unsafe} {
+    if bus_text(ShortcutBus.sender(m)) != p.owner || bus_text(ShortcutBus.path(m)) != p.request {return .None}
+    let status = 0u64
+    if ShortcutBus.signature(m,c"ua{sv}") <= 0 || ShortcutBus.basic(m,117,mut status) <= 0 {return .Some("error")}
+    if status == 1 {return .Some("")}
+    if status != 0 || !portal_value(m,"uris",c"as") || ShortcutBus.enter(m,97,c"s") <= 0 {return .Some("error")}
+    let path = local_uri(read_bus(m,115))
+    if path.is_empty() {return .Some("invalid")}
+    .Some(move path)
+}
+priv fn file_message(mut p: ShortcutPortal,m: u64) -> Option<str> needs {ShortcutBus,std.Unsafe} {
+    let kind = 0u8
+    if ShortcutBus.kind(m,mut kind) < 0 {return .Some("error")}
+    if kind == 2 || kind == 3 {
+        let reply = 0u64
+        if p.serial == 0 || ShortcutBus.cookie(m,mut reply) < 0 || reply != p.serial {return .None}
+        p.serial = 0
+        p.owner = bus_text(ShortcutBus.sender(m))
+        p.request = read_bus(m,111)
+        if kind == 3 || !p.owner.starts_with(":") || !p.request.starts_with("/org/freedesktop/portal/desktop/request/") {return .Some("error")}
+        if p.early != 0 {return file_response(p,p.early)}
+    }
+    if kind == 4 && bus_text(ShortcutBus.sender(m)) == "org.freedesktop.DBus" &&
+       bus_text(ShortcutBus.interface(m)) == "org.freedesktop.DBus" && bus_text(ShortcutBus.member(m)) == "NameOwnerChanged" &&
+       read_bus(m,115) == "org.freedesktop.portal.Desktop" && !p.owner.is_empty() && read_bus(m,115) == p.owner {return .Some("error")}
+    if kind == 4 && bus_text(ShortcutBus.interface(m)) == "org.freedesktop.portal.Request" && bus_text(ShortcutBus.member(m)) == "Response" {
+        if p.serial == 0 {return file_response(p,m)}
+        if p.early == 0 {p.early = ShortcutBus.retain(m)}
+    }
+    .None
+}
+priv fn pick_poll(mut p: ShortcutPortal) -> Option<str> needs {ShortcutBus,std.Unsafe} {
+    for _ in 0..64 {
+        let m = 0u64
+        let n = ShortcutBus.process(p.bus,mut m)
+        if n < 0 {return .Some("error")}
+        if n == 0 {break}
+        if m != 0 {
+            let answer = file_message(mut p,m)
+            let _ = ShortcutBus.unref(m)
+            if answer is .Some(_) {return answer}
+        }
+    }
+    .None
+}
+
+priv fn close_picker(mut picker: FilePicker) needs {ShortcutBus} {
+    end_portal(mut picker.bus)
+}

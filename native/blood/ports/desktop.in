@@ -1,0 +1,75 @@
+namespace sonora
+// SDL owns clocks, event dispatch and window surfaces on these targets.
+// Forward only validated launch messages. No Linux file watcher or epoll.
+shareable extern service Changes {
+    fn destroy_cue(stream:u64) = "SDL_DestroyAudioStream";
+    fn post_event(@ptr mut ev: [u64]) -> bool = "SDL_PushEvent";
+}
+priv extern service SessionSocket {
+    fn start(data:[u8]) -> i32 = "bts_session";
+    fn take(mut data:[u8]) -> i32 = "bts_take";
+    fn stop() = "bts_end_session";
+    fn hide(win:u64) -> bool = "SDL_HideWindow";
+    fn activate(win:u64) -> bool = "SDL_RaiseWindow";
+}
+priv fn session_start(request: Launch) -> i32 needs {SessionSocket} {
+    SessionSocket.start(std.bytes.of_str(std.json.encode(request)))
+}
+priv fn subscribe_launch(poller:i32,fd:i32) -> bool {false}
+priv fn close_inbox(inbox: LaunchInbox) {}
+priv fn drain_launches(mut inbox: LaunchInbox,poller:i32,win:u64) needs {SessionSocket,ShortcutBus} {
+    if inbox.reviews.len() >= 16 {return}
+    let packet = [0u8;8192]
+    let n = SessionSocket.take(mut packet)
+    if n <= 0 || n > SESSION_PACKET.to_i32() {return}
+    let v = decode_launch(packet[..n.to_u64()]) ?? {return}
+    let _ = ShortcutBus.restore(win)
+    let _ = SessionSocket.activate(win)
+    if !v.address.is_empty() || !v.nickname.is_empty() {inbox.reviews.push(v)}
+}
+priv fn close_listener(fd:i32) needs {SessionSocket} {if fd >= 0 {SessionSocket.stop()}}
+priv fn activation_token() -> str {""}
+priv fn on_hyprland() -> bool {false}
+priv fn schedule_theme_check(fd:i32) {}
+priv fn paths() -> Paths {Paths {primary:"",alternate:"",installed:"",config:""}}
+priv fn reduced_motion(gio:u64,p:Paths) -> bool {false}
+priv fn run_window(mut a: App,mut c: Canvas,win:u64,listener:i32,helper:str) -> u8 needs {SessionSocket,JPEG,Vault,LocalDB,std.os.Libc,Chime,ShortcutBus,Settings,std.sys.Threads,Changes,Native,Child,std.Unsafe,Unicode,std.sys.Stdio,std.sys.Fs,std.sys.Env} {
+    events(mut a,mut c,win,listener,helper,-1)
+}
+priv fn now() -> u64 needs {Native} {Native.ticks_ns()}
+priv fn wall_time(mut ts:[u64]) -> bool needs {Native} {
+    let ns = 0i64
+    if !Native.utc(mut ns) || ns < 0 {return false}
+    ts[0] = ns.to_u64()/1000000000
+    ts[1] = ns.to_u64()%1000000000
+    true
+}
+struct QuietAlarm {until:u64 = 0}
+priv fn close_alarm(alarm:QuietAlarm) {}
+priv fn quiet_wait(mut alarm:QuietAlarm,t:u64,poller:i32) -> i32 needs {Native} {
+    alarm.until = t
+    if t == 0 {-1} else {wait_ms(t*1000000000,quiet_clock()*1000000000)}
+}
+priv fn desktop_wait(picker:FilePicker,notices:Notifier,base:i32,poller:i32) -> i32 {if picker.bus.bus != 0 {sooner(base,100)} else {base}}
+priv fn arm_stream(poller:i32,stream:u64) -> bool {false}
+priv fn submit_pixels(mut w:SharedWindow,win:u64,pixels:[u32],width:i32,height:i32) -> bool {false}
+priv fn drop_buffers(w:SharedWindow) {}
+@derive(Copy) struct VoiceLayer {memory:u64 = 0}
+priv fn layer_window(w:i32,h:i32) -> u64 {0}
+priv fn unbind_layer(l:VoiceLayer) {}
+priv fn free_layer(l:VoiceLayer) {}
+priv fn anchor_layer(l:VoiceLayer,corner:u8) {}
+priv fn layer_service(mut l:VoiceLayer,s:SharedWindow) -> bool {false}
+priv fn bind_layer(l:VoiceLayer,win:u64,s:SharedWindow,w:i32,h:i32,corner:u8) -> bool {false}
+priv fn fits_pixels(capacity:u64,n:u64) -> bool {false}
+
+// The Omarchy bar control socket and symlink watcher are Linux-only.
+struct ControlBus {clients:Vec<i32> = []}
+priv fn control_cli(args:Vec<str>) -> u8 {1}
+priv fn announce_session() {}
+priv fn serve_controls(mut bus:ControlBus,mut a:App,mut list:Vec<Background>,win:u64) -> bool {false}
+priv fn bar_update(mut bus:ControlBus,a:App,list:Vec<Background>,changed:bool,check:bool) {}
+priv fn link_target(path:str) -> str {""}
+priv fn bar_installed() -> bool {false}
+priv fn bar_cli(args:Vec<str>) -> u8 {1}
+priv fn bar_manage(mut a:App,mut h:Helper) -> bool {false}

@@ -1,0 +1,223 @@
+namespace sonora
+test "Copy cannot migrate into a confirmation column on any supported resize" {
+    let a = App {d:Directory {},height:400}
+    a.guard.mode = "review"
+    for w in 320..8193 {
+        a.width = w.to_i32()
+        let copy = guard_area(a,1)
+        let danger = guard_area(a,2)
+        let confirm = retry_button(a,1)
+        assert copy.w >= 65 && danger.w >= 65
+        assert confirm.x == danger.x && confirm.x+confirm.w <= a.width
+        assert guard_area(a,0).x >= sidebar(a)
+        assert copy.x+copy.w < danger.x
+        assert danger.x+danger.w < guard_area(a,3).x
+        if w < 720 {
+            assert copy.x+copy.w <= 164 && danger.x >= 164 && confirm.x+confirm.w <= 384
+        } else {
+            assert copy.x >= 400 && copy.x+copy.w <= 540 && danger.x >= 540
+        }
+    }
+}
+
+test "resize disarms Review and a skipped paint vetoes Return and pointer confirmation" {
+    provide { Native,std.Unsafe,Unicode } {
+        for kind in [0x206u64,0x207,0x214] {
+            let a = ingress_window()?
+            edit_chat(mut a.chat,"original",false)
+            review_next(mut a)
+            let dest = guard_area(a,2)
+            review_click(mut a,dest.x+1,dest.y+1)
+            assert a.guard.armed && a.guard.focus == 3
+            process_event(mut a,[kind,0,0,0,0,0])
+            assert !a.guard.armed && a.guard.mode == "review"
+            let g = Gate {skipped:true}
+            assert blocked_press(mut g,0x401,"",false)
+            assert blocked_press(mut g,0x300,"Return",false)
+            assert a.chat.drafts.get(chat_scope(a.chat))? == "original"
+            assert a.chat.outbound.is_empty()
+        }
+    }
+}
+
+test "Review fit retains complete labels inside the actual clickable areas" {
+    provide { Native,std.Unsafe } {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {library:lib}
+        defer close_fonts(c)
+        let a = App {d:Directory {},height:400}
+        for size in [14i32,24,32] {
+            for w in [320i32,1152] {
+                a.width = w
+                assert acquire_type(mut c,"DejaVu Sans","",Type {body:size,title:size*2,line:size+2},w,400)
+                let names = ["Next","Copy","Discard","Back","Handle","Review resend","Keep","Mark handled","Resend original","Back to review","Open draft"]
+                for i in 0..names.len() {
+                    let r = if i < 4 {review_area(a,i.to_i32())} else if i == 4 {review_area(a,2)} else if i == 5 || i == 10 {retry_option(a)}
+                            else if i == 9 {cancel_back(a)} else {retry_button(a,if i == 6 {0} else {1})}
+                    let line = shape_text(c.fonts,names[i],true,false)
+                    let scaled = fit_ink(line,ink_box(line),r.w-8,r.h-10)
+                    assert line.glyphs > 0 && line.missing == 0 && scaled.glyphs == line.glyphs
+                    assert !scaled.dots.is_empty()
+                    for dot in scaled.dots {
+                        assert dot.x >= 0 && dot.x < r.w-8 && dot.y >= 0 && dot.y < r.h-10
+                    }
+                    review_button(mut c,r,names[i],"neutral",true)
+                }
+                assert c.missing == 0
+            }
+        }
+    }
+}
+
+test "the held opener starts a sealed Review visit and rejects earlier reading intent" {
+    provide { Native,std.Unsafe,Unicode } {
+        let a = ingress_window()?
+        text_event(mut a,"draft",false)
+        let rev = a.chat.serial
+        a.editor.active = true
+        hold_input(mut a,"de")
+        hold_input(mut a,"東京")
+        assert a.input.held.len() == 1
+        a.guard.page = ReviewPage {valid:true,top:2,byte:10,limit:8}
+        a.guard.offset = 3
+        a.guard.reason_byte = 8
+        let old = reading(a)
+        review_input(mut a)
+        restore_reading(mut a,old)
+        assert a.review_visit == old.visit+1 && !a.guard.page.valid
+        assert a.guard.offset == 0 && a.guard.reason_byte == 0 && a.guard.focus == 0
+        assert a.guard.item.body == "de東京" && a.guard.item.identity.code.is_empty()
+        hold_input(mut a,"later")
+        assert a.input.held.len() == 2 && a.guard.item.body == "de東京"
+        for w in [320i32,520,719,720,1152,1279,1280] {
+            a.width = w
+            a.height = 558
+            for i in [0i32,1,2,3] {
+                let b = guard_area(a,i)
+                assert b.has(b.x,b.y) && b.has(b.x+b.w-1,b.y+b.h-1)
+                for x in [b.x-1,b.x+b.w] {
+                    review_click(mut a,x,b.y+1)
+                    assert !a.guard.armed && a.guard.item.body == "de東京" && a.guard.mode == "review"
+                }
+                for y in [b.y-1,b.y+b.h] {
+                    review_click(mut a,b.x+1,y)
+                    assert !a.guard.armed && a.guard.item.body == "de東京" && a.guard.mode == "review"
+                }
+            }
+            let danger = guard_area(a,2)
+            review_click(mut a,danger.x+danger.w-1,danger.y+danger.h-1)
+            assert a.guard.armed && a.guard.focus == 3
+            process_event(mut a,[0x206u64,0,0,0,0,0])
+            assert !a.guard.armed && a.input.held.len() == 2
+        }
+        let next = guard_area(a,0)
+        review_click(mut a,next.x,next.y)
+        assert a.guard.item.body == "later" && !retry_item(a)
+        review_click(mut a,next.x,next.y)
+        assert a.guard.item.body == "draft" && a.chat.serial == rev && a.chat.outbound.is_empty()
+    }
+}
+
+test "Review row keeps a common baseline inside every inset including Handle and armed Discard" {
+    provide { Native,std.Unsafe } {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {library:lib}
+        defer close_fonts(c)
+        let a = App {d:Directory {},height:558,focused:true}
+        for size in [14i32,32,52] {
+            for w in [320i32,520,719,720,1152] {
+                c.width = w; c.height = a.height; a.width = w
+                assert acquire_type(mut c,"Liberation Mono","",Type {body:size,title:size*2,line:size+2},w,a.height)
+                a.metrics = effective_type(c)
+                for unknown in [true,false] {
+                    let titles = ["Next","Copy",if unknown {"Handle"} else {"Discard"},"Back"]
+                    let base = action_baseline(mut c,titles,26)
+                    let kind = if unknown {"Delivery unknown"} else {"Draft"}
+                    a.guard = Guard {mode:"review",item:Item {kind,body:"test"}}
+                    for armed in [false,true,false] {
+                        if armed && unknown {continue}
+                        a.guard.armed = armed
+                        a.guard.focus = if armed {3} else {0}
+                        c.pixels = Vec.filled<u32>((w*a.height).to_u64(),c.theme.canvas)
+                        review_screen(mut c,a)
+                        for i in guard_actions(a) {
+                            let b = guard_area(a,i)
+                            let raw = shape_text(c.fonts,titles[i.to_u64()],true,false)
+                            let fitted = action_ink(raw,b.w-8,26,base,false)
+                            assert fitted.glyphs == raw.glyphs && !fitted.dots.is_empty()
+                            let bounds = ink_box(fitted)
+                            assert base+bounds.y >= 0 && base+bounds.y+bounds.h <= 26
+                            assert bounds.w <= b.w-8
+                            let color = if i == 2 && !unknown {c.theme.alert} else {c.theme.ink}
+                            let surface = if i == 2 && !unknown {c.theme.floating} else {c.theme.sheet.button}
+                            let expected = Vec.filled<u32>(((b.w-8)*26).to_u64(),surface)
+                            for dot in fitted.dots {
+                                let x = (b.w-8-bounds.w)/2+dot.x-bounds.x
+                                let y = base+dot.y
+                                let at = (y*(b.w-8)+x).to_u64()
+                                expected[at] = blend(expected[at],color,dot.alpha)
+                            }
+                            for j in 0..expected.len() {
+                                let x = b.x+4+j.to_i32()%(b.w-8)
+                                let y = b.y+5+j.to_i32()/(b.w-8)
+                                assert c.pixels[(y*w+x).to_u64()] == expected[j]
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+test "Keep fits the final coverage row without lifting the confirmation baseline" {
+    // Measured 52 px upright and 46 px italic bounds. The row outside
+    // confirmation keeps its previous fit, even at a rounding boundary.
+    let upright = Area {x:0,y:-34,w:120,h:45}
+    assert action_scale(upright,131,26,20,false) == 139
+    assert action_scale(upright,131,26,20,true) == 136
+    assert action_scale(Area {x:0,y:-32,w:111,h:42},131,26,20,true) == 152
+    assert action_scale(Area {x:0,y:-10,w:34,h:13},131,26,18,true) == 256
+}
+
+test "Review confirmation keeps the unknown item and newer draft on Keep and resize" {
+    provide { Native,std.Unsafe,Unicode } {
+        let a = App {manager:true,d:Directory {},height:558,focused:true}
+        let key = "direct/7/b"
+        let item = Outgoing {scope:key.clone(),kind:"direct",target:"b",session:7,id:51,unknown:true,body:"é 東京"}
+        a.chat.failures.insert(key.clone(),item.clone())
+        a.chat.drafts.insert(key.clone(),"new draft")
+        for w in [320i32,520,719,720,1152] {
+            a.width = w
+            for route in ["pointer","keyboard","resize"] {
+                a.guard = Guard {mode:"review",focus:2,item:pending_item(a.chat,item,"Delivery unknown")}
+                guard_key(mut a,"Return",false)
+                assert a.guard.handling && a.guard.focus == 0
+                let keep = retry_button(a,0)
+                guard_click(mut a,keep.x+keep.w,keep.y)
+                assert a.guard.handling
+                if route == "pointer" {
+                    guard_click(mut a,keep.x+keep.w-1,keep.y+keep.h-1)
+                } else {
+                    guard_key(mut a,"Tab",false)
+                    assert a.guard.focus == 1
+                    if route == "resize" {
+                        process_event(mut a,[0x206u64,0,0,0,0,0])
+                        assert a.guard.cancelled && !a.guard.handling
+                    } else {guard_key(mut a,"Left",false)}
+                    guard_key(mut a,"Return",false)
+                }
+                assert !a.guard.handling && a.chat.handled.is_empty() && a.chat.outbound.is_empty()
+                if route == "resize" {assert a.guard.mode == "review" && a.guard.focus == 3}
+                else {assert a.guard.mode.is_empty()}
+                let kept = a.chat.failures.get(key)?
+                assert kept.session == 7 && kept.id == 51 && kept.unknown && kept.body == item.body
+                assert a.chat.drafts.get(key)? == "new draft"
+            }
+        }
+    }
+}

@@ -1,0 +1,236 @@
+namespace sonora
+priv const BOARD_LEVEL: i32 = 54
+priv const BOARD_STOP: i32 = 55
+priv const BOARD_DONE: i32 = 56
+priv const BOARD_BACK: i32 = 57
+priv const BOARD_NEXT: i32 = 58
+
+// Keep the physical slots stable. The single blank tile refers to the first free file slot.
+priv fn pad_rows(a: App) -> Vec<i32> {
+    let rows = Vec.new<i32>()
+    let free = -1i32
+    for i in 0i32..27 {
+        let p = pad_at(a,i.to_u64())
+        if i >= 3 && p.path.is_empty() {if free < 0 {free = i}}
+        else if !p.hidden {rows.push(2*i);rows.push(2*i+1)}
+    }
+    if free >= 0 {rows.push(2*free)}
+    rows
+}
+priv fn board_list(a:App) -> bool {!a.audio.board.quick && a.height >= 570}
+priv fn sound_top(a:App) -> i32 {
+    let b = voice_body(a)
+    let s = sizes(a)
+    b.y+s.heading+s.line+s.block+s.button+s.section_before+s.heading+s.section_after+card_padding(a)
+}
+priv fn board_cols(a: App) -> i32 {if board_list(a) {return 1};if a.audio.board.quick {return if a.width >= 450 {4} else if a.width >= 330 {3} else {2}};if voice_body(a).w > 600 {3} else {2}}
+priv fn board_capacity(a: App) -> i32 {
+    let s = sizes(a)
+    if a.audio.board.quick {return board_cols(a)*most(1,least(3,(voice_button(a,-1).y-2*s.dialog_pad-2*s.button-s.heading-3*s.gap)/(tile_height(a)+s.gap)))}
+    if board_list(a) {return most(1,(a.height-sound_top(a)-s.block)/s.key_row)}
+    let h = voice_body(a).h-s.heading-3*s.line-4*s.gap-s.button
+    board_cols(a)*most(1,h/(s.field+s.line+s.gap))
+}
+priv fn board_first(a: App,total: i32) -> i32 {
+    let n = board_capacity(a)
+    std.num.clamp(a.audio.board.first,0,most(0,total-1)/n*n)
+}
+priv fn board_box(a: App,row: i32) -> Area {
+    if a.audio.board.quick {return quick_box(a,row)}
+    if row == BOARD_DONE {return voice_close(a)}
+    let b = voice_body(a)
+    let s = sizes(a)
+    let end = b.x+b.w
+    let y = b.y+s.heading+s.line+s.gap
+    if board_list(a) {
+        let line = y+s.block-s.gap
+        let top = sound_top(a)
+        let h = s.key_row
+        let end = b.x+b.w
+        let stop = least(s.col_action,b.w/4)
+        if row == BOARD_STOP {return area(end-stop,line,stop,s.button)}
+        if row == BOARD_LEVEL {
+            let w = least(settings_field_width(b.w),b.w-s.percent-stop-s.gap)
+            return area(end-stop-s.gap-s.percent-w,line+(s.button-s.line)/2,w,s.line)
+        }
+        let rows = pad_rows(a)
+        let total = (rows.len().to_i32()+1)/2
+        let first = board_first(a,total)
+        if row >= BOARD_BACK {return area(end-(59-row)*s.icon_button,top-card_padding(a)-s.section_after-s.heading,s.icon_button,s.heading)}
+        let idx = for i in 0..rows.len() {if rows[i]==row {break i.to_i32()/2}} else {-1i32}
+        if idx < first || idx >= first+board_capacity(a) {return area(0,0,0,0)}
+        let at = top+(idx-first)*h
+        if row%2 == 1 {return area(end-s.icon_button,at+(h-s.icon_button)/2,s.icon_button,s.icon_button)}
+        if row >= 6 && pad_at(a,(row/2).to_u64()).path.is_empty() {return area(b.x,at+(h-s.small_button)/2,s.add_width,s.small_button)}
+        return list_box(s,area(b.x,at,b.w-s.icon_button-s.row_pad-s.tight,h))
+    }
+    if row >= BOARD_BACK {return area(end-(59-row)*s.icon_button,b.y,s.icon_button,s.icon_button)}
+    let rows = pad_rows(a)
+    let cols = board_cols(a)
+    let total = (rows.len().to_i32()+1)/2
+    let lines = (least(total,board_capacity(a))+cols-1)/cols
+    let start = least(b.y+b.h-s.button-s.gap,y+lines*(s.field+s.line+s.gap)+s.gap+s.block)
+    if row == BOARD_LEVEL {
+        let stop = board_box(a,BOARD_STOP)
+        let left = b.x+if b.w > 480 {s.percent+s.gutter} else {0}
+        return area(left,start+(s.button-s.line)/2,most(s.icon_button,least(settings_field_width(b.w),stop.x-s.gap-s.percent-left)),s.line)
+    }
+    if row == BOARD_STOP {let width = least(s.add_width,(b.w-s.gap)/2);return area(end-width,start,width,s.button)}
+    let idx = for i in 0..rows.len() {if rows[i]==row {break i.to_i32()/2}} else {-1i32}
+    let pos = idx-board_first(a,(rows.len().to_i32()+1)/2)
+    if pos < 0 || pos >= board_capacity(a) {return area(0,0,0,0)}
+    let w = (b.w+s.gap)/cols-s.gap
+    let h = s.field+s.line
+    let top = y+pos/cols*(h+s.gap)
+    let x = b.x+pos%cols*(w+s.gap)
+    if row%2 == 1 {return area(x+w-s.icon_button,top,s.icon_button,h)}
+    area(x,top,if row >= 6 && pad_at(a,(row/2).to_u64()).path.is_empty() {w} else {w-s.icon_button},h)
+}
+priv fn board_menu(a: App) -> Area {
+    let s = sizes(a)
+    let b = board_box(a,2*a.audio.board.menu+1)
+    let w = least(s.menu,a.width-2*s.gap)
+    let h = 4*s.menu_row+2*s.menu_pad
+    area(most(s.gap,b.x+b.w-w),if b.y+b.h+h+s.gap < a.height {b.y+b.h} else {b.y-h},w,h)
+}
+priv fn pad_option(mut a: App,n: i32) {
+    let i = a.audio.board.menu
+    a.audio.board.menu = -1
+    if i < 0 || n < 0 {return}
+    if n == 3 {
+        if a.audio.board.playing >= 0 {a.audio.board.note = "Stop channel playback before previewing.";return}
+        a.audio.board.note = ""
+        a.audio.board.preview = i
+        a.audio.board.restart = true
+        return
+    }
+    if n == 0 {a.audio.board.picking = i;a.audio.board.note = "Press a key. Backspace clears it.";return}
+    if n == 1 {
+        a.audio.board.rename = i
+        a.audio.board.text = ""
+        a.audio.board.note = "Type a name and press Enter."
+        return
+    }
+    if a.audio.board.preview == i {a.audio.board.preview = -1}
+    if a.audio.board.playing == i {stop_board(mut a.audio)}
+    a.extra.pad = .Some(pad_at(a,i.to_u64()))
+    a.audio.board.note = "Sound removed · Ctrl+Z to undo"
+    store_pad(mut a,Pad {pin:a.chat.pin.clone(),slot:i.to_u64(),hidden:i<3})
+    a.audio.board.first = 0
+    a.audio.board.row = pad_rows(a)[0]
+}
+priv fn board_scroll(mut a: App,step: i32) {
+    if a.audio.board.menu >= 0 || a.audio.board.rename >= 0 || a.audio.board.picking >= 0 {return}
+    let rows = pad_rows(a)
+    let n = board_capacity(a)
+    let total = most(1,(rows.len().to_i32()+1)/2)
+    let first = board_first(a,total)
+    a.audio.board.first = std.num.clamp(first/n+step,0,(total-1)/n)*n
+
+}
+priv fn board_action(mut a: App,row: i32) {
+    a.audio.board.row = row
+    a.audio.board.note = ""
+    a.audio.board.picking = -1
+    if row == BOARD_STOP {a.audio.board.preview = -1;stop_board(mut a.audio);return}
+    if row == BOARD_DONE && a.audio.board.quick {board_open(mut a);return}
+    if row == BOARD_DONE {resume_editing(mut a);return}
+    if a.audio.board.browse >= 0 || row == BOARD_LEVEL {return}
+    if row >= BOARD_BACK {board_scroll(mut a,if row == BOARD_BACK {-1} else {1});return}
+    let i = row/2
+    let pad = pad_at(a,i.to_u64())
+    if i >= 3 && pad.path.is_empty() {a.audio.board.browse = i;return}
+    if a.audio.board.quick && row%2 == 1 {
+        if a.audio.board.preview == i {a.audio.board.preview = -1;return}
+        a.audio.board.preview = i
+        a.audio.board.restart = true
+        return
+    }
+    if row%2 == 1 {a.audio.board.menu = i;a.audio.board.option = 0;return}
+    pad_play(mut a,pad)
+}
+priv fn board_click(mut a: App,x: i32,y: i32) {
+    if !voice_live(a) {
+        if prompt_button(a,voice_body(a)).has(x,y) {resume_editing(mut a);show_home(mut a)}
+        return
+    }
+    if a.audio.board.quick && !quick_panel(a).has(x,y) {resume_editing(mut a);return}
+    if a.audio.board.rename >= 0 {return}
+    if a.audio.board.menu >= 0 {
+        let s = sizes(a)
+        let menu = inset(board_menu(a),s.menu_pad)
+        pad_option(mut a,if menu.has(x,y) {(y-menu.y)/s.menu_row} else {-1})
+        return
+    }
+    let rows = pad_rows(a)
+    let last = if rows.len().to_i32() > 2*board_capacity(a) {BOARD_NEXT} else {BOARD_DONE}
+    for row in BOARD_LEVEL..=last {rows.push(row)}
+    if a.audio.board.quick {
+        for row in rows {
+            if row < BOARD_LEVEL && row%2 == 1 && quick_box(a,row).has(x,y) {board_action(mut a,row);return}
+        }
+    }
+    for row in rows {
+        let b = board_box(a,row)
+        if !b.has(x,y) {continue}
+        board_action(mut a,row)
+        if row == BOARD_LEVEL {
+            a.audio.prefs.board_volume = std.num.clamp((x-b.x)*100/most(1,b.w-1),0,100).to_u8()
+            a.audio.save = true
+        }
+        return
+    }
+}
+priv fn board_key(mut a: App,key: str,shift: bool) {
+    if !voice_live(a) {
+        if key == "Escape" {resume_editing(mut a)}
+        if key == "Return" {resume_editing(mut a);show_home(mut a)}
+        return
+    }
+    let back = shift || key == "Up"
+    if a.audio.board.menu >= 0 {
+        if key == "Escape" {pad_option(mut a,-1)}
+        else if key == "Return" {pad_option(mut a,a.audio.board.option)}
+        else if key == "Tab" || key == "Up" || key == "Down" {a.audio.board.option = (a.audio.board.option+if back {3} else {1})%4}
+        return
+    }
+    if key == "Escape" {stop_board(mut a.audio);resume_editing(mut a);return}
+    let row = a.audio.board.row
+    if key == "PageUp" || key == "PageDown" {
+        board_scroll(mut a,if key == "PageDown" {1} else {-1})
+        let rows = pad_rows(a)
+        if !rows.is_empty() {a.audio.board.row = rows[(a.audio.board.first*2).to_u64()]}
+    }
+    else if key == "Return" && board_box(a,row).w > 0 {board_action(mut a,row)}
+    else if key == "Tab" || key == "Up" || key == "Down" {
+        let rows = pad_rows(a)
+        for k in BOARD_LEVEL..=BOARD_DONE {rows.push(k)}
+        let j = for i in 0..rows.len() {if rows[i] == row {break i}} else {0u64}
+        let at = (j+if back {rows.len()-1} else {1})%rows.len()
+        a.audio.board.row = rows[at]
+        let n = board_capacity(a)
+        if rows[at] < BOARD_LEVEL {a.audio.board.first = at.to_i32()/2/n*n}
+    } else if row == BOARD_LEVEL && (key == "Left" || key == "Right") {
+        a.audio.prefs.board_volume = std.num.clamp(a.audio.prefs.board_volume.to_i32()+if key == "Left" {-5} else {5},0,100).to_u8()
+        a.audio.save = true
+    }
+}
+
+priv fn rename_key(mut a: App,physical: u64,mods: u64,repeat: bool) needs {Native,std.Unsafe} {
+    let key = layout_key(a,physical >> 32,mods)
+    if key == "Return" || key == "Escape" {
+        if repeat {return}
+        if key == "Return" {
+            let pad = pad_at(a,a.audio.board.rename.to_u64())
+            pad.name = a.audio.board.text.trim().clone()
+            if !valid(pad.name) {return}
+            store_pad(mut a,move pad)
+        }
+        a.audio.board.rename = -1
+        a.audio.board.note = ""
+        return
+    }
+    let text = std.mem.take(mut a.audio.board.text)
+    edit_label(mut a,mut text,physical,mods,repeat,key)
+    a.audio.board.text = move text
+}

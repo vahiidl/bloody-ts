@@ -1,0 +1,54 @@
+namespace sonora
+
+// The portal can decline an entire request, or return only some keys.
+// Keep failures on the requested rows so retrying one cannot erase another.
+const KEY_SERVICE: str = "Desktop shortcut service unavailable"
+const KEY_REFUSED: str = "Desktop permission refused"
+const KEY_CONFLICT: str = "Key already in use"
+const KEY_UNASSIGNED: str = "Desktop did not assign this key"
+const KEY_UNSUPPORTED: str = "Desktop shortcuts unsupported"
+
+struct DesktopStatus {
+    config: str = "", installed: str = "", edit: bool = false, note: str = "",
+    hyprland: bool = false, lookup: bool = false, lines: [str;4] = ["","","",""],
+    manual: [bool;4] = [false;4],
+    error: [str;4] = ["","","",""]
+}
+
+priv fn hypr_session(desktop: str) -> bool {
+    for name in std.text.split(desktop,":") {
+        if std.text.ascii_lower_str(name) == "hyprland" {return true}
+    }
+    false
+}
+
+priv fn desktop_failure(name: str) -> str {
+    if name.ends_with(".NotAllowed") || name.ends_with(".AccessDenied") || name.ends_with(".Cancelled") {return KEY_REFUSED}
+    if name.ends_with(".AlreadyExists") || name.ends_with(".AlreadyBound") || name.ends_with(".Conflict") {return KEY_CONFLICT}
+    if name.ends_with(".UnknownMethod") || name.ends_with(".UnknownInterface") || name.ends_with(".NotSupported") {return KEY_UNSUPPORTED}
+    KEY_SERVICE
+}
+
+priv fn fail_shortcut(mut v: VoicePanel,i: u64,reason: str) {
+    v.desktop.error[i] = reason.clone()
+    if i == 0 {v.prefs.global_ptt = false; if v.retry_desktop {v.offer_desktop = true;v.desktop_yes = false}}
+    else {v.prefs.desktop_mutes &= 255u8 ^ (1u8 << i.to_u8())}
+    v.save = true
+}
+
+priv fn desktop_hint(v: VoicePanel,i: u64,name: str) -> str {
+    if v.desktop.manual[i] && !v.desktop.lines[i].is_empty() {return v.desktop.lines[i].clone()}
+    if v.desktop.manual[i] {return "Bind $name in Hyprland · hyprctl globalshortcuts → :${DESKTOP_IDS[i]}"}
+    v.desktop.error[i].clone()
+}
+
+priv fn desktop_action_width(a: App,i: i32) -> i32 {
+    if i >= 0 && i < 4 && !a.audio.desktop.error[i.to_u64()].is_empty() {return 76}
+    sizes(a).switch_hit
+}
+
+priv fn local_shortcut(l:Language,v:VoicePanel,i:u64,name:str) -> str {
+    if !v.desktop.manual[i] {return tr(l,v.desktop.error[i])}
+    if !v.desktop.lines[i].is_empty() {return v.desktop.lines[i].clone()}
+    phrase(l,"Bind {key} in Hyprland · {command}",["key",name.clone(),"command","hyprctl globalshortcuts → :${DESKTOP_IDS[i]}"])
+}

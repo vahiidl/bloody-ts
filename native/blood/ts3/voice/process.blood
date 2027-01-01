@@ -1,0 +1,165 @@
+namespace voice
+
+// 480-sample sine windows, 240-sample hop and zero padding to a radix-2 FFT.
+// Two consecutive squared windows sum to one. Reconstruct the earlier half
+// immediately, adding exactly 5 ms to the existing 20 ms capture cadence.
+priv struct Filter {
+    ready: bool = false,
+    window: [f64;480] = [0.0;480],
+    cosine: [f64;256] = [0.0;256], sine: [f64;256] = [0.0;256],
+    previous: [f64;240] = [0.0;240], overlap: [f64;240] = [0.0;240],
+    power: [f64;257] = [0.0;257], noise: [f64;257] = [0.0;257],
+    gain: [f64;257] = [0.0;257]
+}
+
+priv fn prepare_filter(mut f: Filter) {
+    for k in 0..256 {
+        let phase = k.to_f64()*3.141592653589793/256.0
+        f.cosine[k] = std.f64.cos(phase)
+        f.sine[k] = std.f64.sin(phase)
+    }
+    for k in 0..480 {f.window[k] = std.f64.sin((k.to_f64()+0.5)*3.141592653589793/480.0)}
+}
+
+priv fn transform(f: Filter,mut re: [f64],mut im: [f64],direction: f64) {
+    let j = 0u64
+    for i in 1..512 {
+        let bit = 256u64
+        while (j & bit) != 0 {j -= bit; bit = bit >> 1}
+        j += bit
+        if j > i {
+            let r = re[j]
+            let m = im[j]
+            re[j] = re[i]
+            im[j] = im[i]
+            re[i] = r
+            im[i] = m
+        }
+    }
+    let half = 1u64
+    while half < 512 {
+        let stride = 256/half
+        for k in 0..half {
+            let a = f.cosine[k*stride]
+            let b = f.sine[k*stride]*direction
+            let i = k
+            while i < 512 {
+                let other = i+half
+                let r = a*re[other]-b*im[other]
+                let m = a*im[other]+b*re[other]
+                re[other] = re[i]-r
+                im[other] = im[i]-m
+                re[i] += r
+                im[i] += m
+                i += 2*half
+            }
+        }
+        half *= 2
+    }
+}
+
+// Asymmetric noise tracking per bin. Limit upward motion during strong
+// onsets, follow dips quickly and retain a little ambience between words.
+priv fn attenuation(mut f: Filter,k: u64,p: f64) -> f64 {
+    if !f.ready {
+        f.power[k] = p
+        f.noise[k] = std.num.clamp(p,1.0,60000000.0)
+        f.gain[k] = 1.0
+    }
+    f.power[k] += 0.21*(p-f.power[k])
+    let noise = f.noise[k]
+    let delta = f.power[k]-noise
+    if delta < 0.0 {f.noise[k] += 0.07*delta}
+    // Digital silence while opening the mic is not a useful room estimate.
+    // Allow the first quiet background (about -54 dBFS across bins)
+    // to settle without waiting seconds for a near-zero floor to grow.
+    else {f.noise[k] += 0.012*std.num.clamp(delta,0.0,3.0*noise+1200000.0)}
+    let desired = std.num.clamp(1.0-1.42*f.noise[k]/(1.0+f.power[k]),0.20,1.0)
+    let rate = if desired > f.gain[k] {0.72} else {0.21}
+    f.gain[k] += (desired-f.gain[k])*rate
+    f.gain[k]
+}
+
+priv fn reduce(mut f: Filter,mut pcm: [i16]) {
+    if !f.ready {prepare_filter(mut f)}
+    for hop in 0..4 {
+        let re = [0.0f64;512]
+        let im = [0.0f64;512]
+        for j in 0..240 {
+            let sample = pcm[240*hop+j].to_f64()
+            re[j] = f.previous[j]*f.window[j]
+            re[j+240] = sample*f.window[j+240]
+            f.previous[j] = sample
+        }
+        transform(f,mut re,mut im,-1.0)
+        for k in 0..257 {
+            let g = attenuation(mut f,k,re[k]*re[k]+im[k]*im[k])
+            re[k] *= g
+            im[k] *= g
+            if k != 0 && k != 256 {
+                re[512-k] = re[k]
+                im[512-k] = -im[k]
+            }
+        }
+        f.ready = true
+        transform(f,mut re,mut im,1.0)
+        for j in 0..240 {
+            let value = f.overlap[j]+re[j]*f.window[j]/512.0
+            pcm[240*hop+j] = saturate(value.to_i32())
+            f.overlap[j] = re[j+240]*f.window[j+240]/512.0
+        }
+    }
+}
+
+// Level speech slowly. Freeze in quiet frames and avoid boosting steady
+// background. Interpolate the gain and cap it by the current frame peak.
+@derive(Copy) priv struct Leveler {
+    gain: f64 = 1.0, floor: f64 = 800.0, envelope: f64 = 0.0
+}
+priv fn normalize(mut l: Leveler,mut pcm: [i16],gain: u8) {
+    let power = 0.0f64
+    let peak = 1.0f64
+    for sample in pcm {
+        let n = sample.to_f64()
+        if n > peak {peak = n}
+        if -n > peak {peak = -n}
+        power += n*n
+    }
+    let rms = std.f64.sqrt(power/960.0)
+    l.floor += (rms-l.floor)*if rms < l.floor {0.20} else {0.002}
+    let target = l.gain
+    if rms > 540.0 && (rms > 1.8*l.floor || rms > 3000.0) {
+        if rms > l.envelope {l.envelope = rms} else {l.envelope += 0.045*(rms-l.envelope)}
+        let ideal = std.num.clamp(3200.0/l.envelope,0.25,4.0)
+        target += (ideal-target)*if ideal < target {0.32} else {0.042}
+    } else if target > 1.0 {
+        target += (1.0-target)*0.12
+    }
+    let limit = 32000.0/peak*if gain > 100 {100.0/gain.to_f64()} else {1.0}
+    if target > limit {target = limit}
+    if l.gain > limit {l.gain = limit}
+    let step = (target-l.gain)/960.0
+    for i in 0..samples {
+        l.gain += step
+        pcm[i] = saturate((pcm[i].to_f64()*l.gain).to_i32())
+    }
+    l.gain = target
+}
+
+@derive(Copy) pub struct Processing {pub noise: bool, pub automatic_gain: bool}
+pub fn processing(mut v: Session,options: Processing) {
+    let noise = options.noise
+    let automatic_gain = options.automatic_gain
+    if v.noise != noise {v.filter = Filter {}}
+    if v.automatic_gain != automatic_gain || v.noise != noise {v.leveler = Leveler {}}
+    v.noise = noise
+    v.automatic_gain = automatic_gain
+}
+priv fn process_input(mut v: Session,mut pcm: [i16]) {
+    if v.noise {reduce(mut v.filter,mut pcm)}
+    // Do not let gain recovery open the activation gate. The meter and
+    // threshold reflect filtered input and the user's manual gain only.
+    v.level = level_at(pcm,v.input_gain)
+    if v.automatic_gain {normalize(mut v.leveler,mut pcm,v.input_gain)}
+    scale(mut pcm,v.input_gain)
+}

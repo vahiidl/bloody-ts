@@ -1,0 +1,59 @@
+namespace sonora
+priv fn signal_path(a: App) -> str {
+    let dir = std.path.parent(a.start.store) ?? {return ""}
+    if std.path.is_abs_in(std.path.host_flavor(),dir) {"$dir/chat-signals.json"} else {""}
+}
+priv fn load_signals(mut a: App) needs {std.sys.Fs} {
+    let bytes = std.sys.Fs.read_regular_bounded(signal_path(a),512) ?? {return}
+    a.signals.prefs = std.json.decode_bytes<SignalPrefs>(bytes) ?? SignalPrefs {}
+}
+priv fn save_signals(mut a: App,mut others: Vec<Background>) needs {std.sys.Fs} {
+    a.signals.save = false
+    for i in 0..others.len() {
+        others[i].state.signals.prefs = a.signals.prefs
+        others[i].state.signals.until = 0
+    }
+    let file = signal_path(a)
+    let dir = std.path.parent(file) ?? {a.library.error = "Can’t save chat preferences.";return}
+    try {
+        std.sys.Fs.make_dir_all(dir)?
+        std.sys.Fs.write("$file.new",std.bytes.of_str(std.json.encode(a.signals.prefs)))?
+        std.sys.Fs.rename("$file.new",file)?
+    } catch {std.sys.IoError {..} => {a.library.error = "Chat preferences changed for this run only."}}
+}
+priv fn signal_option(mut a: App,cmd: str) -> bool {
+    if cmd == "reactions" {a.signals.prefs.reactions = !a.signals.prefs.reactions}
+    else if cmd == "show_typing" {a.signals.prefs.show_typing = !a.signals.prefs.show_typing}
+    else if cmd == "send_typing" {a.signals.prefs.send_typing = !a.signals.prefs.send_typing}
+    else {return false}
+    a.signals.save = true
+    a.signals.until = 0
+    a.signals.queued = ChatSignal {}
+    a.finder.revision += 1
+    true
+}
+priv fn signal_controls(mut c: Canvas,a: App,b: Area) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    let t = c.theme
+    let line = most(s.line,a.metrics.line)
+    let y = b.y
+    y += s.gap
+    ui_text(mut c,area(b.x,y,b.w,line),tr(c.lang,"Reactions and typing"),s.sub,true,t.ink,false)
+    y += line
+    ui_text(mut c,area(b.x,y,b.w,line),tr(c.lang,"Only Bloody TS users see reactions and channel typing."),s.small,false,t.dim,false)
+    y += line+s.section_after+card_padding(a)
+    let row = setting_height(a)
+    settings_rows(mut c,a,y,y+row*3)
+    let p = a.signals.prefs
+    let flags = [p.reactions,p.show_typing,p.send_typing]
+    let titles = [tr(c.lang,"Reactions"),tr(c.lang,"Show typing notices"),tr(c.lang,"Let others see when I’m typing")]
+    let cmds = ["reactions","show_typing","send_typing"]
+    for i in 0..3 {
+        let box = area(b.x,y,b.w,row)
+        let hit = setting_row(mut c,box,i == 0,true,false)
+        c.library_view.buttons.push(LibraryHit {box:hit,cmd:cmds[i].clone()})
+        ui_text(mut c,area(b.x,y,box.w-s.switch_hit,row),titles[i],s.body,false,t.ink,false)
+        ui_switch(mut c,setting_switch(s,box),flags[i],false,true)
+        y += row
+    }
+}

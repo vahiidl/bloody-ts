@@ -1,0 +1,29 @@
+namespace sonora
+
+test "guest passwords require a grant and keep the new secret out of the description" {
+    provide {Unicode} {
+        let a = tools_fixture()?
+        close_tools(mut a)
+        open_tools(mut a,"server","")
+        guest_activate(mut a,GUEST_LIST,1)
+        assert !guest_active(a)
+        assert receive(mut a.chat,mut a.d,Notice {event:"guest_rights",session:1,id:2})?
+        guest_activate(mut a,GUEST_LIST,1)
+        let id = a.chat.pending.id
+        assert receive(mut a.chat,mut a.d,Notice {event:"admin",session:1,id,kind:"guests"})?
+        guest_activate(mut a,GUEST_NEW,2)
+        assert bind_editor(mut a) && a.editor.owner == "home/action"
+        replace_text(mut a,"Workshop")
+        focus_slot(mut a,ROOM_PASSWORD)
+        assert bind_editor(mut a) && a.editor.owner == "home/password" && secret_field(a)
+        replace_text(mut a,"test-only")
+        guest_activate(mut a,GUEST_ROOM,3)
+        guest_activate(mut a,GUEST_START+1,4)
+        guest_activate(mut a,GUEST_LENGTH,5)
+        guest_activate(mut a,SLOT_CONNECT,6)
+        let q = std.json.decode<AdminRequest>(a.chat.outbound)?
+        let pass = std.json.decode<GuestPass>(q.body)?
+        assert pass.seconds == 900 && pass.channel == 1 && pass.description == "Workshop"
+        assert a.chat.pending.body.is_empty() && a.chat.drafts.is_empty()
+    }
+}

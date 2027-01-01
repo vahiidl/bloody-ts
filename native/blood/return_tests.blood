@@ -1,0 +1,127 @@
+namespace sonora
+
+// Use the same press and release handlers as the SDL loop. Floating point
+// coordinates here are (32,84), the first tile in the default rail.
+priv fn click_first_server(mut a: App) {
+    show_servers(mut a)
+    a.home.hits.push(HomeHit {slot:RAIL,box:area(12,64,40,40)})
+    for kind in [0x401u64,0x402] {
+        assert rail_gesture(mut a,[kind,9000000,1,(0x42000000u64 << 32)|0x10001,0x42a80000],10)
+    }
+}
+
+test "rail returns from pending or failed login to a focused chat with working audio" {
+    provide {Unicode,Native,std.Unsafe} {
+        for page in ["pending","failed","cancel"] {
+            let a = alert_app()?
+            joined_server(mut a)
+            sync_voice(mut a)
+            a.audio.sound = true
+            a.audio.want_mic = true
+            a.audio.held = true
+            a.audio.background = true
+            a.home.hits = [HomeHit {slot:RAIL_ADD,box:area(12,112,40,40)}]
+            process_event(mut a,[0x401u64,0,1,(0x42000000u64 << 32)|0x10001,0x43040000])
+            assert a.home.page == "add"
+            assert bind_editor(mut a)
+            text_event(mut a,"localhost",false)
+            show_servers(mut a)
+            process_event(mut a,[0x300u64,0,0,13u64 << 32,0])
+            process_event(mut a,[0x301u64,0,0,13u64 << 32,0])
+            let helper = Helper {process:1}
+            let others: Vec<Background> = []
+            let ready = SendReadiness {}
+            assert connection_switch(mut a,mut helper,mut ready,mut others,2)
+            assert a.chat.connecting && !voice_live(a) && voice_live(others[0].state)
+            assert others[0].state.audio.want_mic
+            assert others[0].state.audio.sound && others[0].helper.park == 0
+            assert !route_voice(mut a,helper,mut others)
+            if page != "pending" {
+                ended(mut a.chat,"TeamSpeak error 521")
+                assert a.chat.error_number == "521" && a.chat.status == "You are already connected to this server with this identity."
+                if page == "cancel" {process_event(mut a,[0x300u64,0,0,27u64 << 32,0])}
+                assert !route_voice(mut a,helper,mut others)
+            }
+            click_first_server(mut a)
+            assert connection_switch(mut a,mut helper,mut ready,mut others,3)
+            if page == "pending" {assert others[0].state.chat.connecting}
+            assert a.chat.session == 1 && voice_live(a) && a.audio.sound && !at_start(a)
+            assert a.home.page.is_empty() && a.draft_focus && !a.tree && bind_editor(mut a)
+            input_frame(mut a.input,1,10000000)
+            a.editor.active = true
+            assert publish_draft(mut a,test_field(),true,10000000)
+            let key = [0x300u64,15000000,1,(115u64 << 32)+22,0]
+            assert !foreign_press(mut a,key,16000000)
+            process_event(mut a,key)
+            admitted_edit(mut a,key)
+            deliver_text(mut a,"Still here",false,false,16000000,17000000)
+            assert current_text(a) == "Still here" && a.input.held.is_empty()
+            process_event(mut a,[0x300u64,18000000,1,13u64 << 32,0])
+            assert a.chat.pending.body == "Still here" && a.chat.pending.scope == chat_scope(a.chat)
+            a.home.hits = [HomeHit {slot:RAIL_ADD,box:area(12,112,40,40)}]
+            process_event(mut a,[0x401u64,0,1,(0x42000000u64 << 32)|0x10001,0x43040000])
+            assert a.home.page == "add"
+        }
+    }
+}
+
+test "lost server resumes muted playback only after exit and retries cannot take it back" {
+    provide {Unicode} {
+        let first = alert_app()?
+        first.silent = true
+        let others: Vec<Background> = [Background {state:first,helper:Helper {process:1},ready:SendReadiness {},armed:true}]
+        let a = alert_app()?
+        a.chat.address = "second.invalid"
+        ended(mut a.chat,"Connection timeout")
+        let h = Helper {process:2}
+        assert !route_voice(mut a,h,mut others) && others[0].state.silent
+        h.process = 0
+        assert route_voice(mut a,h,mut others)
+        assert !others[0].armed && voice_live(others[0].state) && !others[0].state.audio.want_mic
+        assert !a.deck.take_voice && a.silent
+        a.chat.retry = Reconnect {}
+        a.chat.connected = true
+        a.chat.joined = 1
+        assert !route_voice(mut a,h,mut others) && !voice_live(a)
+    }
+}
+
+test "rail cancels forms, dismisses settings and quarantines queued secret text" {
+    provide {Unicode} {
+        for page in ["tools","password","contact","voice","keys","appearance","find"] {
+            let a = alert_app()?
+            if page == "tools" || page == "password" || page == "contact" {home_page(mut a,page,SLOT_NAME)}
+            else {a.guard.mode = page.clone()}
+            let _ = bind_editor(mut a)
+            click_first_server(mut a)
+            assert a.guard.mode.is_empty() && a.home.page.is_empty() && a.draft_focus && !at_start(a)
+            if page == "password" {
+                assert bind_editor(mut a)
+                deliver_text(mut a,"secret",false,true,0,0)
+                assert a.input.held.is_empty() && current_text(a).is_empty()
+            }
+        }
+    }
+}
+
+test "connection errors have exact codes, actionable labels and no number on the next attempt" {
+    let a = server_app()
+    for code in ["521","513","516","1027","1028","3329","519","781"] {
+        connect_next(mut a.chat,10)
+        assert a.chat.error_number.is_empty()
+        ended(mut a.chat,"TeamSpeak error $code")
+        assert a.chat.error_number == code && !a.chat.status.contains("TeamSpeak error")
+    }
+    assert readable_error(mut a.chat,"TeamSpeak error 5210") != readable_error(mut a.chat,"TeamSpeak error 521")
+    assert readable_error(mut a.chat,"Server address not found").contains("Check")
+}
+
+test "cancelled login is kept for reaping and then the rail can start it again" {
+    let a = server_app()
+    connect_next(mut a.chat,10)
+    offline(mut a.chat,"Connection cancelled.")
+    let list: Vec<Background> = [Background {state:a,helper:Helper {process:9},ready:SendReadiness {}}]
+    assert !prune_cancelled(mut list)
+    list[0].helper.process = 0
+    assert prune_cancelled(mut list) && list.is_empty()
+}

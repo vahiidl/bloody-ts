@@ -1,0 +1,119 @@
+namespace sonora
+
+// Only these public fields leave the UI process. Never serialize App, Chat,
+// Saved or a launch request to a subscriber.
+@derive(std.Json) struct BarPerson {name:str, talking:bool, me:bool}
+@derive(std.Json) struct BarBookmark {id:str,name:str,visited:u64}
+@derive(std.Json) struct BarStatus {
+    language:str = "", unreadText:str = "",
+    running:bool = true, connected:bool = false, server:str = "", channel:str = "", channelId:str = "",
+    desktopMic:bool = false, micWarning:bool = false, micClosed:bool = false,
+    mic:bool = false, sound:bool = true, volume:u8 = 100, away:bool = false, dnd:bool = false,
+    talking:bool = false, unread:u64 = 0, people:Vec<BarPerson> = [], bookmarks:Vec<BarBookmark> = []
+}
+priv fn bar_id(s:Saved) -> str {
+    let fields:Vec<str> = [s.address.clone(),s.profile.clone(),"${s.shortcut}"]
+    std.enc.hex_str(std.crypto.sha256(std.json.encode(fields)))[0..16].clone()
+}
+priv fn bar_room(mut data:BarStatus,a:App,h:Chat,d:Directory) {
+    if !h.connected {return}
+    data.connected = true
+    if a.privacy {return}
+    data.server = h.live.get(server_scope(h)) ?? server_title_for(a,h.address)
+    data.channelId = "${h.joined}"
+    let i = d.rooms.lookup("1/${h.joined}") ?? {return}
+    data.channel = d.entries[i].row.name.clone()
+    for e in d.entries {
+        if e.rid != h.joined || e.row.uid.is_empty() {continue}
+        let me = e.row.uid == h.uid
+        if me {data.away = e.away}
+        let talking = (!me || a.audio.mic) && (e.row.talking || a.audio.talking.contains(e.row.uid))
+        if talking {data.talking = true}
+        if data.people.len() < 128 {data.people.push(BarPerson {name:e.row.name.clone(),talking,me})}
+    }
+}
+priv fn bar_snapshot(a:App,list:Vec<Background>) -> str {
+    let data = BarStatus {language:if a.lang.choice == 0 {""} else {a.lang.code.clone()},desktopMic:a.audio.background,micWarning:a.audio.warning,micClosed:a.audio.stop_until != 0,
+        mic:a.audio.mic,sound:a.audio.prefs.sound,volume:a.audio.prefs.output_gain,
+        dnd:a.alerts.prefs.dnd,unread:inbox_count(a,a.chat)}
+    if a.deck.listening.is_empty() {bar_room(mut data,a,a.chat,a.d)}
+    for b in list {
+        data.unread += inbox_count(a,b.state.chat)
+        if !a.deck.listening.is_empty() && b.state.chat.address == a.deck.listening {
+            bar_room(mut data,a,b.state.chat,b.state.d)
+        }
+    }
+    if !a.privacy {
+        for s in a.chat.saved {
+            if !s.bookmark {continue}
+            let i = data.bookmarks.len()
+            while i > 0 && data.bookmarks[i-1].visited < s.visited {i -= 1}
+            data.bookmarks.insert(i,BarBookmark {id:bar_id(s),name:server_title(s),visited:s.visited}) ?? {continue}
+        }
+    }
+    if !data.language.is_empty() && data.unread > 0 {data.unreadText = counted(a.lang,data.unread,"{count} unread message","{count} unread messages")}
+    std.json.encode(data)
+}
+priv fn control_room(mut a:App,op:str,arg:str,t:u64) -> bool {
+    if !a.chat.connected || !a.chat.pending.kind.is_empty() || !a.chat.outbound.is_empty() {return false}
+    if op == "disconnect" {request_disconnect(mut a,t);return true}
+    if op == "join" {
+        let id = std.num.parse_u64(arg) ?? {return false}
+        if id == a.chat.joined {return true}
+        request_join(mut a.chat,id,t)
+        return a.chat.pending.kind == "join"
+    }
+    if op != "away" {return false}
+    let pos = a.d.people.lookup("1/${a.chat.uid}") ?? {return false}
+    let back = a.d.entries[pos].away
+    if (arg == "off") == !back && !arg.is_empty() {return true}
+    if !reserve_request(mut a.chat) {return false}
+    let q = ServerAction {session:a.chat.session,id:a.chat.sequence,kind:if back {"back"} else {"away"}}
+    a.chat.pending = Outgoing {kind:"action",target:q.kind.clone(),id:q.id,session:q.session,deadline:t+patience(a.chat,false)}
+    a.chat.outbound = std.json.encode(q)
+    true
+}
+priv fn control_action(mut a:App,mut list:Vec<Background>,op:str,arg:str,t:u64) -> bool {
+    if op == "connect" {
+        if !launch_ready(a) {return false}
+        for i in 0..a.chat.saved.len() {
+            if a.chat.saved[i].bookmark && bar_id(a.chat.saved[i]) == arg {choose_server(mut a,i,t);return true}
+        }
+        return false
+    }
+    if op == "volume" {
+        let step = arg == "+5" || arg == "-5"
+        let n = if step {a.audio.prefs.output_gain.to_i32()+if arg == "+5" {5} else {-5}} else {std.num.parse_i32(arg) ?? {return false}}
+        if !step && (n < 0 || n > 200) {return false}
+        set_voice_slider(mut a.audio,V_OUTPUT_GAIN,std.num.clamp(n,0,200))
+        return true
+    }
+    if op == "ptt" {
+        if arg == "up" {if a.audio.background {release_ptt(mut a.audio)};return true}
+        if arg != "down" || !voice_controls(a) {return false}
+        if a.audio.background {close_desktop_hold(mut a.audio);return true}
+        start_hold(mut a.audio,true)
+        return a.audio.held
+    }
+    if op != "join" && arg != "on" && arg != "off" && !arg.is_empty() {return false}
+    if op == "dnd" {
+        if arg.is_empty() || (arg == "on") != a.alerts.prefs.dnd {
+            if a.alerts.prefs.dnd {stop_quiet(mut a,DND)} else {start_quiet(mut a,DND,"Do not disturb",0)}
+        }
+        return true
+    }
+    if op == "mic" || op == "sound" {
+        if op == "mic" && !voice_controls(a) {return false}
+        let enabled = if op == "mic" {a.audio.want_mic} else {a.audio.prefs.sound}
+        if arg.is_empty() || (arg == "on") != enabled {voice_toggle(mut a.audio,if op == "mic" {0} else {1})}
+        return true
+    }
+    if a.deck.listening.is_empty() {return control_room(mut a,op,arg,t)}
+    for i in 0..list.len() {
+        if list[i].state.chat.address == a.deck.listening {
+            list[i].armed = false
+            return control_room(mut list[i].state,op,arg,t)
+        }
+    }
+    false
+}

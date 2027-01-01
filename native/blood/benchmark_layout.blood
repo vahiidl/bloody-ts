@@ -1,0 +1,47 @@
+namespace sonora
+// Opt-in geometry for benchmarks/wayland. Only report numeric coordinates
+// and selection state from a successful frame. Never dispatch an action.
+priv fn bench_point(b: Area) -> str { "${b.x+b.w/2},${b.y+b.h/2}" }
+priv fn benchmark_layout(a: App,c: Canvas) -> str {
+    let line = "layout compact=${a.compact}"
+    if a.chat.teamspeak {
+        line.push(" edge=${side_width(a)} detail=${header_end(a)} split=${a.extra.split}")
+        for bar in c.ui.bars {line.push(" bar_${bar.kind}=${bench_point(bar.thumb)}")}
+        line.push(" session=${a.chat.session} online=${a.chat.connected} voice=${voice_live(a)} other=${a.deck.badges.len()}")
+        for hit in c.home_hits {
+            if hit.slot >= RAIL && hit.slot-RAIL < a.chat.saved.len() {line.push(" rail${hit.slot-RAIL}=${bench_point(hit.box)}")}
+        }
+        for i in 0..a.deck.badges.len() {
+            let badge: view Badge = a.deck.badges[i]
+            line.push(" online$i=${badge.online} unread$i=${badge.unread} mentions$i=${badge.mentions}")
+        }
+    }
+    if a.guard.mode == "find" {
+        line.push(" matches=${find_matches(a)} query=${a.finder.query.len()} rows=${a.d.entries.len()}")
+    } else if a.guard.mode == "keys" {
+        line.push(" shortcuts=${key_count()}")
+    } else if !a.manager {
+        let l = layout(a)
+        let selected = a.d.current
+        let tree = a.d.entries[selected].tree
+        let rooms: view Vec<u64> = a.d.visible[tree]
+        let top = first(a)
+        let base = server_start(a)
+        line.push(" selected=$selected tree=$tree")
+        for i in 0..2 {
+            if top+i < rooms.len() {line.push(" room$i=${bench_point(room_area(l,i))},${rooms[top+i]}")}
+            if base+i < a.d.servers.len() {line.push(" server$i=${bench_point(server_area(i))},${base+i}")}
+        }
+    } else if at_start(a) {
+        line.push(" dialog=${a.home.page == "add" || a.home.page == "bookmark"}")
+        for hit in c.home_hits {
+            if hit.slot == BROWSE {line.push(" browse=${bench_point(hit.box)}")}
+            if hit.slot == IDENTITY {line.push(" identity=${bench_point(hit.box)}")}
+            if hit.slot == ADD_SERVER {line.push(" menu=${bench_point(hit.box)}")}
+        }
+    } else {
+        let variant = if !a.chat.teamspeak {"relay"} else if a.compact {"compact"} else {"default"}
+        line.push(" transcript=$variant history=${bench_point(plan(a).chat)} roster=${bench_point(chat_row(a,1))}")
+    }
+    line
+}

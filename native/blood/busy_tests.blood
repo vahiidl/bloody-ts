@@ -1,0 +1,93 @@
+namespace sonora
+test "full split roster preserves live room epochs and rejects duplicates atomically" {
+    provide { Unicode } {
+        let d = Directory {}
+        let h = connected(mut d)?
+        let a = App {manager:true,d,chat:h}
+        let key = chat_scope(a.chat)
+        edit_chat(mut a.chat,"keep",false)
+        let rooms: Vec<Room> = []
+        for i in 1..2049 {
+            rooms.push(Room {id:i,name:if i == 1 {"Lobby"} else {"Room $i"},people:[Person {name:"User $i",uid:"peer/$i"}]})
+        }
+        let notice = Notice {event:"roster",session:7,joined:1,rooms}
+        let bytes = std.json.encode(notice)
+        let line = std.bytes.Bytes.new()
+        let start = 0u64
+        while start < bytes.len() {
+            let end = std.num.min(start+8191,bytes.len())
+            assert !receive_batch(mut line,mut a,bytes[start..end])?
+            assert a.chat.roster == 1 && a.d.people.contains("1/b")
+            start = end
+        }
+        assert receive_batch(mut line,mut a,"\n")?
+        assert a.d.entries.len() == 4096 && a.d.people.contains("1/peer/2048")
+        assert a.chat.roster == 2 && chat_scope(a.chat) == key && a.chat.drafts.get(key)? == "keep"
+        notice.rooms[2047].people[0].uid = "peer/1"
+        let refused = try { let _ = receive(mut a.chat,mut a.d,notice)?; false } catch {Invalid {why} => true}
+        assert refused && a.chat.roster == 2 && a.d.people.contains("1/peer/2048")
+    }
+}
+
+test "helper size limit applies to a single record across reads" {
+    provide { Unicode } {
+        let a = App {d:Directory {}}
+        let line = std.bytes.Bytes.new()
+        let ignored = r#"{"event":"disconnected","session":7}"#
+        assert !receive_batch(mut line,mut a,ignored)?
+        let pad = " ".repeat(1048576-ignored.len())
+        assert !receive_batch(mut line,mut a,pad)?
+        assert !receive_batch(mut line,mut a,"\n$ignored\n$ignored")?
+        assert line.len() == ignored.len()
+        assert !receive_batch(mut line,mut a,pad)?
+        let refused = try { let _ = receive_batch(mut line,mut a," \n")?; false } catch {Invalid {why} => true}
+        assert refused && line.len() == 1048576
+    }
+}
+
+test "cached live wraps follow width and font changes without retaining bodies" {
+    provide { Native,std.Unsafe } {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {}
+        defer close_fonts(c)
+        assert fonts(mut c,lib)
+        let p = Post {scope:"room/7/1/1",number:1,body:"The first line\nmore text  \n",author:"Bob",at:0}
+        assert post_lines(mut c,p,400).len() == 2
+        let hit = post_lines(mut c,p,400)
+        assert hit.len() == 2 && hit[1].end == "The first line\nmore text".len()
+        assert post_lines(mut c,p,36).len() > 2
+        assert c.transcript_wraps.rows.len() == 1
+        invalidate_text(mut c)
+        assert c.transcript_wraps.rows.is_empty()
+        let tall = Post {scope:"room/7/1/1",number:2,body:"x\n".repeat(33),author:"Bob",at:0}
+        assert post_lines(mut c,tall,400).len() == 33 && c.transcript_wraps.rows.is_empty()
+    }
+}
+
+test "background roster wheel continuity never transfers actions to replacement rows" {
+    provide { Native,Unicode } {
+        let d = Directory {}
+        let h = connected(mut d)?
+        let a = App {manager:true,d,chat:h,draft_focus:true}
+        let before = target(a)
+        let next = target(a)
+        next.roster += 1
+        next.rows.keys[1] = "direct/7/new"
+        assert roster_scroll(before.clone(),next.clone())
+        next.dest = "2"
+        assert !roster_scroll(before.clone(),next.clone())
+        next.dest = before.dest.clone()
+        next.w -= 1
+        assert !roster_scroll(before.clone(),next.clone())
+        next.w += 1
+        next.rows.offset += 1
+        assert !roster_scroll(before.clone(),next.clone())
+        let g = Gate {wheels:1,actions:1,clicks:1}
+        assert blocked_press(mut g,0x403,"",false)
+        assert !blocked_press(mut g,0x403,"",false)
+        assert blocked_press(mut g,0x401,"",false)
+        assert blocked_press(mut g,0x300,"Return",false)
+    }
+}

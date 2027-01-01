@@ -1,0 +1,179 @@
+namespace voice
+
+// One decoder per speaker and packet type. All timing advances in 20 ms
+// steps, including silence. Device priming is separate from network jitter.
+priv struct Speaker {
+    priority: bool = false, audible: u8 = 0, level: f64 = 1.0, applied: f64 = 1.0, measured: bool = false,
+    tail: [i32;28] = [0i32;28], shade: i32 = 0,
+    name: str = "", id: u16, whisper: bool, handle: u64, uid: str,
+    next: u16, delay: u8, stretched: u8 = 0, gaps: u8 = 0, talking: bool = false,
+    queue: Vec<Frame> = []
+}
+pub fn listening_tone(mut v: Session,t: clips.Tone) {v.call.mixer.tone = t}
+pub fn priority_list(mut v: Session,move people: Map<str,bool>) {v.call.mixer.priority = move people}
+priv struct Mixer {
+    tone: clips.Tone = clips.Tone {}, output: clips.Output = clips.Output {},
+    priority: Map<str,bool> = Map.new<str,bool>(), split: bool = false, parts: Vec<Part> = [], places: Map<str,Place> = Map.new<str,Place>(), preroll: u8 = 2, speakers: Vec<Speaker> = [], gains: Map<str,u8> = Map.new<str,u8>() }
+
+// Volume follows the server-scoped UID across client ID reuse, new talk
+// bursts and mixer resynchronization. Keep decoding even when muted.
+pub fn levels(mut v: Session, move gains: Map<str,u8>) {
+    v.call.mixer.gains = move gains
+}
+
+priv fn reset(mut m: Mixer) needs { Opus } {
+    for s in m.speakers { Opus.free_decoder(s.handle) }
+    m.speakers.clear()
+}
+
+priv fn distance(first: u16, second: u16) -> u64 {
+    (65536 + second.to_u64() - first.to_u64()) % 65536
+}
+
+priv fn insert(mut s: Speaker, move f: Frame, preroll: u8) {
+    for old in s.queue { if old.id == f.id { return } }
+    let ahead = distance(s.next,f.id)
+    if ahead >= 32768 {
+        // Before playout, reorder freely within two packets. Afterwards
+        // reclaim only the tail just covered by concealment, never audio
+        // already decoded. Spend at most 40 ms extra per talk burst.
+        if ahead < 65534 || s.queue.len() >= 12 {return}
+        if s.delay == 0 {
+            let back = (65536-ahead).to_u8()
+            if back > s.gaps || back+s.stretched > 2 || f.data.len() <= 1 {return}
+            s.gaps -= back
+            s.stretched += back
+        }
+        s.next = f.id
+    } else if ahead >= 12 {
+        s.queue.clear()
+        s.next = f.id
+        s.delay = preroll
+        s.gaps = 0
+        s.stretched = 0
+    }
+    if s.queue.len() < 12 { s.queue.push(move f) }
+}
+
+priv fn enqueue(mut m: Mixer, move f: Frame, uid: str) needs { Opus } {
+    if f.codec != opus_voice && f.codec != opus_music { return }
+    if f.data.len() > 1 && !valid_opus(f.data) { return }
+    let preroll = m.preroll
+    for s in mut m.speakers {
+        if s.id == f.sender && s.whisper == f.whisper { insert(mut s,move f,preroll); return }
+    }
+    if m.speakers.len() >= 32 || f.data.len() <= 1 { return }
+    let handle = decoder()
+    if handle == 0 { return }
+    let s = Speaker {id:f.sender,whisper:f.whisper,handle,next:f.id,delay:preroll,uid:uid.clone()}
+    insert(mut s,move f,preroll)
+    m.speakers.push(move s)
+}
+
+// A marker can arrive in the same playout window as a new press.
+// Retire only the old decoder and keep subsequent audio.
+priv fn restart(mut s: Speaker) -> bool needs { Opus } {
+    if s.queue.is_empty() { return false }
+    let nearest = s.queue[0].id
+    for f in s.queue {
+        if distance(s.next,f.id) < distance(s.next,nearest) { nearest = f.id }
+    }
+    let fresh = decoder()
+    if fresh == 0 { return false }
+    Opus.free_decoder(s.handle)
+    s.handle = fresh
+    s.next = nearest
+    s.gaps = 0
+    s.stretched = 0
+    s.talking = false
+    true
+}
+
+// Gain is estimated on real speech only, before the listener's own trim.
+// Keep the envelope through loss and ramp every change over one packet.
+priv fn ride(mut s: Speaker,pcm: [i16],even: bool,duck: bool,decoded: bool) -> f64 {
+    if !even {s.level = 1.0; s.measured = false}
+    if s.audible > 0 {s.audible -= 1}
+    if decoded && (s.priority || even) {
+        let power = 0.0f64
+        for sample in pcm {let x = sample.to_f64();power += x*x}
+        let rms = std.f64.sqrt(power/960.0)
+        if rms >= 120.0 && s.priority {s.audible = 5}
+        if rms >= 120.0 && even {
+            let goal = if rms < 650.0 {6.0} else {3900.0/rms}
+            let speed = if !s.measured {1.0} else if goal < s.level {0.6} else {0.08}
+            s.level += speed*(goal-s.level)
+            s.measured = true
+        }
+    }
+    if duck {s.level*0.25} else {s.level}
+}
+
+priv fn step(mut s: Speaker,even: bool,duck: bool, mut sum: [i32], gain: i32, place: Place, split: bool, mut parts: Vec<Part>) -> bool needs { Opus } {
+    if s.delay > 0 { s.delay -= 1; return true }
+    let i = 0u64
+    while i < s.queue.len() && s.queue[i].id != s.next { i += 1 }
+    s.next = ((s.next.to_u64()+1)%65536).to_u16()
+    let pcm = [0i16;960]
+    let decoded = false
+    if s.queue.try_remove(i) is .Some(frame) {
+        if frame.data.len() <= 1 { return restart(mut s) }
+        decoded = expand(s.handle,frame.data,mut pcm)
+    }
+    if decoded {
+        s.gaps = 0
+        s.talking = true
+    } else {
+        s.gaps += 1
+        if s.gaps > 3 { return restart(mut s) }
+        if !expand(s.handle,"",mut pcm) { return false }
+    }
+    let target = ride(mut s,pcm,even,duck,decoded)
+    let delta = (target-s.applied)/960.0
+    let wide = [0i32;960]
+    for j in 0..samples {
+        s.applied += delta
+        wide[j] = (pcm[j].to_f64()*s.applied).to_i32()
+    }
+    s.applied = target
+    if sum.len() > samples {spatial_sample(mut s,mut sum,wide,gain,place)}
+    else {for j in 0..samples { sum[j] += wide[j]*gain/100 }}
+    if split && gain > 0 {
+        for j in 0..samples {pcm[j] = saturate(wide[j]*gain/100)}
+        for p in mut parts {
+            if p.uid == s.uid {
+                for j in 0..samples {p.pcm[j] = saturate(p.pcm[j].to_i32()+pcm[j].to_i32())}
+                return true
+            }
+        }
+        parts.push(Part {uid:s.uid.clone(),name:s.name.clone(),pcm})
+    }
+    true
+}
+
+priv fn saturate(value: i32) -> i16 {
+    if value > 32767 { return 32767 }
+    if value < -32768 { return -32768 }
+    value.to_i16()
+}
+
+priv fn accumulate(mut m: Mixer,mut sum: [i32]) needs {Opus} {
+    // Decode priority speakers first. An open but silent mic cannot
+    // duck the room. Keep the attenuation over short gaps in words.
+    let important = false
+    for first in [true,false] {
+        let i = 0u64
+        while i < m.speakers.len() {
+            if m.speakers[i].priority != first {i += 1;continue}
+            let gain = m.gains.get(m.speakers[i].uid) ?? 100
+            let place = if sum.len() == samples {Place {}} else {m.places.get(m.speakers[i].uid) ?? Place {}}
+            if step(mut m.speakers[i],m.tone.even,important && !first,mut sum,gain.to_i32(),place,m.split,mut m.parts) {
+                if first && gain != 0 && m.speakers[i].audible > 0 {important = true}
+                i += 1
+            } else {
+                Opus.free_decoder(m.speakers[i].handle)
+                let _ = m.speakers.try_remove(i)
+            }
+        }
+    }
+}

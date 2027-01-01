@@ -1,0 +1,32 @@
+namespace wire
+
+// A single connection-local slot for the highest accepted license sequence.
+// It starts as an inert candidate. Reassembly may finish on a lower sequence
+// if the final packet arrived early. Keep the original datagram, ACK and time.
+priv struct LicenseAck {
+    packet: [u8;500] = [0u8;500], size: u64 = 0, seq: u64 = 0,
+    reply: [u8;15] = [0u8;15], received: u64 = 0, remaining: u8 = 0
+}
+
+priv fn remember_license(mut slot: LicenseAck, seq: u64, packet: [u8], reply: [u8], now: u64) {
+    if slot.size != 0 && seq <= slot.seq { return }
+    if packet.len() <= 11 || packet.len() > 500 || reply.len() != 15 { return }
+    slot = LicenseAck {seq,size:packet.len(),received:now}
+    for i in 0..packet.len() { slot.packet[i] = packet[i] }
+    for i in 0..15 { slot.reply[i] = reply[i] }
+}
+
+priv fn expire_license(mut slot: LicenseAck, now: u64) {
+    if slot.size != 0 && now-slot.received >= 30*SECOND { slot = LicenseAck {} }
+}
+
+// Do not regenerate an ACK under new keys, consume a packet number, retry
+// the handshake or count this public packet as fresh transport activity.
+priv fn replay_license(mut slot: LicenseAck, fd: i32, packet: [u8]) -> bool needs { std.os.Libc } {
+    if slot.remaining == 0 || slot.size != packet.len() ||
+       std.bytes.common_prefix_len(slot.packet,packet) != slot.size { return false }
+    slot.remaining -= 1
+    let _ = transmit(fd,slot.reply)
+    if slot.remaining == 0 { slot = LicenseAck {} }
+    true
+}

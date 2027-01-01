@@ -1,0 +1,12 @@
+namespace ts3session
+
+// Both a successful tagged reply and the local roster's public flag are
+// required. Neither a stale reply nor an unrelated voice update is enough.
+pub fn record_reply(s: Session,token: str) -> Option<bool> {
+    if !ready(s) || token.is_empty() || token != s.active.record_token {return .None}
+    .Some(s.active.record_ok)
+}
+pub fn marked_recording(s: Session) -> bool {
+    let i = peer_index(s.active,s.active.clid)
+    ready(s) && i < s.active.peers.len() && s.active.peers[i].recording
+}

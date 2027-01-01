@@ -1,0 +1,12 @@
+namespace ts3session
+
+test "whisper recipients must be current and unambiguous" {
+    let s = new()
+    online(mut s,1)
+    let ticket = s.active.peers[peer_index(s.active,9)].ticket
+    assert (whisper_peer(s,"$PIN:$THEM",ticket) ?? 0) == 9
+    assert whisper_peer(s,"$PIN:$THEM",ticket+1) is .None
+    assert whisper_channel(s,4,"Main") && !whisper_channel(s,4,"Old")
+    receive(mut s,1,"notifyclientleftview clid=9",103)
+    assert whisper_peer(s,"$PIN:$THEM",ticket) is .None
+}

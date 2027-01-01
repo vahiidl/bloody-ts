@@ -1,0 +1,54 @@
+namespace wire
+
+priv fn escaped(s: str) -> bool {
+    if s.is_empty() { return false }
+    let slash = false
+    for ch in s.chars() {
+        if slash {
+            if ch != 92 && ch != 47 && ch != 115 && ch != 112 { return false }
+            slash = false
+        } else {
+            if ch <= 32 || ch == 127 || ch == 124 || ch == 47 { return false }
+            slash = ch == 92
+        }
+    }
+    !slash
+}
+priv fn login_shape(data: [u8], offset: u64) -> bool {
+    if data.len() > 2048 || !valid(data) { return false }
+    let line = std.bytes.to_str(data) ?? { return false }
+    let parts = line.split(" ")
+    if parts.len() != 15 || parts[0] != "clientinit" || !parts[1].starts_with("client_nickname=") ||
+       !parts[10].starts_with("client_version_sign=") { return false }
+    escaped(parts[1][16..]) && parts[2] == "client_version=3.?.?\\s[Build:\\s5680278000]" &&
+    parts[3] == "client_platform=Linux" && parts[4] == "client_input_hardware=0" &&
+    parts[5] == "client_output_hardware=0" && parts[6] == "client_default_channel" &&
+    parts[7] == "client_default_channel_password" && password_field(parts[8]) &&
+    parts[9] == "client_meta_data" && escaped(parts[10][20..]) &&
+    parts[11] == "client_key_offset=$offset" && parts[12] == "client_nickname_phonetic" &&
+    parts[13] == "client_default_token" && parts[14] == "hwid"
+}
+
+// Inspect only the command name. Chat text and repeated messages are opaque.
+priv fn ordinary(data: [u8]) -> bool {
+    if !valid(data) { return false }
+    let end = std.bytes.find_byte(data,0,data.len(),32)
+    if end == 0 { return false }
+    for ch in data[..end] {
+        if !std.text.is_ascii_alnum(ch) && ch != 95 { return false }
+    }
+    // The longest reserved name is initivexpand2.
+    if end > 13 { return true }
+    let name = std.bytes.to_str(data[..end]) ?? { return false }
+    match std.text.ascii_lower_str(name) {
+        "clientinit" | "clientinitiv" | "clientek" | "initivexpand" | "initivexpand2" | "login" => false,
+        _ => true
+    }
+}
+
+priv fn password_field(part: str) -> bool {
+    if part == "client_server_password" { return true }
+    if !part.starts_with("client_server_password=") || part.len() > 80 { return false }
+    let digest = decode(part[23..part.len()]) ?? { return false }
+    digest.len() == 20 && part == "client_server_password=${field64(digest)}"
+}

@@ -1,0 +1,138 @@
+namespace sonora
+
+// Only numeric samples from the selected helper enter this panel.
+// Zero ping means no fresh pong. Zero voice frames is not 0% loss.
+@derive(std.Json) struct QualitySample {
+    heard: bool = false, session: u64, elapsed: u64, ping: u64, received: u64, sent: u64, packets: u64, lost: u64
+}
+struct QualityPanel {
+    room: u64 = 0, session: u64 = 0, samples: Vec<QualitySample> = [], copied: str = ""
+}
+
+priv fn quality_open(mut a: App) {
+    if !voice_live(a) || !a.guard.mode.is_empty() || a.privacy {return}
+    release_ptt(mut a.audio)
+    seal_input(mut a.input)
+    disarm(mut a)
+    a.guard.mode = "quality"
+    a.guard.focus = 0
+    if a.audio.quality.session != a.chat.session {a.audio.quality = QualityPanel {session:a.chat.session}}
+    a.audio.quality.room = a.chat.joined
+    a.audio.quality.copied = ""
+}
+
+priv fn sync_quality(mut a: App) {
+    if a.guard.mode == "quality" && (!voice_live(a) || a.audio.quality.room != a.chat.joined ||
+        a.audio.quality.session != a.chat.session) {resume_editing(mut a)}
+    let on = a.guard.mode == "quality"
+    if on != a.audio.watching {
+        a.audio.watching = on
+        audio_command(mut a.audio,"quality",on)
+    }
+}
+
+@derive(std.Json) struct QualityHistory {session: u64,samples: Vec<QualitySample>}
+priv fn quality_history(mut a: App,move h: QualityHistory) -> bool {
+    if a.guard.mode != "quality" || h.session != a.chat.session || h.session != a.audio.quality.session ||
+       h.samples.len() > 30 {return false}
+    for v in h.samples {if v.session != h.session || v.elapsed == 0 {return false}}
+    a.audio.quality.samples = move h.samples
+    true
+}
+
+priv fn quality_sample(mut a: App,move sample: QualitySample) -> bool {
+    if a.guard.mode != "quality" || sample.session != a.chat.session ||
+       sample.session != a.audio.quality.session || sample.elapsed == 0 {return false}
+    if a.audio.quality.samples.len() >= 30 {let _ = a.audio.quality.samples.try_remove(0)}
+    a.audio.quality.samples.push(move sample)
+    true
+}
+
+const QUALITY_NAMES: [str;5] = ["Ping","Ping variation","Voice loss · in","Traffic in","Traffic out"]
+priv fn measured(q: QualityPanel,i: u64,n: u64) -> Option<u64> {
+    let v = q.samples[n]
+    if i == 0 || i == 1 {
+        if v.ping == 0 {return .None}
+        if i == 0 {return .Some(v.ping/1000)}
+        if n == 0 || q.samples[n-1].ping == 0 {return .None}
+        let prior = q.samples[n-1].ping
+        return .Some((std.num.max(prior,v.ping)-std.num.min(prior,v.ping))/1000)
+    }
+    if i == 2 {
+        let total = v.packets+v.lost
+        if total == 0 {return .None}
+        return .Some((1000*v.lost+total/2)/total)
+    }
+    let bytes = if i == 3 {v.received} else {v.sent}
+    .Some(bytes*1000000000/v.elapsed)
+}
+
+priv fn quality_value(l:Language,q: QualityPanel,i: u64) -> str {
+    if q.samples.is_empty() {return tr(l,"Not available")}
+    let n = measured(q,i,q.samples.len()-1) ?? {return tr(l,"Not available")}
+    if i < 2 {return if n < 1000 && n != 0 {tr(l,"<1 ms")} else {unit_value(l,"{n} ms","${n/1000}")}}
+    if i == 2 {return unit_value(l,"{n}%","${n/10}.${n%10}")}
+    if n < 1000 {unit_value(l,"{n} B/s","$n")} else {unit_value(l,"{n} kB/s","${n/1000}.${(n%1000)/100}")}
+}
+
+priv fn quality_grade(q: QualityPanel) -> str {
+    if q.samples.is_empty() {return "Measuring…"}
+    let n = q.samples.len()-1
+    let ping = measured(q,0,n)
+    let change = measured(q,1,n) ?? 0
+    let voice = measured(q,2,n)
+    let loss = voice ?? 0
+    if voice is .None {
+        if ping is .None {return "Ping unavailable"}
+        if (ping ?? 0) >= 200000 || change >= 50000 {return "Ping poor"}
+        if (ping ?? 0) >= 100000 || change >= 20000 {return "Ping unstable"}
+        return "Ping good"
+    }
+    if (ping ?? 0) >= 200000 || change >= 50000 || loss >= 50 {return "Poor"}
+    if (ping ?? 0) >= 100000 || change >= 20000 || loss >= 10 {return "Unstable"}
+    if ping is .None {return "Not available"}
+    "Good"
+}
+
+priv fn quality_duration(l:Language,q: QualityPanel) -> str {
+    if q.samples.is_empty() {return tr(l,"Collecting…")}
+    if q.samples.len() == 30 {return tr(l,"Last minute")}
+    let elapsed = 0u64
+    for v in q.samples {elapsed += v.elapsed}
+    unit_value(l,"{n} s collected","${elapsed/1000000000}")
+}
+priv fn speech_status(q: QualityPanel) -> str {
+    if q.samples.is_empty() {return ""}
+    let last = q.samples[q.samples.len()-1]
+    if last.packets+last.lost > 0 {return ""}
+    if last.heard {return "Measuring voice…"}
+    for v in q.samples {if v.heard || v.packets+v.lost > 0 {return "No recent speech"}}
+    "No incoming speech yet"
+}
+
+priv fn quality_details(q: QualityPanel) -> str {
+    let text = "Bloody TS · ${quality_grade(q)}\n${quality_duration(Language {},q)} · 2 s intervals\n"
+    let voice = speech_status(q)
+    if !voice.is_empty() {text.push("$voice\n")}
+    text.push("Ping (us), variation (us), incoming loss (0.1%), UDP in (B/s), UDP out (B/s)\n")
+    for n in 0..q.samples.len() {
+        for i in 0..5 {
+            if i != 0 {text.push(", ")}
+            if measured(q,i,n) is .Some(v) {text.push("$v")} else {text.push("n/a")}
+        }
+        text.push("\n")
+    }
+    text.push("Outgoing voice loss not available. Incoming loss uses gaps in server voice packet IDs.")
+    text
+}
+
+priv fn quality_key(mut a: App,key: str) needs {Native} {
+    if key == "Escape" || (key == "Return" && a.guard.focus == 1) {resume_editing(mut a);return}
+    if key == "Tab" || key == "Right" || key == "Left" {a.guard.focus = 1-a.guard.focus;return}
+    if key != "Copy" && key != "Return" {return}
+    provide {std.mem.Arena} {
+        let text = quality_details(a.audio.quality)
+        let value = std.ffi.CStr.from_str(text) ?? {return}
+        a.audio.quality.copied = if Native.copy(value) {"Copied"} else {"Copy failed"}
+    }
+}

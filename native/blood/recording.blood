@@ -1,0 +1,205 @@
+namespace sonora
+
+// Neither the file choice nor consent to include a microphone is saved.
+struct Recorder {
+    tracks: bool = false, paused: bool = false, frames: u64 = 0, quick: bool = false,
+    hide_at:u64 = 0, hidden:bool = false, saved: str = "", length: u64 = 0, renaming: bool = false, rename: bool = false, reveal: bool = false,
+    suggest: bool = true, browse: bool = false, replace: bool = false,
+    id: u64 = 0, state: u8 = 0, page: bool = false, editing: bool = false, row: i32 = 0,
+    path: str = "", include_mic: bool = false, message: str = ""
+}
+
+priv fn recording_server(a: App) -> str {
+    let i = saved_index(a.chat,a.chat.address)
+    if i < a.chat.saved.len() {return server_title(a.chat.saved[i])}
+    a.chat.address.clone()
+}
+
+priv fn record_title(r: Recorder,dest: str) -> str {
+    if r.state == 1 {return "Starting recording…"}
+    if r.state == 3 {return "Stopping recording…"}
+    let state = if r.paused {"Paused"} else {"REC"}
+    let clock = elapsed_recording(r.frames)
+    if !dest.is_empty() {return "$state $clock · $dest"}
+    "$state $clock"
+}
+priv fn record_stop_area(a: App) -> Area {
+    let s = sizes(a)
+    if a.audio.recorder.state != 0 {return area(0,a.height-dock_self(a)-s.dock_ear,link_area(a).x+s.icon_button,s.dock_ear)}
+    area(0,rail_bottom(a),link_area(a).x,s.link)
+}
+priv fn dock_stop(a:App) -> Area {
+    let b = record_stop_area(a)
+    let h = least(b.h,if a.compact {28i32} else {32})
+    area(b.w-sizes(a).tight-58,b.y+(b.h-h)/2,58,h)
+}
+priv fn recording_press(mut a:App,x:i32,y:i32) {
+    if press_unmute(mut a,x,y) {return}
+    if dock_stop(a).has(x,y) {record_stop(mut a.audio)}
+    else {record_page(mut a)}
+}
+priv fn saved_visible(a:App) -> bool {
+    !a.audio.recorder.hidden && !a.audio.recorder.saved.is_empty()
+}
+priv fn tick_saved(mut r: Recorder,t:u64) -> bool {
+    if r.saved.is_empty() || r.hidden {return false}
+    if r.hide_at == 0 {r.hide_at = t+8000000000}
+    if t < r.hide_at {return false}
+    r.hidden = true
+    r.hide_at = 0
+    true
+}
+priv fn record_stop(mut v: VoicePanel) {
+    if v.recorder.state == 0 || v.recorder.state == 3 {return}
+    v.recorder.state = 3
+    v.recorder.id += 1
+    audio_command(mut v,"record",false)
+}
+priv fn record_open(mut a: App) {
+    if a.audio.recorder.state != 0 {record_stop(mut a.audio);return}
+    record_page(mut a)
+}
+priv fn record_page(mut a: App) {
+    if a.audio.testing {mic_test(mut a.audio,false)}
+    voice_open(mut a)
+    a.audio.recorder.row = if a.audio.recorder.state == 0 {0} else {6}
+    a.extra.page = PAGE_RECORD
+    a.audio.recorder.page = true
+}
+priv fn record_activate(mut a: App,i: i32) {
+    a.audio.recorder.editing = false
+    a.audio.recorder.row = i
+    if i == 3 {resume_editing(mut a);return}
+    if i == 7 {a.audio.recorder.reveal = true;return}
+    if i == 8 {
+        if !a.audio.recorder.page {record_page(mut a)}
+        let name = std.text.split(a.audio.recorder.saved,"/")
+        a.audio.recorder.path = name[name.len()-1].clone()
+        a.audio.recorder.suggest = false
+        a.audio.recorder.renaming = true
+        a.audio.recorder.message = ""
+        record_activate(mut a,0)
+        return
+    }
+    if i == 9 {a.audio.recorder = Recorder {id:a.audio.recorder.id,page:a.audio.recorder.page};return}
+    if i == 6 {pause_record(mut a.audio);return}
+    if a.audio.recorder.renaming && i != 0 {
+        if i == 2 {a.audio.recorder.rename = true}
+        return
+    }
+    if a.audio.recorder.state != 0 {
+        if i == 2 {record_stop(mut a.audio)}
+        return
+    }
+    if i == 5 && a.audio.recorder.saved.is_empty() {a.audio.recorder.tracks = !a.audio.recorder.tracks;return}
+    if i == 4 {a.audio.recorder.browse = true;return}
+    if i == 0 {a.audio.recorder.browse = false;a.audio.recorder.editing = true;a.audio.recorder.replace = true;return}
+    if i == 1 {a.audio.recorder.include_mic = !a.audio.recorder.include_mic;return}
+    if i != 2 || a.audio.recorder.browse {return}
+    let path = a.audio.recorder.path.clone()
+    if !std.path.is_abs_in(std.path.host_flavor(),path) || !path.ends_with(".wav") || path.len() > 4096 || path.contains("\0") {
+        a.audio.recorder.message = "Enter a full path ending in .wav."
+        return
+    }
+    if !voice_live(a) || !a.focused || a.audio.testing {return}
+    a.audio.recorder.id += 1
+    a.audio.recorder.saved = ""
+    a.audio.recorder.frames = 0
+    a.audio.recorder.state = 1
+    a.audio.recorder.message = ""
+    audio_command(mut a.audio,"record",true)
+}
+
+priv fn record_path_key(mut a: App,physical: u64,mods: u64,repeat: bool) needs {Native,std.Unsafe} {
+    let key = layout_key(a,physical >> 32,mods)
+    if key == "Escape" || key == "Return" || key == "Tab" {
+        if !repeat {
+            a.audio.recorder.editing = false
+            if key == "Return" && a.audio.recorder.renaming {a.audio.recorder.rename = true;return}
+            if key != "Escape" {a.audio.recorder.row = 1}
+        }
+        return
+    }
+    let value = std.mem.take(mut a.audio.recorder.path)
+    short_edit(mut a,mut value,"record",physical,mods,repeat,key,4096)
+    a.audio.recorder.replace = false
+    a.audio.recorder.path = move value
+}
+priv fn record_key(mut a: App,key: str,shift: bool) {
+    if key == "Escape" {resume_editing(mut a);return}
+    let order: Vec<i32> = [0i32,4,1,5,2,3]
+    if a.audio.recorder.state != 0 {order = [6,2,3]}
+    else if a.audio.recorder.renaming {order = [0,2,3]}
+    else if !a.audio.recorder.saved.is_empty() {order = [0,4,1,2,7,8,9,3]}
+    let i = a.audio.recorder.row
+    if key == "Tab" || key == "Up" || key == "Down" {
+        for j in 0..order.len() {if order[j] == i {a.audio.recorder.row = order[(j+if key == "Up" || shift {order.len()-1} else {1})%order.len()]}}
+    }
+    if key == "Return" {record_activate(mut a,i)}
+}
+priv fn record_box(a: App,i: i32) -> Area {
+    if i == 3 {return voice_close(a)}
+    let b = voice_body(a)
+    let s = sizes(a)
+    let h = s.field
+    let gap = if a.height < SHORT {s.gap} else {s.block}
+    let y = b.y+s.heading+s.line+gap+s.line+s.tight
+    let w = least(s.add_width,b.w/3)
+    if i == 0 {return area(b.x,y,b.w-w-s.gap,h)}
+    if i == 4 {return area(b.x+b.w-w,y,w,h)}
+    let top = y+h+s.line+gap+2*card_padding(a)+s.tight
+    let row = if a.height < SHORT {s.button+s.tight} else {setting_height(a)}
+    if i == 1 || i == 5 {return area(b.x,top+if i == 5 {row} else {0},b.w,row)}
+    let start = top+2*row+s.line+s.gap+card_padding(a)+s.tight
+    if i == 7 {return area(b.x,start+s.button+s.gap,b.w,s.button)}
+    let bw = least(s.title_width,(b.w-s.gap)/2)
+    area(if i == 6 {b.x+b.w-2*bw-s.gap} else {b.x+b.w-bw},start,bw,s.button)
+}
+priv fn record_click(mut a: App,x: i32,y: i32) {
+    if saved_click(mut a,record_box(a,7),x,y) {return}
+    for i in 0i32..7 {
+        let b = record_box(a,i)
+        let hit = if i == 1 || i == 5 {list_box(sizes(a),b)} else {b}
+        if hit.has(x,y) {record_activate(mut a,i);return}
+    }
+}
+priv fn record_screen(mut c: Canvas,a: App) needs {Native,std.Unsafe} {
+    settings_page(mut c,a,PAGE_RECORD)
+    let t = c.theme
+    let s = sizes(a)
+    let r: view Recorder = a.audio.recorder
+    let busy = r.state != 0
+    let disabled = busy || r.renaming
+    let b = voice_body(a)
+    let opt = record_box(a,1)
+    let last = record_box(a,5)
+    settings_rows(mut c,a,b.y,opt.y-2*card_padding(a)-if a.height < SHORT {s.gap} else {s.block})
+    settings_rows(mut c,a,opt.y,last.y+last.h)
+    ui_text(mut c,area(b.x,b.y,b.w,s.heading),phrase(c.lang,"Record · {recording_server}",["recording_server",recording_server(a)]),s.sub,true,t.ink,false)
+    ui_text(mut c,area(b.x,b.y+s.heading,b.w,s.line),tr(c.lang,"Ask first. Others can see you record."),s.small,false,t.dim,false)
+    let field = record_box(a,0)
+    ui_text(mut c,area(b.x,field.y-s.line-s.tight,b.w,s.line),if r.renaming {tr(c.lang,"New name")} else {tr(c.lang,"Save to")},s.body,true,t.ink,false)
+    ui_field(mut c,field,r.editing || (c.ui.keyboard && r.row == 0),!r.message.is_empty(),!busy)
+    let folder = std.path.parent(r.path) ?? ""
+    let file = r.path.clone()
+    for part in std.text.split(r.path,"/") {if !part.is_empty() {file = part.clone()}}
+    ui_text(mut c,area(b.x,field.y+field.h+s.tight,b.w,s.line),folder,s.small,false,t.dim,false)
+    if r.editing {short_field(mut c,a,field,"record",r.path,tr(c.lang,"Type or paste a WAV path"))}
+    else {ui_text(mut c,area(field.x+s.field_pad,field.y,field.w-2*s.field_pad,field.h),if r.path.is_empty() {tr(c.lang,"Type or paste a WAV path")} else {file},s.body,false,if r.path.is_empty() {t.dim} else {t.ink},false)}
+    ui_button(mut c,record_box(a,4),tr(c.lang,"Browse…"),if disabled || r.browse {"disabled"} else {""},r.row == 4)
+    for i in [1i32,5] {
+        let row = record_box(a,i)
+        let _ = setting_row(mut c,row,i == 1,!disabled && (i == 1 || r.saved.is_empty()),false)
+        let text = area(row.x,row.y,row.w-s.switch_hit,row.h)
+        let title = if i == 1 {tr(c.lang,"Include my sent voice")} else {tr(c.lang,"Separate tracks")}
+        let detail = if i == 1 {tr(c.lang,"Only when your microphone transmits.")} else if r.tracks {tr(c.lang,"One WAV per speaker in a .tracks folder.")} else {tr(c.lang,"One file per person instead of one for all.")}
+        if a.height < SHORT {ui_text(mut c,text,title,s.body,true,t.ink,false)}
+        else {voice_label(mut c,text,title,detail)}
+        ui_switch(mut c,setting_switch(s,row),if i == 1 {r.include_mic} else {r.tracks},r.row == i,!disabled && (i == 1 || r.saved.is_empty()))
+    }
+    let hint = if !r.message.is_empty() {tr(c.lang,r.message)} else if busy {record_title(r,"")} else if r.renaming {tr(c.lang,"Press Enter to save the name.")} else {tr(c.lang,"Changing channel or server stops recording.")}
+    ui_text(mut c,area(b.x,record_box(a,2).y-s.gap-s.line,b.w,s.line),hint,s.small,false,if busy || !r.message.is_empty() {t.alert} else {t.dim},false)
+    if busy {ui_button(mut c,record_box(a,6),if r.paused {tr(c.lang,"Resume")} else {tr(c.lang,"Pause")},if r.state == 2 {""} else {"disabled"},r.row == 6)}
+    ui_button(mut c,record_box(a,2),if busy {tr(c.lang,"Stop")} else if r.renaming {tr(c.lang,"Rename")} else {tr(c.lang,"Start recording")},if busy {"danger"} else {"primary"},r.row == 2)
+    if !r.saved.is_empty() {recording_bar(mut c,a,record_box(a,7))}
+}

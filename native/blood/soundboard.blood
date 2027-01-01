@@ -1,0 +1,176 @@
+namespace sonora
+@derive(std.Json) struct Pad {
+    name: str = "", hidden: bool = false, pin: str, slot: u64, path: str = "", key: Chord = Chord {code:0,mods:0}
+}
+struct Soundboard {
+    quick: bool = false,
+    preview:i32 = -1, restart:bool = false, progress:i32 = 0, began:u64 = 0, duration:u64 = 0,
+    pending_name:i32 = -1, first: i32 = 0, menu: i32 = -1, option: i32 = 0, rename: i32 = -1, text: str = "",
+    page: bool = false, picking: i32 = -1, browse: i32 = -1, row: i32 = 0,
+    id: u64 = 0, playing: i32 = -1, name: str = "", note: str = ""
+}
+priv fn pad_reserved(p: VoicePrefs,ch: Chord) -> bool {
+    if ch.code == 0 {return false}
+    for pad in p.pads {if pad.key == ch {return true}}
+    false
+}
+priv fn audio_reserved(p: VoicePrefs,ch: Chord) -> bool {
+    whisper_reserved(p,ch) || pad_reserved(p,ch)
+}
+priv fn pad_at(a: App,slot: u64) -> Pad {
+    for pad in a.audio.prefs.pads {if pad.pin == a.chat.pin && pad.slot == slot {return pad.clone()}}
+    Pad {pin:a.chat.pin.clone(),slot}
+}
+priv fn store_pad(mut a: App,move pad: Pad) {
+    if pad.pin != a.chat.pin || pad.pin.len() != 64 {return}
+    for i in 0..a.audio.prefs.pads.len() {
+        if a.audio.prefs.pads[i].slot == pad.slot && a.audio.prefs.pads[i].pin == pad.pin {
+            let _ = a.audio.prefs.pads.try_remove(i)
+            break
+        }
+    }
+    if a.audio.prefs.pads.len() >= 216 {a.audio.board.note = "Remove a shortcut or sound first.";return}
+    if pad.hidden || !pad.name.is_empty() || pad.key.code != 0 || !pad.path.is_empty() {a.audio.prefs.pads.push(move pad)}
+    a.audio.save = true
+}
+priv fn pad_label(l:Language,pad: Pad) -> str {
+    if !pad.name.is_empty() {return pad.name.clone()}
+    if pad.slot < 3 {return tr(l,["Bubbles","Double knock","Applause"][pad.slot])}
+    let name = tr(l,"Add WAV…")
+    for part in std.text.split(pad.path,"/") {if !part.is_empty() {name = part.clone()}}
+    name
+}
+priv fn leave_board(mut p: Soundboard) {
+    p.preview = -1
+    p.quick = false
+    p.page = false
+    p.browse = -1
+    p.picking = -1
+    p.menu = -1
+    if p.rename >= 0 {
+        p.pending_name = if p.text.is_empty() {-1} else {p.rename}
+        p.rename = -1
+    }
+}
+priv fn board_open(mut a: App) {
+    if !voice_live(a) {return}
+    if a.audio.testing {mic_test(mut a.audio,false)}
+    voice_open(mut a)
+    a.extra.page = PAGE_BOARD
+    a.audio.board.quick = false
+    a.audio.board.page = true
+    a.audio.board.picking = -1
+    a.audio.board.browse = -1
+    a.audio.board.first = 0
+    a.audio.board.menu = -1
+    a.audio.board.rename = a.audio.board.pending_name
+    a.audio.board.pending_name = -1
+    a.audio.board.row = pad_rows(a)[0]
+    a.audio.board.note = if a.audio.board.rename >= 0 {"Type a name and press Enter."} else {""}
+}
+priv fn stop_board(mut v: VoicePanel) {
+    if v.board.playing < 0 {return}
+    v.board.playing = -1
+    v.board.id += 1
+    audio_command(mut v,"board",false)
+}
+priv fn pad_play(mut a: App,pad: Pad) {
+    if a.audio.board.playing == pad.slot.to_i32() {stop_board(mut a.audio);return}
+    if pad.hidden || !voice_live(a) || !a.focused || (at_start(a) && !(a.guard.mode == "voice" && a.audio.board.page)) || a.chat.pin != pad.pin || a.audio.room != a.chat.joined ||
+        a.audio.session != a.chat.session || a.audio.testing || a.audio.held || !a.audio.whisper.sending.is_empty() ||
+        !a.audio.want_mic || !a.audio.mic || !a.audio.sound || !a.audio.prefs.sound {
+        a.audio.board.note = if a.audio.held {"Release the talk key first."} else if !a.audio.want_mic || !a.audio.mic {"Turn on the mic to play to the channel."} else if !a.audio.sound || !a.audio.prefs.sound {"Turn on sound first."} else {"Channel playback unavailable."}
+        if !a.audio.board.page {a.chat.status = a.audio.board.note.clone()}
+        return
+    }
+    let i = a.d.people.lookup("1/${a.chat.uid}") ?? {return}
+    let ticket = a.d.entries[i].ticket
+    if ticket == 0 || a.d.entries[i].rid != a.chat.joined || (pad.slot >= 3 && pad.path.is_empty()) {return}
+    if a.audio.tail_at != 0 {release_ptt(mut a.audio)}
+    a.audio.board.preview = -1
+    a.audio.board.playing = pad.slot.to_i32()
+    a.audio.board.id += 1
+    a.audio.board.name = pad_label(a.lang,pad)
+    a.audio.board.note = ""
+    audio_command(mut a.audio,"board",true)
+    let j = a.audio.queue.len()-1
+    a.audio.queue[j].clip = if pad.slot < 3 {(pad.slot+1).to_u8()} else {4}
+    a.audio.queue[j].path = pad.path.clone()
+    a.audio.queue[j].pin = pad.pin.clone()
+    a.audio.queue[j].ticket = ticket
+    a.audio.queue[j].volume = a.audio.prefs.board_volume
+}
+priv fn pad_press(mut a: App,ch: Chord,repeat: bool) -> bool {
+    if ch.code == 0 || !a.focused || !voice_live(a) || (!a.guard.mode.is_empty() && !(a.guard.mode == "voice" && a.audio.board.page)) {return false}
+    let pad = for p in a.audio.prefs.pads {if p.pin == a.chat.pin && ch == p.key {break p.clone()}} else {return false}
+    if !repeat && a.chat.preedit.is_empty() && a.audio.board.browse < 0 && a.audio.board.menu < 0 && a.audio.board.rename < 0 {pad_play(mut a,pad)}
+    true
+}
+priv fn pad_key(mut a: App,ch: Chord) {
+    if ch.code == 27 {a.audio.board.picking = -1;return}
+    if ch.code >= 0x400000e0 && ch.code <= 0x400000e7 {return}
+    let pad = pad_at(a,a.audio.board.picking.to_u64())
+    if ch.code == 8 {pad.key = Chord {code:0,mods:0}}
+    else {
+        if !allowed_chord(ch) || !suitable_key(ch.code,ch.mods) || assigned(a,ch) < COMMANDS.len() ||
+           whisper_reserved(a.audio.prefs,ch) || std.text.ascii_lower_str(chord_label(ch)) == std.text.ascii_lower_str(a.audio.binding) {
+            a.audio.board.note = "Choose a free shortcut.";return
+        }
+        for p in a.audio.prefs.pads {if p.pin == pad.pin && p.slot != pad.slot && p.key == ch {a.audio.board.note = "Shortcut already in use.";return}}
+        pad.key = ch
+    }
+    a.audio.board.picking = -1
+    a.audio.board.note = ""
+    store_pad(mut a,move pad)
+}
+priv fn pad_chosen(mut a: App,path: str) {
+    let n = a.audio.board.browse
+    a.audio.board.browse = -1
+    if path.is_empty() || n < 3 {return}
+    if path.len() > 4096 || !std.path.is_abs_in(std.path.host_flavor(),path) || !std.text.ascii_lower_str(path).ends_with(".wav") {
+        a.audio.board.note = "Choose a local WAV file."
+        return
+    }
+    a.audio.board.note = ""
+    let pad = pad_at(a,n.to_u64())
+    pad.path = path.clone()
+    store_pad(mut a,move pad)
+}
+
+// This player lives in the UI process. Only pad_play can queue a clip for
+// the channel. The preview has its own output stream and expiry deadline.
+priv fn local_preview(mut a:App,mut player:Player,t:u64) -> bool needs {Chime,std.Unsafe,std.os.Libc} {
+    let i = a.audio.board.preview
+    if i < 0 || !a.audio.board.page || a.guard.mode != "voice" || (!a.audio.prefs.sound && !a.audio.board.quick) {
+        close_player(mut player)
+        if i >= 0 && !a.audio.prefs.sound {a.audio.board.note = "Turn on sound to preview."}
+        a.audio.board.preview = -1
+        return true
+    }
+    if !a.audio.board.restart {
+        if t < player.close_at {
+            if !a.audio.board.quick || t <= a.audio.board.began {return false}
+            let progress = std.num.min(100u64,(t-a.audio.board.began)*100/std.num.max(1u64,a.audio.board.duration)).to_i32()
+            if progress == a.audio.board.progress {return false}
+            a.audio.board.progress = progress
+            return true
+        }
+        close_player(mut player)
+        a.audio.board.preview = -1
+        return true
+    }
+    close_player(mut player)
+    a.audio.board.restart = false
+    let pad = pad_at(a,i.to_u64())
+    let samples = if i < 3 {clips.effect((i+1).to_u8())} else {clips.read_pad(pad.path) ?? []}
+    a.audio.board.began = t
+    a.audio.board.duration = samples.len()*1000000000/48000
+    a.audio.board.progress = 0
+    let volume = a.audio.prefs.board_volume.to_i32()
+    for x in mut samples {x = (x.to_i32()*volume/100).to_i16()}
+    if samples.is_empty() {a.audio.board.note = "Can’t read this sound. Choose a short WAV file."}
+    else if play_samples(mut player,a.audio.prefs.output,0,0,t,move samples) {return true}
+    else {a.audio.board.note = "Check your playback device.";close_player(mut player)}
+    a.audio.board.preview = -1
+    true
+}

@@ -1,0 +1,23 @@
+namespace sonora
+
+test "alert mentions remain highlighted through read and only clear on the current receipt" {
+    provide {Unicode} {
+        let a = alert_app()?
+        a.alerts.prefs.keywords = "Travel"
+        let e = Notice {event:"message",session:1,kind:"room",target:"1",uid:"one",author:"Finn",body:"Hi @Riley"}
+        let scope = chat_scope(a.chat)
+        assert receive(mut a.chat,mut a.d,e)?
+        incoming_alert(mut a,e)
+        assert a.chat.posts[0].mention && active_mentions(a.chat) == 1
+        e.body = "ordinary text"
+        assert receive(mut a.chat,mut a.d,e)?
+        incoming_alert(mut a,e)
+        assert !a.chat.posts[1].mention && !acknowledge_view(mut a.chat,scope,1)
+        e.body = "Let's travel"
+        assert receive(mut a.chat,mut a.d,e)?
+        incoming_alert(mut a,e)
+        assert active_mentions(a.chat) == 2 && (a.chat.unread.get(scope) ?? 0) == 3
+        assert acknowledge_view(mut a.chat,scope,3) && active_mentions(a.chat) == 0
+        assert a.chat.posts[2].mention && a.chat.unread.is_empty()
+    }
+}

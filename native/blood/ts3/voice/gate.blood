@@ -1,0 +1,90 @@
+namespace voice
+
+priv fn silence(mut v: Session) needs { Audio } {
+    if v.echo_on {v.call.echo = Echo {clears:v.mic.clears}}
+    cancel_sound(mut v)
+    close_stream(mut v.mic,true)
+    v.testing = false
+    if v.noise {v.filter = Filter {}}
+    v.leveler = Leveler {}
+    v.pending = false
+    v.global_hold = false
+    v.spoken = 0
+    v.chime = 0
+    v.interrupted = true
+    v.onset = .None
+    v.tail = 0
+    v.level = 0
+}
+
+pub fn voice_activation(mut v: Session, enabled: bool) needs { Audio } {
+    if !v.testing && v.activation != enabled { silence(mut v) }
+    v.activation = enabled
+}
+
+// Quadratic scale gives more resolution at speech levels. The default
+// is 507 RMS counts (-36 dBFS). Meter and gate use the same units.
+priv fn level(pcm: [i16]) -> u8 {level_at(pcm,100)}
+priv fn level_at(pcm: [i16],gain: u8) -> u8 {
+    let energy = 0i64
+    for sample in pcm { energy += sample.to_i64()*sample.to_i64() }
+    energy = energy*gain.to_i64()*gain.to_i64()/10000
+    let n = 0i64
+    while n < 100 {
+        let rms = (n+1)*(n+1)*3
+        if energy < rms*rms*960 { break }
+        n += 1
+    }
+    n.to_u8()
+}
+
+priv fn audible(mut tail: u8, measured: u8, threshold: u8) -> bool {
+    if measured >= threshold { tail = 10; return true }
+    if tail == 0 { return false }
+    tail -= 1
+    true
+}
+
+priv fn automatic(mut v: Session) -> bool needs { Audio } {
+    if v.activation && !v.whisper_wait && !v.mic_muted && v.input != 0 && !capturing(v) {
+        if !open_stream(mut v.mic,v.input,true) { disconnect(mut v); return false }
+    }
+    true
+}
+
+// Only the standalone helper owns this event queue.
+priv fn pump_devices(mut v: Session) needs { Audio } {
+    let event = [0u64;16]
+    for _ in 0..64 {
+        if !Audio.events(mut event) { break }
+        let kind = (event[0] & 0xffffffff).to_u32()
+        let id = (event[2] & 0xffffffff).to_u32()
+        if device_event(mut v,kind,id,((event[2] >> 32) & 255) != 0) { break }
+    }
+}
+
+// Only fresh, processed capture frames advance this clock. A stalled
+// stream must not keep refreshing the deadline from a stale meter.
+pub fn last_speech(v: Session) -> u64 {v.spoken}
+pub fn warn_hold(mut v: Session) {if v.global_hold {v.chime = 1}}
+
+// Two local pulses, after the recording tap but before limiting and
+// echo reference. Never enqueue on the soundboard or the transmit path.
+priv fn hold_chime(mut v: Session,mut sum: [i32]) {
+    let frame = v.chime-1
+    v.chime = if frame == 12 {0} else {v.chime+1}
+    if frame >= 5 && frame < 8 {return}
+    let step = (if frame < 5 {700.0} else {980.0})*6.283185307179586/48000.0
+    let channels = sum.len()/samples
+    let amp = v.output_gain.to_f64()*35.0
+    for i in 0..samples {
+        let t = ((frame%8)*samples+i).to_f64()
+        let x = (amp*std.f64.sin(step*t)*std.f64.sin(3.141592653589793*t/4800.0)).to_i32()
+        for k in 0..channels {sum[i*channels+k] += x}
+    }
+}
+
+priv fn capture_level(mut v: Session,mut pcm:[i16],now:u64) {
+    process_input(mut v,mut pcm)
+    if v.global_hold && v.level >= v.threshold {v.spoken = now}
+}

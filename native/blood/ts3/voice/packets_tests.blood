@@ -1,0 +1,30 @@
+namespace voice
+
+test "voice and whisper packet vectors" {
+    let v = channel(0xe094,4,[88u8,43]) ?? { assert false; return }
+    assert std.bytes.common_prefix_len(v,[224u8,148,4,88,43]) == 5 && v.len() == 5
+    let list = whisper(32769,5,[65539u64],[511u16,7],[239u8]) ?? { assert false; return }
+    let vector = [128u8,1,5,1,2,0,0,0,0,0,1,0,3,1,255,0,7,239]
+    assert std.bytes.common_prefix_len(list,vector) == vector.len() && list.len() == vector.len()
+    let g = group_whisper(256,4,2,1,264,[7u8,3]) ?? { assert false; return }
+    assert std.bytes.common_prefix_len(g,[1u8,0,4,2,1,0,0,0,0,0,0,1,8,7,3]) == 15
+    for kind in [0u8,1] {
+        let f = decode(kind,[255u8,254,1,2,4,70,83]) ?? { assert false; return }
+        assert f.id == 65534 && f.sender == 258 && f.codec == 4 && f.whisper == (kind == 1)
+        assert f.data.len() == 2 && f.data.byte(1) == 83
+    }
+}
+
+test "channel encryption overrides and malformed voice" {
+    assert encrypted(0,false) ?? false
+    assert !(encrypted(0,true) ?? true)
+    assert !(encrypted(1,true) ?? true)
+    assert encrypted(2,false) ?? false
+    assert encrypted(3,false) is .None
+    assert decode(0,[0u8,1,2,3]) is .None
+    assert decode(0,[0u8,1,2,3,6]) is .None
+    assert decode(1,[0u8,1,0,0,4]) is .None
+    assert decode(2,[0u8,1,2,3,4]) is .None
+    assert channel(1,4,[0u8;485]) is .None
+    assert whisper(2,4,[0u64],[3u16],"") is .None
+}

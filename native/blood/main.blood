@@ -1,0 +1,111 @@
+namespace sonora
+pub fn main() -> u8 {
+    provide { SessionSocket,JPEG,Vault,LocalDB,std.os.Libc,Chime,ShortcutBus, std.sys.Threads.Live, Changes, Native, Child, Unicode, std.Unsafe } {
+        let begin = now()
+        provide { Settings,std.sys.Host } {
+            let args = std.os.args()
+            if !args.is_empty() && args[0] == "control" {return control_cli(args)}
+            if !args.is_empty() && args[0] == "omarchy" {return bar_cli(args)}
+            let source = ""
+            let preview = false
+            let address = ""
+            let name = ""
+            let server = ""
+            let replaying = false
+            let path = ""
+            let query = ""
+            let i = 0u64
+            while i < args.len() {
+                let flag = args[i].clone()
+                i += 1
+                if flag == "--replay-v1" { replaying = true; continue }
+                if flag == "--preview" { preview = true; continue }
+                if invite_url(flag) {server = flag; continue}
+                if i == args.len() { return 2 }
+                if flag == "--directory" { source = args[i].clone(); if source.is_empty() { return 2 } }
+                else if flag == "--test-relay" {
+                    address = args[i].clone()
+                    if !local_address(address) { std.sys.Stdio.eprintln("A loopback relay port is required"); return 2 }
+                }
+                else if flag == "--server" { server = args[i].clone(); if !valid_server(plain_address(server)) { std.sys.Stdio.eprintln("A server address is required"); return 2 } }
+                else if flag == "--name" { name = args[i].clone(); if !valid_display_name(name) { return 2 } }
+                else if flag == "--snapshot" { path = args[i].clone() }
+                else if flag == "--query" { query = args[i].clone() }
+                else { return 2 }
+                i += 1
+            }
+            if replaying { path = std.os.env("SONORA_FRAME") ?? "" }
+            let directory = preview || replaying || !source.is_empty()
+            if (!address.is_empty() || !server.is_empty()) && directory { return 2 }
+            if !address.is_empty() && !server.is_empty() { return 2 }
+            let listener = if !directory && address.is_empty() && path.is_empty() {
+                let launch = launch_value(server,name,activation_token()) ?? {
+                    std.sys.Stdio.eprintln("Check the server address or invitation.")
+                    return 2
+                }
+                session_start(launch)
+            } else {-1i32}
+            if listener == FORWARDED {return 0}
+            defer close_listener(listener)
+            if listener >= 0 {announce_session()}
+            let sample = directory && source.is_empty()
+            if sample {
+                let exe = executable_path() ?? { return 2 }
+                source = "$exe.demo.json"
+            }
+            let d = if directory {
+                let data = std.sys.Fs.read_regular_bounded(source,8388608) ?? { std.sys.Stdio.eprintln("Cannot read directory"); return 2 }
+                try { load(data)? } catch { Invalid {why} => { std.sys.Stdio.eprintln(why); return 2 } }
+            } else { Directory {} }
+            let a = App { d,sample,manager:!directory,chat:Chat {address,name,teamspeak:!directory && address.is_empty()} }
+            if a.chat.teamspeak {
+                let config = config_root()
+                if std.path.is_abs_in(std.path.host_flavor(),config) {
+                    a.start.store = "$config/bloody-ts/servers.json"
+                    a.chat.saved = load_servers(a.start.store)
+                    load_profiles(mut a)
+                }
+                init_home(mut a,server)
+            }
+            if directory && !query.is_empty() { dispatch(mut a,"Ctrl+K",""); dispatch(mut a,"",query) }
+            let _ = Native.metadata(c"Bloody TS",c"0.1.0",c"bloody-ts")
+            let _ = Native.hint(c"SDL_QUIT_ON_LAST_WINDOW_CLOSE",c"0")
+            let _ = Native.hint(c"SDL_MOUSE_FOCUS_CLICKTHROUGH",c"1")
+            let _ = Native.hint(c"SDL_IME_IMPLEMENTED_UI",c"composition")
+            if !Native.init(32) { return 3 }
+            defer Native.quit()
+            // SDL owns this name. Classify it once here on the video thread.
+            a.x11 = is_x11(Native.video_driver())
+            let prefs = if !replaying && path.is_empty() && a.chat.teamspeak {interface_prefs(interface_path(a))} else {InterfacePrefs {}}
+            a.lang = language(system_language(),prefs.language)
+            let valid = prefs.width >= 320 && prefs.height >= 400 && prefs.width <= 8192 && prefs.height <= 8192 && prefs.width*prefs.height <= 33554432
+            let win = Native.window(c"Bloody TS",if valid {prefs.width} else {1152},if valid {prefs.height} else {740},32)
+            if win == 0 { return 4 }
+            defer Native.destroy(win)
+            let _ = Native.minimum(win,320,400)
+            let lib = 0u64
+            if Native.ft(mut lib) != 0 { return 5 }
+            defer finish(lib)
+            // resize allocates the real pixel count. Load the requested density
+            // before matching fonts so Compact does not build two sets.
+            let c = Canvas {pixels:[],lang:a.lang.clone()}
+            c.ui.compact = prefs.compact
+            c.ui.scheme = prefs.scheme
+            let root = executable_path() ?? { return 2 }
+            let folder = std.path.parent(root) ?? { return 8 }
+            if !assets(mut c,root) { return 8 }
+            c.library = lib
+            if !replaying && path.is_empty() { apply_appearance(mut c) }
+            if !startup_fonts(mut c,lib,win) {close_fonts(c);return 6}
+            readable_labels(mut c,mut a)
+            if !replaying && path.is_empty() { a.focused = Native.focused() == win }
+            let status = if !replaying && path.is_empty() { run_window(mut a,mut c,win,listener,transport_path(folder,a.chat.teamspeak)) }
+                else if !resize(mut a,mut c,win) || !frame(mut c,a,win,begin,0,path,replaying) { 7u8 }
+                else if replaying { replay(mut a,mut c,win,path) }
+                else { 0u8 }
+            close_fonts(c)
+            status
+        }
+    }
+}
+priv fn finish(lib: u64) needs { Native } { let _ = Native.done(lib) }

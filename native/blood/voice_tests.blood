@@ -1,0 +1,151 @@
+namespace sonora
+
+test "room moves preserve the microphone choice but helper changes revoke it" {
+    let a = App {manager:true,d:Directory {},chat:Chat {teamspeak:true,connected:true,session:11,joined:2}}
+    sync_voice(mut a)
+    assert a.audio.queue.len() == 1 && a.audio.queue[0].action == "setup"
+    assert !a.audio.want_mic && !a.audio.mic
+    voice_toggle(mut a.audio,0)
+    a.audio.held = true
+    assert !voice_notice(mut a.audio,Notice {event:"voice",session:10,room:2,mic:true})
+    assert !voice_notice(mut a.audio,Notice {event:"voice",session:11,room:3,mic:true})
+    assert voice_notice(mut a.audio,Notice {event:"voice",session:11,room:2,mic:true,talking:["a"]})
+    assert a.audio.mic && a.audio.talking.contains("a")
+    a.chat.joined = 3
+    sync_voice(mut a)
+    assert !a.audio.mic && !a.audio.held && a.audio.want_mic && a.audio.talking.is_empty()
+    assert a.audio.queue.len() == 2 && a.audio.queue[0].room == 3
+    assert a.audio.queue[1].action == "mic" && a.audio.queue[1].room == 3 && a.audio.queue[1].on
+    a.chat.session += 1
+    sync_voice(mut a)
+    assert !a.audio.want_mic && a.audio.queue.len() == 1
+    a.audio.prefs.key = 9
+    a.audio.held = true
+    a.chat.connected = false
+    sync_voice(mut a)
+    assert !a.audio.held && a.audio.queue.is_empty() && a.audio.prefs.key == 9
+}
+
+test "PTT releases on blur and mute still works during composition and dialogs" {
+    provide { Unicode } {
+        let a = App {manager:true,d:Directory {}}
+        a.chat = connected(mut a.d)?
+        a.chat.teamspeak = true
+        sync_voice(mut a)
+        assert voice_input(mut a,0x4000003f,0,false) && !a.audio.held
+        assert voice_input(mut a,0x4000003b,0,false) && a.audio.want_mic
+        a.audio.queue.clear()
+        assert voice_input(mut a,0x4000003f,0,false) && a.audio.held
+        voice_focus(mut a.audio,false)
+        assert !a.audio.held && a.audio.queue.len() == 2 && !a.audio.queue[0].on
+        voice_focus(mut a.audio,true)
+        assert voice_input(mut a,0x4000003f,0,true) && !a.audio.held
+        a.chat.preedit = "word"
+        a.guard.mode = "review"
+        assert voice_input(mut a,0x4000003b,0,false) && !a.audio.want_mic
+        assert !voice_input(mut a,0x4000003b,0,false) && !a.audio.want_mic
+        assert a.chat.preedit == "word" && a.guard.mode == "review"
+    }
+}
+
+test "voice settings select devices from menus and reject reserved keys without persisting capture" {
+    let a = App {manager:true,d:Directory {},width:320,height:400}
+    a.audio.inputs = ["One","Two"]
+    adjust_voice(mut a,V_INPUT,false)
+    assert a.audio.menu == V_INPUT && a.audio.prefs.input.is_empty()
+    voice_key(mut a,"Down",false)
+    voice_key(mut a,"Return",false)
+    assert a.audio.prefs.input == "One"
+    adjust_voice(mut a,V_INPUT,true)
+    voice_key(mut a,"Up",false)
+    voice_key(mut a,"Return",false)
+    assert a.audio.prefs.input.is_empty()
+    adjust_voice(mut a,V_KEY,false)
+    assert a.audio.picking
+    pick_key(mut a.audio,0x4000003a,0)
+    assert a.audio.picking
+    pick_key(mut a.audio,118,192)
+    assert a.audio.picking
+    pick_key(mut a.audio,103,192)
+    assert !a.audio.picking && talk_trigger(a.audio.prefs) == "CTRL+g"
+    adjust_voice(mut a,V_ACTIVATION,false)
+    let slider = voice_control(a,V_THRESHOLD)
+    voice_click(mut a,slider.x+slider.w/2,slider.y+slider.h-10)
+    assert a.audio.prefs.threshold == 50 && slider.h > 24
+    let encoded = std.json.encode(a.audio.prefs)
+    let prefs = std.json.decode<VoicePrefs>(encoded)?
+    assert !encoded.contains("mic") && prefs.activation && talk_trigger(prefs) == "CTRL+g"
+}
+
+test "mouse controls remain separate from disconnect and Home preserves the microphone" {
+    provide { Unicode,Native } {
+        let a = App {manager:true,d:Directory {}}
+        a.chat = connected(mut a.d)?
+        a.chat.teamspeak = true
+        sync_voice(mut a)
+        for width in [320i32,720,1100] {
+            a.width = width
+            let mic = voice_button(a,0)
+            let sound = voice_button(a,1)
+            let settings = voice_button(a,2)
+            assert mic.w >= 36 && mic.x+mic.w < sound.x && sound.x+sound.w < settings.x
+            assert !plan(a).link.has(settings.x+settings.w-1,settings.y+1)
+            assert press_voice_bar(mut a,mic.x+1,mic.y+1,false) && a.audio.want_mic
+            assert press_voice_bar(mut a,mic.x+1,mic.y+1,true) && a.audio.want_mic
+            a.start.home = true
+            sync_voice(mut a)
+            assert a.audio.want_mic
+            chat_click(mut a,mic.x+1,mic.y+1,false,0)
+            assert !a.audio.want_mic
+            a.start.home = false
+        }
+    }
+}
+
+test "local test disarms capture even across coalescing, focus loss and closing Voice" {
+    let a = App {manager:true,d:Directory {},chat:Chat {teamspeak:true,connected:true,session:11,joined:2}}
+    sync_voice(mut a)
+    voice_open(mut a)
+    sync_voice(mut a)
+    a.audio.sound = true
+    voice_toggle(mut a.audio,0)
+    adjust_voice(mut a,V_TEST,false)
+    assert a.audio.testing && !a.audio.want_mic && !a.audio.held && !a.audio.confirmed
+    let acknowledgement = Notice {event:"voice",room:2,session:11,testing:true,sound:true,test_id:a.audio.test_id}
+    assert voice_notice(mut a.audio,acknowledgement) && a.audio.confirmed
+    voice_focus(mut a.audio,false)
+    assert !a.audio.testing
+    for q in a.audio.queue {if q.action == "mic" || q.action == "test" {assert !q.on}}
+    adjust_voice(mut a,V_TEST,false)
+    assert voice_notice(mut a.audio,acknowledgement) && !a.audio.confirmed
+    a.guard.mode = ""
+    sync_voice(mut a)
+    assert !a.audio.testing && !a.audio.want_mic
+    set_voice_slider(mut a.audio,10,250)
+    set_voice_slider(mut a.audio,11,-10)
+    assert a.audio.prefs.input_gain == 200 && a.audio.prefs.output_gain == 0
+    assert !std.json.encode(a.audio.prefs).contains("testing")
+}
+
+test "processing is opt in and follows the setup and gain commands" {
+    let a = App {manager:true,d:Directory {},chat:Chat {teamspeak:true,connected:true,session:11,joined:2}}
+    sync_voice(mut a)
+    assert !a.audio.queue[0].noise && !a.audio.queue[0].automatic_gain
+    adjust_voice(mut a,V_NOISE,false)
+    adjust_voice(mut a,V_LEVEL,false)
+    assert !a.audio.queue[0].echo_cancel
+    adjust_voice(mut a,V_ECHO,false)
+    assert a.audio.queue[1].echo_cancel
+    assert a.audio.queue.len() == 2 && a.audio.queue[1].action == "gain"
+    assert a.audio.queue[1].noise && a.audio.queue[1].automatic_gain && a.audio.save
+    let prefs = std.json.decode<VoicePrefs>(std.json.encode(a.audio.prefs))?
+    assert prefs.noise && prefs.automatic_gain && prefs.echo_cancel
+    voice_setup(mut a.audio)
+    assert a.audio.queue[0].echo_cancel && a.audio.queue[0].noise && a.audio.queue[0].automatic_gain && !a.audio.want_mic
+}
+
+test "automatic devices name the one in use" {
+    assert device_caption("",["Headset","Headphone"],"Headphone") == "Automatic (Headphone)"
+    assert device_caption("",["Headset"],"") == "Automatic" && device_caption("",[],"") == "None found"
+    assert device_caption("Headset",["Headset"],"Headphone") == "Headset"
+}

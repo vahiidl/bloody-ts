@@ -1,0 +1,21 @@
+namespace ts3session
+test "activity excludes initial roster and subscription notices and captures names before removal" {
+    let s = new()
+    online(mut s,1)
+    assert take_activity(mut s) is .None
+    receive(mut s,1,"notifyclientupdated clid=9 client_nickname=Blue",101)
+    receive(mut s,1,"notifyclientmoved clid=9 ctid=7",102)
+    receive(mut s,1,"notifyclientmoved clid=9 ctid=4 reasonid=4",103)
+    receive(mut s,1,"notifyclientleftview clid=9 reasonid=5",104)
+    receive(mut s,1,OTHER,105)
+    receive(mut s,1,"notifyclientleftview clid=9 reasonid=2",106)
+    receive(mut s,1,"$OTHER reasonid=2",107)
+    let batch = std.json.decode<ActivityBatch>(take_activity(mut s) ?? "")?
+    assert batch.session == 1 && batch.recent.len() == 5
+    assert batch.recent[0].kind == "rename" && batch.recent[0].prior == "B"
+    assert batch.recent[1].kind == "move" && batch.recent[1].prior == "Main"
+    assert batch.recent[2].kind == "kick_channel" && batch.recent[2].channel == "Up stairs"
+    assert batch.recent[3].kind == "kick" && batch.recent[3].person == "Blue"
+    assert batch.recent[4].kind == "join" && batch.recent[4].at == 105
+    assert take_activity(mut s) is .None
+}

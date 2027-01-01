@@ -1,0 +1,179 @@
+namespace sonora
+priv const LIBRARY_SAVED: u64 = 98
+struct LibraryHit {box: Area,row: Area = area(0,0,0,0),cmd: str,index: u64 = 0}
+struct LibraryView {rows: i32 = 0, box: Area = area(0,0,0,0),buttons: Vec<LibraryHit> = [],limit: i32 = 0}
+
+priv fn message_search_button(a: App,p: Plan) -> Area {
+    let b = person_toggle(a,p)
+    if a.chat.kind == "direct" || (a.chat.kind == "room" && a.chat.connected) {b.x -= b.w+sizes(a).gap}
+    b
+}
+priv fn library_page(mut a: App,page: str) {
+    let current = a.chat.connected && !at_start(a)
+    a.finder.messages = MessageSearch {page:page.clone(),
+        owner:if current {a.chat.uid.clone()} else {""},
+        chat:if current {conversation_id(a.chat,chat_scope(a.chat))} else {""}}
+    a.finder.query = ""
+    a.finder.tab = 0
+    a.finder.tag_focus = false
+    a.finder.results.clear()
+    a.finder.pending = true
+    if a.editor.owner == "find" {
+        a.editor.caret = a.finder.query.len()
+        a.editor.anchor = a.editor.caret
+        a.editor.viewport = 0
+    }
+    a.editor.reset = true
+    a.library.note = ""
+}
+priv fn open_library(mut a: App,page: str) {
+    if !a.guard.mode.is_empty() {return}
+    find_open(mut a)
+    if a.guard.mode == "find" {library_page(mut a,page)}
+}
+priv fn newer_page(mut m: MessageSearch) {
+    let at = m.previous.pop() ?? {return}
+    m.upper = at
+    m.first -= 50
+}
+priv fn library_command(mut a: App,cmd: str,i: u64) needs {Native} {
+    if !find_ready(a) {return}
+    if cmd.starts_with("reminder/") {reminder_command(mut a,cmd,i);return}
+    a.finder.messages.focus = -1
+    if filter_command(mut a,cmd,i) {return}
+    if cmd == "clear_query" {
+        a.finder.query = ""
+        let _ = filter_command(mut a,"reset",0)
+        a.editor.caret = 0
+        a.editor.anchor = 0
+        a.editor.reset = true
+        return
+    }
+    if cmd == "notices" {
+        a.finder.messages.notices = !a.finder.messages.notices
+        a.finder.revision += 1
+        return
+    }
+    if signal_option(mut a,cmd) {return}
+    if cmd == "close" {find_close(mut a);return}
+    if a.finder.messages.page == "recent" {recent_command(mut a,cmd,i);return}
+    if cmd == "hide_private" {hide_private(mut a);return}
+    if cmd == "retry" {a.library.error = "";a.library.checked = false;a.finder.pending = true;return}
+    if cmd == "search" {find_close(mut a);find_open(mut a);return}
+    if cmd == "saved" || cmd == "privacy" {library_page(mut a,cmd);return}
+    a.library.note = ""
+    if cmd == "detail" && a.finder.messages.page == "search" {
+        if i >= a.finder.messages.hits.len() {return}
+        if jump_result(mut a,i) {return}
+        a.library.note = "Original unavailable. Showing the kept copy."
+    }
+    let m: view MessageSearch = a.finder.messages
+    if cmd == "detail" || cmd == "back" {
+        if i >= m.hits.len() {return}
+        a.finder.selected = i
+        if cmd == "back" && m.page == "saved" && saved_reminder(a,i) is .Some(_) && m.upper < 9223372036854775807 && m.previous.is_empty() {
+            reset_page(mut a.finder.messages)
+            a.finder.pending = true
+        }
+        a.finder.messages.detail = cmd == "detail"
+        a.finder.messages.offset = 0
+        a.editor.reset = true
+    } else if cmd == "copy" || cmd == "save" || cmd == "remove" {
+        if i >= m.hits.len() {return}
+        let last = m.hits.len() == 1 && m.first >= 50
+        if cmd == "copy" {
+            copy_message(mut a,m.hits[i].body)
+            a.library.note = a.chat.status.clone()
+        } else {
+            a.library.item = m.hits[i].clone()
+            a.library.action = cmd.clone()
+            if cmd == "remove" {
+                a.finder.messages.detail = false
+                a.editor.reset = true
+                if last {newer_page(mut a.finder.messages)}
+            }
+        }
+    } else if cmd == "filter" {
+        a.finder.messages.group = if m.group.is_empty() {"chat"} else {""}
+        reset_page(mut a.finder.messages)
+        a.finder.pending = true
+    } else if cmd == "older" || cmd == "newer" {
+        if cmd == "older" && m.more {
+            let at = m.upper
+            let cursor = m.cursor
+            a.finder.messages.previous.push(at)
+            a.finder.messages.upper = cursor
+            a.finder.messages.first += 50
+        } else if cmd == "newer" {newer_page(mut a.finder.messages)}
+        a.finder.pending = true
+    } else if cmd == "delete" || cmd == "off" || (cmd == "days" && a.library.days == 90) {
+        a.finder.messages.confirm = cmd.clone()
+    } else if cmd == "enable" || cmd == "days" {a.library.action = cmd.clone()}
+    else if cmd == "cancel" || cmd == "confirm" {
+        if cmd == "confirm" {a.library.action = m.confirm.clone()}
+        a.finder.messages.confirm = ""
+    }
+    a.finder.revision += 1
+}
+priv fn library_click(mut a: App,x: i32,y: i32) needs {Native} {
+    if a.finder.messages.page == "saved" {
+        let slot = home_at(a,x,y)
+        if slot != NO_SLOT {
+            if slot == LIBRARY_SAVED {return}
+            find_close(mut a)
+            // Search can switch to Saved directly from a connected chat.
+            // These hits were published by Home, even in that case.
+            if slot == CONTACTS || slot == BROWSE || slot == IDENTITY || slot == SETTINGS {a.start.home = true}
+            activate_server(mut a,slot,now())
+            return
+        }
+        if (side_width(a) == 0 || x < side_width(a)) && y >= rail_bottom(a) {
+            find_close(mut a)
+            let _ = dock_click(mut a,x,y,false,now())
+            return
+        }
+    }
+    if a.finder.messages.page == "privacy" && settings_navigation(mut a,x,y) {return}
+    if !a.finder.messages.view.box.has(x,y) {find_close(mut a);return}
+    let buttons = a.finder.messages.view.buttons.clone()
+    for b in buttons {
+        if b.box.has(x,y) {library_command(mut a,b.cmd,b.index);return}
+    }
+}
+priv fn empty_saved(a:App) -> bool {
+    let m:view MessageSearch = a.finder.messages
+    m.page == "saved" && !m.detail && !m.scanning && m.first == 0 && m.hits.is_empty() && a.finder.query.is_empty() && a.library.error.is_empty()
+}
+priv fn library_key(mut a: App,key: str,shift: bool,repeat: bool) -> bool needs {Native} {
+    if a.finder.messages.page == "recent" && recent_key(mut a,key,shift,repeat) {return true}
+    if a.finder.messages.page == "search" && !a.finder.messages.detail && filter_key(mut a,key,shift,repeat) {return true}
+    let m: view MessageSearch = a.finder.messages
+    if key == "Escape" && !repeat {
+        if m.notices {library_command(mut a,"notices",0)}
+        else if !m.confirm.is_empty() {library_command(mut a,"cancel",0)}
+        else if m.detail {library_command(mut a,"back",a.finder.selected)}
+        else {find_close(mut a)}
+        return true
+    }
+    if m.page == "privacy" {
+        let n = m.view.buttons.len().to_i32()
+        if n == 0 || !find_ready(a) {return true}
+        if key == "Tab" || key == "Down" || key == "Up" {
+            let step = if key == "Up" || (key == "Tab" && shift) {n-1} else {1}
+            a.finder.messages.focus = if m.focus < 0 {if key == "Up" || (key == "Tab" && shift) {n-1} else {0}} else {(m.focus+step)%n}
+            a.finder.revision += 1
+        } else if !repeat && key == "Return" && m.focus >= 0 && m.focus < n {
+            let cmd = m.view.buttons[m.focus.to_u64()].cmd.clone()
+            library_command(mut a,cmd,0)
+        }
+        return true
+    }
+    if m.detail && saved_reminder(a,a.finder.selected) is .Some(_) && reminder_controls(mut a,key,shift,repeat) {return true}
+    if key == "Return" && !repeat && empty_saved(a) {library_command(mut a,"search",0);return true}
+    if key == "Return" || key == "JoinFound" {
+        if !repeat {library_command(mut a,if a.finder.messages.detail {"back"} else {"detail"},a.finder.selected)}
+        return true
+    }
+    if key == "Copy" && a.finder.messages.detail {library_command(mut a,"copy",a.finder.selected);return true}
+    false
+}

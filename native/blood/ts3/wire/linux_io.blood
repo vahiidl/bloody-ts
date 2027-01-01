@@ -1,0 +1,28 @@
+namespace wire
+
+// Wait for either cancellation or the socket. Protocol deadlines and
+// retries belong to the caller. A negative result is terminal.
+priv fn wait_input(socket: i32,input: i32,ms: i32) -> bool needs {std.os.Libc} {
+    if input < 0 || socket < 0 || ms <= 0 {return false}
+    let fds = std.os.poll_batch(input,1)
+    fds.items[1] = std.os.PollFd {fd:socket,events:1,revents:0}
+    (std.os.Libc.poll(mut fds,std.ffi.CNfds.from_u64(2),ms) ?? -1) >= 0
+}
+
+priv fn open_datagram(addr: std.sys.SocketAddr) -> i32 needs {std.sys.Net,std.os.Libc} {
+    let sock = std.sys.dial_udp(addr) ?? {return -1}
+    let fd = std.os.into_raw(move sock)
+    std.os.fcntl_nonblocking(fd,true) ?? {close_datagram(fd);return -2}
+    fd
+}
+priv fn close_datagram(fd: i32) needs {std.sys.Net,std.os.Libc} {
+    std.sys.Net.close_quiet(std.os.from_raw(fd))
+}
+priv fn read_datagram(fd: i32,mut buf: [u8]) -> i64 needs {std.os.Libc} {
+    try {std.os.Libc.read(fd,mut buf)?} catch {
+        std.os.Errno {code} => if code == (if std.os.macos() {35} else {11}) || code == 4 {-1} else {-2}
+    }
+}
+priv fn transmit(fd: i32, packet: [u8]) -> bool needs { std.os.Libc } {
+    (std.os.Libc.write(fd,packet) ?? -1) == packet.len().to_i64()
+}

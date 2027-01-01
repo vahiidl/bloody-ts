@@ -1,0 +1,99 @@
+#include <stddef.h>
+#include <stdint.h>
+#include <fontconfig/fontconfig.h>
+#ifdef _WIN32
+#include <windows.h>
+#include <ft2build.h>
+#include FT_FREETYPE_H
+#include <zlib.h>
+
+#define FIELD(t, f, n) _Static_assert(offsetof(t, f) == n, #f)
+FIELD(FT_FaceRec, glyph, 120);
+FIELD(FT_FaceRec, size, 128);
+FIELD(FT_GlyphSlotRec, bitmap.rows, 104);
+FIELD(FT_GlyphSlotRec, bitmap.width, 108);
+FIELD(FT_GlyphSlotRec, bitmap.pitch, 112);
+FIELD(FT_GlyphSlotRec, bitmap.buffer, 120);
+FIELD(FT_GlyphSlotRec, bitmap.pixel_mode, 130);
+FIELD(FT_GlyphSlotRec, bitmap_left, 144);
+FIELD(FT_GlyphSlotRec, bitmap_top, 148);
+
+void bts_transform(FT_Face face, FT_Matrix *matrix, const int64_t *xy) {
+    FT_Vector shift = {(FT_Pos)xy[0], (FT_Pos)xy[1]};
+    FT_Set_Transform(face, matrix, &shift);
+}
+
+int bts_unpack(Bytef *dst, uint64_t *size, const Bytef *src, uint64_t n) {
+    if (*size > ULONG_MAX || n > ULONG_MAX) return Z_BUF_ERROR;
+    uLongf len = (uLongf)*size;
+    int status = uncompress(dst, &len, src, (uLong)n);
+    *size = len;
+    return status;
+}
+#endif
+
+// The default Fontconfig configuration may point into the build machine.
+// Load only native font directories, without a registry or /etc dependency.
+FcConfig *bts_fonts(void) {
+    FcConfig *config = FcConfigCreate();
+    if (!config) return NULL;
+#ifdef _WIN32
+    wchar_t path[MAX_PATH];
+    char utf8[4*MAX_PATH];
+    UINT n = GetWindowsDirectoryW(path, MAX_PATH);
+    if (!n || n >= MAX_PATH-7) goto fail;
+    wcscpy(path+n, L"\\Fonts");
+    if (!WideCharToMultiByte(CP_UTF8, 0, path, -1, utf8, sizeof utf8, NULL, NULL) ||
+        !FcConfigAppFontAddDir(config, (const FcChar8 *)utf8)) goto fail;
+#else
+    if (!FcConfigAppFontAddDir(config, (const FcChar8 *)"/System/Library/Fonts")) goto fail;
+    FcConfigAppFontAddDir(config, (const FcChar8 *)"/Library/Fonts");
+#endif
+    return config;
+fail:
+    FcConfigDestroy(config);
+    return NULL;
+}
+
+#include <SDL3/SDL.h>
+// Dialog callbacks can arrive on another thread, including after a
+// disconnect. Never hand a pointer to an App or a Blood buffer to SDL.
+static SDL_SpinLock lock;
+static uintptr_t generation;
+static int result;
+static char selected[4096];
+
+static void SDLCALL chosen(void *user, const char *const *paths, int filter) {
+    SDL_LockSpinlock(&lock);
+    if ((uintptr_t)user == generation) {
+        result = -2;
+        if (paths && !paths[0]) result = 0;
+        else if (paths && SDL_strlen(paths[0]) < sizeof selected) {
+            result = (int)SDL_strlcpy(selected, paths[0], sizeof selected);
+        }
+    }
+    SDL_UnlockSpinlock(&lock);
+    SDL_Event wake = {0};
+    wake.type = SDL_EVENT_USER;
+    SDL_PushEvent(&wake);
+}
+
+uint64_t bts_choose(bool save, const char *path) {
+    SDL_LockSpinlock(&lock);
+    uintptr_t ticket = ++generation;
+    result = -1;
+    SDL_UnlockSpinlock(&lock);
+    if (save) SDL_ShowSaveFileDialog(chosen, (void *)ticket, SDL_GetKeyboardFocus(), NULL, 0, path);
+    else SDL_ShowOpenFileDialog(chosen, (void *)ticket, SDL_GetKeyboardFocus(), NULL, 0, NULL, false);
+    return ticket;
+}
+int bts_selection(uint64_t ticket, char *out, size_t cap) {
+    SDL_LockSpinlock(&lock);
+    int n = ticket == generation ? result : -2;
+    if (n > 0) {
+        if ((size_t)n > cap) n = -2;
+        else SDL_memcpy(out, selected, n);
+    }
+    SDL_UnlockSpinlock(&lock);
+    return n;
+}

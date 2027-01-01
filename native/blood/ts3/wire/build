@@ -1,0 +1,16 @@
+#!/bin/bash
+set -eu
+umask 077
+cd "$(dirname "$0")"
+out=$(realpath -m "${1:?usage: build ABSOLUTE_SCRATCH_DIRECTORY}")
+mkdir -p "$out"
+export BLOOD_CALLS=off BLOOD_TOOLCHAIN_AUTO=0 BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1
+stage=$(mktemp -d "$out/build.XXXXXX")
+trap 'rm -rf -- "$stage"' EXIT
+mkdir "$stage/wire" "$stage/probe"
+cp tests/workspace.in "$stage/workspace.blood"
+cp ./*.blood primitives.c "$stage/wire/"
+cp tests/driver.in "$stage/probe/main.blood"
+cp tests/package.in "$stage/probe/package.blood"
+cd "$stage/probe"
+blood build --release -o "$out/wire-probe"

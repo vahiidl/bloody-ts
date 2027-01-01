@@ -1,0 +1,285 @@
+namespace sonora
+test "equivalent local endpoints use the existing server but never a different port or pin" {
+    provide {Unicode} {
+        let a = tools_fixture()?
+        a.chat.address = "127.0.0.1:9987"
+        a.chat.saved[0].address = a.chat.address.clone()
+        show_home(mut a)
+        for text in ["localhost","127.0.0.1","localhost:9987"] {
+            assert connected_address(a,text)
+            a.home.address = text.clone()
+            a.home.name = "Robin"
+            request_server(mut a,1,false)
+            assert a.deck.target.is_empty() && !at_start(a)
+        }
+        assert !connected_address(a,"localhost:9998")
+        a.chat.saved.push(Saved {address:"localhost",name:"Robin",pin:"b".repeat(64)})
+        assert !connected_address(a,"localhost")
+        assert !connected_address(a,"127.0.0.1")
+        assert saved_index(a.chat,"127.0.0.1") == SERVER_LIMIT
+    }
+}
+test "first connection takes the edited nickname and the contact badge uses the raw UID" {
+    provide {Unicode} {
+        let a = server_app()
+        show_home(mut a)
+        assert a.start.slot == SLOT_ADDRESS
+        show_servers(mut a)
+        a.focused = true
+        a.home.name = "June"
+        a.home.quick = "127.0.0.1"
+        activate_server(mut a,SLOT_CONNECT,2)
+        assert a.chat.name == "June"
+        let uid = "BBBBBBBBBBBBBBBBBBBBBBBBBBA="
+        assert badge(1,"$TEST_PIN:$uid") == badge(0,uid)
+        edit_contact(mut a,uid,"Robin")
+        assert a.home.book.value.state == "neutral"
+    }
+}
+test "appearance stores theme and density independently" {
+    provide {std.sys.Host} {
+        let tmp = std.r#test.TempDir.new()?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let path = tmp.join("interface.json")?
+        let a = App {d:Directory {},scheme:2,reduce:true,width:902,height:601,hide_channel:true}
+        a.extra.side = 230
+        a.extra.details = 248
+        a.extra.page = PAGE_APPEARANCE
+        assert save_interface(path,saved_interface(a))
+        assert store_compact(path,true)
+        let prefs = interface_prefs(path)
+        assert prefs.scheme == 2 && prefs.compact && prefs.reduce
+        assert prefs.side == 230 && prefs.details == 248 && prefs.hide_panel
+        assert prefs.page == PAGE_APPEARANCE && prefs.width == 902 && prefs.height == 601
+        prefs.scheme = 3
+        assert save_interface(path,prefs)
+        assert interface_prefs(path).scheme == 0 && load_compact(path)
+    }
+}
+
+test "a background message opens only for the same recipient ticket" {
+    provide {Unicode} {
+        for stale in [true,false] {
+            let other = tools_fixture()?
+            let uid = other.home.tools.uid.clone()
+            close_tools(mut other)
+            let raw = uid[65..93].clone()
+            let a = server_app()
+            a.chat.address = "second.invalid"
+            a.chat.contacts = [Contact {uid:raw.clone(),name:"Kai",state:"friend"}]
+            let list: Vec<Background> = [Background {state:other,helper:Helper {},ready:SendReadiness {}}]
+            refresh_friends(mut a,list)
+            let routes = a.deck.friends.get(raw)?
+            assert routes.len() == 1
+            let hit = contact_hit(a,CONTACT_ROW,area(0,0,500,40))
+            assert hit.routes == routes
+            message_friend(mut a,routes[0])
+            if stale {
+                a.deck.message.ticket += 1
+                a.deck.mic_session = 47
+                a.audio.want_mic = true
+                a.audio.mic = true
+            }
+            let pipe = Helper {}
+            let ready = SendReadiness {}
+            assert connection_switch(mut a,mut pipe,mut ready,mut list,42) != stale
+            if stale {
+                assert a.chat.address == "second.invalid" && a.chat.kind != "direct"
+                assert a.audio.want_mic && a.audio.mic && a.deck.mic_session == 47 && a.deck.mics.is_empty()
+            }
+            else {assert a.chat.kind == "direct" && a.chat.target == uid}
+        }
+    }
+}
+test "a poke stays inside the chat and collapses back to its sender" {
+    provide {Unicode} {
+        let a = tools_fixture()?
+        let uid = a.home.tools.uid.clone()
+        close_tools(mut a)
+        a.width = 1280
+        inspect_channel(mut a,a.chat.target)
+        assert receive(mut a.chat,mut a.d,Notice {event:"poke",session:1,uid,author:"Kai",body:"Hi"})?
+        assert !expire_action(mut a.chat,1)
+        assert has_poke(a) && poke_box(a).x+poke_box(a).w <= person_box(a).x
+        let before = target(a)
+        assert expire_action(mut a.chat,10000000001)
+        assert before != target(a)
+        assert !has_poke(a) && a.chat.poke_count == 1 && action_wait(a.chat,10000000002) == -1
+    }
+}
+test "an inspection at 800 overlays just the details width and leaves its draft alone" {
+    provide {Unicode} {
+        let a = tools_fixture()?
+        let uid = a.home.tools.uid.clone()
+        close_tools(mut a)
+        a.width = 800
+        for small in [false,true] {
+            a.compact = small
+            a.chat.drafts.insert(chat_scope(a.chat),"Unsent")
+            inspect_person(mut a,uid)
+            assert person_box(a).x == a.width-sizes(a).details
+            dismiss_person(mut a)
+            assert a.chat.drafts.get(chat_scope(a.chat))? == "Unsent"
+        }
+    }
+}
+
+test "automatic details yield to foreground actions and keep the original ticket" {
+    provide {Unicode} {
+        let a = tools_fixture()?
+        let uid = a.home.tools.uid.clone()
+        close_tools(mut a)
+        a.width = 1600
+        a.chat.channel_version = 1
+        a.chat.outbound = "foreground"
+        request_profile(mut a,1)
+        assert a.chat.outbound == "foreground"
+        a.chat.outbound = ""
+        request_profile(mut a,2)
+        let channel = std.json.decode<ServerAction>(a.chat.outbound)?
+        assert channel.kind == "channel" && channel.room == a.chat.joined
+        assert receive(mut a.chat,mut a.d,Notice {event:"action",session:1,id:channel.id})?
+        request_profile(mut a,3)
+        assert a.chat.outbound.is_empty()
+        inspect_person(mut a,uid)
+        request_profile(mut a,4)
+        let user = std.json.decode<ServerAction>(a.chat.outbound)?
+        assert receive(mut a.chat,mut a.d,Notice {event:"action",session:1,id:user.id})?
+        assert profile_wait(a,5) > 0
+        let pos = a.d.people.get("1/$uid")?
+        a.d.entries[pos].ticket += 1
+        request_profile(mut a,60000000004)
+        assert a.chat.outbound.is_empty() && profile_wait(a,60000000005) == -1
+    }
+}
+test "channel management is a keyboard submenu away from the invoking pointer" {
+    provide {Unicode,Native} {
+        let a = tools_fixture()?
+        close_tools(mut a)
+        a.chat.channel_version = 1
+        let b = chat_row(a,0)
+        let x = b.x+80
+        context_at(mut a,x,b.y+2)
+        assert menu_box(a).x == x+sizes(a).gap
+        let find = -1i32
+        for i in 0..a.guard.menu.options.len() {
+            let item: view MenuChoice = a.guard.menu.options[i]
+            assert item.slot != DROP_ROOM && item.slot != EDIT_ROOM
+            if item.action == "manage" {find = i.to_i32()}
+        }
+        assert find >= 0
+        a.guard.focus = find
+        menu_key(mut a,"Right",false)
+        assert a.guard.menu.options[1].slot == NEW_ROOM && a.guard.menu.options[2].slot == EDIT_ROOM
+        menu_key(mut a,"Left",false)
+        assert a.guard.focus == find && a.guard.menu.parent.is_empty()
+    }
+}
+
+test "appearance restores from settings with distinct motion and theme controls" {
+    provide {Native} {
+        for compact in [false,true] {
+            let a = voice_window(compact,320,400)
+            let tab = settings_tab(a,PAGE_APPEARANCE)
+            voice_click(mut a,tab.x+1,tab.y+1)
+            assert a.guard.mode == "appearance" && a.extra.page == PAGE_APPEARANCE
+            a.guard.focus = APPEARANCE_ORDER[0]
+            for i in APPEARANCE_ORDER {
+                let b = appearance_control(a,i)
+                assert b.w > 0 && b.h > 0 && b.x >= 0 && b.y >= 0 && b.x+b.w <= a.width && b.y+b.h <= a.height
+                assert a.guard.focus == i
+                appearance_key(mut a,"Tab",false)
+            }
+            appearance_key(mut a,"Tab",true)
+            assert a.guard.focus == 2
+            appearance_choose(mut a,7)
+            appearance_choose(mut a,8)
+            assert a.reduce && a.scheme == 2 && a.save_size
+            appearance_key(mut a,"Escape",false)
+            assert a.guard.mode.is_empty()
+            settings_open(mut a)
+            assert a.guard.mode == "appearance"
+            let next = settings_tab(a,PAGE_NOTIFICATIONS)
+            appearance_click(mut a,next.x+1,next.y+1)
+            assert a.guard.mode == "voice" && a.alerts.page == "options"
+            voice_key(mut a,"Escape",false)
+            settings_open(mut a)
+            assert a.alerts.page == "options"
+            open_appearance(mut a)
+            let shortcut = settings_tab(a,PAGE_KEYS)
+            appearance_click(mut a,shortcut.x+1,shortcut.y+1)
+            assert a.guard.mode == "keys" && a.extra.page == PAGE_KEYS
+        }
+    }
+}
+test "leaving with a pending action keeps the offline channel list" {
+    provide {Unicode} {
+        let a = tools_fixture()?
+        close_tools(mut a)
+        let b = link_area(a)
+        a.chat.pending = Outgoing {kind:"action"}
+        assert dock_click(mut a,b.x+1,b.y+1,false,10)
+        assert !a.chat.connected && a.home.left && !at_start(a)
+        assert !a.d.roster_rows.is_empty() && connection_banner(a)
+        assert a.deck.left.until == 0
+    }
+}
+
+test "mute on Home works with one click through an open server menu" {
+    provide {Native} {
+        let a = voice_window(false,1280,800)
+        a.audio.want_mic = true
+        a.audio.mic = true
+        show_home(mut a)
+        sync_voice(mut a)
+        assert at_start(a) && a.audio.want_mic
+        a.guard.mode = "menu"
+        let c = Canvas {}
+        c.ui.layer = area(40,40,220,300)
+        let b = voice_button(a,0)
+        let g = Gesture {}
+        let x = b.x+1;let y = b.y+1
+        let down = [0x401u64,0,9,(x.to_f32().to_bits().to_u64()<<32)|0x10001,y.to_f32().to_bits().to_u64()]
+        assert press_action(mut g,a,c,down) && !g.outside
+        menu_click(mut a,x,y)
+        assert !a.audio.want_mic && a.guard.mode.is_empty()
+    }
+}
+
+test "server header menu follows the resized sidebar in both densities" {
+    provide {Unicode} {
+        let a = tools_fixture()?
+        close_tools(mut a)
+        a.width = 1280
+        for compact in [true,false] {
+            a.compact = compact
+            for side in [240i32,326] {
+                a.extra.side = side
+                let s = sizes(a)
+                context_at(mut a,rail_width(a)+side-s.pad,s.header/2)
+                let b = menu_box(a)
+                assert a.guard.menu.header && b.x == rail_width(a)+s.inset && b.y == s.header
+                assert b.x+b.w == side_width(a)-s.inset
+                resume_editing(mut a)
+            }
+        }
+    }
+}
+
+test "opaque panels skip only their own pixels and resize clears the previous stride" {
+    let c = Canvas {width:530,height:66,pixels:Vec.filled<u32>(530*66,0)}
+    c.shm.service = 1
+    base_canvas(mut c)
+    rect(mut c,0,0,530,66,1)
+    canvas_between(mut c,270,500)
+    for i in 0..530*66 {
+        let x = i%530
+        assert c.pixels[i] == if x < 270 || x >= 500 {1u32} else {c.theme.canvas}
+    }
+    assert c.shm.coverage.previous[0] == 31 && c.shm.coverage.previous[1] == 31
+    rect(mut c,0,0,270,66,2)
+    rect(mut c,500,0,30,66,2)
+    c.width = 480
+    canvas_between(mut c,240,400)
+    for i in 0..480*66 {assert c.pixels[i] == c.theme.canvas}
+}

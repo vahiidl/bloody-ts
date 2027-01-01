@@ -1,0 +1,196 @@
+namespace sonora
+
+// Per bookmark. Master sound and device gain remain global.
+@derive(Copy,Eq,std.Json) struct Listening {
+    keep: bool = false, muted: bool = false, volume: u8 = 100
+}
+struct Speaker {
+    setting: Listening = Listening {}, passive: bool = false, playing: bool = false,
+    session: u64 = 0, room: u64 = 0, streams: u64 = 1, names: str = "",
+    output: str = "", sound: bool = true, gain: u8 = 100
+}
+
+priv fn listening(h: Chat,address: str) -> Listening {
+    for s in h.saved {if s.address == address {return s.listening}}
+    Listening {}
+}
+priv fn server_gain(s: Listening) -> u8 {
+    if s.muted {0u8} else if s.volume > 100 {100u8} else {s.volume}
+}
+
+priv fn set_levels(mut q: VoiceCommand,h: Chat) {
+    let index = q.levels.len()
+    while index > 0 {
+        index -= 1
+        if !q.levels[index].uid.starts_with(h.pin) {let _ = q.levels.try_remove(index)}
+    }
+    q.blocked = blocked_people(h)
+    for p in h.contacts {if p.state == "friend" {q.friends.push("${h.pin}:${p.uid}")}}
+    if h.contacts_damaged {q.policy = 2}
+}
+priv fn listener_request(a: App,on: bool) -> VoiceCommand {
+    let v: view VoicePrefs = a.audio.prefs
+    let q = VoiceCommand {session:a.chat.session,room:a.chat.joined,action:"listen",on,
+        tone:v.tone,output:v.output.clone(),sound:v.sound,output_gain:v.output_gain,levels:v.levels.clone(),
+        policy:v.policy,server_gain:server_gain(a.speaker.setting),streams:a.speaker.streams}
+    set_levels(mut q,a.chat)
+    q
+}
+priv fn queue_audio(mut helper: Helper,q: VoiceCommand) {
+    for v in std.bytes.of_str(std.json.encode(q)) {helper.bytes.push(v)}
+    helper.bytes.push(10)
+    helper.quiet = false
+}
+
+// A passive server never becomes voice_live. Only the owner's normal setup
+// (after the park receipt) can install an input device again.
+priv fn mix_route(mut a: App,mut helper: Helper,opt: Listening,streams: u64) -> bool {
+    if a.chat.pending.kind == "join" {
+        a.speaker.room = 0
+        return false
+    }
+    if helper.process == 0 || !voice_ready(a) {
+        let changed = a.speaker.playing
+        if a.speaker.session != 0 {a.speaker = Speaker {}}
+        return changed
+    }
+    let receive = a.silent && opt.keep
+    let old = a.speaker.passive
+    let changed = a.speaker.session != a.chat.session || a.speaker.room != a.chat.joined ||
+        a.speaker.output != a.audio.prefs.output
+    let refresh = receive && (!old || changed)
+    let stop = old && !receive && a.silent
+    let balance = a.speaker.streams != streams || server_gain(a.speaker.setting) != server_gain(opt) ||
+        a.speaker.sound != a.audio.prefs.sound || a.speaker.gain != a.audio.prefs.output_gain
+    if !changed && !balance && old == receive && a.speaker.setting == opt {return false}
+    a.speaker.passive = receive
+    a.speaker.setting = opt
+    a.speaker.session = a.chat.session
+    a.speaker.room = a.chat.joined
+    a.speaker.streams = streams
+    a.speaker.sound = a.audio.prefs.sound
+    a.speaker.gain = a.audio.prefs.output_gain
+    a.speaker.output = a.audio.prefs.output.clone()
+    if !receive || refresh {a.speaker.playing = false;a.speaker.names = ""}
+    if refresh || stop {queue_audio(mut helper,listener_request(a,receive))}
+    else if balance && (receive || !a.silent) {
+        queue_audio(mut helper,VoiceCommand {session:a.chat.session,room:a.chat.joined,action:"balance",on:false,
+            input_gain:a.audio.prefs.input_gain,output_gain:a.audio.prefs.output_gain,sound:a.audio.prefs.sound,
+            server_gain:server_gain(opt),streams})
+    }
+    true
+}
+priv fn mix_servers(mut a: App,mut helper: Helper,mut list: Vec<Background>) -> bool {
+    let main = listening(a.chat,a.chat.address)
+    let count = if voice_ready(a) && (!a.silent || main.keep) && (server_gain(main) > 0 || a.audio.testing) {1u64} else {0u64}
+    for b in list {
+        let opt = listening(a.chat,b.state.chat.address)
+        if voice_ready(b.state) && (!b.state.silent || opt.keep) && server_gain(opt) > 0 {count += 1}
+    }
+    let streams = std.num.max(count,1u64)
+    let update = false
+    for i in 0..list.len() {
+        let opt = listening(a.chat,list[i].state.chat.address)
+        if list[i].state.silent && !opt.keep && !list[i].state.speaker.passive {continue}
+        if list[i].state.silent && voice_ready(list[i].state) &&
+           (!list[i].state.speaker.passive || list[i].state.speaker.output != a.audio.prefs.output) {
+            list[i].state.audio.prefs = a.audio.prefs.clone()
+        }
+        if a.audio.save && list[i].state.speaker.passive {
+            list[i].state.audio.prefs = a.audio.prefs.clone()
+            refresh_listener_levels(mut list[i])
+        }
+        list[i].state.audio.prefs.sound = a.audio.prefs.sound
+        list[i].state.audio.prefs.output_gain = a.audio.prefs.output_gain
+        if mix_route(mut list[i].state,mut list[i].helper,opt,streams) {
+            list[i].armed = false
+            update = true
+        }
+    }
+    if update {refresh_badges(mut a,list)}
+    mix_route(mut a,mut helper,main,streams) || update
+}
+
+priv fn hear_notice(mut a: App,e: Notice) -> bool {
+    if e.session != a.speaker.session || e.room != a.speaker.room || e.event == "devices" || e.event == "level" {return false}
+    let names = ""
+    if e.sound {
+        for uid in e.talking {
+            if !names.is_empty() {names.push(", ")}
+            names.push(recipient_name(a,uid))
+        }
+    }
+    if a.speaker.names == names && a.speaker.playing == e.sound {return false}
+    a.speaker.names = move names
+    a.speaker.playing = e.sound
+    true
+}
+
+priv fn server_volume(a: App) -> i32 {
+    let j = a.guard.menu.pos
+    if j >= a.chat.saved.len() {return 100}
+    least(100,a.chat.saved[j].listening.volume.to_i32())
+}
+priv fn menu_switch(action: str) -> bool {
+    action == "listen" || action == "server_mute"
+}
+priv fn menu_enabled(a: App,action: str) -> bool {
+    let j = a.guard.menu.pos
+    if j >= a.chat.saved.len() {return false}
+    let s: view Saved = a.chat.saved[j]
+    if action == "listen" {s.listening.keep} else {s.listening.muted}
+}
+priv fn server_title_for(a: App,address: str) -> str {
+    let i = saved_index(a.chat,address)
+    if i < a.chat.saved.len() {return server_title(a.chat.saved[i])}
+    address.clone()
+}
+priv fn slot_muted(a: App,address: str) -> bool {
+    server_gain(listening(a.chat,address)) == 0
+}
+priv fn listen_summary(a: App) -> str {
+    let names = ""
+    for b in a.deck.badges {
+        if !b.listening {continue}
+        if !names.is_empty() {names.push(", ")}
+        names.push(server_title_for(a,b.address))
+    }
+    names
+}
+
+priv fn refresh_listener_levels(mut b: Background) {
+    let q = listener_request(b.state,true)
+    q.action = "levels"
+    queue_audio(mut b.helper,q)
+    b.armed = false
+}
+
+priv fn server_silent(a: App) -> bool {
+    a.chat.connected && server_gain(a.speaker.setting) == 0
+}
+priv fn unmute_area(a: App) -> Area {
+    let b = link_area(a)
+    let w = sizes(a).icon_button
+    if a.audio.recorder.state != 0 {
+        let rec = record_stop_area(a)
+        return area(dock_text_left(sizes(a))-w,rec.y,w,rec.h)
+    }
+    area(b.x-w,b.y+(b.h-w)/2,w,w)
+}
+priv fn press_unmute(mut a: App,x:i32,y:i32) -> bool {
+    if multiple_calls(a) || !server_silent(a) || offer_talk(a) || !unmute_area(a).has(x,y) {return false}
+    return unmute_server(mut a)
+}
+priv fn header_mute(a:App,p:Plan) -> Area {
+    let s = sizes(a)
+    let x = if p.stacked {s.header+s.logo+s.gutter} else {rail_width(a)+s.pad}
+    area(x-s.tight,0,s.icon+2*s.tight,s.header)
+}
+priv fn unmute_server(mut a:App) -> bool {
+    let i = saved_index(a.chat,a.chat.address)
+    if i >= a.chat.saved.len() {return false}
+    a.chat.saved[i].listening.muted = false
+    if a.chat.saved[i].listening.volume == 0 {a.chat.saved[i].listening.volume = 100}
+    a.chat.save_due = true
+    true
+}

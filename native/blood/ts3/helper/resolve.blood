@@ -1,0 +1,77 @@
+namespace ts3helper
+
+@derive(std.Json) priv struct Follow {selected: bool = false, channels: Vec<u64> = []}
+@derive(std.Json) priv struct Dial { follow: Follow = Follow {}, op: str, session: u64, address: str, name: str, password: str = "", remember: bool = false }
+priv const VOICE_PORT: u64 = 9987
+
+priv struct Place { host: str, port: u64, explicit: bool = false }
+// Accept host, host:port, IPv4, [IPv6] and [IPv6]:port.
+priv fn split(address: str) -> Option<Place> {
+    let host = address.trim().clone()
+    let port = VOICE_PORT
+    let digits = ""
+    if host.starts_with("[") {
+        let end = host.find("]") ?? { return .None }
+        let rest = host[end+1..host.len()].clone()
+        if !rest.is_empty() {
+            if !rest.starts_with(":") { return .None }
+            digits = rest[1..rest.len()].clone()
+            if digits.is_empty() { return .None }
+        }
+        host = host[1..end].clone()
+    } else if host.contains(":") {
+        let at = host.find(":") ?? { return .None }
+        let rest = host[at+1..host.len()].clone()
+        // More than one colon is a bare IPv6 address on the default port.
+        if !rest.contains(":") {
+            if rest.is_empty() { return .None }
+            digits = rest
+            host = host[0..at].clone()
+        }
+    }
+    if !digits.is_empty() {
+        port = std.num.parse_u64(digits) ?? { return .None }
+        if port == 0 || port > 65535 { return .None }
+    }
+    if host.is_empty() || host.len() > 253 { return .None }
+    for c in host.chars() { if c <= 32 || c == 127 || c == 47 || c == 37 { return .None } }
+    .Some(Place {host,port,explicit:!digits.is_empty()})
+}
+
+// Rewrite only the address of an otherwise complete connect request.
+// An empty result means success. Otherwise it is the reason to report.
+priv const MISSING: str = "Server address not found"
+priv fn locate(mut frame: std.bytes.Bytes) -> str needs { std.sys.Process,Resolver,std.Unsafe,std.os.Libc } {
+    let q = std.json.decode_bytes<Dial>(frame) ?? { return "" }
+    let input = split(q.address) ?? { return MISSING }
+    let place = Place {host:"",port:0}
+    let error = find_server(input,mut place)
+    if !error.is_empty() { return error }
+    let ip = place.host.clone()
+    q.address = if ip.contains(":") { "[$ip]:${place.port}" } else { "$ip:${place.port}" }
+    let next = std.bytes.Bytes.new()
+    next.push_str(std.json.encode(q))
+    frame = next
+    ""
+}
+
+priv fn unresolved(session: u64,error: str) -> u8 needs { std.os.Libc,std.sys.Clock } {
+    let out = Output {}
+    let line = std.json.encode(End {session,error:error.clone()})
+    if !enqueue(mut out,line,true,std.sys.Clock.now()) || !drain(mut out) { return 4 }
+    3
+}
+
+test "server addresses accept names, ports and IPv6" {
+    let .Some(a) = split("lt31.example.net:40443") else { assert false; return }
+    assert a.host == "lt31.example.net" && a.port == 40443
+    let .Some(b) = split(" example.net ") else { assert false; return }
+    assert b.host == "example.net" && b.port == 9987
+    let .Some(c) = split("[2001:db8::1]:1234") else { assert false; return }
+    assert c.host == "2001:db8::1" && c.port == 1234
+    let .Some(d) = split("2001:db8::1") else { assert false; return }
+    assert d.host == "2001:db8::1" && d.port == 9987
+    for bad in ["","host:","host:0","host:65536","host:x","[::1","[::1]x","[::1]:","a b","a/b",":9987"] {
+        assert split(bad) is .None
+    }
+}

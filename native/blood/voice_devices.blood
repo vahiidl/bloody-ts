@@ -1,0 +1,77 @@
+namespace sonora
+
+priv fn device_count(v: VoicePanel) -> i32 {
+    1+if v.menu == V_INPUT {v.inputs.len().to_i32()} else {v.outputs.len().to_i32()}
+}
+priv fn device_name(v: VoicePanel,n: i32) -> str {
+    if n <= 0 || n >= device_count(v) {return ""}
+    if v.menu == V_INPUT {v.inputs[(n-1).to_u64()].clone()} else {v.outputs[(n-1).to_u64()].clone()}
+}
+priv fn open_devices(mut v: VoicePanel,i: i32) {
+    v.menu = i;v.device_top = -1
+    v.choice = 0
+    let current = if i == V_INPUT {v.prefs.input.clone()} else {v.prefs.output.clone()}
+    for n in 1i32..device_count(v) {if device_name(v,n) == current {v.choice = n;break}}
+    if v.room == 0 {v.refresh_devices = true}
+    audio_command(mut v,"devices",true)
+}
+priv fn device_box(a: App) -> Area {
+    let b = voice_control(a,a.audio.menu)
+    let s = sizes(a)
+    let y = b.y+b.h+s.tight
+    let w = least(a.width-2*s.gap,most(b.w,s.menu))
+    let below = a.height-y-s.gap
+    let above = b.y-s.tight-s.gap
+    let need = device_count(a.audio)*s.menu_row+2*s.menu_pad
+    let up = need > below && above > below
+    let space = if up {above} else {below}
+    let count = least(device_count(a.audio),most(1,(space-2*s.menu_pad)/s.menu_row))
+    let h = count*s.menu_row+2*s.menu_pad
+    area(least(b.x,a.width-s.gap-w),if up {b.y-s.tight-h} else {y},w,h)
+}
+priv fn device_first(a: App) -> i32 {
+    let b = device_box(a)
+    let items = (b.h-2*sizes(a).menu_pad)/sizes(a).menu_row
+    std.num.clamp(if a.audio.device_top >= 0 {a.audio.device_top} else {a.audio.choice-items/2},0,device_count(a.audio)-items)
+}
+priv fn device_move(mut v: VoicePanel,delta: i32) {
+    let n = device_count(v)
+    v.device_top = -1
+    v.choice = (v.choice+delta+n)%n
+}
+priv fn choose_device(mut v: VoicePanel,n: i32) {
+    let name = device_name(v,n)
+    let input = v.menu == V_INPUT
+    v.menu = -1
+    if input {
+        if v.prefs.input == name {return}
+        v.prefs.input = name
+    } else {
+        if v.prefs.output == name {return}
+        v.prefs.output = name
+    }
+    v.save = true
+    voice_setup(mut v)
+}
+priv fn device_click(mut a: App,x: i32,y: i32) {
+    let s = sizes(a)
+    let b = inset(device_box(a),s.menu_pad)
+    if !b.has(x,y) {a.audio.menu = -1;return}
+    let n = device_first(a)+(y-b.y)/s.menu_row
+    choose_device(mut a.audio,n)
+}
+priv fn device_menu(mut c: Canvas,a: App) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    let box = device_box(a)
+    let b = inset(box,s.menu_pad)
+    let first = device_first(a)
+    ui_menu(mut c,box)
+    for i in 0i32..(b.h/s.menu_row) {
+        let row = area(b.x,b.y+i*s.menu_row,b.w,s.menu_row)
+        let n = i+first
+        let name = if n == 0 {automatic_label(if a.audio.menu == V_INPUT {a.audio.auto_input} else {a.audio.auto_output})} else {device_name(a.audio,n)}
+        if n == 0 {name = if name.starts_with("Automatic (") {phrase(c.lang,"Automatic ({device})",["device",name[11..name.len()-1].clone()])} else {tr(c.lang,name)}}
+        dropdown_row(mut c,row,name,n == a.audio.choice)
+    }
+    scrollbar(mut c,a,"device",box.x+box.w,b.y,b.h,device_rows(a),device_count(a.audio)-device_rows(a),first)
+}

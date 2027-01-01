@@ -1,0 +1,256 @@
+namespace ts3session
+
+priv struct Channel { watched: bool = false, info: ChannelInfo = ChannelInfo {}, unlimited: bool = false, free_family: bool = false, inherited: bool = false, locked: bool = false, after: u64 = std.u64.MAX, id: u64, name: str, parent: u64 = 0, codec: u8 = 255, unencrypted: bool = false }
+// Hidden peers are ServerQuery sessions and clients without a TS3 identity.
+// Keep their transient IDs so later moves and departures stay consistent.
+priv struct Peer { priority: bool = false, commander: bool = false, signal_second: i64 = 0, signals: u64 = 0, power: i64 = 0, grant: bool = false, database: u64 = 0, profile: Profile = Profile {}, ticket: u64 = 0, recording: bool = false, away: bool = false, note: str = "", id: u16, room: u64, uid: str, name: str, hidden: bool = false, input_muted: bool = false, no_input: bool = false, output_muted: bool = false, no_output: bool = false }
+
+@derive(std.Json) priv struct Person { profile: Profile = Profile {}, ticket: u64, recording: bool = false, away: bool, note: str, uid: str, name: str, muted: bool = false, deaf: bool = false }
+@derive(std.Json) priv struct Room { info: ChannelInfo = ChannelInfo {}, locked: bool = false, id: u64, name: str, parent: u64 = 0, people: Vec<Person> = [] }
+@derive(std.Json) priv struct WhisperGroup {server: bool, id: u64, name: str}
+@derive(std.Json) priv struct GroupIcons {ticket:u64, icons:Vec<str>}
+@derive(std.Json) priv struct Welcome {
+    server_icon:str = "",
+    greeting: str = "", host_message: str = "", host_mode: str = "", banner: str = "",
+    badges:Vec<GroupIcons> = [], commanders: Vec<u64> = [], whisper_groups: Vec<WhisperGroup> = [], unseen: Vec<u64> = [],
+    channel_version: u64 = 0,
+    event: str = "connected", session: u64, server: str, r#self: str, joined: u64, rooms: Vec<Room>
+}
+@derive(std.Json) priv struct Roster {
+    server_icon:str = "",
+    badges:Vec<GroupIcons> = [], commanders: Vec<u64> = [], whisper_groups: Vec<WhisperGroup> = [], unseen: Vec<u64> = [],
+    server: str = "",
+    channel_version: u64 = 0,
+    event: str = "roster", session: u64, joined: u64, rooms: Vec<Room>, error: str = ""
+}
+@derive(std.Json) priv struct Joined {
+    server_icon:str = "",
+    badges:Vec<GroupIcons> = [], commanders: Vec<u64> = [], whisper_groups: Vec<WhisperGroup> = [], unseen: Vec<u64> = [],
+    channel_version: u64 = 0,
+    event: str = "roster", session: u64, joined: u64, rooms: Vec<Room>, id: u64
+}
+
+// A TS3 identity UID encodes a 20-byte digest and a TS6 server names the
+// same identity by a 32-byte digest. Both end in one padded sextet.
+priv fn uid_ok(uid: str) -> bool { digest_ok(uid) || encoded_ok(uid,44) }
+// Passwords travel as the same 20-byte digest. Keep it separate from
+// transient numeric client IDs and scope desktop recipients to the server.
+priv fn digest_ok(value: str) -> bool { encoded_ok(value,28) }
+priv fn encoded_ok(uid: str, size: u64) -> bool {
+    if uid.len() != size || uid.byte(size-1) != 61 { return false }
+    for i in 0..size-1 {
+        let c = uid.byte(i)
+        if !(c == 43 || c == 47 || (c >= 65 && c <= 90) || (c >= 97 && c <= 122) ||
+            (c >= 48 && c <= 57)) { return false }
+    }
+    // The last sextet only contributes four bits to either digest.
+    // RFC 4648 §3.5 requires its two unused low bits to be zero.
+    "AEIMQUYcgkosw048".contains(uid[size-2..size-1])
+}
+priv fn scoped(a: Active, uid: str) -> str { "${a.pin}:$uid" }
+
+priv fn room_index(a: Active, id: u64) -> u64 {
+    for i in 0..a.rooms.len() { if a.rooms[i].id == id { return i } }
+    a.rooms.len()
+}
+priv fn peer_index(a: Active, id: u16) -> u64 {
+    for i in 0..a.peers.len() { if a.peers[i].id == id { return i } }
+    a.peers.len()
+}
+
+priv fn channel(mut a: Active, verb: str, r: Row) fails { Invalid } {
+    a.channel_version += 1
+    let id = positive(r,"cid")?
+    let i = room_index(a,id)
+    if verb == "notifychanneldeleted" {
+        if a.pending.room == id { fail Invalid {} }
+        if i >= a.rooms.len() { fail Invalid {} }
+        detach(mut a,i)
+        let _ = a.rooms.remove(i) ?? { fail Invalid {} }
+        return
+    } else if verb == "notifychanneledited" {
+        if i >= a.rooms.len() { fail Invalid {} }
+        if r.fields.contains("channel_name") { a.rooms[i].name = title(r,"channel_name")? }
+        audio_settings(mut a.rooms[i],r)
+    } else if verb == "notifychannelmoved" {
+        if i >= a.rooms.len() { fail Invalid {} }
+    } else {
+        if i != a.rooms.len() || a.rooms.len() >= 2048 { fail Invalid {} }
+        let parent = if r.fields.contains("cpid") { number(r,"cpid")? } else { 0u64 }
+        if parent == id { fail Invalid {} }
+        a.rooms.push(Channel {id,parent,name:title(r,"channel_name")?})
+        audio_settings(mut a.rooms[i],r)
+    }
+    channel_info(mut a.rooms[i],r)
+    placement(mut a,i,verb,r)?
+}
+
+// TS3 sends one row per client but writes the shared channel fields only
+// in the first row. Everyone already present arrives in one such command.
+// One identity can be connected several times, so only the client ID is unique.
+priv fn enter(mut a: Active, r: Row, first: Row) fails { Invalid } {
+    let id = client(r,"clid")?
+    let uid = get(r,"client_unique_identifier")
+    let room = if r.fields.contains("ctid") { positive(r,"ctid")? } else { positive(first,"ctid")? }
+    if a.peers.len() >= 2048 { fail Invalid {} }
+    // The server decides which digest names us. Follow it for this session.
+    if id == a.clid && !a.long_uid.is_empty() && uid == a.long_uid { a.uid = uid.clone() }
+    let hidden = get(r,"client_type") == "1" || !uid_ok(uid)
+    let peer = Peer {id,uid,room,hidden,name:title(r,"client_nickname")?}
+    peer_audio(mut peer,r)
+    profile(mut peer,r)
+    let i = peer_index(a,id)
+    if i == a.peers.len() {
+        a.tickets += 1
+        peer.ticket = a.tickets
+        a.peers.push(peer)
+        return
+    }
+    // A subscription can repeat a visible client. An ID never changes owner.
+    if a.peers[i].uid != peer.uid { fail Invalid {} }
+    peer.signal_second = a.peers[i].signal_second
+    peer.signals = a.peers[i].signals
+    peer.ticket = a.peers[i].ticket
+    if peer.room != a.peers[i].room {a.tickets += 1;peer.ticket = a.tickets}
+    a.peers[i] = peer
+}
+
+priv fn change(mut a: Active, verb: str, r: Row, first: Row, at: i64) -> bool fails { Invalid } {
+    let id = client(r,"clid")?
+    let i = peer_index(a,id)
+    // Updates may concern a client outside our view. They change nothing.
+    if i == a.peers.len() { return false }
+    if verb == "notifyclientleftview" {
+        if id == a.clid || (outstanding(a) && id == a.pending.peer) { fail Invalid {} }
+        let reason = shared_field(r,first,"reasonid")
+        if reason != "2" {
+            observed(mut a,i,if reason == "5" {"kick"} else if reason == "6" {"ban"} else {"leave"},"",at)
+        }
+        let _ = a.peers.remove(i) ?? { fail Invalid {} }
+    } else if verb == "notifyclientmoved" {
+        let room = if r.fields.contains("ctid") { positive(r,"ctid")? } else { positive(first,"ctid")? }
+        if room == a.peers[i].room { return false }
+        if id == a.clid {
+            if outstanding(a) && a.pending.id != 0 { fail Invalid {} }
+            if a.pending.room != 0 {
+                if room != a.pending.room { fail Invalid {} }
+                a.pending.moved = true
+            }
+        }
+        // A channel kick or move must not follow someone into another
+        // channel between rendering the confirmation and helper dispatch.
+        a.tickets += 1
+        a.peers[i].ticket = a.tickets
+        let kick = shared_field(r,first,"reasonid") == "4"
+        let from = room_index(a,a.peers[i].room)
+        if kick {observed(mut a,i,"kick_channel","",at)}
+        a.peers[i].room = room
+        if !kick && from < a.rooms.len() {
+            let old = a.rooms[from].name.clone()
+            observed(mut a,i,"move",old,at)
+        }
+        // Grants and effective power belong to the previous channel.
+        a.peers[i].grant = false
+        a.peers[i].profile.granted = false
+        a.peers[i].profile.talk_power = ""
+        a.peers[i].profile.requesting = false
+        profile(mut a.peers[i],r)
+        a.peers[i].power = 0
+        peer_audio(mut a.peers[i],r)
+    } else {
+        if r.fields.contains("client_unique_identifier") && get(r,"client_unique_identifier") != a.peers[i].uid {
+            fail Invalid {}
+        }
+        peer_audio(mut a.peers[i],r)
+        profile(mut a.peers[i],r)
+        if r.fields.contains("client_nickname") {
+            let old = std.mem.replace(mut a.peers[i].name,title(r,"client_nickname")?)
+            if old != a.peers[i].name {observed(mut a,i,"rename",old,at)}
+        }
+    }
+    true
+}
+
+priv fn snapshot(a: Active, fresh: bool, id: u64) -> str {
+    let badges:Vec<GroupIcons> = []
+    let commanders = Vec.new<u64>()
+    let rooms: Vec<Room> = []
+    // A compact exception list keeps the full 2048-channel roster within the helper frame limit.
+    let unseen: Vec<u64> = []
+    let hidden = Set.new<u64>()
+    let index = Map.new<u64,u64>()
+    for pos in arranged(a) {
+        let room: view Channel = a.rooms[pos]
+        index.insert(room.id,rooms.len())
+        // Never publish a dangling parent. The reader drops orphaned rooms.
+        let parent = if room.parent != 0 && room_index(a,room.parent) < a.rooms.len() { room.parent } else { 0u64 }
+        let info = channel_details(room)
+        info.after = if room.after == std.u64.MAX {0u64} else {room.after}
+        if !visible_room(a,room) {
+            unseen.push(room.id)
+            let _ = hidden.insert(room.id)
+        }
+        rooms.push(Room {info,id:room.id,parent,locked:room.locked,name:room.name.clone()})
+    }
+    let seen = Set.new<str>()
+    let recording = Set.new<str>()
+    for p in a.peers {if !p.hidden && p.recording {let _ = recording.insert(p.uid.clone())}}
+    for p in a.peers {
+        let i = index.get(p.room) ?? { return "" }
+        if p.hidden || (a.selected && hidden.contains(p.room)) { continue }
+        // Recipients are addressed by identity. List a repeated one once,
+        // and always list this connection itself.
+        if p.id != a.clid && (p.uid == a.uid || !seen.insert(p.uid.clone())) { continue }
+        if p.commander {commanders.push(p.ticket)}
+        let icons:Vec<str> = []
+        let info = person_details(a,p,mut icons)
+        if !icons.is_empty() {badges.push(GroupIcons {ticket:p.ticket,icons})}
+        rooms[i].people.push(Person {profile:info,ticket:p.ticket,recording:recording.contains(p.uid),away:p.away,note:p.note.clone(),uid:scoped(a,p.uid),name:p.name.clone(),muted:p.input_muted || p.no_input,deaf:p.output_muted || p.no_output})
+    }
+    let whisper_groups = Vec.new<WhisperGroup>()
+    for g in a.policy.server {whisper_groups.push(WhisperGroup {server:true,id:g.key,name:g.title.clone()})}
+    for g in a.policy.channel {whisper_groups.push(WhisperGroup {server:false,id:g.key,name:g.title.clone()})}
+    let session = a.generation
+    let joined = a.joined
+    if fresh {
+        return std.json.encode(Welcome {
+            greeting:a.policy.fields.get("welcomemessage") ?? "",
+            host_message:a.policy.fields.get("hostmessage") ?? "",
+            host_mode:a.policy.fields.get("hostmessage_mode") ?? "",
+            banner:a.policy.fields.get("hostbanner_gfx_url") ?? "",badges,commanders,whisper_groups,unseen,channel_version:a.channel_version,session,joined,rooms,server_icon:a.server_icon.clone(),server:a.server.clone(),r#self:scoped(a,a.uid)})
+    }
+    if id != 0 { return std.json.encode(Joined {server_icon:a.server_icon.clone(),badges,commanders,whisper_groups,unseen,channel_version:a.channel_version,session,joined,rooms,id}) }
+    std.json.encode(Roster {badges,commanders,whisper_groups,unseen,server_icon:a.server_icon.clone(),server:a.server.clone(),channel_version:a.channel_version,session,joined,rooms,error:a.movement.clone()})
+}
+
+priv fn publish(mut s: Session) fails { Invalid } {
+    if s.active.clid == 0 || !s.active.listed { return }
+    let i = peer_index(s.active,s.active.clid)
+    if i == s.active.peers.len() {
+        if ready(s) { fail Invalid {} }
+        return
+    }
+    if s.active.peers[i].uid != s.active.uid { fail Invalid {} }
+    let fresh = !ready(s)
+    if s.active.joined != s.active.peers[i].room {
+        // TS3 implicitly subscribes on entry and keeps the subscription
+        // after leaving. Retire that old view unless explicitly followed.
+        s.active.joined = s.active.peers[i].room
+        let j = room_index(s.active,s.active.joined)
+        if j < s.active.rooms.len() {s.active.rooms[j].watched = true}
+        if !fresh && s.active.selected {s.active.subscribe_new = true}
+    }
+    let id = 0u64
+    // The first roster carries the join ID even when several membership
+    // changes coalesce before the first message. Later rosters are untagged.
+    if s.active.pending.moved && s.active.deferred.is_empty() {
+        id = s.active.pending.id
+    }
+    // Resolve every peer against this exact roster before deferring it.
+    let json = snapshot(s.active,fresh,id)
+    s.active.movement = ""
+    if json.is_empty() { fail Invalid {} }
+    s.active.phase = .Ready
+    membership_event(mut s,json,true)?
+    if s.active.pending.moved && s.active.pending.accepted { confirm_join(mut s) }
+}

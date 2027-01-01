@@ -1,0 +1,55 @@
+namespace ts3session
+
+// Expose only descriptive metadata to the list. A copy request must refer
+// to the same snapshot as the selected row.
+priv fn token_item(a:Active,r:Row) -> Option<AdminItem> {
+    let code = get(r,"token")
+    if !label(code) || code.len() > 256 {return .None}
+    let id = positive(r,"token_id1") ?? {return .None}
+    let room = number(r,"token_id2") ?? 0
+    let prefix = if room == 0 {"s"} else {"c"}
+    let group = a.groups.get("$prefix$id") ?? "Group $id"
+    .Some(AdminItem {key:a.admin.records.len()+1,related:room,title:group,
+        note:admin_label(r,"token_description",""),stamp:number(r,"token_created") ?? 0})
+}
+priv fn token_request(mut s:Session,q:Request) {
+    let v:view AdminState = s.active.admin
+    let rights:view Vec<str> = s.active.policy.limited
+    let line = ""
+    if q.kind == "tokens" && !rights.contains("b_virtualserver_token_list") && !s.active.late_lists.contains(q.kind) {
+        line = "tokenlist"
+    } else if q.snapshot != 0 && q.snapshot == v.snapshot && q.item > 0 && q.item <= v.records.len() {
+        if q.kind == "token_add" && !rights.contains("b_virtualserver_token_list") && !rights.contains("b_virtualserver_token_add") && role_list(v.kind) &&
+            (v.kind == "server_roles" && q.room == 0 || v.kind == "channel_roles" && q.room != 0 && room_index(s.active,q.room) < s.active.rooms.len()) {
+            let item = v.records[q.item-1].key
+            let kind = if q.room == 0 {0u64} else {1u64}
+            line = "tokenadd tokentype=$kind tokenid1=$item tokenid2=${q.room} tokendescription=Bloody\\sTS"
+        } else if v.kind == "tokens" && q.item <= v.secrets.len() && !rights.contains("b_virtualserver_token_list") {
+            let code = v.secrets[q.item-1].clone()
+            if q.kind == "token_copy" {
+                emit(mut s,std.json.encode(GuestCopy {session:q.session,id:q.id,room:0,body:code}))
+                return
+            }
+            if q.kind == "token_delete" && !rights.contains("b_virtualserver_token_delete") {line = "tokendelete token=${escape(code)}"}
+        }
+    }
+    if line.is_empty() {rejected(mut s,q.session,q.id,"Check permission and refresh privilege keys.");return}
+    s.active.admin = AdminState {kind:q.kind.clone()}
+    s.active.pending = Pending {id:q.id,admin:true,action:true}
+    queue(mut s,"$line return_code=${q.id}")
+}
+
+priv fn toggle_group(mut s:Session,q:Request) {
+    let i = peer_index(s.active,s.active.clid)
+    let known = for g in s.active.policy.server {if g.key == q.item {break true}} else {false}
+    if !known || i >= s.active.peers.len() || s.active.peers[i].database == 0 || q.item == s.active.default_server_group {
+        rejected(mut s,q.session,q.id,"Choose an available server group again.");return
+    }
+    let p:view Peer = s.active.peers[i]
+    let remove = member_of(p,q.item,true)
+    let db = p.database
+    let line = if remove {"servergroupdelclient"} else {"servergroupaddclient"}
+    s.active.admin = AdminState {kind:q.kind.clone(),group_key:q.item,database:db,room:p.room,ticket:p.ticket,membership:p.profile.groups.clone()}
+    s.active.pending = Pending {id:q.id,peer:s.active.clid,admin:true,action:true}
+    queue(mut s,"$line sgid=${q.item} cldbid=$db return_code=${q.id}")
+}

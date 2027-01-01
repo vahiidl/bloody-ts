@@ -1,0 +1,431 @@
+#!/usr/bin/env python3
+"""Exercise real Bloody TS helper clients over loopback on a virtual-only PipeWire graph."""
+import argparse
+import contextlib
+import json
+import os
+from pathlib import Path
+import queue
+import secrets
+import subprocess as sp
+import tempfile
+import threading
+import time
+import wave
+
+os.environ["OPENBLAS_NUM_THREADS"] = "1"
+import numpy as np
+
+RATE = 48000
+sleep = time.sleep
+processes = []
+clients = []
+
+
+def run(*cmd):
+    return sp.check_output(cmd, text=True, timeout=4).strip()
+
+
+def start(*cmd, **kw):
+    p = sp.Popen(cmd, stderr=log, **kw)
+    processes.append(p)
+    return p
+
+
+def stop(p):
+    if p.poll() is None:
+        p.terminate()
+        try:
+            p.wait(2)
+        except sp.TimeoutExpired:
+            p.kill()
+            p.wait()
+
+
+def private_graph():
+    # The policy profile links streams but loads no hardware monitors.
+    start("pipewire")
+    for _ in range(50):
+        if (tmp / "pipewire-0").is_socket():
+            break
+        sleep(.05)
+    start("wireplumber", "-p", "policy")
+    start("pipewire-pulse")
+    sleep(.6)
+    sources = {}
+    for key in "AC":
+        sources[key] = start("pw-loopback", "-c", "1", "-m", "[ MONO ]",
+            "-i", f"media.class=Audio/Sink node.name=Feed{key} node.description=Feed{key}",
+            "-o", f"media.class=Audio/Source node.name=Mic{key} node.description=Mic{key}")
+    for key in "ABC":
+        run("pactl", "load-module", "module-null-sink", "sink_name=Out" + key,
+            "sink_properties=device.description=Out" + key, "channels=2")
+    sleep(.45)
+    return sources
+
+
+class Client:
+    def __init__(self, key):
+        self.key = key
+        self.events = queue.Queue()
+        self.rooms = []
+        self.room = 0
+        self.watch = False
+        self.interrupted = False
+        self.name = f"Lab{tag}{key}"
+        self.p = start(helper, "--ts3", "--server", "first-use",
+                       env=dict(os.environ, XDG_CONFIG_HOME=str(tmp / key)),
+                       stdin=sp.PIPE, stdout=sp.PIPE)
+        clients.append(self)
+        threading.Thread(target=self.reader, daemon=True).start()
+        self.send("connect", address="127.0.0.1:9987", name=self.name)
+        e = self.wait("connected")
+        self.uid = e["self"]
+        self.room = e["joined"]
+
+    def reader(self):
+        for line in self.p.stdout:
+            e = json.loads(line)
+            if "rooms" in e:
+                self.rooms = e["rooms"]
+                if self.watch and (e["joined"] != self.room or not alone(self)):
+                    self.interrupted = True
+            self.events.put(e)
+
+    def send(self, op, **args):
+        self.p.stdin.write((json.dumps(dict(session=1, op=op, **args)) + "\n").encode())
+        self.p.stdin.flush()
+
+    def voice(self, action, on=True, **args):
+        self.send("voice", room=self.room, action=action, on=on, **args)
+
+    def wait(self, event, timeout=5):
+        end = time.monotonic() + timeout
+        while time.monotonic() < end:
+            try:
+                e = self.events.get(timeout=.1)
+            except queue.Empty:
+                continue
+            if e["event"] in ("action_failed", "voice_error", "disconnected", "failed", "security"):
+                raise RuntimeError(e["event"], e.get("error", ""))
+            if e["event"] == event:
+                return e
+        raise RuntimeError(f"{self.key}: no {event}")
+
+
+def read(path):
+    with wave.open(str(path)) as w:
+        if w.getparams()[:3] != (1, 2, RATE):
+            raise RuntimeError("Expected 48 kHz mono PCM16")
+        return np.frombuffer(w.readframes(w.getnframes()), '<i2').astype(float) / 32768
+
+
+def write(path, data):
+    with wave.open(str(path), 'wb') as w:
+        w.setparams((1, 2, RATE, 0, 'NONE', ''))
+        w.writeframes((np.clip(data, -1, .9999) * 32768).astype('<i2').tobytes())
+
+
+def phrase(*names):
+    samples = []
+    for name in names:
+        data = read(Path('/usr/share/sounds/alsa') / (name + '.wav'))
+        voiced = np.flatnonzero(abs(data) > .002)
+        samples.append(np.pad(data[voiced[0]:voiced[-1] + 1], 2400))
+    x = np.concatenate(samples)
+    return x * .78 / max(abs(x))
+
+
+def rms(x):
+    return np.sqrt(np.mean(x * x))
+
+
+def db(x):
+    return 20 * np.log10(max(1e-6, x))
+
+
+def match(x, y):
+    # Positive lag means output followed input. Zero padding avoids circular matches.
+    n = 1 << (len(x) + len(y) - 1).bit_length()
+    corr = np.fft.irfft(np.fft.rfft(y, n) * np.fft.rfft(x, n).conj(), n)
+    lag = int(np.argmax(corr[:RATE * 2]))
+    ref = x
+    # Keep a missing tail in the score even if the recording ends early.
+    heard = y[lag:lag + len(x)]
+    heard = np.pad(heard, (0, len(x) - len(heard)))
+    gain = np.dot(ref, heard) / np.dot(ref, ref)
+    sdr = db(rms(gain * ref) / max(1e-8, rms(heard - gain * ref)))
+    return lag, gain, sdr, ref, heard
+
+
+def energy(z):
+    return np.sqrt(np.mean(z[:len(z)//480 * 480].reshape(-1, 480)**2, axis=1))
+
+
+def measure(label, x, y):
+    if not np.any(x) or not np.any(y):
+        raise RuntimeError(f"No signal in {label}")
+    lag, gain, sdr, ref, heard = match(x, y)
+    u, v = energy(ref), energy(heard)
+    active = np.flatnonzero(u > .005)
+    missing = (u > .01) & (v < u * .10)
+    gaps = np.sum(np.diff(missing.astype(int), prepend=0) > 0)
+    edge = active[v[active] > u[active] * .12]
+    if not edge.size:
+        raise RuntimeError(f"Missing speech in {label}")
+    start, end = (edge[0] - active[0]) * 10, (active[-1] - edge[-1]) * 10
+    step = abs(np.diff(y))
+    timing = "file offset" if label == "recording" else "delay"
+    print(f"{label:12} {timing} {lag / 48:6.1f} ms  gain {db(gain):5.1f} dB  SI-SDR {sdr:5.1f} dB  "
+          f"gaps {gaps}  edges {start}/{end} ms  steps >0.4 {np.sum(step > .4)}  "
+          f"RMS {db(rms(x)):.1f}/{db(rms(y)):.1f}")
+    if label in ("noisy", "denoised", "leveled"):
+        lead, tail = np.flatnonzero(abs(x) > .0005)[[0, -1]]
+        print(f"noise before/after {db(rms(heard[lead + 9600:lead + 21600])):.1f}/"
+              f"{db(rms(heard[tail - 16800:tail - 2400])):.1f} dBFS, "
+              f"speech {db(rms(heard[lead + 24000:tail - 24000])):.1f} dBFS")
+    if sdr < -6 or (label == "half" and not -8 < db(gain) < -5):
+        raise RuntimeError(f"Poor match or level for {label}")
+
+
+def activation(x, y):
+    # The gate may start a fresh packet sequence after a pause. Align each
+    # utterance separately so a new playout phase isn't scored as distortion.
+    speech = np.flatnonzero(energy(x) > .005)
+    if not speech.size:
+        raise RuntimeError("Missing voice activation input")
+    for i, part in enumerate(np.split(speech, np.flatnonzero(np.diff(speech) > 14) + 1)):
+        if len(part) < 3:
+            continue
+        lo = max(0, (part[0] - 2) * 480)
+        hi = (part[-1] + 3) * 480
+        measure(f"vad {i + 1}", x[lo:hi], y[lo:hi + 9600])
+
+
+def alone(client):
+    peers = next((r["people"] for r in client.rooms if r["id"] == client.room), [])
+    return {p["uid"] for p in peers} == {cl.uid for cl in clients}
+
+
+def check_room():
+    if any(cl.interrupted or not alone(cl) for cl in clients):
+        raise RuntimeError("Test room changed, stopping without saving audio")
+
+
+def test():
+    sources = private_graph()
+    a = Client("A")
+    sleep(.65)
+    room = next((r["id"] for r in a.rooms if not r["people"] and not r["locked"] and r["id"] != a.room), None)
+    if room is None:
+        raise RuntimeError("Need an empty unlocked channel besides the entry channel")
+    b, c = Client("B"), Client("C")
+    for cl in clients:
+        cl.send("join", room=room, id=1)
+        while cl.wait("roster")["joined"] != room:
+            pass
+        cl.room = room
+        cl.voice("setup", input="MicC" if cl is not a else "MicA", output="Out" + cl.key, sound=True)
+        if not cl.wait("voice")["sound"]:
+            raise RuntimeError("No sound")
+        if cl is not b:
+            cl.voice("mic")
+    for _ in range(50):
+        if all(alone(cl) for cl in clients):
+            break
+        sleep(.05)
+    check_room()
+    current = next(r for r in a.rooms if r["id"] == room)
+    print("Codec", current["info"]["codec"])
+    for cl in clients:
+        cl.watch = True
+        cl.ticket = next(p["ticket"] for p in current["people"] if p["uid"] == cl.uid)
+    # All four ports are sampled in one stream on the same clock, including
+    # the live mic references. Neither process launch nor pipe I/O is timed.
+    tracks = tmp / "tracks"
+    with tracks.open("wb") as stream:
+        raw = ("pw-cat", "--raw", "--latency", "256", "--rate", "48000", "--format", "s16")
+        rec = start(*raw, "-r", "--target", "0", "--channels", "4",
+                    "--channel-map", "FL,FR,RL,RR", "-P", "node.name=Tracks", "-", stdout=stream)
+        sleep(.35)
+        ports = ("MicA:capture_MONO", "OutB:monitor_FL", "MicC:capture_MONO", "OutC:monitor_FL")
+        for src, dst in zip(ports, ("FL", "FR", "RL", "RR")):
+            run("pw-link", src, "Tracks:input_" + dst)
+        sleep(.3)
+
+        def position():
+            return tracks.stat().st_size//8
+
+        def play(name, clip):
+            path = tmp / (name + '.raw')
+            path.write_bytes((clip * 32768).astype('<i2').tobytes())
+            with path.open('rb') as f:
+                return start(*raw, "-p", "--target", "Feed" + name, "--channels", "1",
+                             "--channel-map", "MONO", "-", stdin=f)
+
+        def phase(name, clip, mode="ptt", second=None, mic="A"):
+            check_room()
+            first = position()
+            if mode == "whisper":
+                a.voice(mode, targets=[dict(uid=b.uid, ticket=b.ticket)])
+            elif mode == "ptt":
+                a.voice(mode)
+            if second is not None:
+                c.voice("ptt")
+            sleep(.12)
+            if mode == "board":
+                pad = tmp / 'pad.wav'
+                write(pad, clip)
+                sent = position()
+                a.voice("board", pin=a.uid[:64], ticket=a.ticket, board_id=1, clip=4, volume=80, path=str(pad))
+                sleep(len(clip) / RATE)
+            else:
+                players = [play(mic, clip)]
+                if second is not None:
+                    players.append(play("C", second))
+                until = time.monotonic() + len(clip) / RATE + 2
+                while any(p.poll() is None for p in players):
+                    check_room()
+                    if time.monotonic() > until:
+                        raise RuntimeError("virtual playback stalled")
+                    if mode != "vad":
+                        a.voice("renew")
+                    if second is not None:
+                        c.voice("renew")
+                    sleep(.06)
+                if any(p.wait() != 0 for p in players):
+                    raise RuntimeError("Clip playback failed")
+                if mode != "vad":
+                    a.voice(mode, False)
+                if second is not None:
+                    c.voice("ptt", False)
+            sleep(.45)
+            check_room()
+            data = np.fromfile(tracks, '<i2', offset=first * 8, count=(position() - first) * 4)
+            x, y, z, other = data.reshape(-1, 4).T.astype(float) / 32768
+            if mic == "C":
+                x = z
+            if mode == "board":
+                x = np.pad(clip, (sent - first, 0))
+            if name == "mute":
+                print("mute peak", abs(y).max())
+                if rms(x) < .01 or rms(other) < .01 or abs(y).max() > .001:
+                    raise RuntimeError("Mute failed or public speech never reached C")
+                return
+            if second is not None:
+                measure("mix C", z, y)
+            if mode == "whisper":
+                print("whisper C peak", abs(other).max())
+                if abs(other).max() > .001:
+                    raise RuntimeError("Whisper leaked")
+            if mode == "vad":
+                activation(x, y)
+            else:
+                measure(name, x, y)
+            if name in ("ptt", "vad", "noisy", "denoised", "leveled"):
+                write(tmp / (name + ".wav"), y)
+            if name == "ptt":
+                write(tmp / "input.wav", x)
+
+        x = phrase('Front_Left', 'Rear_Right')
+        short = phrase('Front_Center')
+        recording = tmp / 'mix.wav'
+        b.voice("record", record_id=1, path=str(recording))
+        sleep(.45)
+        phase("ptt", x)
+        b.voice("record", False, record_id=2)
+        sleep(.3)
+        if recording.exists():
+            recorded = read(recording)
+            measure("recording", x, recorded)
+            recording.rename(tmp / "recording.wav")
+        else:
+            raise RuntimeError("recording failed")
+        phase("ptt repeat", x)
+        phase("ptt short", short)
+        a.voice('mode', activation=True, threshold=13)
+        phase("vad", x, "vad")
+        a.voice('mode', activation=False)
+        phase("mix A", short * .65, second=phrase('Rear_Left') * .65)
+        b.voice("levels", levels=[dict(uid=a.uid, volume=50, muted=False)])
+        phase("half", short)
+        b.voice("levels", levels=[dict(uid=a.uid, volume=100, muted=True)])
+        phase("mute", short)
+        b.voice("levels", levels=[])
+        phase("whisper", short, "whisper")
+        phase("board", short, "board")
+        noise = read("/usr/share/sounds/alsa/Noise.wav")
+        quiet = np.pad(x * .14, 24000)
+        noisy = quiet + np.resize(noise, len(quiet)) * .0045 / rms(noise)
+        for label, n, g in [('noisy', False, False), ('denoised', True, False), ('leveled', True, True)]:
+            a.voice('gain', noise=n, automatic_gain=g)
+            phase(label, noisy)
+        a.voice("gain")
+        a.voice('ptt')
+        player = play("A", short)
+        sleep(.4)
+        stop(sources['A'])
+        sleep(.4)
+        stop(player)
+        a.voice('ptt', False)
+        if a.wait("device_lost")["mic"]:
+            raise RuntimeError("Mic still enabled after removal")
+        print("Removed microphone was muted")
+        a.voice("setup", input="MicC", output="OutA", sound=True)
+        a.voice("mic")
+        sleep(.45)
+        phase("recovered", short, mic="C")
+        stop(rec)
+        check_room()
+        for name in ("input", "ptt", "vad", "recording", "noisy", "denoised", "leveled"):
+            path = tmp / (name + ".wav")
+            path.replace(dest / path.name)
+
+
+def execute():
+    global helper, tmp, tag, dest
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("helper", type=Path)
+    parser.add_argument("output", type=Path)
+    args = parser.parse_args()
+    helper = args.helper.resolve(strict=True)
+    dest = args.output.resolve()
+    os.umask(0o077)
+    dest.mkdir(parents=True, exist_ok=True)
+    tag = secrets.token_hex(3)
+    with tempfile.TemporaryDirectory(dir=dest, prefix="audio.") as root:
+        env = dict(PATH="/usr/bin:/bin", HOME=root, TMPDIR=root, XDG_RUNTIME_DIR=root,
+                   XDG_CONFIG_HOME=root + "/config", XDG_STATE_HOME=root + "/state", XDG_CACHE_HOME=root + "/cache",
+                   XDG_DATA_HOME=root + "/data", PIPEWIRE_RUNTIME_DIR=root, PIPEWIRE_REMOTE="pipewire-0",
+                   PULSE_SERVER="unix:" + root + "/pulse/native", DBUS_SYSTEM_BUS_ADDRESS="unix:path=" + root + "/no-system",
+                   SDL_AUDIO_DRIVER="pipewire", GIO_USE_VFS="local", GSETTINGS_BACKEND="memory",
+                   DBUS_SESSION_BUS_ADDRESS="unix:path=" + root + "/bus")
+        os.environ.clear()
+        os.environ.update(env)
+        tmp = Path(root)
+        private_run()
+
+
+def private_run():
+    global log
+    with (tmp / "audio.log").open("wb") as log:
+        try:
+            start("dbus-daemon", "--session", "--nofork", "--address=" + os.environ["DBUS_SESSION_BUS_ADDRESS"])
+            test()
+        finally:
+            for c in clients:
+                with contextlib.suppress(BrokenPipeError):
+                    c.send("disconnect")
+                    c.p.stdin.close()
+            for c in clients:
+                with contextlib.suppress(sp.TimeoutExpired):
+                    c.p.wait(.8)
+            for p in reversed(processes):
+                stop(p)
+            log.flush()
+            if b"blood trap" in (tmp / "audio.log").read_bytes().lower():
+                raise RuntimeError("blood trap in client log")
+
+
+if __name__ == "__main__":
+    execute()

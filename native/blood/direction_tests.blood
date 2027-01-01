@@ -1,0 +1,109 @@
+namespace sonora
+test "physical pixels and SDL pointers reflect once including mini and wheel events" {
+    provide {Native} {
+        let c = Canvas {width:800,height:760,lang:language("fa",0)}
+        let b = area(40,20,90,25)
+        assert screen_area(c,b) == area(670,20,90,25)
+        assert screen_area(c,screen_area(c,b)) == b
+        for kind in [0x400u64,0x401,0x402,0x403] {
+            let ev = [kind,0,9,1,1,0]
+            let i = if kind == 0x403 {4u64} else {3u64}
+            ev[i] |= (670.0f32.to_bits().to_u64()<<32)
+            mirror_pointer(mut ev,800)
+            assert coord((ev[i]>>32).to_u32()) == 129 && (ev[i]&0xffffffff) == 1
+            mirror_pointer(mut ev,800)
+            assert coord((ev[i]>>32).to_u32()) == 670
+        }
+        let m = Mini {w:276,h:128}
+        let close = mini_button(m,3)
+        let press = [0x401u64,0,22,((m.w-close.x-2).to_f32().to_bits().to_u64()<<32)+0x10001,0]
+        mirror_pointer(mut press,m.w)
+        assert close.has(coord((press[3]>>32).to_u32()),close.y+1)
+        c.lang = language("de",0)
+        assert screen_area(c,b) == b
+    }
+}
+test "RTL content keeps glyph ink in physical order" {
+    provide {Native} {
+        let c = Canvas {width:20,height:4,clip_bottom:4,lang:language("fa",0),pixels:Vec.filled<u32>(80,0)}
+        let run = Run {width:5,dots:[Dot {x:0,y:0,alpha:255},Dot {x:3,y:0,alpha:255}]}
+        rect(mut c,1,0,2,1,0x123456)
+        assert c.pixels[17] == 0x123456 && c.pixels[18] == 0x123456 && c.pixels[1] == 0
+        draw_run_in(mut c,3,1,area(3,1,5,1),0xffffff,run)
+        assert c.pixels[32] != 0 && c.pixels[35] != 0 && c.pixels[36] == 0
+    }
+}
+test "RTL arrow input follows physical keys and mixed text follows the first strong letter" {
+    provide {Native} {
+        let a = App {manager:true,d:Directory {},lang:language("fa",0)}
+        assert command_key(a,0x4000004f,0) == "Left" && command_key(a,0x40000050,0) == "Right"
+        assert command_key(a,0x40000050,192) == "WordRight"
+        assert message_rtl("123 · سلام Team") && !message_rtl("🙂 Team سلام")
+        assert phrase(a.lang,"{name}",["name","host:9987"]).contains("host:9987")
+        a.lang = language("en",0)
+        assert command_key(a,0x4000004f,0) == "Right"
+        assert phrase(a.lang,"{name}",["name","host:9987"]) == "host:9987"
+    }
+}
+test "mixed Persian and English caret, selection, word navigation and address endpoints" {
+    provide {Native,std.Unsafe} {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {library:lib,lang:language("fa",0)}
+        defer close_fonts(c)
+        assert acquire_type(mut c,"DejaVu Sans","",Type {body:16,title:24,line:20},800,760)
+        for text in ["سلام abc دنیا","host:9987"] {
+            let r = shape_full(c.fonts,text,false,false,true)
+            inline_direction(mut r)
+            c.hits = []
+            let at = if text.starts_with("host") {text.len()} else {"سلام a".len()}
+            let x = positions(mut c,r,0,10,40,400,0,0,at,boundaries(text),-1)
+            assert hit(c.hits,x,40,0).at == at
+            let e = Editor {caret:at,anchor:at,affinity:x}
+            assert visual_move(mut e,c.hits,text,"Left",true)
+            if text.starts_with("host") {assert e.caret == at}
+            else {
+                assert e.caret == at+1 && e.anchor == at && e.affinity < x
+                assert visual_move(mut e,c.hits,text,"WordLeft",true)
+                assert e.caret == at+2 && e.anchor == at
+            }
+        }
+    }
+}
+test "stale cursor stops never split a UTF8 scalar and a wrap keeps its line" {
+    provide {Native} {
+        let e = Editor {caret:0}
+        let stale = [Stop {at:0,x:0,y:0},Stop {at:1,x:8,y:0}]
+        assert !visual_move(mut e,stale,"ب","Right",false)
+        let rows = [Stop {at:0,x:0,y:0},Stop {at:1,x:8,y:0},Stop {at:1,x:0,y:20,line:1},Stop {at:2,x:8,y:20,line:1}]
+        e.caret = 1;e.anchor = 1;e.affinity = 8
+        assert visual_move(mut e,rows,"xy","Right",false)
+        assert e.line == 1 && e.caret == 1 && e.affinity == 0
+        assert phrase(language("fa",0),"{count} {address}",["count","42","address","127.0.0.1:9987"]).starts_with("۴۲ ")
+    }
+}
+
+test "Persian slider and resize targets use the reflected mouse position in both densities" {
+    provide {Native} {
+        let a = App {manager:true,d:Directory {},focused:true,width:1280,height:800,lang:language("fa",0)}
+        a.chat.teamspeak = true
+        for compact in [false,true] {
+            a.compact = compact
+            a.audio.drag = V_RELEASE
+            let b = voice_control(a,V_RELEASE)
+            let ev = [0x400u64,0,9,((a.width-b.x-b.w).to_f32().to_bits().to_u64()<<32)+1,0]
+            mirror_pointer(mut ev,a.width)
+            drag_voice(mut a,coord((ev[3]>>32).to_u32()))
+            assert a.audio.prefs.release_ms == 500
+            let edge = side_width(a)
+            let down = [0x401u64,0,9,((a.width-1-edge).to_f32().to_bits().to_u64()<<32)+0x10001,0x42c80000]
+            mirror_pointer(mut down,a.width)
+            assert panel_drag(mut a,down)
+            ev[3] = ((a.width-21-edge).to_f32().to_bits().to_u64()<<32)+1
+            mirror_pointer(mut ev,a.width)
+            assert panel_drag(mut a,ev) && side_width(a) == edge+20
+            a.extra.split = 0;a.extra.side = 0
+        }
+    }
+}

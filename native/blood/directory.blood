@@ -1,0 +1,187 @@
+namespace sonora
+@derive(std.Json,Eq) struct Profile {
+    avatar: str = "",
+    talk_power: str = "", granted: bool = false, requesting: bool = false,
+    country: str = "", description: str = "", groups: str = "", role: str = "",
+    online: str = "", idle: str = ""
+}
+@derive(std.Json,Eq) struct ChannelInfo {
+    icon: str = "",
+    after: u64 = 0, lifetime: u8 = 0, default_room: bool = false,
+    topic: str = "", description: str = "", codec: str = "", quality: str = "",
+    limit: str = "", family: str = "", power: str = ""
+}
+
+@derive(std.Json) struct Person { profile: Profile = Profile {}, ticket: u64 = 0, recording: bool = false, away: bool = false, note: str = "", uid: str, name: str, talking: bool = false, muted: bool = false, deaf: bool = false }
+@derive(std.Json) struct Room { info: ChannelInfo = ChannelInfo {}, locked: bool = false, id: u64, name: str, parent: u64 = 0, unread: u32 = 0, people: Vec<Person> = [] }
+@derive(std.Json) struct Server { id: u32, name: str, rooms: Vec<Room>, messages: Vec<Message> = [] }
+@derive(std.Json) struct Snapshot { server: str, joined: u64, rooms: Vec<Room> }
+@derive(std.Json) struct Message { id: u64, target: std.json.Value, at: u64, author: str, body: str, unread: bool = false }
+@derive(std.Json) struct Row {
+    key: str, server: str, name: str, path: str, uid: str = "", talking: bool = false,
+    muted: bool = false, count: u64 = 0, unread: u32 = 0, roster_known: bool = true,
+    starred: bool = false, contact: bool = false, alias: str = ""
+}
+struct Entry {
+    badges:Vec<str> = [],
+    commander: bool = false,
+    profile: Profile = Profile {}, info: ChannelInfo = ChannelInfo {},
+    tint: u64 = 0, ticket: u64 = 0, recording: bool = false, away: bool = false, note: str = "",
+    locked: bool = false,
+    children: Vec<u64> = [], tree: u64 = 0, pos: u64 = 0, ancestor: u64 = 50000,
+    row: Row, room: u64, sid: u32, rid: u64, depth: u64, parent: u64,
+    index: str, place: str, nickname: str = "", deaf: bool = false, collapsed: bool = false
+}
+struct Directory {
+    known_names: VisibleNames = VisibleNames {},
+    roster_rows: Vec<u64> = [],
+    servers: Vec<u64> = [], visible: Vec<Vec<u64>> = [], last: Map<u32,u64> = Map.new<u32,u64>(),
+    entries: Vec<Entry> = [], rooms: Map<str,u64> = Map.new<str,u64>(),
+    people: Map<str,u64> = Map.new<str,u64>(), current: u64 = 0,
+    previous: Vec<u64> = [], next: Vec<u64> = [], recent: Vec<u64> = [],
+    history: Map<str,Vec<Message>> = Map.new<str,Vec<Message>>(),
+    drafts: Map<str,str> = Map.new<str,str>(), pins: Vec<str> = [],
+    notes: Map<str,str> = Map.new<str,str>()
+}
+extern service Unicode {
+    fn decompose(c: i32, @ptr mut out: [i32], n: i64, options: i32, last: u64) -> i64 = "utf8proc_decompose_char";
+    fn lower(c: i32) -> i32 = "utf8proc_tolower";
+    fn category(c: i32) -> i32 = "utf8proc_category";
+}
+
+priv fn append_fold(mut out: str, mut space: bool, code: u32) needs { Unicode } {
+    let c = if code == 0x131 {105u32} else if code == 1610 || code == 1609 { 1740u32 } else if code == 1603 { 1705u32 } else { code }
+    if c == 8204 { return }
+    let letter = if c < 128 {
+        (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || (c >= 48 && c <= 57)
+    } else {
+        let k = Unicode.category(c.to_i32())
+        (k >= 1 && k <= 5) || (k >= 9 && k <= 11)
+    }
+    if letter {
+        if space { out.push(" "); space = false }
+        let lower = if c < 128 { if c >= 65 && c <= 90 { c + 32 } else { c } } else { Unicode.lower(c.to_i32()).to_u32() }
+        out.push(std.text.from_scalar(lower))
+    } else { space = !out.is_empty() }
+}
+
+priv fn fold(s: str) -> str needs { Unicode } {
+    let out = ""
+    if std.bytes.is_ascii(s) {
+        let pending = false
+        for i in 0..s.len() {
+            let b = s.byte(i)
+            if (b >= 65 && b <= 90) || (b >= 97 && b <= 122) || (b >= 48 && b <= 57) {
+                if pending { out.push(" "); pending = false }
+                out.push_byte(if b >= 65 && b <= 90 {b+32} else {b})
+            } else { pending = !out.is_empty() }
+        }
+        return out
+    }
+    let space = false
+    let buf = Vec.filled<i32>(32,0)
+    for c in s.chars() {
+        if c < 128 { append_fold(mut out,mut space,c) }
+        else {
+            let n = Unicode.decompose(c.to_i32(),mut buf.items.slice_mut(0,32),32,8212,0)
+            if n > 0 && n <= 32 {
+                for i in 0..n.to_u64() { append_fold(mut out,mut space,buf[i].to_u32()) }
+            }
+        }
+    }
+    out
+}
+
+priv fn valid(s: str) -> bool {
+    if s.len() > 256 || s.trim().is_empty() { return false }
+    for c in s.chars() { if c < 32 || (c >= 127 && c <= 159) { return false } }
+    true
+}
+
+struct Invalid { why: str }
+priv fn load(data: [u8]) -> Directory needs { Unicode } fails { Invalid } {
+    let d = Directory {}
+    let lab = (std.json.Cursor.new(data).kind() ?? .Null) is .Object
+    let joined = 0u64
+    let servers: Vec<Server> = if lab {
+        let snap = std.json.decode_bytes<Snapshot>(data) ?? { fail Invalid {why:"Invalid session snapshot"} }
+        joined = snap.joined
+        [Server { id: 1, name: snap.server, rooms: snap.rooms }]
+    } else { std.json.decode_bytes<Vec<Server>>(data) ?? { fail Invalid {why:"Invalid directory"} } }
+    let seen = Set.new<u32>()
+    let bytes = 0u64
+    for s in servers {
+        if !valid(s.name) || !seen.insert(s.id) { fail Invalid {why:"Invalid or duplicate server"} }
+        append_rooms(mut d,mut bytes,s.id,s.name,s.rooms,lab)?
+    }
+    if d.entries.is_empty() { fail Invalid {why:"No visible rooms"} }
+    if lab { d.current = d.rooms.get("1/$joined") ?? { fail Invalid {why:"Joined room unavailable"} } }
+    forest(mut d)
+    // Index the complete directory, including namesakes on other result pages.
+    for e in d.entries {see_name(mut d.known_names,e.row.name,e.row.key)}
+    index_messages(mut d,servers)?
+    d
+}
+
+// Live notices are already decoded. Borrow their room list and apply
+// exactly the same identity, visibility, depth and expansion checks.
+priv fn live_directory(server: str,rooms: [Room]) -> Directory needs { Unicode } fails { Invalid } {
+    if !valid(server) { fail Invalid {why:"Invalid or duplicate server"} }
+    let d = Directory {}
+    let bytes = 0u64
+    append_rooms(mut d,mut bytes,1,server,rooms,false)?
+    if d.entries.is_empty() { fail Invalid {why:"No visible rooms"} }
+    forest(mut d)
+    for e in d.entries {see_name(mut d.known_names,e.row.name,e.row.uid)}
+    d
+}
+priv fn append_rooms(mut d: Directory,mut bytes: u64,sid: u32,server: str,rooms: [Room],lab: bool) needs { Unicode } fails { Invalid } {
+    let ids = Map.new<u64,u64>()
+    for i in 0..rooms.len() {
+        let id = rooms[i].id
+        if id == 0 || ids.contains(id) { fail Invalid {why:"Duplicate or zero room ID"} }
+        if !valid(rooms[i].name) { fail Invalid {why:"Invalid room name"} }
+        ids.insert(id,i)
+    }
+    for r in rooms {
+        let cursor = r.parent
+        let ancestors: Vec<str> = []
+        while cursor != 0 {
+            if ancestors.len() >= 32 { fail Invalid {why:"Cyclic or too deep channel tree"} }
+            let i = ids.get(cursor) ?? { break }
+            ancestors.push(rooms[i].name.clone())
+            cursor = rooms[i].parent
+        }
+        if cursor != 0 { continue }
+        ancestors.reverse()
+        let path = std.text.join(ancestors," / ")
+        let place = fold("$server $path ${r.name}")
+        let n = r.people.len() + 1
+        bytes += n * (place.len() + path.len() + server.len() + r.name.len() + 3)
+        if bytes > 16777216 || d.entries.len() + n > 50000 { fail Invalid {why:"Expanded directory too large"} }
+        let key = "$sid/${r.id}"
+        let room = d.entries.len()
+        d.rooms.insert(key.clone(),room)
+        let talking = false
+        for p in r.people { if p.talking { talking = true } }
+        let row = Row { key:key.clone(), server:server.clone(), name:r.name.clone(), path:path.clone(),
+                        count:n-1, unread:r.unread, talking, roster_known:!lab }
+        d.entries.push(Entry { info:r.info.clone(), row, room, sid, locked:r.locked, rid:r.id, depth:ancestors.len(), parent:r.parent,
+                               index:fold(r.name), place:place.clone() })
+        let full = if path.is_empty() { r.name.clone() } else { "$path / ${r.name}" }
+        for p in r.people {
+            let identity = "$sid/${p.uid}"
+            if !valid(p.name) || !valid(p.uid) || d.people.contains(identity) { fail Invalid {why:"Invalid or duplicate identity"} }
+            d.people.insert(identity,d.entries.len())
+            d.entries.push(member_entry(p,d.entries[room],full))
+        }
+    }
+}
+
+priv fn member_entry(p: view Person,parent: view Entry,path: str) -> Entry needs {Unicode} {
+    let row = Row {key:parent.row.key.clone(),server:parent.row.server.clone(),name:p.name.clone(),path:path.clone(),
+                   uid:p.uid.clone(),talking:p.talking,muted:p.muted,roster_known:parent.row.roster_known}
+    Entry {tint:uid_tint(p.uid),profile:p.profile.clone(),ticket:p.ticket,recording:p.recording,away:p.away,
+           note:p.note.clone(),row,deaf:p.deaf,room:parent.room,sid:parent.sid,rid:parent.rid,depth:parent.depth,
+           parent:parent.parent,index:fold(p.name),place:parent.place.clone()}
+}

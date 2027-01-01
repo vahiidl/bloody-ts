@@ -1,0 +1,174 @@
+namespace voice
+
+priv fn dummy(mut v: Session) needs { Audio, std.Unsafe, Opus, wire.Native, std.sys.Net, std.sys.Clock, std.os.Libc } {
+    let inputs = devices(true) ?? { assert false; return }
+    let outputs = devices(false) ?? { assert false; return }
+    assert inputs.len() == 1 && outputs.len() == 1
+    let i = inputs[0].id
+    let o = outputs[0].id
+    assert select_devices(mut v,0,o) && active(v) && !capturing(v)
+    assert mute_output(mut v,true) && play(mut v,signal()) == .Gated
+    assert mute_output(mut v,false) && play(mut v,signal()) == .Frame
+    assert select_devices(mut v,i,o)
+    focus(mut v,true)
+    echo_control(mut v,true)
+    assert local_test(mut v,true) && capturing(v) && !microphone(v)
+    mute_mic(mut v,false)
+    assert ptt(mut v,.Global) && !microphone(v) && v.testing
+    let c = wire.memory_connection(.Secure,"")
+    defer wire.release(move c)
+    for _ in 0..100 {
+        std.sys.Clock.sleep(std.time.Duration {ns:5000000})
+        assert send_frame(mut v,mut c,1000000000)
+        if v.pending {break}
+    }
+    assert v.call.echo.history.is_empty()
+    assert v.pending && v.call.enc == 0 && !v.call.transmitting && wire.queued(c) == 0
+    voice_activation(mut v,true)
+    assert v.testing && v.mic_muted
+    focus(mut v,false)
+    assert !capturing(v) && !v.testing && !microphone(v)
+    voice_activation(mut v,false)
+    focus(mut v,true)
+    assert ptt(mut v,.Press) && !capturing(v)
+    assert ptt(mut v,.Release)
+    mute_mic(mut v,false)
+    assert ptt(mut v,.Press) && capturing(v)
+    focus(mut v,false)
+    assert !capturing(v)
+    focus(mut v,true)
+    assert ptt(mut v,.Repeat) && !capturing(v)
+    assert ptt(mut v,.Release)
+    focus(mut v,false)
+    assert ptt(mut v,.Global) && capturing(v)
+    focus(mut v,true)
+    focus(mut v,false)
+    assert capturing(v)
+    assert ptt(mut v,.Release) && !capturing(v)
+    voice_activation(mut v,true)
+    assert automatic(mut v) && capturing(v)
+    focus(mut v,true)
+    focus(mut v,false)
+    assert capturing(v)
+    mute_mic(mut v,true)
+    assert !capturing(v)
+    mute_mic(mut v,false)
+    assert automatic(mut v) && capturing(v)
+    // A rejected whisper must not fall through to ordinary channel audio.
+    v.held = true
+    v.interrupted = false
+    v.call.route.targets.push(Target {room:1,name:"Lobby"})
+    assert empty_whisper(mut v) && microphone(v)
+    for _ in 0..5 {assert automatic(mut v) && !capturing(v)}
+    finish_whisper(mut v)
+    assert automatic(mut v) && capturing(v)
+    count_handoff(mut v,mut c)
+    handoff_capture(mut v,"ptt")
+    assert device_event(mut v,0x1101,i,true)
+    assert v.mic_muted && !capturing(v) && !active(v)
+    assert select_devices(mut v,i,o) && !capturing(v)
+    assert device_event(mut v,0x1102,v.speaker.logical,false)
+    assert !active(v)
+}
+
+test "private dummy SDL stream switches" {
+    provide { Audio, Opus, wire.Native, std.Unsafe, std.sys.Host } {
+        assert (std.os.env("SDL_AUDIO_DRIVER") ?? "") == "dummy"
+        let v = init() ?? { assert false; return }
+        provide { std.os.Libc } { dummy(mut v); shutdown(move v) }
+    }
+}
+
+// Only built in the private, descriptor-free driver test workspace.
+pub fn handoff_capture(mut v: Session,mode: str) needs {Audio,std.Unsafe} {
+    let inputs = devices(true) ?? []
+    let outputs = devices(false) ?? []
+    assert inputs.len() == 1 && outputs.len() == 1
+    assert select_devices(mut v,inputs[0].id,outputs[0].id)
+    focus(mut v,true)
+    if mode == "test" {assert local_test(mut v,true)}
+    else {
+        mute_mic(mut v,false)
+        assert ptt(mut v,.Press)
+        if mode == "whisper" {v.call.route.targets.push(Target {room:1,name:"Lobby"})}
+    }
+    assert capturing(v)
+}
+pub fn handoff_closed(v: Session) -> bool {
+    !capturing(v) && !testing(v) && !active(v) && !microphone(v) && v.call.route.targets.is_empty() && !v.call.file.open
+}
+
+priv fn count_handoff(mut v: Session,mut c: wire.Connection)
+    needs {Audio,Opus,wire.Native,std.Unsafe,std.sys.Clock,std.os.Libc} {
+    assert capturing(v)
+    let speaker = v.speaker.handle
+    let pcm = [0i16;960]
+    let before = 0u64
+    for _ in 0..30 {
+        std.sys.Clock.sleep(std.time.Duration {ns:5000000})
+        if capture(mut v,mut pcm) == .Frame {before += 1}
+    }
+    assert before > 0
+    receive_only(mut v,mut c)
+    assert !has_input(v) && !capturing(v) && playback(v) && speaker == v.speaker.handle
+    let prior = wire.queued(c)
+    let count = 0u64
+    for _ in 0..12 {
+        std.sys.Clock.sleep(std.time.Duration {ns:5000000})
+        assert ptt(mut v,.Global) && !local_test(mut v,true) && ptt(mut v,.Release)
+        if capture(mut v,mut pcm) == .Frame {count += 1}
+        assert send_frame(mut v,mut c,std.sys.Clock.now())
+    }
+    assert count == 0 && wire.queued(c) == prior && !v.call.transmitting
+}
+
+test "private dummy multitrack writer aligns late speakers, drops pauses and pads silence" {
+    provide {std.sys.Host,Audio,Opus,std.Unsafe} {
+        provide {std.os.Libc,std.sys.Threads.Live} {
+            let root = std.os.env("BLOODY_TS_TEST_DIR") ?? ""
+            assert !root.is_empty()
+            let v = Session {output:1}
+            assert begin_tracks(mut v,"$root/test.wav",true,.Separate)
+            append_wave(mut v,[0i16;960],[Part {uid:"a",name:"One",pcm:[22i16;960]}])
+            pause_recording(mut v,true)
+            append_wave(mut v,[0i16;960],[Part {uid:"a",name:"One",pcm:[55i16;960]}])
+            pause_recording(mut v,false)
+            v.call.file.pending = true
+            v.call.file.mic = [33i16;960]
+            append_wave(mut v,[0i16;960],[Part {uid:"b",name:"Two",pcm:[44i16;960]}])
+            assert recorded_frames(v) == 2 && finish_recording(mut v)
+            drop_session(move v)
+            let one = std.sys.Fs.read("$root/test.tracks/1 - One.wav") ?? []
+            let two = std.sys.Fs.read("$root/test.tracks/2 - Two.wav") ?? []
+            let me = std.sys.Fs.read("$root/test.tracks/3 - Me.wav") ?? []
+            assert one.len() == 3884 && two.len() == one.len() && me.len() == one.len()
+            assert one[44] == 22 && one[1964] == 0 && two[44] == 0 && two[1964] == 44 && me[44] == 0 && me[1964] == 33
+        }
+    }
+}
+
+// Feed known 20 ms frames through the production microphone processor.
+pub fn hold_input(mut v:Session,mode:str,t:u64) {
+    let pcm = [0i16;960]
+    // Synthetic voiced syllables with changing pitch, amplitude and pauses.
+    if mode == "speech" && (t/20000000)%20 < 14 {
+        let f = 130.0+((t/400000000)%8).to_f64()*9.0
+        for j in 0..960 {
+            let time = t.to_f64()/1000000000.0+j.to_f64()/48000.0
+            let phase = time*f*6.283185307179586
+            let x = std.f64.sin(phase)+0.4*std.f64.sin(phase*3.0)+0.25*std.f64.sin(phase*8.0)
+            pcm[j] = (x*(5500.0+2500.0*std.f64.sin(time*15.0))).to_i16()
+        }
+    }
+    if mode == "noise" || mode == "filtered" {
+        for j in 0..960 {pcm[j] = if j%48 < 24 {900} else {-900}}
+    }
+    capture_level(mut v,mut pcm,t)
+}
+pub fn warning_played(mut v:Session) -> bool {
+    if v.chime == 0 {return false}
+    let sum = [0i32;960]
+    hold_chime(mut v,mut sum)
+    for x in sum {if x > 1000 {return true}}
+    false
+}

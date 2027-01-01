@@ -1,0 +1,2139 @@
+# English source, tab, translation. Keep every {placeholder}.
+@name	Gaeilge
+    Search	    Cuardaigh
+  ·  TS3 default	  ·  Réamhshocrú TS3
+ · Cancelling…	 · Á chur ar ceal…
+ · Checking…	 · Á sheiceáil…
+ · Connecting	 · Ag ceangal
+ · Listening	 · Ag éisteacht
+ · Mic here	 · Mic anseo
+ · Not listening	 · Gan éisteacht
+ · Offline	 · As líne
+ · Queued	 · Sa scuaine
+ · Server muted	 · Freastalaí balbhaithe
+ · Text kept	 · Coinníodh an téacs
++ Add sound	+ Cuir fuaim leis
++10 min · {time}	+10 nóim · {time}
+1 day	1 lá
+1 for yes, 0 for no	1 chun glacadh, 0 chun diúltú
+1 hour	1 uair an chloig
+1 hour later	1 uair an chloig níos déanaí
+1 min	1 nóim
+10 min	10 nóim
+10 min later	10 nóim níos déanaí
+15 minutes	15 nóiméad
+18:00 has passed. Choose another time.	Tá 18:00 thart. Roghnaigh am eile.
+3 to 30 characters	3 go 30 carachtar
+3D sound	Fuaim 3D
+8 hours	8 n-uaire an chloig
+8 KiB limit	Teorainn 8 KiB
+# Unread badge for more than 99 messages
+99+	99+
+<1 min	<1 nóim
+<1 ms	<1 ms
+A privilege key can grant a group on this server. Most keys work once.	Is féidir le heochair phribhléide grúpa a thabhairt duit ar an bhfreastalaí seo. Ní oibríonn an chuid is mó acu ach uair amháin.
+A server address is required	Tá seoladh freastalaí de dhíth
+A time alone sets the next occurrence.	Mura scríobhann tú ach am, úsáidfear an chéad uair eile a thagann sé.
+A transfer is in progress.	Tá aistriú ar siúl.
+About	Maidir leis
+Absolute path	Conair iomlán
+Accent	Aiceanndath
+Accepted later	Glactha níos déanaí
+Access	Rochtain
+Across the entire server	Ar fud an fhreastalaí
+Action accepted.	Glacadh leis an ngníomh.
+Action not confirmed.	Níor deimhníodh an gníomh.
+Action refused.	Diúltaíodh don ghníomh.
+Action unavailable	Níl an gníomh ar fáil
+Active	Gníomhach
+Add	Cuir leis
+Add bookmark	Cuir leabharmharc leis
+Add contact or note	Cuir teagmhálaí nó nóta leis
+Add emoji	Cuir emoji leis
+Add friend	Cuir leis mar chara
+Add list	Cuir liosta leis
+Add people from their menu on a server.	Cuir daoine leis óna roghchlár ar fhreastalaí.
+Add server	Cuir freastalaí leis
+Add sound	Cuir fuaim leis
+Add WAV…	Cuir WAV leis…
+Add words	Cuir focail leis
+Add {name} to {title}?	Cuir {name} le {title}?
+Adjust speech volume automatically.	Coigeartaigh airde na cainte go huathoibríoch.
+After	Tar éis
+Alert output unavailable.	Níl aschur na bhfoláireamh ar fáil.
+Alert settings full. Reset another channel first.	Tá socruithe na bhfoláireamh lán. Athshocraigh cainéal eile ar dtús.
+alerts quiet keywords desktop channel do not disturb	foláirimh fógraí ciúin eochairfhocail deasc cainéal ná cuir isteach
+All	Gach rud
+All channels	Gach cainéal
+All except blocked	Gach duine seachas daoine blocáilte
+All off	Gach rud as
+all servers	gach freastalaí
+All shortcuts	Gach aicearra
+All {number} messages	Gach teachtaireacht ({number})
+All {total} {ascii_lower_str}	Taispeáin gach ceann: {ascii_lower_str} ({total})
+Allow	Ceadaigh
+Allow in desktop dialog…	Ceadaigh i ndialóg na deisce…
+Allow request…	Ceadaigh an t-iarratas…
+Allow to talk…	Ceadaigh caint…
+Allow whispers	Ceadaigh cogair
+Allow {name} to talk in {name2}.	Ceadaigh do {name} labhairt sa chainéal {name2}.
+Already in Hyprland settings	I socruithe Hyprland cheana
+Already in Transfers. Resume or remove it there.	Sna hAistrithe cheana. Lean leis nó bain ansin é.
+Also on	Freisin ar
+Always show pictures	Taispeáin pictiúir i gcónaí
+An invitation includes the password. Share it only with your guests.	Tá an focal faire sa chuireadh. Ná roinn é ach le d’aíonna.
+Answer last whisper	Freagair an cogar is déanaí
+App	Aip
+Appearance	Cuma
+Applause	Bualadh bos
+April	Aibreán
+as {name}	mar {name}
+Ask a moderator for permission to talk in {name}.	Iarr cead cainte ar mhodhnóir sa chainéal {name}.
+Ask first. Others can see you record.	Iarr cead ar dtús. Feiceann daoine eile go bhfuil tú ag taifeadadh.
+Ask to talk	Iarr cead cainte
+Ask to talk?	Cead cainte a iarraidh?
+Assign	Sann
+Assign a key to Talk in your desktop shortcut settings.	Sann eochair do “Labhair” i socruithe aicearraí na deisce.
+Assign {title} to {name} in {name2}?	Sann {title} do {name} sa chainéal {name2}?
+At least 10 characters	10 gcarachtar ar a laghad
+At the top	Ag an mbarr
+Attempt {number} · {reason}	Iarracht {number} · {reason}
+Audio error · F4	Earráid fuaime · F4
+Audio unavailable	Níl fuaim ar fáil
+August	Lúnasa
+Automatic	Uathoibríoch
+Automatic ({device})	Uathoibríoch ({device})
+# Presence status
+Away	As láthair
+Away message	Teachtaireacht as láthair
+B	B
+# Return to previous view
+Back	Siar
+Back to chat	Ar ais chuig an gcomhrá
+Back to files	Ar ais chuig na comhaid
+Back to Inbox	Ar ais chuig an mBosca isteach
+Back to reply	Ar ais chuig an bhfreagra
+Back to results	Ar ais chuig na torthaí
+Back to review	Ar ais chuig an athbhreithniú
+Back to servers	Ar ais chuig na freastalaithe
+Back to Sounds	Ar ais chuig na Fuaimeanna
+Back to speakers  ‹	Ar ais chuig na cainteoirí  ‹
+Background noise	Torann cúlra
+Backup	Cúltaca
+Backup file	Comhad cúltaca
+Backup password	Focal faire an chúltaca
+Backup saved.	Sábháladh an cúltaca.
+Backups include bookmarks, folders, settings, profiles and contacts. Messages, saved passwords and media files stay on this computer.	Tá leabharmharcanna, fillteáin, socruithe, próifílí agus teagmhálaithe i gcúltacaí. Fanann teachtaireachtaí, focail fhaire shábháilte agus comhaid mheán ar an ríomhaire seo.
+Balance voices before per-person volume.	Cothromaigh guthanna roimh airde gach duine.
+Ban	Toirmisc
+Ban accepted.	Glacadh leis an gcosc.
+Ban lifted.	Baineadh an cosc.
+Ban until removed	Cosc go dtí go mbainfear é
+Ban {name}?	Cosc a chur ar {name}?
+Banned from the server	Toirmiscthe ón bhfreastalaí
+Banner image URL	URL íomhá an mheirge
+Banner link	Nasc an mheirge
+Banner unavailable	Níl an meirge ar fáil
+Bans	Coscanna
+Bans and complaints	Coscanna agus gearáin
+Before	Roimh
+Behind	Taobh thiar
+Below	Faoina bhun
+Bind	Sann
+Bind {key} in Hyprland · {command}	Sann {key} in Hyprland · {command}
+# Local contact action
+Block	Blocáil
+Blocked	Blocáilte
+Bloody TS and Blood use the MIT licence. The licences folder includes the Blood runtime notices, Unicode licence and tsdeclarations notice.	Úsáideann Bloody TS agus Blood an ceadúnas MIT. Tá fógraí rith-ama Blood, ceadúnas Unicode agus fógra tsdeclarations i bhfillteán na gceadúnas.
+Bloody TS needs a text font. Install Liberation Sans or Noto Sans and reopen the app.	Tá cló téacs de dhíth ar Bloody TS. Suiteáil Liberation Sans nó Noto Sans agus oscail an aip arís.
+Bloody TS {release_version}	Bloody TS {release_version}
+Bloody TS · Channel message	Bloody TS · Teachtaireacht chainéil
+Bloody TS · Mention	Bloody TS · Lua
+Bloody TS · MIC LIVE	Bloody TS · MIC BEO
+Bloody TS · MIC LIVE · Under 10 s left	Bloody TS · MIC BEO · Faoi bhun 10 s
+Bloody TS · Poke	Bloody TS · Sonc
+Bloody TS · Private message	Bloody TS · Teachtaireacht phríobháideach
+Bloody TS · Reminder	Bloody TS · Meabhrúchán
+Bloody TS · Server message	Bloody TS · Teachtaireacht freastalaí
+Bloody TS · Voice	Bloody TS · Guth
+# A saved server
+Bookmark	Leabharmharc
+Bookmarks	Leabharmharcanna
+Bookmarks changed. Review them again.	Athraíodh na leabharmharcanna. Seiceáil arís iad.
+Bookmarks without a matching imported identity use Bloody TS Default.	Úsáideann leabharmharcanna gan aitheantas iompórtáilte comhoiriúnach aitheantas réamhshocraithe Bloody TS.
+Bright	Geal
+Browse	Brabhsáil
+Browse public servers	Brabhsáil freastalaithe poiblí
+Bubbles	Boilgeoga
+Busy. Wait for confirmation.	Gnóthach. Fan leis an deimhniú.
+Button image URL	URL íomhá an chnaipe
+Button link	Nasc an chnaipe
+Button tooltip	Leid an chnaipe
+# Administrator who set a ban
+By {name}	Le {name}
+Cancel	Cealaigh
+Cancel and switch servers to review.	Cealaigh agus athraigh freastalaí chun athbhreithniú a dhéanamh.
+Cancel file	Cealaigh an comhad
+Cancel to keep uploading.	Cealaigh chun leanúint den uaslódáil.
+Cancel · Esc	Cealaigh · Esc
+Cancelled	Curtha ar ceal
+Cancelled. Original kept.	Curtha ar ceal. Coinníodh an bunleagan.
+Cannot create Downloads. Choose a different folder.	Ní féidir an fillteán Íoslódálacha a chruthú. Roghnaigh fillteán eile.
+Cannot open the folder.	Ní féidir an fillteán a oscailt.
+Cannot paste picture. Choose a PNG or JPEG up to 16 MB.	Ní féidir an pictiúr a ghreamú. Roghnaigh PNG nó JPEG suas le 16 MB.
+Cannot read directory	Ní féidir an fillteán a léamh
+Cannot read partial file.	Ní féidir an comhad neamhiomlán a léamh.
+Cannot read this backup.	Ní féidir an cúltaca seo a léamh.
+Cannot read this file. Check its permissions.	Ní féidir an comhad seo a léamh. Seiceáil a cheadanna.
+Cannot read this picture.	Ní féidir an pictiúr seo a léamh.
+Cannot restore. Check the file, private keys option and folder permissions.	Ní féidir aischur a dhéanamh. Seiceáil an comhad, rogha na n-eochracha príobháideacha agus ceadanna an fhillteáin.
+Cannot resume this file.	Ní féidir leanúint den chomhad seo.
+Cannot run the identity helper.	Ní féidir cúntóir na n-aitheantas a rith.
+Cannot show this picture. Use a PNG or JPEG up to 16 MB.	Ní féidir an pictiúr seo a thaispeáint. Úsáid PNG nó JPEG suas le 16 MB.
+Cannot start bloody-ts-helper. Reinstall Bloody TS.	Ní féidir bloody-ts-helper a thosú. Suiteáil Bloody TS arís.
+Cannot start bloody-ts-transport.	Ní féidir bloody-ts-transport a thosú.
+Cannot start the picture upload.	Ní féidir uaslódáil an phictiúir a thosú.
+Cannot start the transfer helper.	Ní féidir cúntóir na n-aistrithe a thosú.
+Can’t access message storage. Check permissions and disk space.	Níl rochtain ar stóras na dteachtaireachtaí. Seiceáil na ceadanna agus an spás diosca.
+Can’t read this sound. Choose a short WAV file.	Ní féidir an fhuaim seo a léamh. Roghnaigh comhad WAV gearr.
+Can’t save chat preferences.	Ní féidir roghanna an chomhrá a shábháil.
+Can’t stay on top here.	Ní féidir fanacht ar barr anseo.
+Can’t tell repeated messages apart.	Ní féidir teachtaireachtaí athuair a aithint óna chéile.
+Change	Athraigh
+Change group	Athraigh an grúpa
+Change nickname	Athraigh an leasainm
+Change reminder	Athraigh an meabhrúchán
+Change the audio shortcut for {name} first.	Athraigh an t-aicearra fuaime do {name} ar dtús.
+Change time	Athraigh an t-am
+Change time or remove reminder	Athraigh an t-am nó bain an meabhrúchán
+Changing channel or server stops recording.	Stopann an taifeadadh má athraíonn tú cainéal nó freastalaí.
+Channel	Cainéal
+Channel #{id}	Cainéal #{id}
+Channel access denied	Diúltaíodh rochtain ar an gcainéal
+Channel alerts	Foláirimh chainéil
+Channel Commander	Ceannasaí cainéil
+Channel Commander off.	Ceannasaí cainéil múchta.
+Channel Commander on.	Ceannasaí cainéil curtha ar siúl.
+Channel Commanders	Ceannasaithe cainéil
+Channel created.	Cruthaíodh an cainéal.
+Channel creator group	Grúpa do chruthaitheoirí cainéal
+Channel deleted.	Scriosadh an cainéal.
+Channel details	Sonraí an chainéil
+Channel family	Cainéal agus fochainéil
+Channel files	Comhaid an chainéil
+Channel full	Cainéal lán
+Channel group	Grúpa cainéil
+Channel group changed.	Athraíodh an grúpa cainéil.
+Channel groups	Grúpaí cainéil
+Channel join	Teacht isteach sa chainéal
+Channel kick accepted.	Glacadh leis an gcaitheamh amach ón gcainéal.
+Channel leave	Imeacht ón gcainéal
+Channel moved.	Bogadh an cainéal.
+Channel name	Ainm an chainéil
+Channel password	Focal faire an chainéil
+Channel password required	Tá focal faire de dhíth ar an gcainéal
+Channel playback unavailable.	Níl seinm sa chainéal ar fáil.
+Channel saved.	Sábháladh an cainéal.
+Channel unavailable	Níl an cainéal ar fáil
+Channel {related}	Cainéal {related}
+Channel {room} · {server}	Cainéal {room} · {server}
+Channel · {channel}	Cainéal · {channel}
+Channel · {name}	Cainéal · {name}
+Channels	Cainéil
+Channels changed. Refresh first.	Athraíodh na cainéil. Athnuaigh ar dtús.
+Channels {count}	Cainéil {count}
+Channels, people and servers	Cainéil, daoine agus freastalaithe
+Chat	Comhrá
+Chat and privacy	Comhrá agus príobháideachas
+Chat drafts will stay.	Fanfaidh dréachtaí an chomhrá.
+Chat preferences changed for this run only.	Athraíodh roghanna an chomhrá don seisiún seo amháin.
+Chat {count_label}	Comhrá {count_label}
+Chat · {target}	Comhrá · {target}
+Check access and the input device.	Seiceáil an rochtain agus an gléas ionchuir.
+Check audio devices	Seiceáil na gléasanna fuaime
+Check mic access and the selected device.	Seiceáil rochtain ar an mic agus an gléas roghnaithe.
+Check pending messages and local copies.	Seiceáil teachtaireachtaí ar feitheamh agus cóipeanna logánta.
+Check speakers	Seiceáil na callairí
+Check the channel password and try again.	Seiceáil focal faire an chainéil agus triail arís.
+Check the destination and draft before replying.	Seiceáil an ceann scríbe agus an dréacht sula bhfreagraíonn tú.
+Check the invitation link.	Seiceáil nasc an chuiridh.
+Check the password and backup file. Decryption requires libsodium.	Seiceáil an focal faire agus an comhad cúltaca. Tá libsodium de dhíth don díchriptiú.
+Check the server address or invitation.	Seiceáil seoladh an fhreastalaí nó an cuireadh.
+Check the server password and try again.	Seiceáil focal faire an fhreastalaí agus triail arís.
+Check this group’s permissions. New members may gain or lose access.	Seiceáil ceadanna an ghrúpa seo. D’fhéadfadh baill nua rochtain a fháil nó a chailleadh.
+Check your destination and draft before adding emoji.	Seiceáil an ceann scríbe agus an dréacht sula gcuireann tú emoji leis.
+Check your microphone	Seiceáil do mhicreafón
+Check your name and note.	Seiceáil an t-ainm agus an nóta.
+Check your playback device.	Seiceáil an gléas athsheanma.
+Check your server address.	Seiceáil seoladh an fhreastalaí.
+Check your settings and identities before exporting.	Seiceáil do shocruithe agus d’aitheantais roimh an easpórtáil.
+Checking desktop shortcuts…	Aicearraí deisce á seiceáil…
+Checking microphone	Micreafón á sheiceáil
+Checking upload…	Uaslódáil á seiceáil…
+Choose	Roghnaigh
+Choose a channel	Roghnaigh cainéal
+Choose a different name.	Roghnaigh ainm eile.
+Choose a duration or use × to end quiet mode.	Roghnaigh fad ama nó úsáid × chun an mód ciúin a chríochnú.
+Choose a fixed channel in Shortcuts.	Roghnaigh cainéal seasta sna hAicearraí.
+Choose a folder with WAV files or drop it here.	Roghnaigh fillteán le comhaid WAV nó scaoil anseo é.
+Choose a free function key or Ctrl or Alt shortcut.	Roghnaigh eochair fheidhme atá saor nó aicearra le Ctrl nó Alt.
+Choose a free shortcut.	Roghnaigh aicearra atá saor.
+Choose a group	Roghnaigh grúpa
+Choose a group for {room}	Roghnaigh grúpa do {room}
+Choose a local file or enter its full path.	Roghnaigh comhad logánta nó iontráil a chonair iomlán.
+Choose a local WAV file.	Roghnaigh comhad WAV logánta.
+Choose a name, key and recipients.	Roghnaigh ainm, eochair agus faighteoirí.
+Choose a new file in a writable folder.	Roghnaigh comhad nua i bhfillteán inscríofa.
+Choose a new name in this folder.	Roghnaigh ainm nua san fhillteán seo.
+Choose a person	Roghnaigh duine
+Choose a picture up to 8 MB.	Roghnaigh pictiúr suas le 8 MB.
+Choose a PNG or JPEG within the size limits.	Roghnaigh PNG nó JPEG laistigh de na teorainneacha méide.
+Choose a recipient	Roghnaigh faighteoir
+Choose a regular file.	Roghnaigh gnáthchomhad.
+Choose a server group	Roghnaigh grúpa freastalaí
+Choose a shortcut in your Server groups.	Roghnaigh aicearra i do ghrúpaí freastalaí.
+Choose a shortcut with Shift free to move back.	Roghnaigh aicearra gan Shift, mar téann Shift siar.
+Choose a valid filename.	Roghnaigh ainm comhaid bailí.
+Choose an available channel.	Roghnaigh cainéal atá ar fáil.
+Choose an available identity.	Roghnaigh aitheantas atá ar fáil.
+Choose an earlier After date or a later Before date.	Roghnaigh dáta níos luaithe do “Tar éis” nó dáta níos déanaí do “Roimh”.
+Choose another picture	Roghnaigh pictiúr eile
+Choose file	Roghnaigh comhad
+Choose file to send	Roghnaigh comhad le seoladh
+Choose how long {name} must stay off the server.	Roghnaigh cá fhad a fhanfaidh {name} amach ón bhfreastalaí.
+Choose local files to share.	Roghnaigh comhaid logánta le roinnt.
+Choose location	Roghnaigh áit
+Choose picture	Roghnaigh pictiúr
+Choose Remind me on a message.	Roghnaigh “Cuir i gcuimhne dom” ar theachtaireacht.
+Choose Save message in a message’s menu.	Roghnaigh “Sábháil an teachtaireacht” i roghchlár teachtaireachta.
+Choose Save to keep the name or Esc to discard.	Roghnaigh “Sábháil” chun an t-ainm a choinneáil nó Esc chun é a chuileáil.
+Choose Send file to share a file here.	Roghnaigh “Seol comhad” chun comhad a roinnt anseo.
+Choose Set to keep the time or Esc to discard.	Roghnaigh “Socraigh” chun an t-am a choinneáil nó Esc chun é a chuileáil.
+Choose sound folder	Roghnaigh fillteán fuaimeanna
+Choose sound · {clip}	Roghnaigh fuaim · {clip}
+Choose up to 16 recipients.	Roghnaigh suas le 16 fhaighteoir.
+Choose WAV sound	Roghnaigh fuaim WAV
+Choose what to import…	Roghnaigh cad a iompórtálfar…
+Choose who hears you when you hold a list’s shortcut.	Roghnaigh cé a chloiseann thú agus aicearra liosta á choinneáil síos agat.
+Choose who will hear you.	Roghnaigh cé a chloisfidh thú.
+Choose your current channel	Roghnaigh do chainéal reatha
+Classic	Clasaiceach
+Clean up my voice	Glan mo ghuth
+Clear all	Glan gach rud
+Clear all filters	Glan gach scagaire
+Clear dates	Glan na dátaí
+Clear search	Glan an cuardach
+Clear selection	Glan an roghnú
+Clear the new password before removing the old one.	Glan an focal faire nua sula mbaineann tú an seancheann.
+Clear voices	Guthanna soiléire
+Click a sound or press its key. Everyone here hears it, including you.	Cliceáil fuaim nó brúigh a heochair. Cloiseann gach duine anseo í, tusa san áireamh.
+Click the field.	Cliceáil an réimse.
+Click the map or use arrow keys to position this voice.	Cliceáil an léarscáil nó úsáid na saigheadeochracha chun an guth seo a shuíomh.
+Click to stop · {joined}	Cliceáil chun stopadh · {joined}
+Client identity	Aitheantas cliaint
+clips pads	gearrthóga cnaipí fuaime
+Close	Dún
+Close Bloody TS?	Dún Bloody TS?
+Close chat	Dún an comhrá
+Close folder	Dún an fillteán
+Close search	Dún an cuardach
+Close settings	Dún na socruithe
+Close · Esc	Dún · Esc
+Closed	Dúnta
+Closing stops the upload.	Stopann an uaslódáil má dhúnann tú.
+Closing stops uploads and discards unsent text.	Má dhúnann tú, stopann uaslódálacha agus cailltear téacs nár seoladh.
+Collapse	Laghdaigh
+Collapse channel	Laghdaigh an cainéal
+Collecting	Á bhailiú
+Colour	Dath
+Compact	Dlúth
+Complaint removed.	Baineadh an gearán.
+Complaint sent.	Seoladh an gearán.
+Complaints	Gearáin
+Confirm discard	Deimhnigh an chuileáil
+Connect	Ceangail
+Connect and move voice to	Ceangail agus bog an guth go
+Connect to a server to see its channels and people.	Ceangail le freastalaí chun a chainéil agus a dhaoine a fheiceáil.
+Connect to choose a channel.	Ceangail chun cainéal a roghnú.
+Connect to test relay	Ceangail leis an athsheachadán tástála
+Connect to use keys in other apps.	Ceangail chun eochracha a úsáid in aipeanna eile.
+Connect when Bloody TS starts	Ceangail nuair a thosaíonn Bloody TS
+Connected	Ceangailte
+Connected as {name}	Ceangailte mar {name}
+Connected to test relay	Ceangailte leis an athsheachadán tástála
+Connected · {name}	Ceangailte · {name}
+Connecting	Ag ceangal
+Connecting to test relay…	Ag ceangal leis an athsheachadán tástála…
+Connecting to {address}…	Ag ceangal le {address}…
+Connection cancelled.	Cuireadh an ceangal ar ceal.
+Connection lost	Cailleadh an ceangal
+Connection lost · Drafts kept	Cailleadh an ceangal · Coinníodh na dréachtaí
+Connection lost · Drafts kept in Review	Cailleadh an ceangal · Tá na dréachtaí san Athbhreithniú
+Connection quality	Cáilíocht an cheangail
+Connection timed out.	Thóg an ceangal rófhada.
+Connection timeout	Ceangal imithe thar am
+Connection to the server lost	Cailleadh an ceangal leis an bhfreastalaí
+Contact	Teagmhálaí
+Contact actions	Gníomhartha teagmhálaí
+Contact changed. Open it again.	Athraíodh an teagmhálaí. Oscail arís é.
+Contact options	Roghanna teagmhálaí
+Contacts	Teagmhálaithe
+Contacts and notes stay on this computer.	Fanann teagmhálaithe agus nótaí ar an ríomhaire seo.
+Contacts for this identity	Teagmhálaithe don aitheantas seo
+Contacts updated.	Nuashonraíodh na teagmhálaithe.
+Context	Comhthéacs
+Copied	Cóipeáilte
+Copied message.	Cóipeáladh an teachtaireacht.
+Copied. No personal data included.	Cóipeáilte. Níl sonraí pearsanta ann.
+Copies the group permissions without adding members.	Cóipeálann sé ceadanna an ghrúpa gan baill a chur leis.
+Copy	Cóipeáil
+Copy address	Cóipeáil an seoladh
+Copy all	Cóipeáil gach rud
+Copy binding · Ctrl+C	Cóipeáil an sannadh · Ctrl+C
+Copy bottom message   Ctrl+C	Cóipeáil an teachtaireacht is ísle   Ctrl+C
+Copy channel link	Cóipeáil nasc an chainéil
+Copy current	Cóipeáil an ceann reatha
+Copy details	Cóipeáil na sonraí
+Copy details for a bug report	Cóipeáil sonraí do thuairisc fabhta
+Copy failed	Theip ar an gcóipeáil
+Copy full ID	Cóipeáil an ID iomlán
+Copy group	Cóipeáil an grúpa
+Copy invite link	Cóipeáil nasc an chuiridh
+Copy kept in {chord_label} until you close.	Coinnítear an chóip in {chord_label} go dtí go ndúnann tú.
+Copy key	Cóipeáil an eochair
+Copy link	Cóipeáil an nasc
+Copy text	Cóipeáil an téacs
+Could not connect	Theip ar an gceangal
+Could not copy. Refresh the list.	Theip ar an gcóipeáil. Athnuaigh an liosta.
+Could not disconnect. Try again.	Theip ar an dícheangal. Triail arís.
+Could not load a PNG or JPEG up to 2 MB.	Níorbh fhéidir PNG nó JPEG suas le 2 MB a lódáil.
+Could not load contacts. Saved blocks are unavailable.	Níorbh fhéidir teagmhálaithe a lódáil. Níl na blocálacha sábháilte ar fáil.
+Could not open link. Copy it instead.	Níorbh fhéidir an nasc a oscailt. Cóipeáil é ina ionad.
+Could not open {folder}	Níorbh fhéidir {folder} a oscailt
+Could not prepare this picture.	Níorbh fhéidir an pictiúr seo a ullmhú.
+Could not read voice profiles.	Níorbh fhéidir próifílí gutha a léamh.
+Could not save alerts.	Níorbh fhéidir foláirimh a shábháil.
+Could not save appearance.	Níorbh fhéidir an chuma a shábháil.
+Could not save contacts. Changes apply only until you quit.	Níorbh fhéidir teagmhálaithe a shábháil. Ní mhairfidh na hathruithe ach go dtí go scoirfidh tú.
+Could not save reminders. Check local storage.	Níorbh fhéidir meabhrúcháin a shábháil. Seiceáil an stóras logánta.
+Could not save servers or identities.	Níorbh fhéidir freastalaithe nó aitheantais a shábháil.
+Could not save shortcuts.	Níorbh fhéidir aicearraí a shábháil.
+Could not save the password privately.	Níorbh fhéidir an focal faire a shábháil go príobháideach.
+Could not save voice profiles.	Níorbh fhéidir próifílí gutha a shábháil.
+Could not save voice settings.	Níorbh fhéidir socruithe gutha a shábháil.
+Could not save your identity list.	Níorbh fhéidir liosta d’aitheantas a shábháil.
+Could not send the request.	Níorbh fhéidir an t-iarratas a sheoladh.
+Could not update Hyprland · Check your config	Níorbh fhéidir Hyprland a nuashonrú · Seiceáil do chumraíocht
+Couldn’t read messages on this computer	Níorbh fhéidir teachtaireachtaí ar an ríomhaire seo a léamh
+Country	Tír
+Create	Cruthaigh
+Create a backup	Cruthaigh cúltaca
+Create a list	Cruthaigh liosta
+Create a one-use key granting {name}?	Cruthaigh eochair aonúsáide do {name}?
+Create a single-use key for a group	Cruthaigh eochair aonúsáide do ghrúpa
+Create channel	Cruthaigh cainéal
+Create folder	Cruthaigh fillteán
+Create group	Cruthaigh grúpa
+Create sub-channel…	Cruthaigh fochainéal…
+Creating	Á chruthú
+Ctrl+R   Reconnect	Ctrl+R   Athcheangail
+current channel	cainéal reatha
+Current channel	Cainéal reatha
+Custom	Saincheaptha
+Cut	Gearr
+Cyan	Cian
+Dark	Dorcha
+December	Nollaig
+# Standard interface size
+Default	Réamhshocrú
+Default already has a bookmark for {name}.	Tá leabharmharc do {name} ag an aitheantas réamhshocraithe cheana.
+Default groups	Grúpaí réamhshocraithe
+Delete	Scrios
+Delete a list before adding another.	Scrios liosta sula gcuireann tú ceann eile leis.
+Delete channel	Scrios an cainéal
+Delete channel?	Scrios an cainéal?
+Delete everything	Scrios gach rud
+Delete everything kept	Scrios gach rud a coinníodh
+Delete group	Scrios an grúpa
+Delete history older than 7 days?	Scrios stair atá níos sine ná 7 lá?
+Delete history, saves and reminders?	Scrios an stair, na teachtaireachtaí sábháilte agus na meabhrúcháin?
+Delete identity	Scrios an t-aitheantas
+Delete {current}?	Scrios {current}?
+Delete {name} from this channel?	Scrios {name} ón gcainéal seo?
+Delete {name}? The server will refuse if someone is still in the channel.	Scrios {name}? Diúltóidh an freastalaí má tá duine sa chainéal fós.
+Delete “{title}” from this server?	Scrios “{title}” ón bhfreastalaí seo?
+Deleted	Scriosta
+Deleting a group cannot be undone. You or other members may lose access to this server.	Ní féidir scriosadh grúpa a chealú. D’fhéadfá féin nó baill eile rochtain ar an bhfreastalaí seo a chailleadh.
+Delivery unconfirmed. Check the original message.	Níor deimhníodh an seachadadh. Seiceáil an bhunteachtaireacht.
+Delivery unknown	Seachadadh anaithnid
+Delivery unknown. Check before retrying.	Seachadadh anaithnid. Seiceáil sula ndéanann tú iarracht eile.
+Denoise	Laghdaigh torann
+Describe what happened.	Déan cur síos ar ar tharla.
+Description	Cur síos
+Desktop	Deasc
+Desktop alerts	Foláirimh dheisce
+Desktop alerts appear when the window is in the background.	Feictear foláirimh dheisce nuair atá an fhuinneog sa chúlra.
+Desktop did not assign this key	Níor shann an deasc an eochair seo
+Desktop microphone live	Micreafón beo ón deasc
+Desktop permission refused	Dhiúltaigh an deasc cead
+Desktop shortcut request failed	Theip ar an iarratas ar aicearra deisce
+Desktop shortcut service unavailable	Níl seirbhís aicearraí na deisce ar fáil
+Desktop shortcuts unsupported	Ní thacaítear le haicearraí deisce
+Destination unavailable.	Níl an ceann scríbe ar fáil.
+Destination unavailable. Draft kept.	Níl an ceann scríbe ar fáil. Coinníodh an dréacht.
+Destination unknown · Copy to use this text	Ceann scríbe anaithnid · Cóipeáil an téacs chun é a úsáid
+Destination · {name}	Ceann scríbe · {name}
+Details include version, platform, interface size and protocol.	Sna sonraí tá leagan, ardán, méid an chomhéadain agus prótacal.
+Details requested.	Iarradh sonraí.
+Devices	Gléasanna
+Dialog and disconnect	Dialóg agus dícheangal
+Direct	Príobháideach
+Direct   /   {recipient}	Príobháideach   /   {recipient}
+Direct unavailable	Níl comhrá príobháideach ar fáil
+Discard	Cuileáil
+Discard all	Cuileáil gach rud
+Discard all held text?	Cuileáil gach téacs coinnithe?
+Discard and close	Cuileáil agus dún
+Discard changes?	Cuileáil na hathruithe?
+Discard copy?	Cuileáil an chóip?
+Discard draft?	Cuileáil an dréacht?
+Discard everything and close?	Cuileáil gach rud agus dún?
+Discard held text?	Cuileáil an téacs coinnithe?
+Discard message?	Cuileáil an teachtaireacht?
+Discard text?	Cuileáil an téacs?
+Disconnect	Dícheangail
+Disconnect all servers and finish your drafts before restoring.	Dícheangail ó gach freastalaí agus críochnaigh do dhréachtaí roimh an aischur.
+Disconnect before removing this server.	Dícheangail sula mbaineann tú an freastalaí seo.
+Disconnect from {name} before switching bookmarks.	Dícheangail ó {name} sula n-athraíonn tú leabharmharc.
+Disconnected	Dícheangailte
+Disconnected · Drafts kept here	Dícheangailte · Coinníodh na dréachtaí anseo
+Disconnected. Delivery unknown.	Dícheangailte. Seachadadh anaithnid.
+Disconnected. Draft kept.	Dícheangailte. Coinníodh an dréacht.
+Disconnected. Drafts are in Review.	Dícheangailte. Tá na dréachtaí san Athbhreithniú.
+Disconnecting	Ag dícheangal
+Dismiss	Cuir i leataobh
+Dismiss all	Cuir gach ceann i leataobh
+Display name	Ainm taispeána
+Do not disturb	Ná cuir isteach orm
+Do not disturb is on.	Tá “Ná cuir isteach orm” ar siúl.
+Do not disturb silences sounds and desktop alerts.	Múchann “Ná cuir isteach orm” fuaimeanna agus foláirimh dheisce.
+Do not disturb until {stamp}	Ná cuir isteach orm go dtí {stamp}
+Done	Déanta
+# Group action result. The first number counts successes.
+Done · {done} of {total}	Déanta · {done} as {total}
+Double knock	Cnag dúbailte
+Down	Síos
+Download	Íoslódáil
+Downloading {name}	{name} á íoslódáil
+Downloads resume where they stopped. Uploads restart.	Leanann íoslódálacha ón áit ar stop siad. Tosaíonn uaslódálacha as an nua.
+Draft	Dréacht
+Draft storage full	Tá stóras na ndréachtaí lán
+Draft storage full. Edit rejected.	Tá stóras na ndréachtaí lán. Diúltaíodh don athrú.
+Draft · {position} of {count} · {address}	Dréacht · {position} as {count} · {address}
+Drafts and handled copies will be lost.	Caillfear dréachtaí agus cóipeanna réitithe.
+Drafts stay on this device.	Fanann dréachtaí ar an ngléas seo.
+Drag to move · Scroll to zoom	Tarraing chun bogadh · Scrollaigh chun zúmáil
+Drop a picture here or paste with Ctrl+V.	Scaoil pictiúr anseo nó greamaigh le Ctrl+V.
+Due · {date}	Le haghaidh · {date}
+Each identity has its own contacts and messages. Keep exported keys private.	Tá a theagmhálaithe agus a theachtaireachtaí féin ag gach aitheantas. Coinnigh eochracha easpórtáilte príobháideach.
+Each person receives a private message.	Faigheann gach duine teachtaireacht phríobháideach.
+Earlier chat. Esc opens Channels.	Comhrá níos luaithe. Osclaíonn Esc na Cainéil.
+Earlier messages	Teachtaireachtaí níos luaithe
+Earlier {origin}	Níos luaithe {origin}
+Earlier {origin} #{number}	Níos luaithe {origin} #{number}
+Earlier {origin} · Channel	Níos luaithe {origin} · Cainéal
+Earlier {origin} · Server	Níos luaithe {origin} · Freastalaí
+Edit	Cuir in eagar
+Edit bookmark	Cuir leabharmharc in eagar
+Edit channel	Cuir an cainéal in eagar
+Edit contact and note	Cuir teagmhálaí agus nóta in eagar
+Edit contact…	Cuir teagmhálaí in eagar…
+Edit direct rules	Cuir ceadanna díreacha in eagar
+Edit filename	Cuir ainm an chomhaid in eagar
+Edit folder…	Cuir an fillteán in eagar…
+Edit message	Cuir an teachtaireacht in eagar
+Edit refused. Maximum 8192 bytes.	Diúltaíodh don athrú. 8192 beart ar a mhéad.
+Edit {server_title}	Cuir {server_title} in eagar
+Emoji does not fit in the draft.	Níl slí don emoji sa dréacht.
+Emoji usage could not be saved.	Níorbh fhéidir úsáid na n-emoji a shábháil.
+Empty rooms	Cainéil fholmha
+Enable microphone	Cuir an micreafón ar siúl
+Enable sound	Cuir an fhuaim ar siúl
+Ends {visit_time}, {stamp}	Críochnaíonn {visit_time}, {stamp}
+Enter   Review original	Enter   Féach ar an mbunleagan
+Enter   Send	Enter   Seol
+Enter   Send    Shift+Enter   New line	Enter   Seol    Shift+Enter   Líne nua
+Enter   Send    Shift+Enter   New line    Ctrl+U   Review	Enter   Seol    Shift+Enter   Líne nua    Ctrl+U   Athbhreithniú
+Enter a backup password of at least 10 characters.	Iontráil focal faire cúltaca ina bhfuil 10 gcarachtar ar a laghad.
+Enter a channel name up to 40 bytes.	Iontráil ainm cainéil suas le 40 beart.
+Enter a description up to 128 bytes.	Iontráil cur síos suas le 128 beart.
+Enter a display name up to 64 bytes.	Iontráil ainm taispeána suas le 64 beart.
+Enter a file name without slashes.	Iontráil ainm comhaid gan slaiseanna.
+Enter a folder name.	Iontráil ainm fillteáin.
+Enter a full path	Iontráil conair iomlán
+Enter a full path ending in .wav.	Iontráil conair iomlán a chríochnaíonn le .wav.
+Enter a group name up to 30 bytes.	Iontráil ainm grúpa suas le 30 beart.
+Enter a message.	Iontráil teachtaireacht.
+Enter a password up to 64 bytes.	Iontráil focal faire suas le 64 beart.
+Enter a password.	Iontráil focal faire.
+Enter a server address, such as ts.example.com or 192.0.2.1:9987.	Iontráil seoladh freastalaí, mar shampla ts.example.com nó 192.0.2.1:9987.
+Enter a server name up to 64 bytes.	Iontráil ainm freastalaí suas le 64 beart.
+Enter a server name.	Iontráil ainm freastalaí.
+Enter a short identity name.	Iontráil ainm gearr don aitheantas.
+Enter a short profile name.	Iontráil ainm gearr don phróifíl.
+Enter a subject up to 128 bytes and a message up to 1024 bytes.	Iontráil ábhar suas le 128 beart agus teachtaireacht suas le 1024 beart.
+Enter a valid value.	Iontráil luach bailí.
+Enter a whole number from 1 to 65535.	Iontráil slánuimhir ó 1 go 65535.
+Enter a whole number from −2147483648 to 2147483647.	Iontráil slánuimhir ó −2147483648 go 2147483647.
+Enter a whole number.	Iontráil slánuimhir.
+Enter again	Iontráil arís é
+Enter chats   Ctrl+Enter details	Enter comhrá   Ctrl+Enter sonraí
+Enter opens   Ctrl+Enter joins	Enter oscail   Ctrl+Enter téigh isteach
+Enter opens conversation	Osclaíonn Enter an comhrá
+Enter opens message	Osclaíonn Enter an teachtaireacht
+Enter opens server	Osclaíonn Enter an freastalaí
+Enter searches messages	Cuardaíonn Enter na teachtaireachtaí
+Enter sends files	Seolann Enter na comhaid
+Enter shows person	Taispeánann Enter an duine
+Enter the full path to a file.	Iontráil conair iomlán comhaid.
+Enter the full path, including a filename.	Iontráil an chonair iomlán, ainm an chomhaid san áireamh.
+Enter the original password	Iontráil an focal faire bunaidh
+Enter to change a shortcut	Enter chun aicearra a athrú
+Enter valid text.	Iontráil téacs bailí.
+Entire server	An freastalaí ar fad
+Equaliser	Cothromóir
+Esc to leave chat input · Hold {key} in this window	Esc chun an comhrá a fhágáil · Coinnigh {key} síos san fhuinneog seo
+Esc to show again	Esc chun é a thaispeáint arís
+Esc to stop · Mic off	Esc chun stopadh · Mic múchta
+Esc to type	Esc chun scríobh
+Even out loud and quiet	Cothromaigh ard agus íseal
+Even out voices	Cothromaigh guthanna
+Everyone	Gach duine
+Everyone here can read your message.	Is féidir le gach duine anseo do theachtaireacht a léamh.
+Everyone in this channel can read this	Is féidir le gach duine sa chainéal seo é seo a léamh
+Everyone on this server	Gach duine ar an bhfreastalaí seo
+Everyone on this server can read this	Is féidir le gach duine ar an bhfreastalaí seo é seo a léamh
+Everything	Gach rud
+Expand	Leathnaigh
+Expand channel	Leathnaigh an cainéal
+Experimental · Reduce speaker feedback.	Turgnamhach · Laghdaíonn sé aisfhotha ó challairí.
+Expiry unknown	Dáta éaga anaithnid
+Explore offline sample	Féach ar an sampla as líne
+Explore rooms and write a local draft. Nothing is sent. Back or Esc returns here.	Féach ar na cainéil agus scríobh dréacht logánta. Ní sheoltar aon rud. Tugann “Siar” nó Esc ar ais anseo thú.
+Explore TeamSpeak test servers.	Féach ar fhreastalaithe tástála TeamSpeak.
+Export	Easpórtáil
+Export backup	Easpórtáil cúltaca
+Export identity	Easpórtáil aitheantas
+export restore	easpórtáil aischur cúltaca
+Exported. Keep the file private.	Easpórtáilte. Coinnigh an comhad príobháideach.
+Extra text not held. {keys}	Níor coinníodh an téacs breise. {keys}
+F1 on a person · Volume and mute	F1 ar dhuine · Airde agus balbhú
+Faces	Aghaidheanna
+Failed	Theip air
+Family limit	Teorainn le fochainéil
+Favorites	Ceanáin
+February	Feabhra
+Fewer options	Níos lú roghanna
+File not found. Check the full path.	Níor aimsíodh an comhad. Seiceáil an chonair iomlán.
+File picker unavailable. Type or paste a path.	Níl roghnóir na gcomhad ar fáil. Scríobh nó greamaigh conair.
+File picker unavailable. Use built-in sounds.	Níl roghnóir na gcomhad ar fáil. Úsáid na fuaimeanna ionsuite.
+File removed	Baineadh an comhad
+File transfers	Aistrithe comhad
+File unavailable.	Níl an comhad ar fáil.
+Filename	Ainm an chomhaid
+Files in {title}	Comhaid in {title}
+Files removed	Baineadh na comhaid
+Files unavailable	Níl na comhaid ar fáil
+Fill in readable passwords at the next sign-in	Líon isteach focail fhaire inléite ag an gcéad cheangal eile
+Filter by person	Scag de réir duine
+Filter servers	Scag freastalaithe
+Find	Aimsigh
+Find a setting	Aimsigh socrú
+Find an emoji	Aimsigh emoji
+Find by name or address	Aimsigh de réir ainm nó seolta
+Find by name or ID	Aimsigh de réir ainm nó ID
+Find in saved messages	Aimsigh i dteachtaireachtaí sábháilte
+Find people and channels	Aimsigh daoine agus cainéil
+Find someone	Aimsigh duine
+Finish the current action and choose a bookmark again.	Críochnaigh an gníomh reatha agus roghnaigh leabharmharc arís.
+Finish typing first	Críochnaigh an scríobh ar dtús
+Finish your drafts and disconnect before changing identity.	Críochnaigh do dhréachtaí agus dícheangail sula n-athraíonn tú aitheantas.
+Finish your drafts and disconnect first.	Críochnaigh do dhréachtaí agus dícheangail ar dtús.
+Finish your drafts before changing identity.	Críochnaigh do dhréachtaí sula n-athraíonn tú aitheantas.
+Flat	Cothrom
+Folder	Fillteán
+Folder created.	Cruthaíodh an fillteán.
+Folder name	Ainm an fhillteáin
+Follow	Lean
+Food	Bia
+For	Ar feadh
+For Arabic text, install Noto Sans Arabic and reopen the app.	Le haghaidh téacs Araibise, suiteáil Noto Sans Arabic agus oscail an aip arís.
+For example, Headset	Mar shampla, Cluasáin
+Forget	Déan dearmad
+Forget contact…	Déan dearmad ar an teagmhálaí…
+Forget this contact? This also removes the local name, note and any block.	Déan dearmad ar an teagmhálaí seo? Baintear an t-ainm logánta, an nóta agus aon bhlocáil freisin.
+Formatting exceeds 1024 bytes. Shorten to send.	Tá níos mó ná 1024 beart san fhormáidiú. Giorraigh é chun é a sheoladh.
+Found {bookmarks} and {identities}	Aimsíodh {bookmarks} agus {identities}
+Found {count} items @one	Aimsíodh {count} mhír
+Found {count} items @two	Aimsíodh {count} mhír
+Found {count} items @few	Aimsíodh {count} mhír
+Found {count} items @many	Aimsíodh {count} mír
+Found {count} items @other	Aimsíodh {count} mír
+Found {items}	Aimsíodh {items}
+Friday rehearsal	Cleachtadh na hAoine
+Friend	Cara
+Friends	Cairde
+Friends only	Cairde amháin
+From	Ó
+From a person	Ó dhuine
+From TeamSpeak 3	Ó TeamSpeak 3
+# Who filed a complaint
+From {name}	Ó {name}
+From {name} · {date}, {time}	Ó {name} · {date}, {time}
+From {sender_label}	Ó {sender_label}
+Front	Chun tosaigh
+Full path	Conair iomlán
+GB	GB
+Give a reason	Tabhair cúis
+Give permission to talk?	Cead cainte a thabhairt?
+Global key	Eochair uilíoch
+Go to message	Téigh go dtí an teachtaireacht
+Go to original message	Téigh go dtí an bhunteachtaireacht
+Go to servers	Téigh go dtí na freastalaithe
+Good	Maith
+Group changed. Choose a group again.	Athraíodh an grúpa. Roghnaigh grúpa arís.
+Group copied.	Cóipeáladh an grúpa.
+Group created.	Cruthaíodh an grúpa.
+Group deleted.	Scriosadh an grúpa.
+Group name	Ainm an ghrúpa
+Group renamed.	Athainmníodh an grúpa.
+Group shortcut assigned	Sannadh aicearra an ghrúpa
+Group shortcut removed	Baineadh aicearra an ghrúpa
+Group whisper	Cogar grúpa
+Groups	Grúpaí
+Groups and permissions	Grúpaí agus ceadanna
+Groups for {name}	Grúpaí do {name}
+Guest password	Focal faire aoi
+Guest password created.	Cruthaíodh focal faire aoi.
+Guest password removed.	Baineadh focal faire aoi.
+Guest passwords	Focail fhaire aoi
+Guest passwords are no longer available.	Níl focail fhaire aoi ar fáil a thuilleadh.
+Handle	Réitigh
+Handle this to clear the warning.	Réitigh é seo chun an rabhadh a ghlanadh.
+Handle this to write again.	Réitigh é seo chun scríobh arís.
+Handled copies are deleted on close.	Scriostar cóipeanna réitithe nuair a dhúnann tú.
+Handled locally	Réitithe go logánta
+Has	Le
+Has link	Tá nasc ann
+Hear myself	Cloisim mé féin
+Hear · {server_title_for}	Éist · {server_title_for}
+Held text	Téacs coinnithe
+Held text full. Extra text not kept.	Níl slí do thuilleadh téacs coinnithe. Níor coinníodh an téacs breise.
+Held text full. Extra text not kept. {keys}	Níl slí do thuilleadh téacs coinnithe. Níor coinníodh an téacs breise. {keys}
+Held text {count}	Téacs coinnithe {count}
+Held text · {keys}	Téacs coinnithe · {keys}
+Held {keys}	Coinníodh {keys}
+Held · {held}	Sos · {held}
+Held. Esc to continue.	Ar fionraí. Esc chun leanúint.
+HH:MM or YYYY-MM-DD HH:MM	HH:MM nó YYYY-MM-DD HH:MM
+Hidden	I bhfolach
+Hide banner	Folaigh an meirge
+Hide now	Folaigh anois
+Hide private details	Folaigh sonraí príobháideacha
+History is off. Only messages from this session are available.	Tá an stair múchta. Níl ach teachtaireachtaí ón seisiún seo ar fáil.
+history messages typing reactions hide	stair teachtaireachtaí clóscríobh frithghníomhartha folaigh
+History unavailable. Install SQLite 3 and restart.	Níl an stair ar fáil. Suiteáil SQLite 3 agus atosaigh.
+History · {history}    Saved · {saved}    Reminders · {reminders}	Stair · {history}    Sábháilte · {saved}    Meabhrúcháin · {reminders}
+Hold a key while you speak	Coinnigh eochair síos fad a labhraíonn tú
+Hold to mute	Coinnigh síos chun balbhú
+Hold {binding}	Coinnigh {binding}
+Hold {key} to talk from other windows.	Coinnigh {key} síos chun labhairt ó fhuinneoga eile.
+Hold {key} to talk · All windows	Coinnigh {key} síos chun labhairt · Gach fuinneog
+Hold {key} to talk · Focused window only	Coinnigh {key} síos chun labhairt · An fhuinneog ghníomhach amháin
+# Server list
+Home	Baile
+Host message	Teachtaireacht an óstaigh
+How you talk	Conas a labhraíonn tú
+ID · {id}	ID · {id}
+Identities	Aitheantais
+# TeamSpeak identity
+Identity	Aitheantas
+Identity list full.	Tá liosta na n-aitheantas lán.
+Identity name	Ainm an aitheantais
+Identity operation timed out. Check the file before retrying.	Thóg an oibríocht aitheantais rófhada. Seiceáil an comhad sula ndéanann tú iarracht eile.
+Identity options	Roghanna aitheantais
+Identity unavailable	Níl an t-aitheantas ar fáil
+Identity unavailable. Edit this bookmark.	Níl an t-aitheantas ar fáil. Cuir an leabharmharc seo in eagar.
+Idle	Díomhaoin
+Import	Iompórtáil
+Import folder	Iompórtáil fillteán
+Import from TeamSpeak 3	Iompórtáil ó TeamSpeak 3
+Import identity	Iompórtáil aitheantas
+Import WAV folder	Iompórtáil fillteán WAV
+Imported {count} items from TeamSpeak 3. @one	Iompórtáladh {count} mhír ó TeamSpeak 3.
+Imported {count} items from TeamSpeak 3. @two	Iompórtáladh {count} mhír ó TeamSpeak 3.
+Imported {count} items from TeamSpeak 3. @few	Iompórtáladh {count} mhír ó TeamSpeak 3.
+Imported {count} items from TeamSpeak 3. @many	Iompórtáladh {count} mír ó TeamSpeak 3.
+Imported {count} items from TeamSpeak 3. @other	Iompórtáladh {count} mír ó TeamSpeak 3.
+Imported · {done}    Skipped · {skipped} (duplicates or unavailable)	Iompórtáilte · {done}    Fágtha ar lár · {skipped} (dúblach nó gan a bheith ar fáil)
+In	I
+In 1 hour	I gceann uair an chloig
+In 10 minutes	I gceann 10 nóiméad
+In a conversation	I gcomhrá
+In a dialog	I ndialóg
+In chat, hold the list key to whisper.	Sa chomhrá, coinnigh eochair an liosta síos chun cogar a dhéanamh.
+In other apps	In aipeanna eile
+In server chat	I gcomhrá an fhreastalaí
+In your channel	I do chainéal
+In {room}	Sa chainéal {room}
+in {room}	sa chainéal {room}
+In-app alerts only	Foláirimh san aip amháin
+Inbox	Bosca isteach
+Inbox · {due} due	Bosca isteach · {due} le déanamh
+Include my sent voice	Cuir mo ghuth seolta san áireamh
+Include private keys	Cuir eochracha príobháideacha san áireamh
+Incorrect password. Try again or ask an administrator for the password.	Focal faire mícheart. Triail arís nó iarr an focal faire ar riarthóir.
+Input during focus change. Copy to use it.	Téacs a scríobhadh agus an fhuinneog ag athrú. Cóipeáil é chun é a úsáid.
+Input too large. Draft unchanged.	Tá an téacs rófhada. Níor athraíodh an dréacht.
+Inside	Istigh ann
+Install libsodium to protect private keys.	Suiteáil libsodium chun eochracha príobháideacha a chosaint.
+Interface settings	Socruithe an chomhéadain
+Interface size	Méid an chomhéadain
+Invalid backup.	Cúltaca neamhbhailí.
+Invalid directory	Fillteán neamhbhailí
+Invalid measurements	Tomhais neamhbhailí
+Invalid message	Teachtaireacht neamhbhailí
+Invalid or duplicate identity	Aitheantas neamhbhailí nó dúblach
+Invalid or duplicate server	Freastalaí neamhbhailí nó dúblach
+Invalid page	Leathanach neamhbhailí
+Invalid session	Seisiún neamhbhailí
+Invitation copied. Share it privately.	Cóipeáladh an cuireadh. Roinn go príobháideach é.
+Invitation queued · Waiting: {count}	Cuireadh sa scuaine · Ag fanacht: {count}
+Invitation {invite_index} of {invite_total}	Cuireadh {invite_index} as {invite_total}
+It may still have arrived.	Seans gur tháinig sé mar sin féin.
+I’ll meet you in the lobby.	Feicfidh mé san fhorhalla thú.
+January	Eanáir
+# Enter a voice channel
+Join	Téigh isteach
+Join a channel to share files.	Téigh isteach i gcainéal chun comhaid a roinnt.
+Join a server to add friends from their menus.	Téigh isteach ar fhreastalaí chun cairde a chur leis óna roghchláir.
+Join a server to make a whisper list.	Téigh isteach ar fhreastalaí chun liosta cogair a dhéanamh.
+Join a TeamSpeak 3 server.	Téigh isteach ar fhreastalaí TeamSpeak 3.
+Join a voice channel to play sounds.	Téigh isteach i gcainéal gutha chun fuaimeanna a sheinm.
+Join before sending	Téigh isteach sula seolann tú
+Join channel	Téigh isteach sa chainéal
+Join fixed channel	Téigh isteach sa chainéal seasta
+Join next channel	Téigh isteach sa chéad chainéal eile
+Join not confirmed.	Níor deimhníodh an dul isteach.
+Join or leave chosen group	Téigh isteach sa ghrúpa roghnaithe nó fág é
+Join previous channel	Téigh isteach sa chainéal roimhe
+Join the original channel first.	Téigh isteach sa chainéal bunaidh ar dtús.
+Join this channel first.	Téigh isteach sa chainéal seo ar dtús.
+Join to send	Téigh isteach chun seoladh
+Join to send · To	Téigh isteach chun seoladh · Chuig
+Join {channel_title} to read and write here	Téigh isteach sa chainéal {channel_title} chun léamh agus scríobh anseo
+Join {title}	Téigh isteach in {title}
+Is	Is
+Joined	Sa chainéal
+Joined the server	Tháinig isteach sa fhreastalaí
+Joined   {joined}	Cainéal   {joined}
+Joined room	Chuaigh tú isteach
+Joined room unavailable	Níl an cainéal ina raibh tú ar fáil
+Joining	Ag dul isteach
+Joins	Teacht isteach
+July	Iúil
+June	Meitheamh
+KB	KB
+Keep	Coinnigh
+Keep 7 days	Coinnigh ar feadh 7 lá
+Keep current password	Coinnigh an focal faire reatha
+Keep editing	Lean den eagarthóireacht
+Keep hidden	Coinnigh i bhfolach
+Keep in bookmarks	Coinnigh sna leabharmharcanna
+Keep leaves the original in Review.	Fágann “Coinnigh” an bunleagan san Athbhreithniú.
+Keep listening here	Lean de bheith ag éisteacht anseo
+Keep messages after closing	Coinnigh teachtaireachtaí tar éis dúnadh
+Keep running in the bar when closed	Coinnigh ag rith sa bharra nuair a dhúntar é
+Keep the mic open after release	Coinnigh an mic oscailte tar éis scaoileadh
+Keep them for	Coinnigh iad ar feadh
+Keep your current choices for saving messages and how long to keep them.	Coinnigh do roghanna reatha maidir le teachtaireachtaí a shábháil agus cá fhad a choinnítear iad.
+Keep your password safe. It can’t be recovered.	Coinnigh d’fhocal faire slán. Ní féidir é a aisghabháil.
+Kept in {origin}	Coinníodh in {origin}
+Kept on {title} until deleted.	Coinnítear ar {title} é go dtí go scriosfar é.
+# Keyboard binding
+Key	Eochair
+Key already in use	Tá an eochair in úsáid cheana
+Key copied. Share it privately.	Cóipeáladh an eochair. Roinn go príobháideach í.
+Key created.	Cruthaíodh an eochair.
+Key or side button…	Eochair nó cnaipe taoibh…
+Key removed.	Baineadh an eochair.
+keyboard keys bindings hotkeys	méarchlár eochracha aicearraí sannadh
+Keys	Eochracha
+Keys work only in Bloody TS.	Ní oibríonn eochracha ach in Bloody TS.
+Keywords	Eochairfhocail
+Kick	Caith amach
+Kick from channel…	Caith amach as an gcainéal…
+Kick from server…	Caith amach as an bhfreastalaí…
+Kick selection ({count})	Caith amach na daoine roghnaithe ({count})
+Kick {name} from channel?	Caith {name} amach as an gcainéal?
+Kick {name} from server?	Caith {name} amach as an bhfreastalaí?
+Kicked from channel	Caitheadh amach as an gcainéal
+Kicked from server	Caitheadh amach as an bhfreastalaí
+Kicks	Caitheamh amach
+Kind	Cineál
+Language	Teanga
+language theme size text compact motion window font	teanga téama méid téacs dlúth gluaisne fuinneog cló
+Last joined	An cainéal is déanaí
+Last messages	Na teachtaireachtaí is déanaí
+Last minute	An nóiméad deireanach
+Last visit	An chuairt dheireanach
+Last week	An tseachtain seo caite
+Late press ignored. Press Enter again.	Tháinig an brú rómhall agus rinneadh neamhaird de. Brúigh Enter arís.
+Latest	Is déanaí
+Latest   Ctrl+J	Is déanaí   Ctrl+J
+Latest message	An teachtaireacht is déanaí
+Leave offline message	Fág teachtaireacht as líne
+Leave unchanged	Ná hathraigh
+Leave {voice_host}	Fág {voice_host}
+Leaves	Imeacht
+Left	Clé
+Left the server	D’fhág an freastalaí
+Left {voice_host}	D’fhág tú {voice_host}
+Less bass	Níos lú dord
+Let others see when I’m typing	Lig do dhaoine eile a fheiceáil nuair a bhím ag scríobh
+Lift ban	Bain an cosc
+Lift the ban on {title}?	Bain an cosc ar {title}?
+Light	Geal
+Limit	Teorainn
+Limit 8192 bytes	Teorainn 8192 beart
+Limit reached. Reset another person first.	Sroicheadh an teorainn. Athshocraigh duine eile ar dtús.
+Lines {range}	Línte {range}
+Link	Nasc
+Links	Naisc
+Links must start with https:// or http://.	Ní mór do naisc tosú le https:// nó http://.
+List changed. Choose the entry again.	Athraíodh an liosta. Roghnaigh an iontráil arís.
+List name	Ainm an liosta
+List name and shortcut	Ainm agus aicearra an liosta
+List storage full. Clear a list first.	Tá stóras na liostaí lán. Glan liosta ar dtús.
+List {number}	Liosta {number}
+Listen only · Moderated channel	Éisteacht amháin · Cainéal modhnaithe
+Listen to {name}	Éist le {name}
+Listeners	Éisteoirí
+# Settings heading or page name. Use a noun, not an activity in progress.
+Listening (heading)	Éisteacht
+# Current listening status in the voice dock.
+Listening	Ag éisteacht
+Listening to {name}	Ag éisteacht le {name}
+lists recipients	liostaí faighteoirí cogar
+Loading	Á lódáil
+Loading banner	Meirge á lódáil
+Loading files	Comhaid á lódáil
+Loading picture	Pictiúr á lódáil
+Local chat	Comhrá logánta
+Local draft	Dréacht logánta
+Local draft only	Dréacht logánta amháin
+Local draft only · Nothing sent	Dréacht logánta amháin · Níor seoladh aon rud
+Local draft · {channel_title}	Dréacht logánta · {channel_title}
+Local only	Logánta amháin
+Local relay	Athsheachadán logánta
+Local test · Mic off	Tástáil logánta · Mic múchta
+Local tests only.	Tástálacha logánta amháin.
+Local time · {reminder_label}	Am logánta · {reminder_label}
+Lock	Glasáil
+Login nickname	Leasainm ceangail
+Louder	Níos airde
+Lowering the limit may prevent people from reconnecting.	Má íslíonn tú an teorainn, seans nach mbeidh daoine in ann athcheangal.
+Manage	Bainistigh
+March	Márta
+Mark all read	Marcáil gach rud léite
+Mark as read	Marcáil léite
+Mark handled	Marcáil réitithe
+Mark handled?	Marcáil réitithe?
+Mark mentions read	Marcáil na luanna léite
+Mark this conversation read	Marcáil an comhrá seo léite
+Mark unread from here	Marcáil neamhléite as seo
+Marked as read.	Marcáilte léite.
+Maximum people	Uasmhéid daoine
+May	Bealtaine
+MB	MB
+Measuring	Á thomhas
+Measuring voice…	Guth á thomhas…
+Mentions	Luanna
+Mentions includes private messages and pokes.	Áirítear teachtaireachtaí príobháideacha agus soncanna sna luanna.
+Menu	Roghchlár
+Message	Teachtaireacht
+Message actions	Gníomhartha teachtaireachta
+Message deleted.	Scriosadh an teachtaireacht.
+Message history	Stair teachtaireachtaí
+Message history unavailable	Níl stair na dteachtaireachtaí ar fáil
+Message on {name}	Teachtaireacht ar {name}
+Message previews	Réamhamhairc teachtaireachtaí
+Message privately	Seol teachtaireacht phríobháideach
+Message saved on this computer.	Sábháladh an teachtaireacht ar an ríomhaire seo.
+Message selected…	Teachtaireacht chuig na daoine roghnaithe…
+Message selection ({count})	Teachtaireacht chuig na daoine roghnaithe ({count})
+Message spacing	Spás idir teachtaireachtaí
+Message text · {size} px	Téacs teachtaireachtaí · {size} px
+Message unavailable.	Níl an teachtaireacht ar fáil.
+Message {recipient_label}	Teachtaireacht chuig {recipient_label}
+Message {recipient_label} privately	Teachtaireacht phríobháideach chuig {recipient_label}
+Messages	Teachtaireachtaí
+Mic	Mic
+Mic closed · Press again	Mic dúnta · Brúigh arís
+Mic closed. Press again to talk.	Mic dúnta. Brúigh arís chun labhairt.
+Mic closes in under 10 seconds. Release and press again.	Dúnfar an mic i gceann níos lú ná 10 soicind. Scaoil agus brúigh arís.
+Mic live	Mic beo
+Mic live · Desktop	Mic beo · Deasc
+Mic live · Release to stop	Mic beo · Scaoil chun stopadh
+Mic live · Under 10 s	Mic beo · Faoi bhun 10 s
+Mic live · Under 10 s left · Release and press again	Mic beo · Faoi bhun 10 s · Scaoil agus brúigh arís
+Mic live · Voice activation stays on in the background	Mic beo · Fanann gníomhachtú gutha ar siúl sa chúlra
+Mic may resume · {chord_label} to mute	Seans go n-osclóidh an mic arís · {chord_label} chun balbhú
+Mic off	Mic múchta
+Mic off · F2 mic  F3 sound  F4 settings	Mic múchta · F2 mic  F3 fuaim  F4 socruithe
+Mic off · F2 microphone   F3 sound   F4 voice settings	Mic múchta · F2 micreafón   F3 fuaim   F4 socruithe gutha
+Mic on	Mic ar siúl
+Mic paused	Mic ar sos
+Mic · {owner}	Mic · {owner}
+Microphone	Micreafón
+Microphone check paused	Seiceáil an mhicreafóin ar sos
+Microphone level	Leibhéal an mhicreafóin
+microphone mic speakers device volume noise echo input output push to talk activation release key	micreafón mic callairí gléas airde torann macalla ionchur aschur brúigh chun labhairt gníomhachtú scaoileadh eochair
+Microphone unavailable	Níl micreafón ar fáil
+More	Tuilleadh
+More actions	Tuilleadh gníomhartha
+More details	Tuilleadh sonraí
+More options	Tuilleadh roghanna
+Move	Bog
+Move accepted.	Glacadh leis an mbogadh.
+Move between areas	Bog idir limistéir
+Move channel	Bog an cainéal
+Move down	Bog síos
+Move selected…	Bog na daoine roghnaithe…
+Move selection ({count})	Bog na daoine roghnaithe ({count})
+Move server down	Bog an freastalaí síos
+Move server up	Bog an freastalaí suas
+Move the files from {name} or return there first.	Bog na comhaid ó {name} nó fill ansin ar dtús.
+Move to channel…	Bog go cainéal…
+Move to {name}	Bog go {name}
+Move up	Bog suas
+Move {count} files to {channel_title} @one	Bog {count} chomhad go {channel_title}
+Move {count} files to {channel_title} @two	Bog {count} chomhad go {channel_title}
+Move {count} files to {channel_title} @few	Bog {count} chomhad go {channel_title}
+Move {count} files to {channel_title} @many	Bog {count} gcomhad go {channel_title}
+Move {count} files to {channel_title} @other	Bog {count} comhad go {channel_title}
+Move {name}	Bog {name}
+Moved from {name}	Bogadh ó {name}
+Moves	Bogadh
+Moves your voice	Bogann sé do ghuth
+Moves your voice to {title}	Bogann sé do ghuth go {title}
+Moving a band switches to Custom.	Má bhogann tú banda, athraíonn sé go Saincheaptha.
+Mute all servers	Balbhaigh gach freastalaí
+Mute microphone	Balbhaigh an micreafón
+Mute sound	Múch an fhuaim
+Mute this server	Balbhaigh an freastalaí seo
+Mute voice for me	Balbhaigh an guth domsa
+Muted while held · {held}	Balbhaithe fad a choinnítear síos · {held}
+My groups…	Mo ghrúpaí…
+My picture	Mo phictiúr
+My profile	Mo phróifíl
+# Display name
+Name	Ainm
+Name limit is 64 bytes.	64 beart an teorainn don ainm.
+Name shown here	An t-ainm a fheictear anseo
+Names	Ainmneacha
+Names, addresses, IDs and chat are hidden.	Tá ainmneacha, seoltaí, IDanna agus comhrá i bhfolach.
+Nature	Dúlra
+# Permission flag
+Negate	Diúltach
+Neutral	Neodrach
+New	Nua
+New connection. Chat unverified.	Ceangal nua. Níor fíoraíodh an comhrá.
+New folder	Fillteán nua
+New group	Grúpa nua
+New guest password	Focal faire aoi nua
+New identity	Aitheantas nua
+New mentions will appear here.	Feicfear luanna nua anseo.
+New message	Teachtaireacht nua
+New messages will appear here.	Feicfear teachtaireachtaí nua anseo.
+New name	Ainm nua
+New password	Focal faire nua
+New profile name	Ainm na próifíle nua
+New server folder…	Fillteán freastalaithe nua…
+Newer	Níos nuaí
+Next	Ar aghaidh
+Next day	An chéad lá eile
+Next page	An chéad leathanach eile
+Next results	Na chéad torthaí eile
+Next sounds	Na chéad fhuaimeanna eile
+Nickname	Leasainm
+Nickname changed.	Athraíodh an leasainm.
+Nickname taken · Connected as {name}	Leasainm in úsáid · Ceangailte mar {name}
+Night	Oíche
+No	Níl
+No active guest passwords.	Níl aon fhocal faire aoi gníomhach.
+No activity yet	Gan gníomhaíocht fós
+No alerts	Gan foláirimh
+No available targets.	Níl aon sprioc ar fáil.
+No channels found	Níor aimsíodh cainéil
+No complaints.	Gan gearáin.
+No days between these dates	Níl aon lá idir na dátaí seo
+No emoji found	Níor aimsíodh emoji
+No expiry	Gan dáta éaga
+No files yet	Gan comhaid fós
+No groups available.	Níl aon ghrúpa ar fáil.
+No incoming speech yet	Níor tháinig aon chaint fós
+No key	Gan eochair
+No longer connected	Níl an duine ceangailte a thuilleadh
+No matches	Níor aimsíodh aon rud
+No matches this session	Níor aimsíodh aon rud sa seisiún seo
+No matches this session. Message history is off.	Níor aimsíodh aon rud sa seisiún seo. Tá stair na dteachtaireachtaí múchta.
+No matches. Try another name or address.	Níor aimsíodh aon rud. Triail ainm nó seoladh eile.
+No matching activity	Níor aimsíodh gníomhaíocht
+No matching assignments. Turn off Set only to see all permissions.	Níor aimsíodh sannadh. Múch “Socraithe amháin” chun gach cead a fheiceáil.
+No matching channels, people or servers	Níor aimsíodh cainéil, daoine ná freastalaithe
+No matching contacts.	Níor aimsíodh teagmhálaithe.
+No matching permissions.	Níor aimsíodh ceadanna.
+No matching servers	Níor aimsíodh freastalaithe
+No matching settings	Níor aimsíodh socruithe
+No messages found	Níor aimsíodh teachtaireachtaí
+No messages yet	Gan teachtaireachtaí fós
+No names or addresses	Gan ainmneacha ná seoltaí
+No offline messages.	Gan teachtaireachtaí as líne.
+No other channels available.	Níl aon chainéal eile ar fáil.
+No other people or saved contacts.	Níl aon duine eile ná teagmhálaí sábháilte ann.
+No people found	Níor aimsíodh daoine
+No readable passwords found. Encrypted passwords stay behind.	Níor aimsíodh focail fhaire inléite. Ní aistrítear focail fhaire chriptithe.
+No recent speech	Gan caint le déanaí
+No reminders	Gan meabhrúcháin
+No results	Gan torthaí
+No saved messages	Gan teachtaireachtaí sábháilte
+No saved servers	Gan freastalaithe sábháilte
+No server storage available.	Níl stóras ar fáil ar an bhfreastalaí.
+No supported items found. Close TeamSpeak 3 and try again.	Níor aimsíodh aon mhír a dtacaítear léi. Dún TeamSpeak 3 agus triail arís.
+No topic	Gan topaic
+No transfers yet.	Gan aistrithe fós.
+No unread mentions	Gan luanna neamhléite
+No unsent text remains.	Níl téacs gan seoladh fágtha.
+No unused keys to show.	Níl eochracha gan úsáid le taispeáint.
+No upload permission reported.	Níor tuairiscíodh cead uaslódála.
+No visible rooms	Gan cainéil infheicthe
+No whisper lists	Gan liostaí cogair
+Nobody	Duine ar bith
+Nobody is banned.	Níl cosc ar aon duine.
+Nobody is in {name} now	Níl aon duine sa chainéal {name} anois
+Nobody online · mic paused	Níl aon duine ar líne · mic ar sos
+None	Gan aon cheann
+None found	Níor aimsíodh aon cheann
+Not available	Níl sé ar fáil
+Not confirmed	Gan deimhniú
+Not connected	Gan ceangal
+Not followed	Gan leanúint
+Not followed · Follow channel	Gan leanúint · Lean an cainéal
+Not sent	Níor seoladh
+Not sent   ·   {failure_reason}	Níor seoladh   ·   {failure_reason}
+Not sent. Copy to use this text.	Níor seoladh. Cóipeáil an téacs chun é a úsáid.
+Not testing	Gan tástáil ar siúl
+Not visible	Gan a bheith infheicthe
+Not visible · {title}	Gan a bheith infheicthe · {title}
+Note	Nóta
+Notifications	Fógraí
+November	Samhain
+October	Deireadh Fómhair
+Off	Múchta
+Off by default. Stored only on this computer.	Múchta mar réamhshocrú. Stóráiltear ar an ríomhaire seo amháin.
+Off · Keep Bloody TS in front to talk.	Múchta · Coinnigh Bloody TS chun tosaigh chun labhairt.
+# Connection state
+Offline	As líne
+Offline directory	Eolaire as líne
+Offline directory   ·   Local draft only	Eolaire as líne   ·   Dréacht logánta amháin
+Offline draft	Dréacht as líne
+Offline draft · {name}	Dréacht as líne · {name}
+Offline message	Teachtaireacht as líne
+Offline message sent.	Seoladh an teachtaireacht as líne.
+Offline messages	Teachtaireachtaí as líne
+Offline messages fit 1024 bytes. Shorten this draft first.	Tá slí do 1024 beart i dteachtaireacht as líne. Giorraigh an dréacht seo ar dtús.
+Offline or not visible	As líne nó gan a bheith infheicthe
+Offline sample	Sampla as líne
+Offline · {title}	As líne · {title}
+Older	Níos sine
+Older messages. Join to see new ones.	Teachtaireachtaí níos sine. Téigh isteach chun na cinn nua a fheiceáil.
+Omarchy bar	Barra Omarchy
+Omarchy bar unavailable	Níl barra Omarchy ar fáil
+On	Ar siúl
+On server	Ar an bhfreastalaí
+On this server · {real}	Ar an bhfreastalaí seo · {real}
+One file per person instead of one for all.	Comhad amháin in aghaidh an duine in ionad comhad amháin do chách.
+One WAV per speaker in a .tracks folder.	WAV amháin in aghaidh an chainteora i bhfillteán .tracks.
+Online	Ar líne
+Online elsewhere	Ar líne in áit eile
+Online on	Ar líne ar
+Only Bloody TS users see reactions	Ní fheiceann ach úsáideoirí Bloody TS frithghníomhartha
+Only Bloody TS users see reactions and channel typing.	Ní fheiceann ach úsáideoirí Bloody TS frithghníomhartha agus cé atá ag scríobh sa chainéal.
+Only events seen while connected appear here.	Ní fheictear anseo ach imeachtaí a tharla agus tú ceangailte.
+Only followed channels show people	Ní fheictear daoine ach i gcainéil a leanann tú
+Only one login per address. Saving turns off startup for {server} ({name}).	Ceangal amháin in aghaidh an tseolta. Má shábhálann tú, ní cheanglóidh {server} ({name}) go huathoibríoch ag an tús.
+Only when your microphone transmits.	Nuair atá do mhicreafón ag craoladh amháin.
+Only you	Tusa amháin
+Only you hear the test.	Ní chloiseann ach tusa an tástáil.
+Only you see this name and note. They follow this TeamSpeak ID.	Ní fheiceann ach tusa an t-ainm agus an nóta seo. Leanann siad an TeamSpeak ID seo.
+Only you see this.	Ní fheiceann ach tusa é seo.
+Only you · {pad_label}	Tusa amháin · {pad_label}
+# Switch to an already connected server or open an item
+Open	Oscail
+Open a private draft · Ctrl+Enter	Oscail dréacht príobháideach · Ctrl+Enter
+Open at	Oscail ag
+Open channel files	Oscail comhaid an chainéil
+Open chat	Oscail an comhrá
+Open Client identity to create your first key before including keys.	Oscail “Aitheantas cliaint” chun do chéad eochair a chruthú sula gcuireann tú eochracha san áireamh.
+Open draft	Oscail an dréacht
+Open folder	Oscail an fillteán
+Open licences	Oscail na ceadúnais
+Open link	Oscail an nasc
+Open menu	Oscail an roghchlár
+Open picture	Oscail an pictiúr
+Open sample	Oscail an sampla
+Open server	Oscail an freastalaí
+Open someone’s menu and choose Add friend.	Oscail roghchlár duine agus roghnaigh “Cuir leis mar chara”.
+Open the original chat first.	Oscail an comhrá bunaidh ar dtús.
+Open this address?	Oscail an seoladh seo?
+Open this identity first.	Oscail an t-aitheantas seo ar dtús.
+Opened	Oscailte
+Opened the licences folder.	Osclaíodh fillteán na gceadúnas.
+Opened · {date}	Oscailte · {date}
+Opens when you speak	Osclaíonn sé nuair a labhraíonn tú
+Optional	Roghnach
+Or start here	Nó tosaigh anseo
+Or type a name, such as :joy:	Nó scríobh ainm, mar shampla :joy:
+Orange	Oráiste
+Organize servers	Eagraigh freastalaithe
+Original chat unavailable. Copy the draft to keep it.	Níl an comhrá bunaidh ar fáil. Cóipeáil an dréacht chun é a choinneáil.
+Original message unavailable.	Níl an bhunteachtaireacht ar fáil.
+Original unavailable. Showing the kept copy.	Níl an bunleagan ar fáil. Tá an chóip choinnithe á taispeáint.
+Original unavailable. Showing the kept excerpt.	Níl an bunleagan ar fáil. Tá an sliocht coinnithe á thaispeáint.
+Other	Eile
+Other contacts	Teagmhálaithe eile
+Out	Amach
+Outgoing voice loss is not available.	Níl caillteanas gutha amach ar fáil.
+Outgoing voice loss not available. Incoming loss uses gaps in server voice packet IDs.	Níl caillteanas gutha amach ar fáil. Ríomhtar caillteanas isteach ó bhearnaí in IDanna na bpaicéad gutha ón bhfreastalaí.
+Over 1024 bytes. Shorten to send.	Os cionn 1024 beart. Giorraigh é chun é a sheoladh.
+Overdue	Thar am
+Overdue · {date}	Thar am · {date}
+Overview	Forbhreathnú
+P to preview · Enter to turn a sound on or off	P chun triail a bhaint as · Enter chun fuaim a chur ar siúl nó a mhúchadh
+P to preview · Space to choose a sound	P chun triail a bhaint as · Spás chun fuaim a roghnú
+Parent channel	Máthairchainéal
+Parent folder	Máthairfhillteán
+Participant {count}	Rannpháirtí {count}
+Password	Focal faire
+Paste	Greamaigh
+Paste exceeds 8192 bytes.	Tá níos mó ná 8192 beart sa téacs greamaithe.
+Pause	Cuir ar sos
+Pause or resume recording	Cuir taifeadadh ar sos nó lean leis
+Paused	Ar sos
+Paused while muted	Ar sos agus tú balbhaithe
+Pending	Ar feitheamh
+Pending server confirmation	Ag fanacht le deimhniú ón bhfreastalaí
+People	Daoine
+People  {count}	Daoine  {count}
+People and channels	Daoine agus cainéil
+People and mail	Daoine agus post
+People in your channel can hear you.	Is féidir le daoine i do chainéal thú a chloisteáil.
+People watching will see names and messages.	Feicfidh daoine atá ag breathnú ainmneacha agus teachtaireachtaí.
+Permanent	Buan
+Permanent · Stays until deleted	Buan · Fanann go dtí go scriostar é
+Permission denied	Níl cead agat
+Permission removed.	Baineadh an cead.
+Permission saved.	Sábháladh an cead.
+Permission to talk granted.	Tugadh cead cainte.
+Permissions	Ceadanna
+Permissions in this person’s channel at the time of lookup.	Ceadanna i gcainéal an duine seo ag am an chuardaigh.
+Person	Duine
+Person details	Sonraí an duine
+Person no longer available.	Níl an duine ar fáil a thuilleadh.
+Person volume	Airde an duine
+Picture file	Comhad pictiúir
+Picture preview	Réamhamharc ar an bpictiúr
+Picture removed.	Baineadh an pictiúr.
+Picture updated.	Nuashonraíodh an pictiúr.
+Picture was removed	Baineadh an pictiúr
+Ping	Ping
+Ping good	Ping maith
+Ping poor	Ping lag
+Ping unavailable	Níl ping ar fáil
+Ping unstable	Ping éagobhsaí
+Ping variation	Athrú ping
+Ping {latency}	Ping {latency}
+Pink	Bándearg
+Games and sports	Cluichí agus spórt
+Play	Seinn
+Play to {room}	Seinn sa chainéal {room}
+Play {name} to {room}	Seinn {name} sa chainéal {room}
+Playing	Á seinm
+Playing {name}	{name} á seinm
+Playing {name} · You hear it too	{name} á seinm · Cloiseann tusa freisin í
+Playing · {name}	Á seinm · {name}
+Please wait for the current transfer and try again.	Fan leis an aistriú reatha agus triail arís.
+Please wait…	Fan, le do thoil…
+PNG or JPEG · Max 8 MB and 4096×4096	PNG nó JPEG · 8 MB agus 4096×4096 ar a mhéad
+# Send an attention request
+Poke	Sonc
+Poke sent to {name}	Seoladh sonc chuig {name}
+Poke {name}	Tabhair sonc do {name}
+Poor	Lag
+Preset	Réamhshocrú fuaime
+Press a key	Brúigh eochair
+Press a key combination. Esc cancels.	Brúigh teaglaim eochracha. Cealaíonn Esc.
+Press a key. Backspace clears it.	Brúigh eochair. Glanann Backspace í.
+Press again	Brúigh arís
+Press Enter again.	Brúigh Enter arís.
+Press Enter to save or Esc to discard.	Brúigh Enter chun sábháil nó Esc chun cuileáil.
+Press Enter to save the name.	Brúigh Enter chun an t-ainm a shábháil.
+Press keys	Brúigh na heochracha
+Preview	Réamhamharc
+Preview hidden	Réamhamharc i bhfolach
+Preview locally	Triail go logánta
+Preview sound	Triail an fhuaim
+Preview {name} · Only you	Triail {name} · Tusa amháin
+Preview · Only you	Triail · Tusa amháin
+Preview · Only you hear {pad_label}	Triail · Ní chloiseann ach tusa {pad_label}
+Preview · Voice in {name}	Réamhamharc · Guth sa chainéal {name}
+Previous chat	Comhrá roimhe
+Previous page	Leathanach roimhe
+Previous results	Torthaí roimhe
+Previous sounds	Fuaimeanna roimhe
+Priority speaker for me	Guth tosaíochta domsa
+Privacy	Príobháideachas
+Private	Príobháideach
+Private details hidden	Sonraí príobháideacha i bhfolach
+Private draft · {name} · {address}	Dréacht príobháideach · {name} · {address}
+Private message	Teachtaireacht phríobháideach
+Private messages	Teachtaireachtaí príobháideacha
+Private test build	Leagan tástála príobháideach
+Private to	Príobháideach chuig
+Private · Ctrl+Enter	Príobháideach · Ctrl+Enter
+Private · Not visible	Príobháideach · Gan a bheith infheicthe
+Private · Offline	Príobháideach · As líne
+Private · Only the two of you can read this	Príobháideach · Ní féidir ach leis an mbeirt agaibh é seo a léamh
+Privilege key	Eochair phribhléide
+Privilege key accepted.	Glacadh leis an eochair phribhléide.
+Privilege keys	Eochracha pribhléide
+# User profile
+Profile	Próifíl
+Programs you run can read these files.	Is féidir le cláir a ritheann tú na comhaid seo a léamh.
+Public servers	Freastalaithe poiblí
+Purple	Corcra
+Push to talk	Brúigh chun labhairt
+Push to talk works in other apps. Click to change.	Oibríonn “Brúigh chun labhairt” in aipeanna eile. Cliceáil chun é a athrú.
+Push to talk works only in Bloody TS. Click for settings.	Ní oibríonn “Brúigh chun labhairt” ach in Bloody TS. Cliceáil le haghaidh socruithe.
+Push to talk works only while Bloody TS is in front.	Ní oibríonn “Brúigh chun labhairt” ach nuair atá Bloody TS chun tosaigh.
+Put back	Cuir ar ais
+Quality must be between 0 and 10.	Ní mór don cháilíocht a bheith idir 0 agus 10.
+Quality {value}	Cáilíocht {value}
+Quality · 0 to 10	Cáilíocht · 0 go 10
+Queued	Sa scuaine
+Quiet channel	Ciúnaigh an cainéal
+Quiet now · {len}	Ciúin anois · {len}
+Quiet private chat	Ciúnaigh an comhrá príobháideach
+Quiet server	Ciúnaigh an freastalaí
+Quiet stops alerts. Voice and unread counts stay on.	Stopann an mód ciúin foláirimh. Fanann an guth agus líon na dteachtaireachtaí neamhléite ar siúl.
+Quiet until turned off	Ciúin go dtí go múchtar é
+# Mute notifications until a local time
+Quiet until {stamp}	Ciúin go dtí {stamp}
+Quit	Scoir
+Quote does not fit in the draft.	Níl slí don athfhriotal sa dréacht.
+# TeamSpeak identity security level and number of attempts
+Raising identity level · {level} of {goal} · Attempts {attempts}	Leibhéal aitheantais á ardú · {level} as {goal} · Iarrachtaí {attempts}
+React	Frithghníomhaigh
+React with emoji	Frithghníomhaigh le emoji
+React · :{name}:	Frithghníomh · :{name}:
+Reaction limit reached. Remove a reaction first.	Sroicheadh teorainn na bhfrithghníomhartha. Bain ceann ar dtús.
+Reactions	Frithghníomhartha
+Reactions and typing	Frithghníomhartha agus clóscríobh
+Read mentions	Léigh na luanna
+Read only. Esc opens Channels.	Inléite amháin. Osclaíonn Esc na Cainéil.
+Ready for another round?	Réidh do bhabhta eile?
+Reason	Cúis
+Reason (optional)	Cúis (roghnach)
+Reason · {len} / 80 bytes	Cúis · {len} / 80 beart
+Reassign & delete	Athshann agus scrios
+Reassign {count} to {name} before deleting this identity.	Athshann {count} do {name} sula scriosann tú an t-aitheantas seo.
+Recent	Le déanaí
+Recent activity	Gníomhaíocht le déanaí
+Recent activity · {server}	Gníomhaíocht le déanaí · {server}
+Recent and suggested	Le déanaí agus molta
+Recipient ID · {uid}	ID an fhaighteora · {uid}
+Reconnect	Athcheangail
+Reconnect stopped.	Stop an t-athcheangal.
+Reconnect stopped. Drafts kept.	Stop an t-athcheangal. Coinníodh na dréachtaí.
+Reconnect to continue browsing files.	Athcheangail chun leanúint de bhrabhsáil na gcomhad.
+Reconnect to open this inbox.	Athcheangail chun an bosca isteach seo a oscailt.
+Reconnect to the original server or copy the draft.	Athcheangail leis an bhfreastalaí bunaidh nó cóipeáil an dréacht.
+Reconnect to {voice_host}	Athcheangail le {voice_host}
+Reconnected	Athcheangailte
+Reconnected · Microphone off	Athcheangailte · Micreafón múchta
+Reconnected. Previous channel unavailable.	Athcheangailte. Níl an cainéal roimhe ar fáil.
+Reconnecting in {seconds} s	Ag athcheangal i gceann {seconds} s
+Reconnecting · Attempt {number}	Ag athcheangal · Iarracht {number}
+Record conversation…	Taifead an comhrá…
+Record · {recording_server}	Taifead · {recording_server}
+# Settings heading or page name. Use a noun, not an activity in progress.
+Recording (heading)	Taifeadadh
+# Live status on a person who is recording.
+Recording	Ag taifeadadh
+Recording controls · {recording_server}	Rialtáin taifeadta · {recording_server}
+Recording · Stop	Ag taifeadadh · Stop
+Recording · {state}	Ag taifeadadh · {state}
+Recovered draft · {name}	Dréacht aisghafa · {name}
+Redo	Athdhéan
+Reduce background noise	Laghdaigh torann cúlra
+Reduce echo	Laghdaigh macalla
+Reduce motion	Laghdaigh gluaisne
+Refresh	Athnuaigh
+Refresh the list to copy this key.	Athnuaigh an liosta chun an eochair seo a chóipeáil.
+Registering with Hyprland…	Á chlárú le Hyprland…
+Rejected	Diúltaithe
+# Time the microphone stays on after key-up
+Release delay	Moill tar éis scaoilte
+Release the talk key first.	Scaoil an eochair chainte ar dtús.
+Release to return to your usual talk mode.	Scaoil chun filleadh ar do ghnáthmhód cainte.
+Release to stop	Scaoil
+Release {chord_label}	Scaoil {chord_label}
+Release {chord_label} to stop	Scaoil {chord_label} chun stopadh
+Reload settings	Athlódáil na socruithe
+Remember on this computer	Cuimhnigh ar an ríomhaire seo
+Remind me	Cuir i gcuimhne dom
+Reminder cleared	Glanadh an meabhrúchán
+Reminder set · Inbox	Socraíodh an meabhrúchán · Bosca isteach
+Reminder · {author} · {place}	Meabhrúchán · {author} · {place}
+Reminders	Meabhrúcháin
+Remove	Bain
+Remove #{name}. Channel no longer exists.	Bain #{name}. Níl an cainéal ann a thuilleadh.
+Remove #{name}. Channel renamed.	Bain #{name}. Athainmníodh an cainéal.
+Remove a contact first. Limit 256.	Bain teagmhálaí ar dtús. 256 an teorainn.
+Remove a shortcut or sound first.	Bain aicearra nó fuaim ar dtús.
+Remove an older handled copy first.	Bain cóip réitithe níos sine ar dtús.
+Remove finished transfers first.	Bain na haistrithe críochnaithe ar dtús.
+Remove friend	Bain ó na cairde
+Remove from folder	Bain ón bhfillteán
+Remove from list	Bain ón liosta
+Remove from saved	Bain ó na cinn sábháilte
+Remove guest password?	Bain an focal faire aoi?
+Remove my priority	Bain mo thosaíocht
+Remove password	Bain an focal faire
+Remove permission	Bain an cead
+Remove picture	Bain an pictiúr
+Remove quote	Bain an t-athfhriotal
+Remove server?	Bain an freastalaí?
+Remove server…	Bain an freastalaí…
+Remove these people from this server?	Bain na daoine seo ón bhfreastalaí seo?
+Remove this key for {name}?	Bain an eochair seo do {name}?
+Remove {actor}’s complaint about {title}?	Bain an gearán ó {actor} faoi {title}?
+Remove {label}	Bain {label}
+Remove {name} from {name2}.	Bain {name} ó {name2}.
+Remove {name} from {title}?	Bain {name} ó {title}?
+Rename	Athainmnigh
+Rename group	Athainmnigh an grúpa
+Rename identity	Athainmnigh an t-aitheantas
+Rename server	Athainmnigh an freastalaí
+Rename sound · Enter to save	Athainmnigh an fhuaim · Enter chun sábháil
+Rename {name}	Athainmnigh {name}
+Renamed	Athainmnithe
+Repair the contacts file before editing contacts.	Deisigh comhad na dteagmhálaithe sula gcuireann tú teagmhálaithe in eagar.
+Replace	Ionadaigh
+Replace the existing local file?	Ionadaigh an comhad logánta atá ann?
+Reply	Freagair
+Replying to {colon}	Ag freagairt {colon}
+Report {name}	Tuairiscigh {name}
+Request	Iarratas
+Request limit reached.	Sroicheadh teorainn na n-iarratas.
+Request rejected.	Diúltaíodh don iarratas.
+Request sent.	Seoladh an t-iarratas.
+Requested	Iarrtha
+Required	Riachtanach
+Resend is off.	Tá athsheoladh múchta.
+Resend original	Athsheol an bunleagan
+Resending may create a duplicate.	D’fhéadfadh athsheoladh cóip dhúblach a chruthú.
+Reserved key. Press another key or Esc.	Eochair in áirithe. Brúigh eochair eile nó Esc.
+Reset	Athshocraigh
+Resolve delivery before editing.	Réitigh an seachadadh roimh an eagarthóireacht.
+Resolve this chat’s previous message first.	Réitigh an teachtaireacht roimhe sa chomhrá seo ar dtús.
+Restore	Aischuir
+Restore and close	Aischuir agus dún
+Restore backup	Aischuir an cúltaca
+Restore defaults	Aischuir na réamhshocruithe
+Restore private keys	Aischuir eochracha príobháideacha
+Restore the identities file before editing identities.	Aischuir comhad na n-aitheantas sula gcuireann tú aitheantais in eagar.
+Restored	Aischurtha
+Restored the key for {name}.	Aischuireadh an eochair do {name}.
+Restoring replaces settings and closes Bloody TS. Only open a file you trust.	Cuireann aischur socruithe nua in áit na seanchinn agus dúnann sé Bloody TS. Ná hoscail ach comhad a bhfuil muinín agat as.
+Results	Torthaí
+Resume	Lean ort
+Resume offline sample	Lean leis an sampla as líne
+Resume sample	Lean leis an sampla
+Resume the sample and clear its drafts before connecting.	Lean leis an sampla agus glan a dhréachtaí sula gceanglaíonn tú.
+Retry	Triail arís
+Retry audio	Triail an fhuaim arís
+Retry picture	Triail an pictiúr arís
+Retry · Space	Triail arís · Spás
+Return from away	Táim ar ais
+Returning to channel…	Ag filleadh ar an gcainéal…
+Review	Athbhreithniú
+Review invitation	Féach ar an gcuireadh
+Review messages to free space.	Féach ar na teachtaireachtaí chun spás a shaoradh.
+Review resend	Féach roimh athsheoladh
+Review unsent messages	Féach ar theachtaireachtaí nár seoladh
+Review · {delivery_title}	Athbhreithniú · {delivery_title}
+Right	Ar dheis
+Roster unavailable	Níl liosta na ndaoine ar fáil
+Same as system	Mar atá ag an gcóras
+# Keep changes
+Save	Sábháil
+Save a bookmark in Bloody TS to connect here.	Sábháil leabharmharc in Bloody TS chun ceangal anseo.
+Save as	Sábháil mar
+Save bookmark	Sábháil an leabharmharc
+Save keywords	Sábháil na heochairfhocail
+Save message	Sábháil an teachtaireacht
+Save permission	Sábháil an cead
+Save recording	Sábháil an taifeadadh
+Save to	Sábháil in
+Saved	Sábháilte
+Saved messages	Teachtaireachtaí sábháilte
+Saved messages do not expire.	Ní théann teachtaireachtaí sábháilte in éag.
+Saved to {path}	Sábháilte in {path}
+Saved until you remove them	Sábháilte go dtí go mbaineann tú iad
+Saved · {amount}	Sábháilte · {amount}
+Saved · {label}	Sábháilte · {label}
+Scroll  ·  Line {start1} of {len}	Scrollaigh  ·  Líne {start1} as {len}
+Scroll · {start1} of {len}	Scrollaigh · {start1} as {len}
+Search	Cuardaigh
+Search channels, people, messages and servers	Cuardaigh cainéil, daoine, teachtaireachtaí agus freastalaithe
+Search limit is 64 characters.	64 carachtar an teorainn don chuardach.
+Search people and channels	Cuardaigh daoine agus cainéil
+Search permissions	Cuardaigh ceadanna
+Search · {chord_label}	Cuardaigh · {chord_label}
+Searching	Ag cuardach
+Searching messages	Teachtaireachtaí á gcuardach
+See the licences folder beside the app.	Féach fillteán na gceadúnas in aice leis an aip.
+Select	Roghnaigh
+Select all	Roghnaigh gach rud
+Select another person.	Roghnaigh duine eile.
+Selected channels	Cainéil roghnaithe
+Selected · {name}	Roghnaithe · {name}
+Selecting a channel here only changes its alerts.	Má roghnaíonn tú cainéal anseo, ní athraítear ach a fholáirimh.
+Selection changed. Choose the target again.	Athraíodh an roghnú. Roghnaigh an sprioc arís.
+Selection changed. Open the menu again.	Athraíodh an roghnú. Oscail an roghchlár arís.
+Selection no longer available.	Níl an roghnú ar fáil a thuilleadh.
+Semi-perm.	Leathbh.
+Semi-permanent	Leathbhuan
+Semi-permanent · Until server restart	Leathbhuan · Go dtí go n-atosaíonn an freastalaí
+Send	Seol
+Send a complaint to the server administrators.	Seol gearán chuig riarthóirí an fhreastalaí.
+Send a private message below.	Seol teachtaireacht phríobháideach thíos.
+Send complaint	Seol an gearán
+Send file	Seol comhad
+Send file to {channel_title}	Seol comhad chuig {channel_title}
+Send file to {title} · {path}	Seol comhad chuig {title} · {path}
+Send files · Enter	Seol na comhaid · Enter
+Send message	Seol an teachtaireacht
+Send or cancel files before adding more.	Seol nó cealaigh comhaid sula gcuireann tú tuilleadh leis.
+Send text only	Seol an téacs amháin
+Sending as {name} · {voice_host}	Ag seoladh mar {name} · {voice_host}
+Sending {name}	{name} á sheoladh
+Sent messages cannot be recalled.	Ní féidir teachtaireachtaí seolta a tharraingt siar.
+Sent {file}.	Seoladh {file}.
+Separate tracks	Rianta ar leith
+Separate with commas · Enter saves · Esc cancels	Deighil le camóga · Sábhálann Enter · Cealaíonn Esc
+September	Meán Fómhair
+Server	Freastalaí
+Server  Draft	Freastalaí  Dréacht
+Server  {count_label}	Freastalaí  {count_label}
+Server accepted	Ghlac an freastalaí leis
+Server address	Seoladh an fhreastalaí
+Server address not found	Níor aimsíodh seoladh an fhreastalaí
+Server address or invite link	Seoladh freastalaí nó nasc cuiridh
+Server alerts	Foláirimh freastalaí
+Server changed. Open the bookmark again.	Athraíodh an freastalaí. Oscail an leabharmharc arís.
+Server chat	Comhrá an fhreastalaí
+Server default	Réamhshocrú an fhreastalaí
+Server details	Sonraí an fhreastalaí
+Server folder	Fillteán freastalaithe
+Server group	Grúpa freastalaí
+Server group added.	Cuireadh an grúpa freastalaí leis.
+Server group changed.	Athraíodh an grúpa freastalaí.
+Server group removed.	Baineadh an grúpa freastalaí.
+Server groups	Grúpaí freastalaí
+Server invitation	Cuireadh chuig an bhfreastalaí
+Server kick accepted.	Glacadh leis an gcaitheamh amach ón bhfreastalaí.
+Server list full. Remove a server first.	Tá liosta na bhfreastalaithe lán. Bain freastalaí ar dtús.
+Server name	Ainm an fhreastalaí
+Server not found. Check the address and spelling.	Níor aimsíodh an freastalaí. Seiceáil an seoladh agus an litriú.
+Server options	Roghanna freastalaí
+Server password	Focal faire an fhreastalaí
+Server removed · Ctrl+Z to undo	Baineadh an freastalaí · Ctrl+Z chun é a chealú
+Server settings	Socruithe an fhreastalaí
+Server settings saved.	Sábháladh socruithe an fhreastalaí.
+Server stopped	Stop an freastalaí
+Server volume	Airde an fhreastalaí
+Server volume · Double-click to reset	Airde an fhreastalaí · Déchliceáil chun athshocrú
+Server welcome	Fáilte an fhreastalaí
+Server · {server}	Freastalaí · {server}
+Servers	Freastalaithe
+Servers {number}	Freastalaithe {number}
+Session	Seisiún
+Session limit reached.	Sroicheadh teorainn na seisiún.
+Session timed out	Chuaigh an seisiún thar am
+# Apply the value
+Set	Socraigh
+Set away	Marcáil as láthair
+Set away message	Socraigh teachtaireacht as láthair
+Set key	Socraigh eochair
+Set only	Socraithe amháin
+Set talk power above 0 to moderate.	Socraigh cumhacht chainte os cionn 0 chun modhnóireacht a dhéanamh.
+Settings	Socruithe
+Settings could not be saved	Níorbh fhéidir na socruithe a shábháil
+Settings folder unavailable.	Níl fillteán na socruithe ar fáil.
+Shift+Up/Down	Shift+Suas/Síos
+Shift+↑ ↓	Shift+↑ ↓
+Shortcut already in use.	Tá an t-aicearra in úsáid cheana.
+Shortcut changed · Left your config alone	Athraíodh an t-aicearra · Níor athraíodh do chumraíocht
+Shortcut was edited · Check Hyprland settings	Cuireadh an t-aicearra in eagar · Seiceáil socruithe Hyprland
+Shortcuts	Aicearraí
+Shorten the message to 1024 bytes.	Giorraigh an teachtaireacht go 1024 beart.
+Shorten the reason to 80 bytes.	Giorraigh an chúis go 80 beart.
+Shorten the topic or description.	Giorraigh an topaic nó an cur síos.
+Show details	Taispeáin sonraí
+Show host message	Taispeáin teachtaireacht an óstaigh
+Show less	Taispeáin níos lú
+Show more	Taispeáin tuilleadh
+Show on click only	Taispeáin ar chliceáil amháin
+Show once	Taispeáin uair amháin
+Show picture	Taispeáin an pictiúr
+Show preview	Taispeáin an réamhamharc
+Show private details?	Taispeáin sonraí príobháideacha?
+Show server banner	Taispeáin meirge an fhreastalaí
+Show typing notices	Taispeáin cé atá ag scríobh
+Side buttons are available for Push to talk.	Tá cnaipí taoibh ar fáil do “Brúigh chun labhairt”.
+Signs	Comharthaí
+# Permission flag
+Skip	Ná bac leis
+Skip interface animations.	Ná taispeáin beochan an chomhéadain.
+Skip · Negate	Ná bac leis · Diúltach
+Small voice window	Fuinneog bheag ghutha
+Small voice window off	Fuinneog bheag ghutha múchta
+Small voice window on when you switch apps	Fuinneog bheag ghutha nuair a athraíonn tú aip
+Snooze 1 hour	Cuir siar 1 uair an chloig
+Snooze 10 min	Cuir siar 10 nóim
+Snooze or mark done	Cuir siar nó marcáil déanta
+So your last word is not cut off.	Ionas nach ngearrtar d’fhocal deireanach.
+Soft	Bog
+Soften fans, keyboards and street noise.	Maolaigh torann ó fheananna, méarchláir agus an tsráid.
+Softer	Níos ciúine
+Some data couldn’t be read	Níorbh fhéidir roinnt sonraí a léamh
+Some emoji are missing. Install Noto Color Emoji and reopen the app.	Tá roinnt emoji ar iarraidh. Suiteáil Noto Color Emoji agus oscail an aip arís.
+Some may already have arrived.	Seans gur tháinig cuid acu cheana.
+Some TeamSpeak 3 data couldn’t be read. Close TeamSpeak 3 and try again. Locked or unsupported items stay behind.	Níorbh fhéidir roinnt sonraí TeamSpeak 3 a léamh. Dún TeamSpeak 3 agus triail arís. Ní aistrítear míreanna faoi ghlas ná míreanna nach dtacaítear leo.
+# Playback
+Sound	Fuaim
+Sound is off · {chord_label} to enable	Tá an fhuaim múchta · {chord_label} chun í a chur ar siúl
+Sound louder	Fuaim níos airde
+Sound name	Ainm na fuaime
+Sound off	Fuaim múchta
+Sound options	Roghanna fuaime
+Sound removed · Ctrl+Z to undo	Baineadh an fhuaim · Ctrl+Z chun é a chealú
+Sound restored.	Aischuireadh an fhuaim.
+Sound set	Tacar fuaimeanna
+sound set cues background noise comfort volume	tacar fuaimeanna leideanna torann cúlra compord airde
+Sound softer	Fuaim níos ciúine
+Sound unavailable · Using the built-in cue	Níl an fhuaim ar fáil · An fhuaim ionsuite in úsáid
+Sound · {level}%	Fuaim · {level}%
+# Audio clips
+Soundboard	Clár fuaimeanna
+Soundboard settings	Socruithe an chláir fuaimeanna
+Soundboard · Open {listener_title} to play	Clár fuaimeanna · Oscail {listener_title} chun seinm
+Sounds	Fuaimeanna
+Sounds · {count} · Choose a sound to preview it.	Fuaimeanna · {count} · Roghnaigh fuaim chun triail a bhaint aisti.
+Space to retry · Enter to change key	Spás chun triail arís · Enter chun an eochair a athrú
+Space to use this channel · Enter to change key	Spás chun an cainéal seo a úsáid · Enter chun an eochair a athrú
+Speak above this level to open the mic.	Labhair os cionn an leibhéil seo chun an mic a oscailt.
+Speak to check your level.	Labhair chun do leibhéal a sheiceáil.
+Speak to check your level. Only you see this meter.	Labhair chun do leibhéal a sheiceáil. Ní fheiceann ach tusa an méadar seo.
+Speakers	Callairí
+Speaking	Ag caint
+Start Bloody TS	Tosaigh Bloody TS
+Start channel	Cainéal tosaigh
+Start in	Tosaigh in
+Start recording	Tosaigh ag taifeadadh
+Starting recording…	Taifeadadh á thosú…
+Stop	Stop
+Stop channel playback before previewing.	Stop an tseinm sa chainéal roimh an triail.
+Stop listening to {name}	Stop ag éisteacht le {name}
+Stop preview	Stop an triail
+Stop reconnecting	Stop an t-athcheangal
+Stop recording	Stop an taifeadadh
+Stop test	Stop an tástáil
+Stopping recording…	Taifeadadh á stopadh…
+Subchannels	Fochainéil
+Subject	Ábhar
+Switch talk mode	Athraigh an mód cainte
+Switch voice	Aistrigh an guth
+Switch voice from {source}?	Aistrigh an guth ó {source}?
+System	Córas
+Tab   Message	Tab   Teachtaireacht
+Tab changes the filter	Athraíonn Tab an scagaire
+# Voice action
+Talk	Labhair
+Talk here · {name}	Labhair anseo · {name}
+Talk here · {server_title_for}	Labhair anseo · {server_title_for}
+Talk power	Cumhacht chainte
+Talk power must be between 0 and 75.	Ní mór don chumhacht chainte a bheith idir 0 agus 75.
+Talk power · 0 to 75	Cumhacht chainte · 0 go 75
+Talk with friends on any TeamSpeak 3 server.	Labhair le cairde ar aon fhreastalaí TeamSpeak 3.
+# Settings heading or page name. Use a noun, not an activity in progress.
+Talking (heading)	Caint
+# Active speaker status in the dock, Find and the desktop bar.
+Talking	Ag caint
+Talking in {channel}	Ag caint sa chainéal {channel}
+Talking with you	Ag caint leat
+Target unavailable or busy.	Níl an sprioc ar fáil nó tá sí gnóthach.
+Teal	Glasghorm
+TeamSpeak can’t send pictures in private chats. Send one in a channel.	Ní féidir le TeamSpeak pictiúir a sheoladh i gcomhráite príobháideacha. Seol ceann i gcainéal.
+TeamSpeak connections are unavailable in this build.	Níl ceangail TeamSpeak ar fáil sa leagan seo.
+TeamSpeak error {code}	Earráid TeamSpeak {code}
+TeamSpeak identity	Aitheantas TeamSpeak
+TeamSpeak identity file	Comhad aitheantais TeamSpeak
+TeamSpeak is unavailable. Local tests only. Voice is off.	Níl TeamSpeak ar fáil. Tástálacha logánta amháin. Tá an guth múchta.
+TeamSpeak only shows messages sent while you’re here.	Ní thaispeánann TeamSpeak ach teachtaireachtaí a seoladh agus tú anseo.
+TeamSpeak sends no earlier messages.	Ní sheolann TeamSpeak teachtaireachtaí níos luaithe.
+TeamSpeak test servers	Freastalaithe tástála TeamSpeak
+TeamSpeak unavailable.	Níl TeamSpeak ar fáil.
+TeamSpeak’s short name service is not answering. Try again in a few minutes, or use the full server address.	Níl seirbhís na n-ainmneacha gearra de chuid TeamSpeak ag freagairt. Triail arís i gceann cúpla nóiméad, nó úsáid seoladh iomlán an fhreastalaí.
+Tell them why	Inis dóibh cén fáth
+Temporary	Sealadach
+Temporary · Disappears when empty	Sealadach · Imíonn sé nuair atá sé folamh
+Test	Tástáil
+Test relay	Athsheachadán tástála
+Test relay   ·   Local messages only	Athsheachadán tástála   ·   Teachtaireachtaí logánta amháin
+Test relay   ·   Only clients on this computer receive messages.	Athsheachadán tástála   ·   Ní fhaigheann ach cliaint ar an ríomhaire seo teachtaireachtaí.
+Test relay   ·   Voice off	Athsheachadán tástála   ·   Guth múchta
+Test relay  {address}	Athsheachadán tástála  {address}
+Test sound	Tástáil an fhuaim
+Test your audio locally.	Tástáil d’fhuaim go logánta.
+Testing locally	Tástáil logánta ar siúl
+Testing locally · Mic off on server	Tástáil logánta ar siúl · Mic múchta ar an bhfreastalaí
+Text and copies here will be lost.	Caillfear an téacs agus na cóipeanna anseo.
+Text kept here will be lost.	Caillfear an téacs a coinníodh anseo.
+Text on other servers will be lost.	Caillfear an téacs ar fhreastalaithe eile.
+Text size	Méid an téacs
+That address is too long.	Tá an seoladh sin rófhada.
+That file does not exist.	Níl an comhad sin ann.
+That nickname is in use. Choose another nickname.	Tá an leasainm sin in úsáid. Roghnaigh leasainm eile.
+The channel list changed. Open the menu again.	Athraíodh liosta na gcainéal. Oscail an roghchlár arís.
+The connection changed. Cancel and try again.	Athraíodh an ceangal. Cealaigh agus triail arís.
+The connection changed. Reopen this page from the server.	Athraíodh an ceangal. Oscail an leathanach seo arís ón bhfreastalaí.
+The destination or draft changed. Emoji not inserted.	Athraíodh an ceann scríbe nó an dréacht. Níor cuireadh an emoji isteach.
+The file changed. Download it again.	Athraíodh an comhad. Íoslódáil arís é.
+The file size changed. Download it again.	Athraíodh méid an chomhaid. Íoslódáil arís é.
+The file transfer stopped unexpectedly.	Stop aistriú an chomhaid gan choinne.
+The invitation will stop working.	Ní oibreoidh an cuireadh a thuilleadh.
+The newer draft stays unchanged.	Ní athraítear an dréacht níos nuaí.
+The server cannot find that path.	Ní féidir leis an bhfreastalaí an chonair sin a aimsiú.
+The server controls who can read and send files.	Socraíonn an freastalaí cé atá in ann comhaid a léamh agus a sheoladh.
+The server did not answer. Check the address and port, then try again.	Níor fhreagair an freastalaí. Seiceáil an seoladh agus an port, agus ansin triail arís.
+The server does not allow this file operation.	Ní cheadaíonn an freastalaí an oibríocht chomhaid seo.
+The server has not confirmed the upload. Refresh to check.	Níor dheimhnigh an freastalaí an uaslódáil fós. Athnuaigh chun seiceáil.
+The server is full. Try again when someone leaves.	Tá an freastalaí lán. Triail arís nuair a imíonn duine.
+The server refused that nickname. Choose another nickname.	Dhiúltaigh an freastalaí don leasainm sin. Roghnaigh leasainm eile.
+The server refused the connection. Ask its administrator about the error below.	Dhiúltaigh an freastalaí don cheangal. Fiafraigh dá riarthóir faoin earráid thíos.
+The server refused this request.	Dhiúltaigh an freastalaí don iarratas seo.
+The server refused your picture change. {reason}	Dhiúltaigh an freastalaí d’athrú an phictiúir. {reason}
+The server rejected this identity	Dhiúltaigh an freastalaí don aitheantas seo
+The server returned an invalid name.	Thug an freastalaí ainm neamhbhailí.
+Theme	Téama
+There are no changes to save.	Níl aon athrú le sábháil.
+Things	Rudaí
+This affects every server. You cannot undo it.	Baineann sé seo le gach freastalaí. Ní féidir leat é a chealú.
+This can change your own access. Make sure another administrator can restore it.	D’fhéadfadh sé seo do rochtain féin a athrú. Cinntigh gur féidir le riarthóir eile í a thabhairt ar ais.
+This can turn message history on or off and change how long messages are kept.	D’fhéadfadh sé seo stair teachtaireachtaí a chur ar siúl nó a mhúchadh agus athrú a dhéanamh ar cá fhad a choinnítear iad.
+This can’t be undone.	Ní féidir é seo a chealú.
+This changes their permissions on the server.	Athraíonn sé seo a gceadanna ar an bhfreastalaí.
+This changes who can connect. Check the password before saving.	Athraíonn sé seo cé atá in ann ceangal. Seiceáil an focal faire sula sábhálann tú.
+This changes your permissions on the server.	Athraíonn sé seo do cheadanna ar an bhfreastalaí.
+This channel	An cainéal seo
+This channel changed. Cancel and select it again.	Athraíodh an cainéal seo. Cealaigh agus roghnaigh arís é.
+This channel doesn’t allow uploads.	Ní cheadaíonn an cainéal seo uaslódálacha.
+This channel is full.	Tá an cainéal seo lán.
+This channel may not allow uploads.	Seans nach gceadaíonn an cainéal seo uaslódálacha.
+This chat	An comhrá seo
+this chat	an comhrá seo
+This connection only    Tab  Filter	An ceangal seo amháin    Tab  Scagaire
+This destination is offline.	Tá an ceann scríbe seo as líne.
+This evening · 18:00	Tráthnóna inniu · 18:00
+This forgets the bookmark, visit history and saved identity for this address.	Déanann sé seo dearmad ar an leabharmharc, ar stair na gcuairteanna agus ar an aitheantas sábháilte don seoladh seo.
+This identity is already in your list.	Tá an t-aitheantas seo ar do liosta cheana.
+This is {channel_title}	Seo {channel_title}
+this list	an liosta seo
+This may already have arrived.	Seans gur tháinig sé seo cheana.
+This mode disconnects people after showing the host message.	Dícheanglaíonn an mód seo daoine tar éis teachtaireacht an óstaigh a thaispeáint.
+This name is in use.	Tá an t-ainm seo in úsáid.
+This only clears the warning here.	Ní ghlanann sé seo ach an rabhadh anseo.
+This permanently deletes the private key. Without a backup you will lose access to your server groups, permissions and local conversations.	Scriosann sé seo an eochair phríobháideach go buan. Gan chúltaca caillfidh tú rochtain ar do ghrúpaí freastalaí, do cheadanna agus do chomhráite logánta.
+This person is no longer available on that server.	Níl an duine seo ar fáil ar an bhfreastalaí sin a thuilleadh.
+This person moved.	Bhog an duine seo.
+This server	An freastalaí seo
+this server	an freastalaí seo
+This server sent something Bloody TS does not understand yet, so the connection was closed.	Sheol an freastalaí seo rud nach dtuigeann Bloody TS fós, mar sin dúnadh an ceangal.
+This server’s identity has changed. It may have been reinstalled, or someone may be intercepting the connection.	Athraíodh aitheantas an fhreastalaí seo. Seans gur suiteáladh arís é, nó go bhfuil duine éigin ag teacht idir tú agus an freastalaí.
+This session   Tab  Filter   Enter  Person   Ctrl+Enter  Channel	An seisiún seo   Tab  Scagaire   Enter  Duine   Ctrl+Enter  Cainéal
+This session and up to {days} days back	An seisiún seo agus suas le {days} lá siar
+This session only	An seisiún seo amháin
+This site will see your IP address.	Feicfidh an suíomh seo do sheoladh IP.
+This text will be deleted.	Scriosfar an téacs seo.
+Time unknown	Am anaithnid
+To	Chuig
+To keep your server permissions on another computer, include your private keys and protect the backup with a password.	Chun do cheadanna freastalaí a choinneáil ar ríomhaire eile, cuir d’eochracha príobháideacha san áireamh agus cosain an cúltaca le focal faire.
+To {name}	Chuig {name}
+Today	Inniu
+Today {stamp}	Inniu {stamp}
+Tomorrow	Amárach
+Tomorrow · 09:00	Amárach · 09:00
+Too many messages	An iomarca teachtaireachtaí
+Top matches	Na torthaí is fearr
+Topic	Topaic
+tracks wav	rianta wav taifeadadh
+Traffic in	Trácht isteach
+Traffic out	Trácht amach
+Transfers	Aistrithe
+Transfers · {len}	Aistrithe · {len}
+Trust new identity and connect	Cuir muinín san aitheantas nua agus ceangail
+Try again	Triail arís
+Try another name or a shorter search.	Triail ainm eile nó cuardach níos giorra.
+Try another name or filter.	Triail ainm nó scagaire eile.
+Try another word or fewer filters.	Triail focal eile nó níos lú scagairí.
+Try searching after a few messages.	Triail cuardach tar éis cúpla teachtaireacht.
+ts.example.com or ts3server://…	ts.example.com nó ts3server://…
+TS3 default	Réamhshocrú TS3
+Turn off	Múch
+Turn off Channel Commander	Múch Ceannasaí cainéil
+Turn off history and delete it?	Múch an stair agus scrios í?
+Turn off in other apps · Space	Múch in aipeanna eile · Spás
+Turn off voice activation first.	Múch gníomhachtú gutha ar dtús.
+Turn on	Cuir ar siúl
+Turn on ({chord_label})	Cuir ar siúl ({chord_label})
+Turn on sound first.	Cuir an fhuaim ar siúl ar dtús.
+Turn on sound to listen.	Cuir an fhuaim ar siúl chun éisteacht.
+Turn on sound to preview.	Cuir an fhuaim ar siúl chun triail a bhaint as.
+Turn on the mic to play to the channel.	Cuir an mic ar siúl chun seinm sa chainéal.
+Turn sound on to hear yourself.	Cuir an fhuaim ar siúl chun tú féin a chloisteáil.
+Turn your mic on to play to the channel. Previews work without it.	Cuir do mhic ar siúl chun seinm sa chainéal. Oibríonn trialacha gan é.
+Turn your sound on to use the soundboard.	Cuir d’fhuaim ar siúl chun an clár fuaimeanna a úsáid.
+Type a message first.	Scríobh teachtaireacht ar dtús.
+Type a name and press Enter.	Scríobh ainm agus brúigh Enter.
+Type a new password	Scríobh focal faire nua
+Type a reply first.	Scríobh freagra ar dtús.
+Type or click the field.	Scríobh nó cliceáil an réimse.
+Type or paste a WAV path	Scríobh nó greamaigh conair WAV
+Typing is held. Press Esc to continue.	Tá an scríobh ar fionraí. Brúigh Esc chun leanúint.
+Unassigned	Gan sannadh
+Unassigned input	Téacs gan cheann scríbe
+Unassigned keys work only in Bloody TS.	Ní oibríonn eochracha gan sannadh ach in Bloody TS.
+Unavailable	Níl sé ar fáil
+Unavailable · in-app alerts only	Níl sé ar fáil · foláirimh san aip amháin
+Unbind	Díshann
+Unblock	Díbhlocáil
+Unblock this person before sending a message.	Díbhlocáil an duine seo sula seolann tú teachtaireacht.
+Uncommitted input	Téacs gan dearbhú
+Unconfirmed. Copy lost on close.	Gan deimhniú. Cailltear an chóip nuair a dhúnann tú.
+Undo	Cealaigh an t-athrú
+Undo old key · {binding}	Aischuir an tseaneochair · {binding}
+Unexpected file response.	Freagra comhaid gan choinne.
+Unfollow	Ná lean
+Unfollowed channels hide names and counts.	Folaíonn cainéil nach leanann tú ainmneacha agus líon daoine.
+Ungroup servers	Díghrúpáil freastalaithe
+Unknown	Anaithnid
+Unknown date · Type YYYY-MM-DD or {yesterday}	Dáta anaithnid · Scríobh YYYY-MM-DD nó “{yesterday}”
+Unknown person	Duine anaithnid
+Unknown sender	Seoltóir anaithnid
+Unknown server	Freastalaí anaithnid
+Unlimited	Gan teorainn
+Unlock	Díghlasáil
+Unmute voice for me	Díbhalbhaigh an guth domsa
+Unmute {server_title_for}	Díbhalbhaigh {server_title_for}
+Unofficial   ·   Voice off	Neamhoifigiúil   ·   Guth múchta
+Unofficial client for TeamSpeak servers	Cliant neamhoifigiúil do fhreastalaithe TeamSpeak
+Unofficial Linux client for TeamSpeak 3. No affiliation with TeamSpeak.	Cliant Linux neamhoifigiúil do TeamSpeak 3. Níl baint aige le TeamSpeak.
+Unread	Neamhléite
+Unsent	Níor seoladh
+Unsent draft	Dréacht nár seoladh
+Unsent text and copies will be lost.	Caillfear téacs agus cóipeanna nár seoladh.
+Unsent text will be lost.	Caillfear téacs nár seoladh.
+Unsent text, including offline mail, will be lost.	Caillfear téacs nár seoladh, teachtaireachtaí as líne san áireamh.
+Unset	Gan socrú
+Unstable	Éagobhsaí
+Unsupported operation	Ní thacaítear leis an oibríocht
+Until I turn it off	Go dtí go múchaim é
+Until removed	Go dtí go mbaintear é
+Until tomorrow	Go dtí amárach
+Until turned off	Go dtí go múchtar é
+Until {stamp}	Go dtí {stamp}
+Up Down	Suas Síos
+Updating your picture	Do phictiúr á nuashonrú
+Upload first, then send	Uaslódáil ar dtús, ansin seol
+Upload first, then send · Enter	Uaslódáil ar dtús, ansin seol · Enter
+Upload in progress	Uaslódáil ar siúl
+Upload unconfirmed.	Níor deimhníodh an uaslódáil.
+Use a function key or a free Ctrl or Alt shortcut.	Úsáid eochair fheidhme nó aicearra saor le Ctrl nó Alt.
+Use a nickname of 3 to 30 characters.	Úsáid leasainm idir 3 agus 30 carachtar.
+Use a shorter server name.	Úsáid ainm freastalaí níos giorra.
+Use a shorter value without extra lines.	Úsáid luach níos giorra gan línte breise.
+Use a single file or folder name.	Úsáid ainm comhaid nó fillteáin amháin.
+Use a single line up to 128 bytes.	Úsáid líne amháin suas le 128 beart.
+Use a single line.	Úsáid líne amháin.
+Use a whole number or leave the limit empty.	Úsáid slánuimhir nó fág an teorainn folamh.
+Use backup’s history settings	Úsáid socruithe staire an chúltaca
+Use bloody-ts control status, watch, show, hide, mic, sound, volume, ptt, away, dnd, join, connect, disconnect or quit.	Úsáid bloody-ts control status, watch, show, hide, mic, sound, volume, ptt, away, dnd, join, connect, disconnect nó quit.
+Use bloody-ts omarchy install or remove.	Úsáid bloody-ts omarchy install nó remove.
+Use current	Úsáid an ceann reatha
+Use HH:MM or a future YYYY-MM-DD HH:MM.	Úsáid HH:MM nó dáta sa todhchaí YYYY-MM-DD HH:MM.
+Use in games and other apps	Úsáid i gcluichí agus in aipeanna eile
+Use in offline message	Úsáid i dteachtaireacht as líne
+Use in other apps	Úsáid in aipeanna eile
+Use in other apps · Space	Úsáid in aipeanna eile · Spás
+Use key	Úsáid eochair
+Use one line up to {count} characters.	Úsáid líne amháin. Uasmhéid carachtar: {count}.
+Use picture	Úsáid an pictiúr
+Use privilege key	Úsáid eochair phribhléide
+Use server setting	Úsáid socrú an fhreastalaí
+Use {key} in games and other apps too?	Úsáid {key} i gcluichí agus in aipeanna eile freisin?
+Use {key} in other apps?	Úsáid {key} in aipeanna eile?
+Used by a whisper list or sound.	In úsáid ag liosta cogair nó fuaim.
+Used by sound · {name}	In úsáid ag fuaim · {name}
+Used by the desktop talk shortcut.	In úsáid ag aicearra cainte na deisce.
+Used by whisper · {name}	In úsáid ag cogar · {name}
+# A shortcut is already in use
+Used by {name}.	In úsáid ag {name}.
+Used often	Úsáidte go minic
+Valid for	Bailí ar feadh
+Value	Luach
+version licences	leagan ceadúnais
+View chat	Féach ar an gcomhrá
+View poke	Féach ar an sonc
+View reminders	Féach ar na meabhrúcháin
+Viewing {name}	Ag féachaint ar {name}
+# Settings page for microphone and playback
+Voice	Guth
+Voice activation	Gníomhachtú gutha
+Voice activation stays on in other windows.	Fanann gníomhachtú gutha ar siúl i bhfuinneoga eile.
+Voice in {name}	Guth sa chainéal {name}
+Voice in {owner}	Guth ar {owner}
+Voice loss · in	Caillteanas gutha · isteach
+Voice lost	Cailleadh an guth
+Voice off	Guth múchta
+Voice profile	Próifíl ghutha
+Voice settings	Socruithe gutha
+Volume	Airde
+Volume for you	Airde duitse
+Wait	Fan
+Wait a moment before reacting again.	Fan nóiméad sula gcuireann tú frithghníomh eile leis.
+Wait before speaking…	Fan sula labhraíonn tú…
+Wait for confirmation.	Fan leis an deimhniú.
+Wait for the current transfer.	Fan leis an aistriú reatha.
+Wait for the previous request, then refresh.	Fan leis an iarratas roimhe, ansin athnuaigh.
+Wait for the previous selection to finish.	Fan go gcríochnóidh an roghnú roimhe.
+Wait for the server and try again.	Fan leis an bhfreastalaí agus triail arís.
+Wait for the server.	Fan leis an bhfreastalaí.
+Waiting for desktop approval…	Ag fanacht le cead ón deasc…
+Waiting for the server…	Ag fanacht leis an bhfreastalaí…
+Waiting for your last session to end…	Ag fanacht go gcríochnóidh do sheisiún deireanach…
+# Previous nickname
+Was {name}	Roimhe seo: {name}
+Welcome message	Teachtaireacht fáilte
+Welcome to Bloody TS	Fáilte go Bloody TS
+What happened?	Cad a tharla?
+When voice moves here, switch devices, levels, talk mode, shortcuts and sounds.	Nuair a bhogann an guth anseo, athraigh gléasanna, leibhéil, mód cainte, aicearraí agus fuaimeanna.
+When you switch away · {chord_label}	Nuair a athraíonn tú fuinneog · {chord_label}
+# Settings heading or page name. Use a noun, not an activity in progress.
+Whisper (heading)	Cogar
+# Badge when a person is whispering to you.
+Whisper	Ag cogarnach
+Whisper from {recipient_name}	Cogar ó {recipient_name}
+Whisper keys · known servers only	Eochracha cogair · freastalaithe aitheanta amháin
+Whisper · {sending}	Cogar · {sending}
+Whispering	Ag cogarnach
+Whispering to {name}	Ag cogarnach le {name}
+Whispering to {name} · {detail}	Ag cogarnach le {name} · {detail}
+Who may whisper to you	Cé atá in ann cogar a chur chugat
+Whole number	Slánuimhir
+# Shortcut group for app windows.
+Windows	Fuinneoga
+Without keys, your server permissions won’t move.	Gan eochracha, ní aistreofar do cheadanna freastalaí.
+Word	Focal
+Working	Ag obair
+Working on {name}	Ag obair ar {name}
+Working · {done} of {total}	Ag obair · {done} as {total}
+Write a local draft	Scríobh dréacht logánta
+Write a message	Scríobh teachtaireacht
+Yes	Tá
+Yesterday	Inné
+# Label next to your name
+You	Tusa
+You are already connected to this server with this identity.	Tá tú ceangailte leis an bhfreastalaí seo cheana leis an aitheantas seo.
+You are away.	Tá tú as láthair.
+You are back.	Tá tú ar ais.
+You are banned from this server. Contact its administrator.	Tá cosc ort ar an bhfreastalaí seo. Déan teagmháil lena riarthóir.
+You are in	Tá tú sa chainéal
+You are in {room} on {host}.	Tá tú sa chainéal {room} ar {host}.
+You are muted.	Tá tú balbhaithe.
+You can review and remember each password at sign-in.	Is féidir leat gach focal faire a sheiceáil agus a choinneáil agus tú ag ceangal.
+You can write again in this chat.	Is féidir leat scríobh arís sa chomhrá seo.
+You don’t have permission to do this.	Níl cead agat é seo a dhéanamh.
+You don’t have permission to make this change.	Níl cead agat an t-athrú seo a dhéanamh.
+You don’t have permission to read offline messages.	Níl cead agat teachtaireachtaí as líne a léamh.
+You don’t have permission to send offline messages.	Níl cead agat teachtaireachtaí as líne a sheoladh.
+You don’t have permission to view this list.	Níl cead agat an liosta seo a fheiceáil.
+You have reminders waiting.	Tá meabhrúcháin ag fanacht leat.
+You listen here	Éisteann tú anseo
+You may need another administrator to restore your access.	Seans go mbeidh riarthóir eile de dhíth ort chun do rochtain a fháil ar ais.
+You talk in	Labhraíonn tú sa chainéal
+You talk in {room}	Labhraíonn tú sa chainéal {room}
+You talk in {room} on {host}.	Labhraíonn tú sa chainéal {room} ar {host}.
+You were moved	Bogadh thú
+You whisper to	Ag cogarnach le
+Your account cannot change settings on this server.	Ní féidir le do chuntas socruithe a athrú ar an bhfreastalaí seo.
+your channel	do chainéal
+Your contacts	Do theagmhálaithe
+Your data	Do shonraí
+Your desktop reduces motion.	Laghdaíonn do dheasc gluaisne.
+Your effective permissions here and where they come from.	Na ceadanna atá i bhfeidhm duit anseo agus cad as a dtagann siad.
+Your identity level is too low. Retry to raise it or ask the server administrator for help.	Tá leibhéal d’aitheantais ró-íseal. Triail arís chun é a ardú nó iarr cabhair ar riarthóir an fhreastalaí.
+Your local draft is kept until you close the app. Nothing is sent. Back or Esc returns here.	Coinnítear do dhréacht logánta go dtí go ndúnann tú an aip. Ní sheoltar aon rud. Tugann “Siar” nó Esc ar ais anseo thú.
+Your microphone is off.	Tá do mhicreafón múchta.
+Your microphone works	Oibríonn do mhicreafón
+Your name for them	D’ainm féin ar an duine
+Your previous keys stay in the profile folder.	Fanann do sheaneochracha i bhfillteán na próifíle.
+Your saved messages will stay on this computer.	Fanfaidh do theachtaireachtaí sábháilte ar an ríomhaire seo.
+Your servers	Do fhreastalaithe
+Your whisper lists	Do liostaí cogair
+You’re all caught up	Tá gach rud feicthe agat
+You’re here with {count} other people. Say hello. @one	Tá tú anseo le {count} duine eile. Abair heileo.
+You’re here with {count} other people. Say hello. @two	Tá tú anseo le {count} dhuine eile. Abair heileo.
+You’re here with {count} other people. Say hello. @few	Tá tú anseo le {count} dhuine eile. Abair heileo.
+You’re here with {count} other people. Say hello. @many	Tá tú anseo le {count} nduine eile. Abair heileo.
+You’re here with {count} other people. Say hello. @other	Tá tú anseo le {count} duine eile. Abair heileo.
+You’re here with {first} and {second}. Say hello.	Tá tú anseo le {first} agus {second}. Abair heileo.
+You’re here with {name}. Say hello.	Tá tú anseo le {name}. Abair heileo.
+You’re in this channel.	Tá tú sa chainéal seo.
+You’re the first one here. Invite a friend.	Is tusa an chéad duine anseo. Tabhair cuireadh do chara.
+Zoom	Zúmáil
+{caption} · {config} · {hint} · Ctrl+C to copy	{caption} · {config} · {hint} · Ctrl+C chun cóipeáil
+{channel_title} visible again · {stamp}	{channel_title} le feiceáil arís · {stamp}
+{codec}, quality {value}	{codec}, cáilíocht {value}
+{count_label} new   Ctrl+J	{count_label} nua   Ctrl+J
+{count} bookmarks @one	{count} leabharmharc
+{count} bookmarks @two	{count} leabharmharc
+{count} bookmarks @few	{count} leabharmharc
+{count} bookmarks @many	{count} leabharmharc
+{count} bookmarks @other	{count} leabharmharc
+{count} days @one	{count} lá
+{count} days @two	{count} lá
+{count} days @few	{count} lá
+{count} days @many	{count} lá
+{count} days @other	{count} lá
+{count} drafts @one	{count} dréacht
+{count} drafts @two	{count} dhréacht
+{count} drafts @few	{count} dhréacht
+{count} drafts @many	{count} ndréacht
+{count} drafts @other	{count} dréacht
+{count} found	{count} aimsithe
+{count} held items @one	{count} mhír choinnithe
+{count} held items @two	{count} mhír choinnithe
+{count} held items @few	{count} mhír choinnithe
+{count} held items @many	{count} mír choinnithe
+{count} held items @other	{count} mír choinnithe
+{count} identities @one	{count} aitheantas
+{count} identities @two	{count} aitheantas
+{count} identities @few	{count} aitheantas
+{count} identities @many	{count} n-aitheantas
+{count} identities @other	{count} aitheantas
+{count} messages @one	{count} teachtaireacht
+{count} messages @two	{count} theachtaireacht
+{count} messages @few	{count} theachtaireacht
+{count} messages @many	{count} dteachtaireacht
+{count} messages @other	{count} teachtaireacht
+{count} new	{count} nua
+{count} of 16 selected	{count} as 16 roghnaithe
+{count} people @one	{count} duine
+{count} people @two	{count} dhuine
+{count} people @few	{count} dhuine
+{count} people @many	{count} nduine
+{count} people @other	{count} duine
+{count} results @one	{count} toradh
+{count} results @two	{count} thoradh
+{count} results @few	{count} thoradh
+{count} results @many	{count} dtoradh
+{count} results @other	{count} toradh
+{count} selected	{count} roghnaithe
+{count} selected · Right-click for actions	{count} roghnaithe · Deaschliceáil le haghaidh gníomhartha
+{count} servers @one	{count} fhreastalaí
+{count} servers @two	{count} fhreastalaí
+{count} servers @few	{count} fhreastalaí
+{count} servers @many	{count} bhfreastalaí
+{count} servers @other	{count} freastalaí
+{count} unread messages @one	{count} teachtaireacht neamhléite
+{count} unread messages @two	{count} theachtaireacht neamhléite
+{count} unread messages @few	{count} theachtaireacht neamhléite
+{count} unread messages @many	{count} dteachtaireacht neamhléite
+{count} unread messages @other	{count} teachtaireacht neamhléite
+{day} {month}	{day} {month}
+{done} of {total}	{done} as {total}
+{error} · Only in Bloody TS	{error} · In Bloody TS amháin
+{filter} · Choose a date or type YYYY-MM-DD	{filter} · Roghnaigh dáta nó scríobh YYYY-MM-DD
+{flag} · Draft	{flag} · Dréacht
+{found} · All servers · {coverage}	{found} · Gach freastalaí · {coverage}
+{group} in subchannels will hear you.	Cloisfear thú sna fochainéil: {group}.
+{group} in the parent channel will hear you.	Cloisfear thú sa mháthairchainéal: {group}.
+{group} in this channel family will hear you.	Cloisfear thú sa chainéal agus ina fhochainéil: {group}.
+{group} in this channel will hear you.	Cloisfear thú sa chainéal seo: {group}.
+{group} on this server will hear you.	Cloisfear thú ar an bhfreastalaí seo: {group}.
+{hours} h {minutes} min	{hours} u {minutes} nóim
+{key} works in Bloody TS only.	Oibríonn {key} in Bloody TS amháin.
+{label} · By name	{label} · De réir ainm
+{label} · Private	{label} · Príobháideach
+{lead} {room}. You also hear {hear}.	{lead} {room}. Cloiseann tú {hear} freisin.
+{len} more  ·  Next ›	{len} eile  ·  Ar aghaidh ›
+{len} quiet · Next ends {stamp}	{len} ciúin · Críochnaíonn an chéad cheann eile {stamp}
+{link_host} will see your IP	Feicfidh {link_host} do IP
+{mark} Draft	{mark} Dréacht
+{name} (channel group)	{name} (grúpa cainéil)
+{name} (server group)	{name} (grúpa freastalaí)
+{name} (you)	{name} (tusa)
+{name} can come back unless you ban them.	Gan chosc, is féidir le {name} teacht ar ais.
+{name} is typing…	{name} ag scríobh…
+{name} is typing…  ·  Bloody TS	{name} ag scríobh…  ·  Bloody TS
+{name} poked you	Thug {name} sonc duit
+{name} will be disconnected and cannot return until someone removes the ban.	Dícheanglófar {name} agus ní bheidh filleadh ann go dtí go mbainfidh duine éigin an cosc.
+{name} will see your message at once.	Feicfidh {name} do theachtaireacht láithreach.
+{name} · {count} online	{name} · {count} ar líne
+{n} B/s	{n} B/s
+{n} dB	{n} dB
+{n} kB/s	{n} kB/s
+{n} min	{n} nóim
+{n} ms	{n} ms
+{n} px	{n} px
+{n} s collected	{n} s bailithe
+{n}%	{n}%
+{people}  ·  Bloody TS	{people}  ·  Bloody TS
+{place} on {server}	{place} ar {server}
+{prefix}Files to {channel_title}	{prefix}Comhaid chuig {channel_title}
+{reason} · Stayed in {name}	{reason} · D’fhan tú sa chainéal {name}
+{state} · {done} of {total}	{state} · {done} as {total}
+{summary}. TS3 files stay unchanged.	{summary}. Ní athraítear comhaid TS3.
+{tip}  ·  Only Bloody TS users see reactions	{tip}  ·  Ní fheiceann ach úsáideoirí Bloody TS frithghníomhartha
+{title} · Assigned	{title} · Sannta
+{title} · Unavailable	{title} · Níl sé ar fáil
+{title} · You	{title} · Tusa
+{verb} {chord_label} to join or leave	{verb} {chord_label} chun dul isteach nó imeacht
+← → Tabs   ↑ ↓ Move   Enter Open   Tab Actions	← → Cluaisíní   ↑ ↓ Bog   Enter Oscail   Tab Gníomhartha
+↑ ↓  Choose    Enter  Apply    Esc  Cancel	↑ ↓  Roghnaigh    Enter  Cuir i bhfeidhm    Esc  Cealaigh
+↑ ↓  Select     Enter  Open message	↑ ↓  Roghnaigh     Enter  Oscail an teachtaireacht
+✓ Remove password	✓ Bain an focal faire

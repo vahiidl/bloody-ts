@@ -1,0 +1,99 @@
+namespace sonora
+priv fn quick_sounds(mut a: App) {
+    board_open(mut a)
+    if a.audio.board.rename < 0 && !at_start(a) {
+        a.audio.board.quick = true
+        if pad_rows(a).len() == 1 {a.audio.board.row = BOARD_DONE}
+    }
+}
+priv fn tile_height(a:App) -> i32 {if a.compact {48} else {64}}
+priv fn quick_panel(a: App) -> Area {
+    let s = sizes(a)
+    let dock = voice_button(a,-1)
+    let cols = board_cols(a)
+    let tiles = least(board_capacity(a),(pad_rows(a).len().to_i32()+1)/2)
+    let lines = (tiles+cols-1)/cols
+    let h = 2*s.dialog_pad+2*s.button+s.gap+lines*(tile_height(a)+s.gap)
+    let w = least(2*s.dialog_pad+cols*(if a.compact {88} else {94})+(cols-1)*s.gap,a.width-2*s.gap)
+    area(std.num.clamp(dock.x-w/2,s.gap,a.width-w-s.gap),most(s.gap,dock.y-h-s.gap),w,h)
+}
+priv fn quick_box(a: App,row: i32) -> Area {
+    let s = sizes(a)
+    let b = inset(quick_panel(a),s.dialog_pad)
+    let right = b.x+b.w
+    let bottom = b.y+b.h-s.button
+    if row == BOARD_STOP {return area(right-76,bottom,76,s.button)}
+    if row == BOARD_LEVEL {return area(b.x+30,bottom,b.w-165,s.button)}
+    if row == BOARD_DONE {return area(right-s.icon_button,b.y,s.icon_button,s.button)}
+    if row >= BOARD_BACK {return area(right-(61-row)*s.icon_button,b.y,s.icon_button,s.button)}
+    let rows = pad_rows(a)
+    let index = for i in 0..(rows.len()+1)/2 {if rows[i*2]/2 == row/2 {break i.to_i32()}} else {return area(0,0,0,0)}
+    let j = index-board_first(a,(rows.len().to_i32()+1)/2)
+    if j < 0 || j >= board_capacity(a) {return area(0,0,0,0)}
+    let cols = board_cols(a)
+    let w = (b.w+s.gap)/cols
+    let tile = area(b.x+j%cols*w,b.y+s.button+s.gap+j/cols*(tile_height(a)+s.gap),w-s.gap,tile_height(a))
+    if row%2 == 1 {area(tile.x+tile.w-28,tile.y,28,28)} else {tile}
+}
+priv fn active_tile(mut c: Canvas,b: Area,hit: Area,focus: bool) {
+    if focus && c.ui.keyboard {ui_focus(mut c,b)}
+    let hover = hot(mut c,hit,"")
+    fill(mut c,b,density(c.ui.compact).radius,tint_surface(c.theme.raised,c.theme.live,hover,c.ui.down))
+}
+priv fn quick_screen(mut c: Canvas,a: App) needs {Native,std.Unsafe} {
+    let t = c.theme
+    let s = sizes(a)
+    let panel = quick_panel(a)
+    ui_menu(mut c,panel)
+    let b = inset(panel,s.dialog_pad)
+    let p:view Soundboard = a.audio.board
+    let rows = pad_rows(a)
+    let n = (rows.len().to_i32()+1)/2
+    let first = board_first(a,n)
+    let count = board_capacity(a)
+    let room = if a.d.rooms.lookup("1/${a.chat.joined}") is .Some(i) {clean_name(a.d.entries[i].row.name)} else {"channel"}
+    let ready = a.audio.mic && a.audio.want_mic && a.audio.prefs.sound && a.audio.sound
+    let title = if !p.note.is_empty() {p.note.clone()} else if p.preview >= 0 {phrase(c.lang,"Only you · {pad_label}",["pad_label","${pad_label(c.lang,pad_at(a,p.preview.to_u64()))}"])} else if p.playing >= 0 {phrase(c.lang,"Playing {name}",["name","${p.name}"])} else if ready {phrase(c.lang,"Play to {room}",["room","$room"])} else {tr(c.lang,"Preview · Only you")}
+    ui_text(mut c,area(b.x,b.y,b.w-s.icon_button-s.gap-if n > count {2*s.icon_button} else {0},s.button),title,s.body,true,t.ink,false)
+    if n > count {
+        scrollbar(mut c,a,"board",panel.x+panel.w,b.y+s.button,b.h-s.button,count,n-count,first)
+        ui_icon(mut c,quick_box(a,BOARD_BACK),"left",tr(c.lang,"Previous sounds"),if first == 0 {"disabled"} else {""},false)
+        ui_icon(mut c,quick_box(a,BOARD_NEXT),"right",tr(c.lang,"Next sounds"),if first+count >= n {"disabled"} else {""},false)
+    }
+    ui_icon(mut c,quick_box(a,BOARD_DONE),"sliders",tr(c.lang,"Soundboard settings"),"",p.row == BOARD_DONE)
+    for j in first..least(n,first+count) {
+        let row = rows[(j*2).to_u64()]
+        let box = quick_box(a,row)
+        let pad = pad_at(a,(row/2).to_u64())
+        let name = pad_label(c.lang,pad)
+        if pad.slot >= 3 && pad.path.is_empty() {
+            ui_button(mut c,box,"+","",p.row == row)
+            let _ = hot(mut c,box,tr(c.lang,"Add sound"))
+            continue
+        }
+        let preview = quick_box(a,row+1)
+        let over = preview.has(c.ui.x,c.ui.y)
+        let play = row/2 == p.playing
+        let listening = row/2 == p.preview
+        if p.row == row && c.ui.keyboard {ui_focus(mut c,box)}
+        let hover = !over && ready && hot(mut c,box,phrase(c.lang,"Play {name} to {room}",["name","$name","room","$room"]))
+        fill(mut c,box,s.radius,if play {tint_surface(t.raised,t.live,hover,c.ui.down)} else {row_color(t,false,hover,c.ui.down,t.rest)})
+        let glyph = if pad.slot < 3 {["🫧","🚪","👏"][pad.slot].clone()} else {"🎵"}
+        let h = if a.compact {27i32} else {39}
+        let color = if ready {t.ink} else {t.dim}
+        ui_text(mut c,area(box.x,box.y,box.w-14,h),glyph,if a.compact {19} else {24},false,color,true)
+        if pad.key.code != 0 {
+            let key = area(box.x+2,box.y+2,least(32,box.w/3),s.caption)
+            fill(mut c,key,s.tight,t.raised)
+            ui_text(mut c,key,chord_label(pad.key),s.small,true,color,true)
+        }
+        ui_text(mut c,area(box.x+2,box.y+h,box.w-4,box.h-h-2),name,s.small,true,color,true)
+        ui_icon(mut c,preview,"sound",if listening {tr(c.lang,"Stop preview")} else {phrase(c.lang,"Preview {name} · Only you",["name","$name"])},if listening {"live"} else {""},p.row == row+1)
+        if listening {rect(mut c,box.x+3,box.y+box.h-3,(box.w-6)*p.progress/100,2,t.live)}
+    }
+    let rail = quick_box(a,BOARD_LEVEL)
+    icon_at(mut c,"volume",b.x,rail.y+(rail.h-s.icon)/2,s.icon.to_u64(),t.dim)
+    ui_text(mut c,area(rail.x+rail.w,rail.y,54,rail.h),"${a.audio.prefs.board_volume}%",s.small,true,t.ink,true)
+    ui_slider(mut c,rail,a.audio.prefs.board_volume.to_i32(),p.row == BOARD_LEVEL,true)
+    ui_button(mut c,quick_box(a,BOARD_STOP),tr(c.lang,"Stop"),if p.playing >= 0 || p.preview >= 0 {"danger"} else {"disabled"},p.row == BOARD_STOP)
+}

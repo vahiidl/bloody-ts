@@ -1,0 +1,71 @@
+namespace wire
+
+// QuickLZ level 1, independent blocks. Index triples as they become
+// available, excluding starts inside a copied match. Distances can overlap.
+priv fn index(mut table: [u64], d: [u8], start: u64) {
+    let triple = d[start].to_u64() + d[start+1].to_u64()*256 + d[start+2].to_u64()*65536
+    table[(triple ^ (triple >> 12)) & 4095] = start+1
+}
+priv fn little(d: [u8], i: u64) -> u64 {
+    d[i].to_u64() + d[i+1].to_u64()*256 + d[i+2].to_u64()*65536 + d[i+3].to_u64()*16777216
+}
+priv fn inflate(d: [u8], cap: u64) -> Option<std.bytes.Bytes> {
+    if d.len() < 3 || (d[0] & 0xfc) != 0x44 { return .None }
+    let wide = (d[0] & 2) != 0
+    let i = if wide { 9u64 } else { 3u64 }
+    if d.len() < i { return .None }
+    let size = if wide { little(d,1) } else { d[1].to_u64() }
+    let n = if wide { little(d,5) } else { d[2].to_u64() }
+    if size != d.len() || n == 0 || n > cap { return .None }
+    if (d[0] & 1) == 0 {
+        if n != d.len()-i { return .None }
+        return .Some(bytes(d[i..]))
+    }
+    let table = [0u64;4096]
+    let out = std.bytes.Bytes.with_capacity(n)
+    let ctrl = 1u64
+    let next = 0u64
+    while out.len() < n {
+        if ctrl == 1 {
+            if i+4 > d.len() { return .None }
+            ctrl = little(d,i)
+            if ctrl < 2147483648 { return .None }
+            i += 4
+        }
+        let start = out.len()
+        if i == d.len() { return .None }
+        if (ctrl & 1) == 0 {
+            out.push_byte(d[i])
+            i += 1
+            if next+3 <= out.len() {
+                index(mut table,out,next)
+                next += 1
+            }
+        } else {
+            if i+2 > d.len() { return .None }
+            let token = d[i].to_u64() + d[i+1].to_u64()*256
+            i += 2
+            let length = (token & 15)+2
+            if length == 2 {
+                if i == d.len() { return .None }
+                length = d[i].to_u64()
+                i += 1
+            }
+            let source = table[token >> 4]
+            if length < 3 || source == 0 || source > start || start+length > n { return .None }
+            for k in 0..length {
+                let b = out.view_of()[source-1+k]
+                out.push_byte(b)
+            }
+            while next <= start {
+                index(mut table,out,next)
+                next += 1
+            }
+            next = out.len()
+        }
+        ctrl = ctrl >> 1
+    }
+    // Small blocks may be padded to nine bytes after their header.
+    if i != d.len() && d.len() != (if wide { 18 } else { 12 }) { return .None }
+    .Some(move out)
+}

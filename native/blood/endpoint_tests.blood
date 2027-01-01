@@ -1,0 +1,67 @@
+namespace sonora
+test "both columns of a marked RTL caret hit the painted byte and drag across the cell" {
+    provide { Native,std.Unsafe } {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {library:lib}
+        defer close_fonts(c)
+        let b = Area {x:337,y:656,w:796,h:66}
+        for size in [14i32,16,24,64] {
+            assert acquire_type(mut c,"Liberation Sans","",Type {body:size,title:size*2,line:size+2},1152,740)
+            for s in ["اَ","ا","جِّ","שָׁ"] {
+                let r = shape_full(c.fonts,s,false,false,true)
+                assert r.width >= 2 && r.rtl && r.cells.len() == 1
+                composer_text(mut c,b,Editor {},s,true,"","")
+                let begin = c.caret_x
+                let y = c.caret_y+c.caret_h/2
+                composer_text(mut c,b,Editor {caret:s.len(),anchor:s.len()},s,true,"","")
+                let finish = c.caret_x
+                assert begin-finish == r.width && c.hits.len() == 2
+                if size == 14 && s == "اَ" {
+                    assert begin == 1117 && finish == 1114
+                    assert nearest(c.hits,1113,y) == 4 && nearest(c.hits,1119,y) == 0
+                    // Both spans are one pixel away. First primary edge wins.
+                    assert nearest(c.hits,1116,y) == 0
+                }
+                for col in [0i32,1] {
+                    for forward in [true,false] {
+                        let e = Editor {}
+                        let x = if forward {begin} else {finish}
+                        let z = if forward {finish} else {begin}
+                        pointer_edit(mut e,c,x+col,y,false)
+                        assert e.anchor == e.caret && e.caret == (if forward {0u64} else {s.len()})
+                        assert e.affinity == x
+                        composer_text(mut c,b,e,s,true,"","")
+                        assert c.caret_x == x
+                        pointer_edit(mut e,c,z+col,y,true)
+                        assert e.anchor == (if forward {0u64} else {s.len()})
+                        assert e.caret == (if forward {s.len()} else {0u64})
+                        composer_text(mut c,b,e,s,true,"","")
+                        assert c.caret_x == z
+                    }
+                }
+            }
+        }
+    }
+}
+
+test "clamped RTL pen edges keep selection coordinates and coincident hits retain bidi priority" {
+    let c = Canvas {}
+    let run = Run {rtl:true,width:80,cells:[Cluster {start:0,end:4,before:80,after:0}]}
+    let legal = boundaries("اَ")
+    for pos in [0u64,4u64] {
+        c.hits = []
+        c.ranges = []
+        let x = row_positions(mut c,run,0,20,50,40,0,4,pos,legal,-1,10,30,60,true)
+        assert x == (if pos == 0 {58} else {20})
+        assert c.ranges.len() == 1 && c.ranges[0].x == 20 && c.ranges[0].w == 40
+        assert nearest(c.hits,x,50) == pos && nearest(c.hits,x+1,50) == pos
+    }
+    let ties = [Stop {at:4,x:40,y:20,side:1,primary:false,rtl_caret:true},
+        Stop {at:0,x:40,y:20,side:-1,rtl_caret:true}]
+    for x in [40i32,41] {
+        assert nearest(ties,x,15) == 0
+        assert hit(ties,x,15,1).at == 4 && hit(ties,x,15,-1).at == 0
+    }
+}

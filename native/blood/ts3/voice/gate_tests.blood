@@ -1,0 +1,36 @@
+namespace voice
+
+test "voice activation measures energy and bounded hangover" {
+    let tail = 0u8
+    let quiet = [32i16;960]
+    assert !audible(mut tail,level(quiet),13)
+    assert audible(mut tail,level(signal()),13)
+    for _ in 0..10 { assert audible(mut tail,level(quiet),13) }
+    assert !audible(mut tail,level(quiet),13)
+}
+
+test "microphone default held key and device removal without hardware" {
+    provide { Audio } {
+        let v = Session {input:4,output:7,focused:true}
+        assert v.mic_muted && ptt(mut v,.Press) && !capturing(v)
+        mute_mic(mut v,false)
+        assert ptt(mut v,.Press) && !capturing(v)
+        assert ptt(mut v,.Release) && ptt(mut v,.Repeat) && !capturing(v)
+        assert !device_event(mut v,0x1101,7,true) && active(v)
+        assert device_event(mut v,0x1101,4,true) && !active(v)
+        assert v.mic_muted && !capturing(v)
+        drop_session(move v)
+    }
+}
+
+test "the activation lead-in cannot cross a mute or a change to push to talk" {
+    provide { Audio } {
+        let v = Session {mic_muted:false,activation:true,onset:.Some(signal())}
+        mute_mic(mut v,true)
+        assert v.onset is .None
+        v.onset = .Some(signal())
+        voice_activation(mut v,false)
+        assert v.onset is .None
+        drop_session(move v)
+    }
+}

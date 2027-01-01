@@ -1,0 +1,2097 @@
+# English source, tab, translation. Keep every {placeholder}.
+@name	Magyar
+    Search	    Keresés
+  ·  TS3 default	  ·  TS3 alapértelmezett
+ · Cancelling…	 · Megszakítás…
+ · Checking…	 · Ellenőrzés…
+ · Connecting	 · Csatlakozás
+ · Listening	 · Hallgatod
+ · Mic here	 · Itt a mikrofonod
+ · Not listening	 · Nem hallgatod
+ · Offline	 · Offline
+ · Queued	 · Sorban áll
+ · Server muted	 · Szerver némítva
+ · Text kept	 · Szöveg megtartva
++ Add sound	+ Hang hozzáadása
++10 min · {time}	+10 perc · {time}
+1 day	1 nap
+1 for yes, 0 for no	1 = igen, 0 = nem
+1 hour	1 óra
+1 hour later	1 órával később
+1 min	1 perc
+10 min	10 perc
+10 min later	10 perccel később
+15 minutes	15 perc
+18:00 has passed. Choose another time.	18:00 már elmúlt. Válassz másik időpontot.
+3 to 30 characters	3–30 karakter
+3D sound	3D hang
+8 hours	8 óra
+8 KiB limit	Legfeljebb 8 KiB
+# Unread badge for more than 99 messages
+99+	99+
+<1 min	<1 perc
+<1 ms	<1 ms
+A privilege key can grant a group on this server. Most keys work once.	A jogosultságkulcs csoportot adhat neked ezen a szerveren. A legtöbb kulcs egyszer használható.
+A server address is required	Add meg a szerver címét
+A time alone sets the next occurrence.	Ha csak időt adsz meg, a legközelebbi alkalom számít.
+A transfer is in progress.	Átvitel van folyamatban.
+About	A programról
+Absolute path	Abszolút útvonal
+Accent	Kiemelőszín
+Accepted later	Később elfogadva
+Access	Hozzáférés
+Across the entire server	Az egész szerveren
+Action accepted.	Művelet elfogadva.
+Action not confirmed.	A művelet nincs megerősítve.
+Action refused.	Művelet elutasítva.
+Action unavailable	A művelet nem érhető el
+Active	Aktív
+Add	Hozzáadás
+Add bookmark	Könyvjelző hozzáadása
+Add contact or note	Névjegy vagy jegyzet hozzáadása
+Add emoji	Emoji hozzáadása
+Add friend	Barát hozzáadása
+Add list	Lista hozzáadása
+Add people from their menu on a server.	Embereket a szerveren, a menüjükből adhatsz hozzá.
+Add server	Szerver hozzáadása
+Add sound	Hang hozzáadása
+Add WAV…	WAV hozzáadása…
+Add words	Szavak hozzáadása
+Add {name} to {title}?	Hozzáadod a csoporthoz ({title}): {name}?
+Adjust speech volume automatically.	A beszéd hangerejének automatikus beállítása.
+After	Utána
+Alert output unavailable.	Az értesítések hangkimenete nem érhető el.
+Alert settings full. Reset another channel first.	Az értesítési beállítások helye betelt. Előbb állíts alaphelyzetbe egy másik csatornát.
+alerts quiet keywords desktop channel do not disturb	értesítések csendes kulcsszavak asztal csatorna ne zavarj
+All	Összes
+All channels	Minden csatorna
+All except blocked	Mindenki, kivéve a letiltottakat
+All off	Minden ki
+all servers	minden szerver
+All shortcuts	Minden gyorsbillentyű
+All {number} messages	Összes üzenet: {number}
+All {total} {ascii_lower_str}	Minden találat: {ascii_lower_str} ({total})
+Allow	Engedélyezés
+Allow in desktop dialog…	Engedélyezés az asztali párbeszédablakban…
+Allow request…	Kérés engedélyezése…
+Allow to talk…	Beszéd engedélyezése…
+Allow whispers	Suttogás engedélyezése
+Allow {name} to talk in {name2}.	Beszéd engedélyezése: {name}, csatorna: {name2}.
+Already in Hyprland settings	Már szerepel a Hyprland beállításaiban
+Already in Transfers. Resume or remove it there.	Már az Átvitelek között van. Ott folytathatod vagy eltávolíthatod.
+Also on	Itt is:
+Always show pictures	Képek megjelenítése mindig
+An invitation includes the password. Share it only with your guests.	A meghívó tartalmazza a jelszót. Csak a vendégeiddel oszd meg.
+Answer last whisper	Válasz az utolsó suttogásra
+App	Alkalmazás
+Appearance	Megjelenés
+Applause	Taps
+April	április
+as {name}	mint {name}
+Ask a moderator for permission to talk in {name}.	Kérj engedélyt egy moderátortól, hogy itt beszélhess: {name}.
+Ask first. Others can see you record.	Előbb kérdezd meg a többieket. Látják, hogy felveszed.
+Ask to talk	Beszéd kérése
+Ask to talk?	Kérsz engedélyt a beszédre?
+Assign	Hozzárendelés
+Assign a key to Talk in your desktop shortcut settings.	Rendelj billentyűt a Beszéd művelethez az asztali gyorsbillentyűk beállításaiban.
+Assign {title} to {name} in {name2}?	Hozzárendeled a csoportot ({title})? Személy: {name}, csatorna: {name2}
+At least 10 characters	Legalább 10 karakter
+At the top	Legfelül
+Attempt {number} · {reason}	{number}. próbálkozás · {reason}
+Audio error · F4	Hanghiba · F4
+Audio unavailable	A hang nem érhető el
+August	augusztus
+Automatic	Automatikus
+Automatic ({device})	Automatikus ({device})
+# Presence status
+Away	Távol
+Away message	Távolléti üzenet
+B	B
+# Return to previous view
+Back	Vissza
+Back to chat	Vissza a csevegéshez
+Back to files	Vissza a fájlokhoz
+Back to Inbox	Vissza a Beérkezettekhez
+Back to reply	Vissza a válaszhoz
+Back to results	Vissza a találatokhoz
+Back to review	Vissza az áttekintéshez
+Back to servers	Vissza a szerverekhez
+Back to Sounds	Vissza a hangokhoz
+Back to speakers  ‹	Vissza a beszélőkhöz  ‹
+Background noise	Háttérzaj
+Backup	Biztonsági mentés
+Backup file	Biztonsági mentés fájlja
+Backup password	Biztonsági mentés jelszava
+Backup saved.	Biztonsági mentés elkészült.
+Backups include bookmarks, folders, settings, profiles and contacts. Messages, saved passwords and media files stay on this computer.	A biztonsági mentés a könyvjelzőket, mappákat, beállításokat, profilokat és névjegyeket tartalmazza. Az üzenetek, mentett jelszavak és médiafájlok ezen a gépen maradnak.
+Balance voices before per-person volume.	A hangok kiegyenlítése a személyenkénti hangerő előtt.
+Ban	Kitiltás
+Ban accepted.	Kitiltás elfogadva.
+Ban lifted.	Kitiltás feloldva.
+Ban until removed	Kitiltás visszavonásig
+Ban {name}?	Kitiltod: {name}?
+Banned from the server	Kitiltva a szerverről
+Banner image URL	Banner képének URL-je
+Banner link	Banner hivatkozása
+Banner unavailable	A banner nem érhető el
+Bans	Kitiltások
+Bans and complaints	Kitiltások és panaszok
+Before	Előtte
+Behind	Hátul
+Below	Alul
+Bind	Hozzárendelés
+Bind {key} in Hyprland · {command}	{key} hozzárendelése a Hyprlandben · {command}
+# Local contact action
+Block	Letiltás
+Blocked	Letiltva
+Bloody TS and Blood use the MIT licence. The licences folder includes the Blood runtime notices, Unicode licence and tsdeclarations notice.	A Bloody TS és a Blood MIT-licencet használ. A licencek mappájában megtalálod a Blood futtatókörnyezet közleményeit, az Unicode-licencet és a tsdeclarations közleményét is.
+Bloody TS needs a text font. Install Liberation Sans or Noto Sans and reopen the app.	A Bloody TS-hez szövegbetűtípus kell. Telepítsd a Liberation Sans vagy a Noto Sans betűtípust, és nyisd meg újra az alkalmazást.
+Bloody TS {release_version}	Bloody TS {release_version}
+Bloody TS · Channel message	Bloody TS · Csatornaüzenet
+Bloody TS · Mention	Bloody TS · Említés
+Bloody TS · MIC LIVE	Bloody TS · ÉLŐ MIKROFON
+Bloody TS · MIC LIVE · Under 10 s left	Bloody TS · ÉLŐ MIKROFON · Kevesebb mint 10 mp
+Bloody TS · Poke	Bloody TS · Bökés
+Bloody TS · Private message	Bloody TS · Privát üzenet
+Bloody TS · Reminder	Bloody TS · Emlékeztető
+Bloody TS · Server message	Bloody TS · Szerverüzenet
+Bloody TS · Voice	Bloody TS · Hang
+# A saved server
+Bookmark	Könyvjelző
+Bookmarks	Könyvjelzők
+Bookmarks changed. Review them again.	A könyvjelzők megváltoztak. Nézd át őket újra.
+Bookmarks without a matching imported identity use Bloody TS Default.	Azok a könyvjelzők, amelyekhez nincs megfelelő importált identitás, a Bloody TS alapértelmezett identitását használják.
+Bright	Fényes
+Browse	Böngészés
+Browse public servers	Nyilvános szerverek böngészése
+Bubbles	Buborékok
+Busy. Wait for confirmation.	Foglalt. Várd meg a megerősítést.
+Button image URL	Gomb képének URL-je
+Button link	Gomb hivatkozása
+Button tooltip	Gomb súgószövege
+# Administrator who set a ban
+By {name}	Kitiltotta: {name}
+Cancel	Mégse
+Cancel and switch servers to review.	Az áttekintéshez lépj ki innen, és válts szervert.
+Cancel file	Fájl megszakítása
+Cancel to keep uploading.	A feltöltés folytatásához válaszd a Mégse gombot.
+Cancel · Esc	Mégse · Esc
+Cancelled	Megszakítva
+Cancelled. Original kept.	Megszakítva. Az eredeti megmaradt.
+Cannot create Downloads. Choose a different folder.	A Downloads mappa nem hozható létre. Válassz másik mappát.
+Cannot open the folder.	A mappa nem nyitható meg.
+Cannot paste picture. Choose a PNG or JPEG up to 16 MB.	A kép nem illeszthető be. Válassz legfeljebb 16 MB-os PNG vagy JPEG képet.
+Cannot read directory	A könyvtár nem olvasható
+Cannot read partial file.	A részleges fájl nem olvasható.
+Cannot read this backup.	Ez a biztonsági mentés nem olvasható.
+Cannot read this file. Check its permissions.	A fájl nem olvasható. Ellenőrizd a jogosultságait.
+Cannot read this picture.	Ez a kép nem olvasható.
+Cannot restore. Check the file, private keys option and folder permissions.	A visszaállítás nem sikerült. Ellenőrizd a fájlt, a privát kulcsok beállítását és a mappa jogosultságait.
+Cannot resume this file.	Ennek a fájlnak az átvitele nem folytatható.
+Cannot run the identity helper.	Az identitáskezelő segédprogram nem futtatható.
+Cannot show this picture. Use a PNG or JPEG up to 16 MB.	Ez a kép nem jeleníthető meg. Használj legfeljebb 16 MB-os PNG vagy JPEG képet.
+Cannot start bloody-ts-helper. Reinstall Bloody TS.	A bloody-ts-helper nem indítható el. Telepítsd újra a Bloody TS-t.
+Cannot start bloody-ts-transport.	A bloody-ts-transport nem indítható el.
+Cannot start the picture upload.	A kép feltöltése nem indítható el.
+Cannot start the transfer helper.	Az átviteli segédprogram nem indítható el.
+Can’t access message storage. Check permissions and disk space.	Az üzenettár nem érhető el. Ellenőrizd a jogosultságokat és a szabad lemezterületet.
+Can’t read this sound. Choose a short WAV file.	Ez a hang nem olvasható. Válassz rövid WAV fájlt.
+Can’t save chat preferences.	A csevegés beállításai nem menthetők.
+Can’t stay on top here.	Itt nem maradhat legfelül.
+Can’t tell repeated messages apart.	Az ismétlődő üzenetek nem különböztethetők meg.
+Change	Módosítás
+Change group	Csoport módosítása
+Change nickname	Becenév módosítása
+Change reminder	Emlékeztető módosítása
+Change the audio shortcut for {name} first.	Előbb módosítsd a hang gyorsbillentyűjét: {name}.
+Change time	Időpont módosítása
+Change time or remove reminder	Időpont módosítása vagy emlékeztető eltávolítása
+Changing channel or server stops recording.	Csatorna vagy szerver váltásakor a felvétel leáll.
+Channel	Csatorna
+Channel #{id}	Csatorna #{id}
+Channel access denied	A csatornához nincs hozzáférésed
+Channel alerts	Csatornaértesítések
+Channel Commander	Channel Commander
+Channel Commander off.	Channel Commander kikapcsolva.
+Channel Commander on.	Channel Commander bekapcsolva.
+Channel Commanders	Channel Commanderek
+Channel created.	Csatorna létrehozva.
+Channel creator group	Csatornalétrehozó csoportja
+Channel deleted.	Csatorna törölve.
+Channel details	Csatorna részletei
+Channel family	Csatornacsalád
+Channel files	Csatornafájlok
+Channel full	A csatorna megtelt
+Channel group	Csatornacsoport
+Channel group changed.	Csatornacsoport módosítva.
+Channel groups	Csatornacsoportok
+Channel join	Belépés a csatornába
+Channel kick accepted.	Kirúgás a csatornából elfogadva.
+Channel leave	Kilépés a csatornából
+Channel moved.	Csatorna áthelyezve.
+Channel name	Csatorna neve
+Channel password	Csatorna jelszava
+Channel password required	A csatornához jelszó kell
+Channel playback unavailable.	A csatornán nem lehet hangot lejátszani.
+Channel saved.	Csatorna mentve.
+Channel unavailable	A csatorna nem érhető el
+Channel {related}	Csatorna {related}
+Channel {room} · {server}	Csatorna: {room} · {server}
+Channel · {channel}	Csatorna · {channel}
+Channel · {name}	Csatorna · {name}
+Channels	Csatornák
+Channels changed. Refresh first.	A csatornák megváltoztak. Előbb frissíts.
+Channels {count}	Csatornák {count}
+Channels, people and servers	Csatornák, emberek és szerverek
+Chat	Csevegés
+Chat and privacy	Csevegés és adatvédelem
+Chat drafts will stay.	A csevegések piszkozatai megmaradnak.
+Chat preferences changed for this run only.	A csevegés beállításai csak az alkalmazás bezárásáig érvényesek.
+Chat {count_label}	Csevegés {count_label}
+Chat · {target}	Csevegés · {target}
+Check access and the input device.	Ellenőrizd a hozzáférést és a bemeneti eszközt.
+Check audio devices	Hangeszközök ellenőrzése
+Check mic access and the selected device.	Ellenőrizd a mikrofon-hozzáférést és a kiválasztott eszközt.
+Check pending messages and local copies.	Nézd át a függő üzeneteket és a helyi másolatokat.
+Check speakers	Hangszórók ellenőrzése
+Check the channel password and try again.	Ellenőrizd a csatorna jelszavát, és próbáld újra.
+Check the destination and draft before replying.	Válasz előtt ellenőrizd a címzettet és a piszkozatot.
+Check the invitation link.	Ellenőrizd a meghívó hivatkozását.
+Check the password and backup file. Decryption requires libsodium.	Ellenőrizd a jelszót és a mentés fájlját. A visszafejtéshez libsodium kell.
+Check the server address or invitation.	Ellenőrizd a szerver címét vagy a meghívót.
+Check the server password and try again.	Ellenőrizd a szerver jelszavát, és próbáld újra.
+Check this group’s permissions. New members may gain or lose access.	Nézd át a csoport jogosultságait. Az új tagok hozzáférést kaphatnak vagy veszíthetnek.
+Check your destination and draft before adding emoji.	Emoji hozzáadása előtt ellenőrizd a címzettet és a piszkozatot.
+Check your microphone	Mikrofon ellenőrzése
+Check your name and note.	Ellenőrizd a nevet és a jegyzetet.
+Check your playback device.	Ellenőrizd a lejátszóeszközt.
+Check your server address.	Ellenőrizd a szerver címét.
+Check your settings and identities before exporting.	Exportálás előtt ellenőrizd a beállításaidat és az identitásaidat.
+Checking desktop shortcuts…	Asztali gyorsbillentyűk ellenőrzése…
+Checking microphone	Mikrofon ellenőrzése
+Checking upload…	Feltöltés ellenőrzése…
+Choose	Választás
+Choose a channel	Válassz csatornát
+Choose a different name.	Válassz másik nevet.
+Choose a duration or use × to end quiet mode.	Válassz időtartamot, vagy a × gombbal kapcsold ki a csendes módot.
+Choose a fixed channel in Shortcuts.	Válassz rögzített csatornát a Gyorsbillentyűk között.
+Choose a folder with WAV files or drop it here.	Válassz WAV fájlokat tartalmazó mappát, vagy húzd ide.
+Choose a free function key or Ctrl or Alt shortcut.	Válassz szabad funkcióbillentyűt, vagy szabad kombinációt Ctrl-lal vagy Alttal.
+Choose a free shortcut.	Válassz szabad gyorsbillentyűt.
+Choose a group	Válassz csoportot
+Choose a group for {room}	Válassz csoportot ehhez: {room}
+Choose a local file or enter its full path.	Válassz helyi fájlt, vagy írd be a teljes útvonalát.
+Choose a local WAV file.	Válassz helyi WAV fájlt.
+Choose a name, key and recipients.	Válassz nevet, billentyűt és címzetteket.
+Choose a new file in a writable folder.	Válassz új fájlt egy írható mappában.
+Choose a new name in this folder.	Válassz új nevet ebben a mappában.
+Choose a person	Válassz valakit
+Choose a picture up to 8 MB.	Válassz legfeljebb 8 MB-os képet.
+Choose a PNG or JPEG within the size limits.	Válassz PNG vagy JPEG képet a mérethatáron belül.
+Choose a recipient	Válassz címzettet
+Choose a regular file.	Válassz normál fájlt.
+Choose a server group	Válassz szervercsoportot
+Choose a shortcut in your Server groups.	Válassz gyorsbillentyűt a szervercsoportjaidnál.
+Choose a shortcut with Shift free to move back.	Olyan gyorsbillentyűt válassz, amelyben a Shift szabad marad a visszalépéshez.
+Choose a valid filename.	Válassz érvényes fájlnevet.
+Choose an available channel.	Válassz elérhető csatornát.
+Choose an available identity.	Válassz elérhető identitást.
+Choose an earlier After date or a later Before date.	Az Utána mezőben korábbi, vagy az Előtte mezőben későbbi dátumot válassz.
+Choose another picture	Másik kép választása
+Choose file	Fájl választása
+Choose file to send	Válaszd ki a küldendő fájlt
+Choose how long {name} must stay off the server.	Mennyi ideig nem jöhet vissza a szerverre: {name}?
+Choose local files to share.	Válaszd ki a megosztandó helyi fájlokat.
+Choose location	Hely választása
+Choose picture	Kép választása
+Choose Remind me on a message.	Válaszd egy üzenetnél az Emlékeztess lehetőséget.
+Choose Save message in a message’s menu.	Válaszd az üzenet menüjében az Üzenet mentése lehetőséget.
+Choose Save to keep the name or Esc to discard.	Mentés: a név megtartása. Esc: elvetés.
+Choose Send file to share a file here.	Fájl megosztásához válaszd a Fájl küldése gombot.
+Choose Set to keep the time or Esc to discard.	Beállítás: az időpont megtartása. Esc: elvetés.
+Choose sound folder	Hangok mappájának kiválasztása
+Choose sound · {clip}	Hang választása · {clip}
+Choose up to 16 recipients.	Válassz legfeljebb 16 címzettet.
+Choose WAV sound	WAV hang választása
+Choose what to import…	Importálandó elemek kiválasztása…
+Choose who hears you when you hold a list’s shortcut.	Válaszd ki, kik halljanak, amíg egy lista gyorsbillentyűjét nyomva tartod.
+Choose who will hear you.	Válaszd ki, kik halljanak.
+Choose your current channel	Az aktuális csatornád kiválasztása
+Classic	Klasszikus
+Clean up my voice	Hangom tisztítása
+Clear all	Összes törlése
+Clear all filters	Összes szűrő törlése
+Clear dates	Dátumok törlése
+Clear search	Keresés törlése
+Clear selection	Kijelölés törlése
+Clear the new password before removing the old one.	A régi jelszó eltávolítása előtt töröld ki az újat.
+Clear voices	Tiszta beszéd
+Click a sound or press its key. Everyone here hears it, including you.	Kattints egy hangra, vagy nyomd meg a billentyűjét. Itt mindenki hallja, te is.
+Click the field.	Kattints a mezőre.
+Click the map or use arrow keys to position this voice.	A térképre kattintva vagy a nyílbillentyűkkel helyezheted el ezt a hangot.
+Click to stop · {joined}	Kattints a leállításhoz · {joined}
+Client identity	Kliensidentitás
+clips pads	klipek hanggombok
+Close	Bezárás
+Close Bloody TS?	Bezárod a Bloody TS-t?
+Close chat	Csevegés bezárása
+Close folder	Mappa bezárása
+Close search	Keresés bezárása
+Close settings	Beállítások bezárása
+Close · Esc	Bezárás · Esc
+Closed	Bezárva
+Closing stops the upload.	Bezáráskor a feltöltés leáll.
+Closing stops uploads and discards unsent text.	Bezáráskor a feltöltések leállnak, és az el nem küldött szöveg elvész.
+Collapse	Összecsukás
+Collapse channel	Csatorna összecsukása
+Collecting	Gyűjtés
+Colour	Szín
+Compact	Tömör
+Complaint removed.	Panasz eltávolítva.
+Complaint sent.	Panasz elküldve.
+Complaints	Panaszok
+Confirm discard	Elvetés megerősítése
+Connect	Csatlakozás
+Connect and move voice to	Csatlakozás és a hang áthelyezése ide:
+Connect to a server to see its channels and people.	Csatlakozz egy szerverhez, hogy lásd a csatornáit és a rajta lévőket.
+Connect to choose a channel.	Csatornaválasztáshoz csatlakozz.
+Connect to test relay	Csatlakozás a tesztrelayhez
+Connect to use keys in other apps.	Csatlakozz, hogy más alkalmazásokban is használhasd a billentyűket.
+Connect when Bloody TS starts	Csatlakozás a Bloody TS indításakor
+Connected	Csatlakozva
+Connected as {name}	Csatlakozva mint {name}
+Connected to test relay	Csatlakozva a tesztrelayhez
+Connected · {name}	Csatlakozva · {name}
+Connecting	Csatlakozás
+Connecting to test relay…	Csatlakozás a tesztrelayhez…
+Connecting to {address}…	Csatlakozás: {address}…
+Connection cancelled.	Csatlakozás megszakítva.
+Connection lost	Megszakadt a kapcsolat
+Connection lost · Drafts kept	Megszakadt a kapcsolat · Piszkozatok megtartva
+Connection lost · Drafts kept in Review	Megszakadt a kapcsolat · A piszkozatok az Áttekintésben vannak
+Connection quality	Kapcsolat minősége
+Connection timed out.	A csatlakozás túllépte az időkorlátot.
+Connection timeout	Csatlakozási időkorlát
+Connection to the server lost	Megszakadt a kapcsolat a szerverrel
+Contact	Névjegy
+Contact actions	Névjegyműveletek
+Contact changed. Open it again.	A névjegy megváltozott. Nyisd meg újra.
+Contact options	Névjegybeállítások
+Contacts	Névjegyek
+Contacts and notes stay on this computer.	A névjegyek és jegyzetek ezen a gépen maradnak.
+Contacts for this identity	Az identitáshoz tartozó névjegyek
+Contacts updated.	Névjegyek frissítve.
+Context	Szövegkörnyezet
+Copied	Másolva
+Copied message.	Üzenet másolva.
+Copied. No personal data included.	Másolva. Személyes adat nincs benne.
+Copies the group permissions without adding members.	A csoport jogosultságait másolja, a tagokat nem.
+Copy	Másolás
+Copy address	Cím másolása
+Copy all	Összes másolása
+Copy binding · Ctrl+C	Billentyű-hozzárendelés másolása · Ctrl+C
+Copy bottom message   Ctrl+C	Legalsó üzenet másolása   Ctrl+C
+Copy channel link	Csatornahivatkozás másolása
+Copy current	Jelenlegi másolása
+Copy details	Részletek másolása
+Copy details for a bug report	Részletek másolása hibajelentéshez
+Copy failed	A másolás nem sikerült
+Copy full ID	Teljes azonosító másolása
+Copy group	Csoport másolása
+Copy invite link	Meghívó hivatkozásának másolása
+Copy kept in {chord_label} until you close.	A másolat bezárásig itt marad: {chord_label}.
+Copy key	Kulcs másolása
+Copy link	Hivatkozás másolása
+Copy text	Szöveg másolása
+Could not connect	Nem sikerült csatlakozni
+Could not copy. Refresh the list.	Nem sikerült másolni. Frissítsd a listát.
+Could not disconnect. Try again.	Nem sikerült lecsatlakozni. Próbáld újra.
+Could not load a PNG or JPEG up to 2 MB.	Nem sikerült betölteni. Legfeljebb 2 MB-os PNG vagy JPEG képet használj.
+Could not load contacts. Saved blocks are unavailable.	Nem sikerült betölteni a névjegyeket. A mentett letiltások nem érhetők el.
+Could not open link. Copy it instead.	Nem sikerült megnyitni a hivatkozást. Másold ki inkább.
+Could not open {folder}	Nem sikerült megnyitni: {folder}
+Could not prepare this picture.	Nem sikerült előkészíteni ezt a képet.
+Could not read voice profiles.	Nem sikerült beolvasni a hangprofilokat.
+Could not save alerts.	Nem sikerült menteni az értesítéseket.
+Could not save appearance.	Nem sikerült menteni a megjelenést.
+Could not save contacts. Changes apply only until you quit.	Nem sikerült menteni a névjegyeket. A módosítások csak kilépésig érvényesek.
+Could not save reminders. Check local storage.	Nem sikerült menteni az emlékeztetőket. Ellenőrizd a helyi tárhelyet.
+Could not save servers or identities.	Nem sikerült menteni a szervereket vagy az identitásokat.
+Could not save shortcuts.	Nem sikerült menteni a gyorsbillentyűket.
+Could not save the password privately.	Nem sikerült biztonságosan menteni a jelszót.
+Could not save voice profiles.	Nem sikerült menteni a hangprofilokat.
+Could not save voice settings.	Nem sikerült menteni a hangbeállításokat.
+Could not save your identity list.	Nem sikerült menteni az identitáslistádat.
+Could not send the request.	Nem sikerült elküldeni a kérést.
+Could not update Hyprland · Check your config	Nem sikerült frissíteni a Hyprlandet · Ellenőrizd a konfigurációt
+Couldn’t read messages on this computer	Nem sikerült beolvasni az üzeneteket ezen a gépen
+Country	Ország
+Create	Létrehozás
+Create a backup	Biztonsági mentés készítése
+Create a list	Lista létrehozása
+Create a one-use key granting {name}?	Létrehozol egy egyszer használható kulcsot ehhez a csoporthoz: {name}?
+Create a single-use key for a group	Egyszer használható kulcs létrehozása egy csoporthoz
+Create channel	Csatorna létrehozása
+Create folder	Mappa létrehozása
+Create group	Csoport létrehozása
+Create sub-channel…	Alcsatorna létrehozása…
+Creating	Létrehozás
+Ctrl+R   Reconnect	Ctrl+R   Újracsatlakozás
+current channel	aktuális csatorna
+Current channel	Aktuális csatorna
+Custom	Egyéni
+Cut	Kivágás
+Cyan	Cián
+Dark	Sötét
+December	december
+# Standard interface size
+Default	Alapértelmezett
+Default already has a bookmark for {name}.	Az alapértelmezett identitásnak már van ilyen könyvjelzője: {name}.
+Default groups	Alapértelmezett csoportok
+Delete	Törlés
+Delete a list before adding another.	Új lista előtt törölj egy meglévőt.
+Delete channel	Csatorna törlése
+Delete channel?	Törlöd a csatornát?
+Delete everything	Minden törlése
+Delete everything kept	Minden megőrzött elem törlése
+Delete group	Csoport törlése
+Delete history older than 7 days?	Törlöd a 7 napnál régebbi előzményeket?
+Delete history, saves and reminders?	Törlöd az előzményeket, a mentett üzeneteket és az emlékeztetőket?
+Delete identity	Identitás törlése
+Delete {current}?	Törlöd: {current}?
+Delete {name} from this channel?	Törlöd a csatornáról: {name}?
+Delete {name}? The server will refuse if someone is still in the channel.	Törlöd: {name}? A szerver elutasítja, ha még van valaki a csatornában.
+Delete “{title}” from this server?	Törlöd a szerverről: „{title}”?
+Deleted	Törölve
+Deleting a group cannot be undone. You or other members may lose access to this server.	A csoport törlése nem vonható vissza. Te vagy más tagok elveszíthetitek a hozzáférést ehhez a szerverhez.
+Delivery unconfirmed. Check the original message.	A kézbesítés nincs megerősítve. Nézd meg az eredeti üzenetet.
+Delivery unknown	A kézbesítés bizonytalan
+Delivery unknown. Check before retrying.	A kézbesítés bizonytalan. Ellenőrizd, mielőtt újraküldöd.
+Denoise	Zajszűrés
+Describe what happened.	Írd le, mi történt.
+Description	Leírás
+Desktop	Asztal
+Desktop alerts	Asztali értesítések
+Desktop alerts appear when the window is in the background.	Az asztali értesítések akkor jelennek meg, ha az ablak a háttérben van.
+Desktop did not assign this key	Az asztal nem rendelte hozzá ezt a billentyűt
+Desktop microphone live	Élő mikrofon az asztalról
+Desktop permission refused	Az asztal nem adott engedélyt
+Desktop shortcut request failed	Az asztali gyorsbillentyű kérése nem sikerült
+Desktop shortcut service unavailable	Az asztali gyorsbillentyű-szolgáltatás nem érhető el
+Desktop shortcuts unsupported	Az asztali gyorsbillentyűk nem támogatottak
+Destination unavailable.	A címzett nem érhető el.
+Destination unavailable. Draft kept.	A címzett nem érhető el. Piszkozat megtartva.
+Destination unknown · Copy to use this text	Ismeretlen címzett · Másold ki, ha kell a szöveg
+Destination · {name}	Címzett · {name}
+Details include version, platform, interface size and protocol.	A részletek a verziót, a platformot, a felület méretét és a protokollt tartalmazzák.
+Details requested.	Részletek lekérve.
+Devices	Eszközök
+Dialog and disconnect	Párbeszédablak és lecsatlakoztatás
+Direct	Közvetlen
+Direct   /   {recipient}	Közvetlen   /   {recipient}
+Direct unavailable	A közvetlen csevegés nem érhető el
+Discard	Elvetés
+Discard all	Összes elvetése
+Discard all held text?	Elveted az összes visszatartott szöveget?
+Discard and close	Elvetés és bezárás
+Discard changes?	Elveted a módosításokat?
+Discard copy?	Elveted a másolatot?
+Discard draft?	Elveted a piszkozatot?
+Discard everything and close?	Mindent elvetsz és bezársz?
+Discard held text?	Elveted a visszatartott szöveget?
+Discard message?	Elveted az üzenetet?
+Discard text?	Elveted a szöveget?
+Disconnect	Lecsatlakozás
+Disconnect all servers and finish your drafts before restoring.	Visszaállítás előtt csatlakozz le minden szerverről, és fejezd be a piszkozataidat.
+Disconnect before removing this server.	A szerver eltávolítása előtt csatlakozz le.
+Disconnect from {name} before switching bookmarks.	Könyvjelzőváltás előtt csatlakozz le innen: {name}.
+Disconnected	Lecsatlakozva
+Disconnected · Drafts kept here	Lecsatlakozva · A piszkozatok itt maradnak
+Disconnected. Delivery unknown.	Lecsatlakozva. A kézbesítés bizonytalan.
+Disconnected. Draft kept.	Lecsatlakozva. Piszkozat megtartva.
+Disconnected. Drafts are in Review.	Lecsatlakozva. A piszkozatok az Áttekintésben vannak.
+Disconnecting	Lecsatlakozás
+Dismiss	Elrejtés
+Dismiss all	Összes elrejtése
+Display name	Megjelenített név
+Do not disturb	Ne zavarj
+Do not disturb is on.	A Ne zavarj mód be van kapcsolva.
+Do not disturb silences sounds and desktop alerts.	A Ne zavarj mód elnémítja a hangjelzéseket és az asztali értesítéseket.
+Do not disturb until {stamp}	Ne zavarj eddig: {stamp}
+Done	Kész
+# Group action result. The first number counts successes.
+Done · {done} of {total}	Kész · {done}/{total}
+Double knock	Dupla kopogás
+Down	Le
+Download	Letöltés
+Downloading {name}	Letöltés: {name}
+Downloads resume where they stopped. Uploads restart.	A letöltések onnan folytatódnak, ahol megálltak. A feltöltések újrakezdődnek.
+Draft	Piszkozat
+Draft storage full	A piszkozatok helye betelt
+Draft storage full. Edit rejected.	A piszkozatok helye betelt. Módosítás elutasítva.
+Draft · {position} of {count} · {address}	Piszkozat · {position}/{count} · {address}
+Drafts and handled copies will be lost.	A piszkozatok és a kezelt másolatok elvesznek.
+Drafts stay on this device.	A piszkozatok ezen az eszközön maradnak.
+Drag to move · Scroll to zoom	Húzd a mozgatáshoz · Görgess a nagyításhoz
+Drop a picture here or paste with Ctrl+V.	Húzz ide egy képet, vagy illeszd be: Ctrl+V.
+Due · {date}	Esedékes · {date}
+Each identity has its own contacts and messages. Keep exported keys private.	Minden identitásnak saját névjegyei és üzenetei vannak. Az exportált kulcsokat tartsd titokban.
+Each person receives a private message.	Mindenki privát üzenetet kap.
+Earlier chat. Esc opens Channels.	Korábbi csevegés. Az Esc megnyitja a csatornákat.
+Earlier messages	Korábbi üzenetek
+Earlier {origin}	Korábbi: {origin}
+Earlier {origin} #{number}	Korábbi: {origin} #{number}
+Earlier {origin} · Channel	Korábbi: {origin} · Csatorna
+Earlier {origin} · Server	Korábbi: {origin} · Szerver
+Edit	Szerkesztés
+Edit bookmark	Könyvjelző szerkesztése
+Edit channel	Csatorna szerkesztése
+Edit contact and note	Névjegy és jegyzet szerkesztése
+Edit contact…	Névjegy szerkesztése…
+Edit direct rules	Közvetlen szabályok szerkesztése
+Edit filename	Fájlnév szerkesztése
+Edit folder…	Mappa szerkesztése…
+Edit message	Üzenet szerkesztése
+Edit refused. Maximum 8192 bytes.	Módosítás elutasítva. Legfeljebb 8192 bájt.
+Edit {server_title}	Szerkesztés: {server_title}
+Emoji does not fit in the draft.	Az emoji nem fér el a piszkozatban.
+Emoji usage could not be saved.	Az emojihasználatot nem sikerült menteni.
+Empty rooms	Üres csatornák
+Enable microphone	Mikrofon engedélyezése
+Enable sound	Hang engedélyezése
+Ends {visit_time}, {stamp}	Vége: {visit_time}, {stamp}
+Enter   Review original	Enter   Eredeti áttekintése
+Enter   Send	Enter   Küldés
+Enter   Send    Shift+Enter   New line	Enter   Küldés    Shift+Enter   Új sor
+Enter   Send    Shift+Enter   New line    Ctrl+U   Review	Enter   Küldés    Shift+Enter   Új sor    Ctrl+U   Áttekintés
+Enter a backup password of at least 10 characters.	Adj meg legalább 10 karakteres jelszót a biztonsági mentéshez.
+Enter a channel name up to 40 bytes.	Adj meg legfeljebb 40 bájtos csatornanevet.
+Enter a description up to 128 bytes.	Adj meg legfeljebb 128 bájtos leírást.
+Enter a display name up to 64 bytes.	Adj meg legfeljebb 64 bájtos megjelenített nevet.
+Enter a file name without slashes.	Adj meg perjel nélküli fájlnevet.
+Enter a folder name.	Adj meg mappanevet.
+Enter a full path	Adj meg teljes útvonalat
+Enter a full path ending in .wav.	Adj meg .wav végű teljes útvonalat.
+Enter a group name up to 30 bytes.	Adj meg legfeljebb 30 bájtos csoportnevet.
+Enter a message.	Írj üzenetet.
+Enter a password up to 64 bytes.	Adj meg legfeljebb 64 bájtos jelszót.
+Enter a password.	Adj meg jelszót.
+Enter a server address, such as ts.example.com or 192.0.2.1:9987.	Add meg a szerver címét, például ts.example.com vagy 192.0.2.1:9987.
+Enter a server name up to 64 bytes.	Adj meg legfeljebb 64 bájtos szervernevet.
+Enter a server name.	Adj meg szervernevet.
+Enter a short identity name.	Adj rövid nevet az identitásnak.
+Enter a short profile name.	Adj rövid nevet a profilnak.
+Enter a subject up to 128 bytes and a message up to 1024 bytes.	Adj meg legfeljebb 128 bájtos tárgyat és legfeljebb 1024 bájtos üzenetet.
+Enter a valid value.	Adj meg érvényes értéket.
+Enter a whole number from 1 to 65535.	Adj meg egész számot 1 és 65535 között.
+Enter a whole number from −2147483648 to 2147483647.	Adj meg egész számot −2147483648 és 2147483647 között.
+Enter a whole number.	Adj meg egész számot.
+Enter again	Írd be újra
+Enter chats   Ctrl+Enter details	Enter csevegés   Ctrl+Enter részletek
+Enter opens   Ctrl+Enter joins	Enter megnyitás   Ctrl+Enter belépés
+Enter opens conversation	Enter: beszélgetés megnyitása
+Enter opens message	Enter: üzenet megnyitása
+Enter opens server	Enter: szerver megnyitása
+Enter searches messages	Enter: keresés az üzenetekben
+Enter sends files	Enter: fájlok küldése
+Enter shows person	Enter: személy megjelenítése
+Enter the full path to a file.	Add meg egy fájl teljes útvonalát.
+Enter the full path, including a filename.	Add meg a teljes útvonalat a fájlnévvel együtt.
+Enter the original password	Írd be az eredeti jelszót
+Enter to change a shortcut	Enter: gyorsbillentyű módosítása
+Enter valid text.	Adj meg érvényes szöveget.
+Entire server	Teljes szerver
+Equaliser	Hangszínszabályzó
+Esc to leave chat input · Hold {key} in this window	Esc: kilépés a szövegmezőből · Tartsd nyomva ebben az ablakban: {key}
+Esc to show again	Esc: megjelenítés újra
+Esc to stop · Mic off	Esc: leállítás · Mikrofon ki
+Esc to type	Esc: vissza az íráshoz
+Even out loud and quiet	Hangos és halk részek kiegyenlítése
+Even out voices	Hangok kiegyenlítése
+Everyone	Mindenki
+Everyone here can read your message.	Itt mindenki elolvashatja az üzenetedet.
+Everyone in this channel can read this	Ezt a csatornában mindenki elolvashatja
+Everyone on this server	Mindenki ezen a szerveren
+Everyone on this server can read this	Ezt a szerveren mindenki elolvashatja
+Everything	Minden
+Expand	Kibontás
+Expand channel	Csatorna kibontása
+Experimental · Reduce speaker feedback.	Kísérleti · Csökkenti a hangszórók visszacsatolását.
+Expiry unknown	Ismeretlen lejárat
+Explore offline sample	Offline minta felfedezése
+Explore rooms and write a local draft. Nothing is sent. Back or Esc returns here.	Fedezd fel a csatornákat, és írj helyi piszkozatot. Semmi nem kerül elküldésre. A Vissza gomb vagy az Esc ide hoz vissza.
+Explore TeamSpeak test servers.	Fedezd fel a TeamSpeak tesztszervereit.
+Export	Exportálás
+Export backup	Biztonsági mentés exportálása
+Export identity	Identitás exportálása
+export restore	exportálás visszaállítás
+Exported. Keep the file private.	Exportálva. Tartsd titokban a fájlt.
+Extra text not held. {keys}	A többletszöveg nincs megtartva. {keys}
+F1 on a person · Volume and mute	F1 egy személyen · Hangerő és némítás
+Faces	Arcok
+Failed	Nem sikerült
+Family limit	Limit alcsatornákkal
+Favorites	Kedvencek
+February	február
+Fewer options	Kevesebb lehetőség
+File not found. Check the full path.	A fájl nem található. Ellenőrizd a teljes útvonalat.
+File picker unavailable. Type or paste a path.	A fájlválasztó nem érhető el. Írd be vagy illeszd be az útvonalat.
+File picker unavailable. Use built-in sounds.	A fájlválasztó nem érhető el. Használd a beépített hangokat.
+File removed	Fájl eltávolítva
+File transfers	Fájlátvitelek
+File unavailable.	A fájl nem érhető el.
+Filename	Fájlnév
+Files in {title}	Fájlok itt: {title}
+Files removed	Fájlok eltávolítva
+Files unavailable	A fájlok nem érhetők el
+Fill in readable passwords at the next sign-in	Az olvasható jelszavak kitöltése a következő bejelentkezéskor
+Filter by person	Szűrés személyre
+Filter servers	Szerverek szűrése
+Find	Keresés
+Find a setting	Beállítás keresése
+Find an emoji	Emoji keresése
+Find by name or address	Keresés név vagy cím alapján
+Find by name or ID	Keresés név vagy azonosító alapján
+Find in saved messages	Keresés a mentett üzenetekben
+Find people and channels	Emberek és csatornák keresése
+Find someone	Keress valakit
+Finish the current action and choose a bookmark again.	Fejezd be az aktuális műveletet, majd válassz újra könyvjelzőt.
+Finish typing first	Előbb fejezd be az írást
+Finish your drafts and disconnect before changing identity.	Identitásváltás előtt fejezd be a piszkozataidat, és csatlakozz le.
+Finish your drafts and disconnect first.	Előbb fejezd be a piszkozataidat, és csatlakozz le.
+Finish your drafts before changing identity.	Identitásváltás előtt fejezd be a piszkozataidat.
+Flat	Egyenletes
+Folder	Mappa
+Folder created.	Mappa létrehozva.
+Folder name	Mappa neve
+Follow	Követés
+Food	Étel
+For	Időtartam
+For Arabic text, install Noto Sans Arabic and reopen the app.	Arab szöveghez telepítsd a Noto Sans Arabic betűtípust, és nyisd meg újra az alkalmazást.
+For example, Headset	Például Headset
+Forget	Elfelejtés
+Forget contact…	Névjegy elfelejtése…
+Forget this contact? This also removes the local name, note and any block.	Elfelejted ezt a névjegyet? Ezzel a helyi név, a jegyzet és az esetleges letiltás is törlődik.
+Formatting exceeds 1024 bytes. Shorten to send.	A formázás túllépi az 1024 bájtot. Küldés előtt rövidítsd le.
+Found {bookmarks} and {identities}	Találat: {bookmarks} és {identities}
+Found {count} items @one	{count} elem található
+Found {count} items @other	{count} elem található
+Found {items}	Találat: {items}
+Friday rehearsal	Pénteki próba
+Friend	Barát
+Friends	Barátok
+Friends only	Csak barátok
+From	Feladó
+From a person	Egy személytől
+From TeamSpeak 3	TeamSpeak 3-ból
+# Who filed a complaint
+From {name}	Beküldte: {name}
+From {name} · {date}, {time}	Beküldte: {name} · {date}, {time}
+From {sender_label}	Feladó: {sender_label}
+Front	Elöl
+Full path	Teljes útvonal
+GB	GB
+Give a reason	Adj meg indokot
+Give permission to talk?	Engedélyezed a beszédet?
+Global key	Globális billentyű
+Go to message	Ugrás az üzenethez
+Go to original message	Ugrás az eredeti üzenethez
+Go to servers	Ugrás a szerverekhez
+Good	Jó
+Group changed. Choose a group again.	A csoport megváltozott. Válassz újra csoportot.
+Group copied.	Csoport másolva.
+Group created.	Csoport létrehozva.
+Group deleted.	Csoport törölve.
+Group name	Csoport neve
+Group renamed.	Csoport átnevezve.
+Group shortcut assigned	Csoport-gyorsbillentyű hozzárendelve
+Group shortcut removed	Csoport-gyorsbillentyű eltávolítva
+Group whisper	Suttogás csoportnak
+Groups	Csoportok
+Groups and permissions	Csoportok és jogosultságok
+Groups for {name}	Csoportok: {name}
+Guest password	Vendégjelszó
+Guest password created.	Vendégjelszó létrehozva.
+Guest password removed.	Vendégjelszó eltávolítva.
+Guest passwords	Vendégjelszavak
+Guest passwords are no longer available.	A vendégjelszavak már nem érhetők el.
+Handle	Kezelés
+Handle this to clear the warning.	Kezeld ezt, hogy eltűnjön a figyelmeztetés.
+Handle this to write again.	Kezeld ezt, hogy újra írhass.
+Handled copies are deleted on close.	A kezelt másolatok bezáráskor törlődnek.
+Handled locally	Helyben kezelve
+Has	Tartalmaz
+Has link	Van benne hivatkozás
+Hear myself	Saját hangom hallgatása
+Hear · {server_title_for}	Hallgatás · {server_title_for}
+Held text	Visszatartott szöveg
+Held text full. Extra text not kept.	A visszatartott szöveg helye betelt. A többletszöveg elvész.
+Held text full. Extra text not kept. {keys}	A visszatartott szöveg helye betelt. A többletszöveg elvész. {keys}
+Held text {count}	Visszatartott szöveg {count}
+Held text · {keys}	Visszatartott szöveg · {keys}
+Held {keys}	Visszatartva: {keys}
+Held · {held}	Szünet · {held}
+Held. Esc to continue.	Visszatartva. Folytatás: Esc.
+HH:MM or YYYY-MM-DD HH:MM	HH:MM vagy YYYY-MM-DD HH:MM
+Hidden	Rejtett
+Hide banner	Banner elrejtése
+Hide now	Elrejtés most
+Hide private details	Személyes adatok elrejtése
+History is off. Only messages from this session are available.	Az előzmények ki vannak kapcsolva. Csak a mostani munkamenet üzenetei érhetők el.
+history messages typing reactions hide	előzmények üzenetek gépelés reakciók elrejtés
+History unavailable. Install SQLite 3 and restart.	Az előzmények nem érhetők el. Telepítsd az SQLite 3-at, és indítsd újra.
+History · {history}    Saved · {saved}    Reminders · {reminders}	Előzmények · {history}    Mentett · {saved}    Emlékeztetők · {reminders}
+Hold a key while you speak	Tarts nyomva egy billentyűt, amíg beszélsz
+Hold to mute	Némítás nyomva tartással
+Hold {binding}	{binding} nyomva
+Hold {key} to talk from other windows.	Más ablakokból is beszélhetsz, amíg nyomva tartod: {key}.
+Hold {key} to talk · All windows	Beszédhez tartsd nyomva: {key} · Minden ablak
+Hold {key} to talk · Focused window only	Beszédhez tartsd nyomva: {key} · Csak az aktív ablak
+# Server list
+Home	Kezdőlap
+Host message	Gazdaüzenet
+How you talk	Hogyan beszélsz
+ID · {id}	ID · {id}
+Identities	Identitások
+# TeamSpeak identity
+Identity	Identitás
+Identity list full.	Az identitáslista megtelt.
+Identity name	Identitás neve
+Identity operation timed out. Check the file before retrying.	Az identitásművelet túllépte az időkorlátot. Ellenőrizd a fájlt, mielőtt újrapróbálod.
+Identity options	Identitás beállításai
+Identity unavailable	Az identitás nem érhető el
+Identity unavailable. Edit this bookmark.	Az identitás nem érhető el. Szerkeszd ezt a könyvjelzőt.
+Idle	Tétlen
+Import	Importálás
+Import folder	Mappa importálása
+Import from TeamSpeak 3	Importálás TeamSpeak 3-ból
+Import identity	Identitás importálása
+Import WAV folder	WAV-mappa importálása
+Imported {count} items from TeamSpeak 3. @one	{count} elem importálva TeamSpeak 3-ból.
+Imported {count} items from TeamSpeak 3. @other	{count} elem importálva TeamSpeak 3-ból.
+Imported · {done}    Skipped · {skipped} (duplicates or unavailable)	Importálva · {done}    Kihagyva · {skipped} (ismétlődő vagy nem elérhető)
+In	Itt
+In 1 hour	1 óra múlva
+In 10 minutes	10 perc múlva
+In a conversation	Beszélgetésben
+In a dialog	Párbeszédablakban
+In chat, hold the list key to whisper.	Suttogáshoz tartsd nyomva a lista billentyűjét a csevegésben.
+In other apps	Más alkalmazásokban
+In server chat	A szervercsevegésben
+In your channel	A csatornádban
+In {room}	Itt: {room}
+in {room}	itt: {room}
+In-app alerts only	Értesítések csak az alkalmazásban
+Inbox	Beérkezett
+Inbox · {due} due	Beérkezett · {due} esedékes
+Include my sent voice	Az elküldött hangom is legyen benne
+Include private keys	Privát kulcsokkal együtt
+Incorrect password. Try again or ask an administrator for the password.	Hibás jelszó. Próbáld újra, vagy kérd el a jelszót egy adminisztrátortól.
+Input during focus change. Copy to use it.	Ablakváltás közben beírt szöveg. Másold ki, ha kell.
+Input too large. Draft unchanged.	Túl hosszú szöveg. A piszkozat nem változott.
+Inside	Belül
+Install libsodium to protect private keys.	A privát kulcsok védelméhez telepítsd a libsodium könyvtárat.
+Interface settings	Felület beállításai
+Interface size	Felület mérete
+Invalid backup.	Érvénytelen biztonsági mentés.
+Invalid directory	Érvénytelen könyvtár
+Invalid measurements	Érvénytelen mérések
+Invalid message	Érvénytelen üzenet
+Invalid or duplicate identity	Érvénytelen vagy ismétlődő identitás
+Invalid or duplicate server	Érvénytelen vagy ismétlődő szerver
+Invalid page	Érvénytelen oldal
+Invalid session	Érvénytelen munkamenet
+Invitation copied. Share it privately.	Meghívó másolva. Privátban oszd meg.
+Invitation queued · Waiting: {count}	Meghívó a sorban · Várakozik: {count}
+Invitation {invite_index} of {invite_total}	Meghívó {invite_index}/{invite_total}
+It may still have arrived.	Attól még megérkezhetett.
+I’ll meet you in the lobby.	Találkozunk a lobbyban.
+January	január
+# Enter a voice channel
+Join	Belépés
+Join a channel to share files.	Fájlmegosztáshoz lépj be egy csatornába.
+Join a server to add friends from their menus.	Csatlakozz egy szerverhez, hogy a menüjükből barátokat adhass hozzá.
+Join a server to make a whisper list.	Suttogólista készítéséhez csatlakozz egy szerverhez.
+Join a TeamSpeak 3 server.	Csatlakozz egy TeamSpeak 3 szerverhez.
+Join a voice channel to play sounds.	Hangok lejátszásához lépj be egy hangcsatornába.
+Join before sending	Küldés előtt lépj be
+Join channel	Belépés a csatornába
+Join fixed channel	Belépés a rögzített csatornába
+Join next channel	Belépés a következő csatornába
+Join not confirmed.	A belépés nincs megerősítve.
+Join or leave chosen group	Be- vagy kilépés a választott csoportból
+Join previous channel	Belépés az előző csatornába
+Join the original channel first.	Előbb lépj be az eredeti csatornába.
+Join this channel first.	Előbb lépj be ebbe a csatornába.
+Join to send	Küldéshez lépj be
+Join to send · To	Küldéshez lépj be · Címzett
+Join {channel_title} to read and write here	Itt csak belépés után olvashatsz és írhatsz: {channel_title}
+Join {title}	Belépés: {title}
+Is	Állapot
+Joined	A csatornán
+Joined the server	Csatlakozott a szerverhez
+Joined   {joined}	Belépve   {joined}
+Joined room	Beléptél a csatornába
+Joined room unavailable	A csatornád nem érhető el
+Joining	Belépés
+Joins	Belépések
+July	július
+June	június
+KB	KB
+Keep	Megtartás
+Keep 7 days	Megőrzés 7 napig
+Keep current password	Jelenlegi jelszó megtartása
+Keep editing	Szerkesztés folytatása
+Keep hidden	Maradjon rejtve
+Keep in bookmarks	Megtartás a könyvjelzők között
+Keep leaves the original in Review.	Megtartáskor az eredeti az Áttekintésben marad.
+Keep listening here	Hallgatás folytatása itt
+Keep messages after closing	Üzenetek megőrzése bezárás után
+Keep running in the bar when closed	Bezáráskor fusson tovább a sávon
+Keep the mic open after release	Mikrofon nyitva tartása elengedés után
+Keep them for	Megőrzés ideje
+Keep your current choices for saving messages and how long to keep them.	Az üzenetek mentésére és megőrzési idejére vonatkozó jelenlegi beállításaid megtartása.
+Keep your password safe. It can’t be recovered.	Őrizd meg a jelszavadat. Nem állítható vissza.
+Kept in {origin}	Megőrizve itt: {origin}
+Kept on {title} until deleted.	Törlésig megőrizve itt: {title}.
+# Keyboard binding
+Key	Billentyű
+Key already in use	A billentyű már foglalt
+Key copied. Share it privately.	Kulcs másolva. Privátban oszd meg.
+Key created.	Kulcs létrehozva.
+Key or side button…	Billentyű vagy oldalsó gomb…
+Key removed.	Kulcs eltávolítva.
+keyboard keys bindings hotkeys	billentyűzet billentyűk hozzárendelések gyorsbillentyűk
+Keys	Billentyűk
+Keys work only in Bloody TS.	A billentyűk csak a Bloody TS-ben működnek.
+Keywords	Kulcsszavak
+Kick	Kirúgás
+Kick from channel…	Kirúgás a csatornából…
+Kick from server…	Kirúgás a szerverről…
+Kick selection ({count})	Kijelöltek kirúgása ({count})
+Kick {name} from channel?	Kirúgod a csatornából: {name}?
+Kick {name} from server?	Kirúgod a szerverről: {name}?
+Kicked from channel	Kirúgva a csatornából
+Kicked from server	Kirúgva a szerverről
+Kicks	Kirúgások
+Kind	Típus
+Language	Nyelv
+language theme size text compact motion window font	nyelv téma méret szöveg tömör mozgás ablak betűtípus
+Last joined	Utolsó belépés
+Last messages	Utolsó üzenetek
+Last minute	Utolsó perc
+Last visit	Utolsó látogatás
+Last week	Utolsó hét
+Late press ignored. Press Enter again.	Későn nyomtad meg, nem számít. Nyomj újra Entert.
+Latest	Legújabb
+Latest   Ctrl+J	Legújabb   Ctrl+J
+Latest message	Legújabb üzenet
+Leave offline message	Offline üzenet hagyása
+Leave unchanged	Ne változzon
+Leave {voice_host}	Kilépés: {voice_host}
+Leaves	Kilépések
+Left	Balra
+Left the server	Elhagyta a szervert
+Left {voice_host}	Kiléptél: {voice_host}
+Less bass	Kevesebb basszus
+Let others see when I’m typing	Mások lássák, amikor gépelek
+Lift ban	Kitiltás feloldása
+Lift the ban on {title}?	Feloldod a kitiltást: {title}?
+Light	Világos
+Limit	Limit
+Limit 8192 bytes	Legfeljebb 8192 bájt
+Limit reached. Reset another person first.	Elérted a limitet. Előbb állíts alaphelyzetbe valaki mást.
+Lines {range}	{range}. sor
+Link	Hivatkozás
+Links	Hivatkozások
+Links must start with https:// or http://.	A hivatkozás https:// vagy http:// kezdetű legyen.
+List changed. Choose the entry again.	A lista megváltozott. Válaszd ki újra a bejegyzést.
+List name	Lista neve
+List name and shortcut	Lista neve és gyorsbillentyűje
+List storage full. Clear a list first.	A listák helye betelt. Előbb törölj egy listát.
+List {number}	{number}. lista
+Listen only · Moderated channel	Csak hallgathatod · Moderált csatorna
+Listen to {name}	{name} hallgatása
+Listeners	Hallgatók
+# Settings heading or page name. Use a noun, not an activity in progress.
+Listening (heading)	Hallgatás
+# Current listening status in the voice dock.
+Listening	Hallgatod
+Listening to {name}	Ezt hallgatod: {name}
+lists recipients	listák címzettek
+Loading	Betöltés
+Loading banner	Banner betöltése
+Loading files	Fájlok betöltése
+Loading picture	Kép betöltése
+Local chat	Helyi csevegés
+Local draft	Helyi piszkozat
+Local draft only	Csak helyi piszkozat
+Local draft only · Nothing sent	Csak helyi piszkozat · Semmi nem ment el
+Local draft · {channel_title}	Helyi piszkozat · {channel_title}
+Local only	Csak helyi
+Local relay	Helyi relay
+Local test · Mic off	Helyi teszt · Mikrofon ki
+Local tests only.	Csak helyi tesztek.
+Local time · {reminder_label}	Helyi idő · {reminder_label}
+Lock	Zárolás
+Login nickname	Bejelentkezési becenév
+Louder	Hangosabb
+Lowering the limit may prevent people from reconnecting.	A limit csökkentése után lehet, hogy egyesek nem tudnak újra csatlakozni.
+Manage	Kezelés
+March	március
+Mark all read	Összes olvasottnak jelölése
+Mark as read	Olvasottnak jelölés
+Mark handled	Kezeltnek jelölés
+Mark handled?	Kezeltnek jelölöd?
+Mark mentions read	Említések olvasottnak jelölése
+Mark this conversation read	Beszélgetés olvasottnak jelölése
+Mark unread from here	Olvasatlannak jelölés innentől
+Marked as read.	Olvasottnak jelölve.
+Maximum people	Létszámkorlát
+May	május
+MB	MB
+Measuring	Mérés
+Measuring voice…	Hang mérése…
+Mentions	Említések
+Mentions includes private messages and pokes.	Az említések közé a privát üzenetek és a bökések is bekerülnek.
+Menu	Menü
+Message	Üzenet
+Message actions	Üzenetműveletek
+Message deleted.	Üzenet törölve.
+Message history	Üzenetelőzmények
+Message history unavailable	Az üzenetelőzmények nem érhetők el
+Message on {name}	Üzenet itt: {name}
+Message previews	Üzenetek előnézete
+Message privately	Privát üzenet küldése
+Message saved on this computer.	Üzenet mentve ezen a gépen.
+Message selected…	Üzenet a kijelölteknek…
+Message selection ({count})	Üzenet a kijelölteknek ({count})
+Message spacing	Üzenetek térköze
+Message text · {size} px	Üzenet szövege · {size} px
+Message unavailable.	Az üzenet nem érhető el.
+Message {recipient_label}	Üzenet: {recipient_label}
+Message {recipient_label} privately	Privát üzenet: {recipient_label}
+Messages	Üzenetek
+Mic	Mikrofon
+Mic closed · Press again	Mikrofon lezárva · Nyomd meg újra
+Mic closed. Press again to talk.	Mikrofon lezárva. Beszédhez nyomd meg újra.
+Mic closes in under 10 seconds. Release and press again.	A mikrofon 10 másodpercen belül lezár. Engedd el, és nyomd meg újra.
+Mic live	Élő mikrofon
+Mic live · Desktop	Élő mikrofon · Asztal
+Mic live · Release to stop	Élő mikrofon · Leállítás: engedd el
+Mic live · Under 10 s	Élő mikrofon · 10 mp-en belül lezár
+Mic live · Under 10 s left · Release and press again	Élő mikrofon · 10 mp-en belül lezár · Engedd el, és nyomd meg újra
+Mic live · Voice activation stays on in the background	Élő mikrofon · A hangaktiválás a háttérben is bekapcsolva marad
+Mic may resume · {chord_label} to mute	A mikrofon újra bekapcsolhat · Némítás: {chord_label}
+Mic off	Mikrofon ki
+Mic off · F2 mic  F3 sound  F4 settings	Mikrofon ki · F2 mikrofon  F3 hang  F4 beállítások
+Mic off · F2 microphone   F3 sound   F4 voice settings	Mikrofon ki · F2 mikrofon   F3 hang   F4 hangbeállítások
+Mic on	Mikrofon be
+Mic paused	Mikr. szünetel
+Mic · {owner}	Mikrofon · {owner}
+Microphone	Mikrofon
+Microphone check paused	A mikrofon ellenőrzése szünetel
+Microphone level	Mikrofon szintje
+microphone mic speakers device volume noise echo input output push to talk activation release key	mikrofon hangszóró eszköz hangerő zaj visszhang bemenet kimenet push-to-talk aktiválás elengedés billentyű
+Microphone unavailable	A mikrofon nem érhető el
+More	Több
+More actions	További műveletek
+More details	További részletek
+More options	További lehetőségek
+Move	Áthelyezés
+Move accepted.	Áthelyezés elfogadva.
+Move between areas	Váltás a területek között
+Move channel	Csatorna áthelyezése
+Move down	Mozgatás lefelé
+Move selected…	Kijelöltek áthelyezése…
+Move selection ({count})	Kijelöltek áthelyezése ({count})
+Move server down	Szerver mozgatása lefelé
+Move server up	Szerver mozgatása felfelé
+Move the files from {name} or return there first.	Vidd át a fájlokat innen: {name}, vagy előbb menj vissza oda.
+Move to channel…	Áthelyezés csatornába…
+Move to {name}	Áthelyezés ide: {name}
+Move up	Mozgatás felfelé
+Move {count} files to {channel_title} @one	{count} fájl áthelyezése ide: {channel_title}
+Move {count} files to {channel_title} @other	{count} fájl áthelyezése ide: {channel_title}
+Move {name}	{name} áthelyezése
+Moved from {name}	Átjött innen: {name}
+Moves	Váltások
+Moves your voice	Átviszi a hangodat
+Moves your voice to {title}	Átviszi a hangodat ide: {title}
+Moving a band switches to Custom.	Ha egy sávot elmozdítasz, az Egyéni beállításra vált.
+Mute all servers	Minden szerver némítása
+Mute microphone	Mikrofon némítása
+Mute sound	Hang némítása
+Mute this server	Szerver némítása
+Mute voice for me	Hang némítása nekem
+Muted while held · {held}	Nyomva tartva némít · {held}
+My groups…	Csoportjaim…
+My picture	Képem
+My profile	Profilom
+# Display name
+Name	Név
+Name limit is 64 bytes.	A név legfeljebb 64 bájt lehet.
+Name shown here	Itt látható név
+Names	Nevek
+Names, addresses, IDs and chat are hidden.	A nevek, címek, azonosítók és a csevegés rejtve vannak.
+Nature	Természet
+# Permission flag
+Negate	Negálás
+Neutral	Semleges
+New	Új
+New connection. Chat unverified.	Új kapcsolat. A csevegés nincs ellenőrizve.
+New folder	Új mappa
+New group	Új csoport
+New guest password	Új vendégjelszó
+New identity	Új identitás
+New mentions will appear here.	Az új említések itt jelennek meg.
+New message	Új üzenet
+New messages will appear here.	Az új üzenetek itt jelennek meg.
+New name	Új név
+New password	Új jelszó
+New profile name	Új profilnév
+New server folder…	Új szervermappa…
+Newer	Újabb
+Next	Következő
+Next day	Következő nap
+Next page	Következő oldal
+Next results	Következő találatok
+Next sounds	Következő hangok
+Nickname	Becenév
+Nickname changed.	Becenév módosítva.
+Nickname taken · Connected as {name}	A becenév foglalt · Csatlakozva mint {name}
+Night	Éjszaka
+No	Nem
+No active guest passwords.	Nincs aktív vendégjelszó.
+No activity yet	Még nincs tevékenység
+No alerts	Nincs értesítés
+No available targets.	Nincs elérhető cél.
+No channels found	Nincs ilyen csatorna
+No complaints.	Nincs panasz.
+No days between these dates	Nincs nap a két dátum között
+No emoji found	Nincs ilyen emoji
+No expiry	Nem jár le
+No files yet	Még nincs fájl
+No groups available.	Nincs elérhető csoport.
+No incoming speech yet	Még nem érkezett beszéd
+No key	Nincs billentyű
+No longer connected	Már nincs csatlakozva
+No matches	Nincs találat
+No matches this session	Nincs találat ebben a munkamenetben
+No matches this session. Message history is off.	Nincs találat ebben a munkamenetben. Az üzenetelőzmények ki vannak kapcsolva.
+No matches. Try another name or address.	Nincs találat. Próbálj másik nevet vagy címet.
+No matching activity	Nincs megfelelő tevékenység
+No matching assignments. Turn off Set only to see all permissions.	Nincs megfelelő hozzárendelés. Az összes jogosultsághoz kapcsold ki a Csak beállított szűrőt.
+No matching channels, people or servers	Nincs megfelelő csatorna, személy vagy szerver
+No matching contacts.	Nincs megfelelő névjegy.
+No matching permissions.	Nincs megfelelő jogosultság.
+No matching servers	Nincs megfelelő szerver
+No matching settings	Nincs megfelelő beállítás
+No messages found	Nincs ilyen üzenet
+No messages yet	Még nincs üzenet
+No names or addresses	Nevek és címek nélkül
+No offline messages.	Nincs offline üzenet.
+No other channels available.	Nincs más elérhető csatorna.
+No other people or saved contacts.	Nincs más személy vagy mentett névjegy.
+No people found	Nincs ilyen személy
+No readable passwords found. Encrypted passwords stay behind.	Nincs olvasható jelszó. A titkosított jelszavak nem kerülnek át.
+No recent speech	Mostanában senki nem beszélt
+No reminders	Nincs emlékeztető
+No results	Nincs találat
+No saved messages	Nincs mentett üzenet
+No saved servers	Nincs mentett szerver
+No server storage available.	Nincs elérhető szervertárhely.
+No supported items found. Close TeamSpeak 3 and try again.	Nincs támogatott elem. Zárd be a TeamSpeak 3-at, és próbáld újra.
+No topic	Nincs téma
+No transfers yet.	Még nincs átvitel.
+No unread mentions	Nincs olvasatlan említés
+No unsent text remains.	Nem maradt el nem küldött szöveg.
+No unused keys to show.	Nincs megjeleníthető fel nem használt kulcs.
+No upload permission reported.	A szerver nem közölte, hogy feltölthetsz-e.
+No visible rooms	Nincs látható csatorna
+No whisper lists	Nincs suttogólista
+Nobody	Senki
+Nobody is banned.	Senki nincs kitiltva.
+Nobody is in {name} now	Most senki nincs itt: {name}
+Nobody online · mic paused	Nincs itt senki · a mikrofon szünetel
+None	Nincs
+None found	Nincs találat
+Not available	Nem érhető el
+Not confirmed	Nincs megerősítve
+Not connected	Nincs csatlakozva
+Not followed	Nem követed
+Not followed · Follow channel	Nem követed · Csatorna követése
+Not sent	Nincs elküldve
+Not sent   ·   {failure_reason}	Nincs elküldve   ·   {failure_reason}
+Not sent. Copy to use this text.	Nincs elküldve. Másold ki, ha kell a szöveg.
+Not testing	Nincs teszt
+Not visible	Nem látható
+Not visible · {title}	Nem látható · {title}
+Note	Jegyzet
+Notifications	Értesítések
+November	november
+October	október
+Off	Ki
+Off by default. Stored only on this computer.	Alapból kikapcsolva. Csak ezen a gépen tárolódik.
+Off · Keep Bloody TS in front to talk.	Ki · Beszédhez tartsd előtérben a Bloody TS-t.
+# Connection state
+Offline	Offline
+Offline directory	Offline könyvtár
+Offline directory   ·   Local draft only	Offline könyvtár   ·   Csak helyi piszkozat
+Offline draft	Offline piszkozat
+Offline draft · {name}	Offline piszkozat · {name}
+Offline message	Offline üzenet
+Offline message sent.	Offline üzenet elküldve.
+Offline messages	Offline üzenetek
+Offline messages fit 1024 bytes. Shorten this draft first.	Az offline üzenet legfeljebb 1024 bájt lehet. Előbb rövidítsd le a piszkozatot.
+Offline or not visible	Offline vagy nem látható
+Offline sample	Offline minta
+Offline · {title}	Offline · {title}
+Older	Régebbi
+Older messages. Join to see new ones.	Régebbi üzenetek. Az újakhoz lépj be.
+Omarchy bar	Omarchy-sáv
+Omarchy bar unavailable	Az Omarchy-sáv nem érhető el
+On	Be
+On server	A szerveren
+On this server · {real}	Ezen a szerveren · {real}
+One file per person instead of one for all.	Személyenként egy fájl a közös helyett.
+One WAV per speaker in a .tracks folder.	Beszélőnként egy WAV egy .tracks mappában.
+Online	Online
+Online elsewhere	Máshol online
+Online on	Online itt:
+Only Bloody TS users see reactions	A reakciókat csak a Bloody TS felhasználói látják
+Only Bloody TS users see reactions and channel typing.	A reakciókat és a csatornában gépelést csak a Bloody TS felhasználói látják.
+Only events seen while connected appear here.	Itt csak az látszik, ami a csatlakozásod ideje alatt történt.
+Only followed channels show people	Csak a követett csatornákban látszanak az emberek
+Only one login per address. Saving turns off startup for {server} ({name}).	Címenként csak egy bejelentkezés lehet. Mentéskor kikapcsol az indításkori csatlakozás itt: {server} ({name}).
+Only when your microphone transmits.	Csak amikor a mikrofonod közvetít.
+Only you	Csak te
+Only you hear the test.	A tesztet csak te hallod.
+Only you see this name and note. They follow this TeamSpeak ID.	Ezt a nevet és jegyzetet csak te látod. Ehhez a TeamSpeak-azonosítóhoz tartoznak.
+Only you see this.	Ezt csak te látod.
+Only you · {pad_label}	Csak te · {pad_label}
+# Switch to an already connected server or open an item
+Open	Megnyitás
+Open a private draft · Ctrl+Enter	Privát piszkozat megnyitása · Ctrl+Enter
+Open at	Megnyitás itt:
+Open channel files	Csatornafájlok megnyitása
+Open chat	Csevegés megnyitása
+Open Client identity to create your first key before including keys.	Kulcsok hozzáadása előtt nyisd meg a Kliensidentitás részt, és hozd létre az első kulcsodat.
+Open draft	Piszkozat megnyitása
+Open folder	Mappa megnyitása
+Open licences	Licencek megnyitása
+Open link	Hivatkozás megnyitása
+Open menu	Menü megnyitása
+Open picture	Kép megnyitása
+Open sample	Minta megnyitása
+Open server	Szerver megnyitása
+Open someone’s menu and choose Add friend.	Nyisd meg valakinek a menüjét, és válaszd a Barát hozzáadása lehetőséget.
+Open the original chat first.	Előbb nyisd meg az eredeti csevegést.
+Open this address?	Megnyitod ezt a címet?
+Open this identity first.	Előbb nyisd meg ezt az identitást.
+Opened	Megnyitva
+Opened the licences folder.	A licencek mappája megnyitva.
+Opened · {date}	Megnyitva · {date}
+Opens when you speak	Beszédre kapcsol be
+Optional	Nem kötelező
+Or start here	Vagy kezdd itt
+Or type a name, such as :joy:	Vagy írj be egy nevet, például :joy:
+Orange	Narancs
+Organize servers	Szerverek rendezése
+Original chat unavailable. Copy the draft to keep it.	Az eredeti csevegés nem érhető el. Ha kell a piszkozat, másold ki.
+Original message unavailable.	Az eredeti üzenet nem érhető el.
+Original unavailable. Showing the kept copy.	Az eredeti nem érhető el. A megőrzött másolat látható.
+Original unavailable. Showing the kept excerpt.	Az eredeti nem érhető el. A megőrzött részlet látható.
+Other	Egyéb
+Other contacts	Egyéb névjegyek
+Out	Kimenet
+Outgoing voice loss is not available.	A kimenő hang vesztesége nem mérhető.
+Outgoing voice loss not available. Incoming loss uses gaps in server voice packet IDs.	A kimenő hang vesztesége nem mérhető. A bejövő veszteség a szerver hangcsomag-azonosítóinak kihagyásaiból számolódik.
+Over 1024 bytes. Shorten to send.	Több mint 1024 bájt. Küldés előtt rövidítsd le.
+Overdue	Lejárt
+Overdue · {date}	Lejárt · {date}
+Overview	Áttekintés
+P to preview · Enter to turn a sound on or off	P: előzetes · Enter: hang be- vagy kikapcsolása
+P to preview · Space to choose a sound	P: előzetes · Szóköz: hang kiválasztása
+Parent channel	Szülőcsatorna
+Parent folder	Szülőmappa
+Participant {count}	{count}. résztvevő
+Password	Jelszó
+Paste	Beillesztés
+Paste exceeds 8192 bytes.	A beillesztett szöveg túllépi a 8192 bájtot.
+Pause	Szünet
+Pause or resume recording	Felvétel szüneteltetése vagy folytatása
+Paused	Szünetel
+Paused while muted	Némítás alatt szünetel
+Pending	Függőben
+Pending server confirmation	A szerver megerősítésére vár
+People	Emberek
+People  {count}	Emberek  {count}
+People and channels	Emberek és csatornák
+People and mail	Emberek és posta
+People in your channel can hear you.	A csatornádban lévők hallhatnak téged.
+People watching will see names and messages.	Aki nézi, látja a neveket és az üzeneteket.
+Permanent	Állandó
+Permanent · Stays until deleted	Állandó · Törlésig megmarad
+Permission denied	Nincs jogosultságod
+Permission removed.	Jogosultság eltávolítva.
+Permission saved.	Jogosultság mentve.
+Permission to talk granted.	Beszéd engedélyezve.
+Permissions	Jogosultságok
+Permissions in this person’s channel at the time of lookup.	A személy csatornájában a lekérdezéskor érvényes jogosultságok.
+Person	Személy
+Person details	Személy részletei
+Person no longer available.	A személy már nem érhető el.
+Person volume	Személy hangereje
+Picture file	Képfájl
+Picture preview	Kép előnézete
+Picture removed.	Kép eltávolítva.
+Picture updated.	Kép frissítve.
+Picture was removed	A kép el lett távolítva
+Ping	Ping
+Ping good	Jó ping
+Ping poor	Gyenge ping
+Ping unavailable	A ping nem érhető el
+Ping unstable	Ingadozó ping
+Ping variation	Pingingadozás
+Ping {latency}	Ping {latency}
+Pink	Rózsaszín
+Games and sports	Játékok és sport
+Play	Lejátszás
+Play to {room}	Lejátszás itt: {room}
+Play {name} to {room}	{name} lejátszása itt: {room}
+Playing	Lejátszás
+Playing {name}	Lejátszás: {name}
+Playing {name} · You hear it too	Lejátszás: {name} · Te is hallod
+Playing · {name}	Lejátszás · {name}
+Please wait for the current transfer and try again.	Várd meg az aktuális átvitelt, és próbáld újra.
+Please wait…	Kis türelmet…
+PNG or JPEG · Max 8 MB and 4096×4096	PNG vagy JPEG · Max. 8 MB és 4096×4096
+# Send an attention request
+Poke	Megbökés
+Poke sent to {name}	Megbökted: {name}
+Poke {name}	{name} megbökése
+Poor	Gyenge
+Preset	Előbeállítás
+Press a key	Nyomj meg egy billentyűt
+Press a key combination. Esc cancels.	Nyomj meg egy billentyűkombinációt. Mégse: Esc.
+Press a key. Backspace clears it.	Nyomj meg egy billentyűt. Törlés: Backspace.
+Press again	Nyomd meg újra
+Press Enter again.	Nyomj újra Entert.
+Press Enter to save or Esc to discard.	Mentés: Enter, elvetés: Esc.
+Press Enter to save the name.	A név mentéséhez nyomj Entert.
+Press keys	Nyomd meg a billentyűket
+Preview	Előnézet
+Preview hidden	Előnézet elrejtve
+Preview locally	Meghallgatás helyben
+Preview sound	Hang meghallgatása
+Preview {name} · Only you	Előzetes: {name} · Csak te hallod
+Preview · Only you	Előzetes · Csak te hallod
+Preview · Only you hear {pad_label}	Előzetes · Csak te hallod: {pad_label}
+Preview · Voice in {name}	Előzetes · A hangod itt: {name}
+Previous chat	Előző csevegés
+Previous page	Előző oldal
+Previous results	Előző találatok
+Previous sounds	Előző hangok
+Priority speaker for me	Kiemelt beszélő nekem
+Privacy	Adatvédelem
+Private	Privát
+Private details hidden	Személyes adatok elrejtve
+Private draft · {name} · {address}	Privát piszkozat · {name} · {address}
+Private message	Privát üzenet
+Private messages	Privát üzenetek
+Private test build	Zárt tesztverzió
+Private to	Privát, címzett:
+Private · Ctrl+Enter	Privát · Ctrl+Enter
+Private · Not visible	Privát · Nem látható
+Private · Offline	Privát · Offline
+Private · Only the two of you can read this	Privát · Csak ti ketten olvashatjátok
+Privilege key	Jogosultságkulcs
+Privilege key accepted.	Jogosultságkulcs elfogadva.
+Privilege keys	Jogosultságkulcsok
+# User profile
+Profile	Profil
+Programs you run can read these files.	Az általad futtatott programok olvashatják ezeket a fájlokat.
+Public servers	Nyilvános szerverek
+Purple	Lila
+Push to talk	Push-to-talk
+Push to talk works in other apps. Click to change.	A Push-to-talk más alkalmazásokban is működik. Kattints a módosításhoz.
+Push to talk works only in Bloody TS. Click for settings.	A Push-to-talk csak a Bloody TS-ben működik. Kattints a beállításokhoz.
+Push to talk works only while Bloody TS is in front.	A Push-to-talk csak akkor működik, ha a Bloody TS van előtérben.
+Put back	Visszahelyezés
+Quality must be between 0 and 10.	A minőség 0 és 10 közötti lehet.
+Quality {value}	Minőség: {value}
+Quality · 0 to 10	Minőség · 0–10
+Queued	Sorban áll
+Quiet channel	Csatorna csendesítése
+Quiet now · {len}	Most csendes · {len}
+Quiet private chat	Privát csevegés csendesítése
+Quiet server	Szerver csendesítése
+Quiet stops alerts. Voice and unread counts stay on.	A csendes mód leállítja az értesítéseket. A hang és az olvasatlanok számlálója megmarad.
+Quiet until turned off	Csendes kikapcsolásig
+# Mute notifications until a local time
+Quiet until {stamp}	Csendes eddig: {stamp}
+Quit	Kilépés
+Quote does not fit in the draft.	Az idézet nem fér el a piszkozatban.
+# TeamSpeak identity security level and number of attempts
+Raising identity level · {level} of {goal} · Attempts {attempts}	Identitásszint emelése · {level}/{goal} · Próbálkozások: {attempts}
+React	Reagálás
+React with emoji	Reagálás emojival
+React · :{name}:	Reagálás · :{name}:
+Reaction limit reached. Remove a reaction first.	Elérted a reakciók limitjét. Előbb távolíts el egyet.
+Reactions	Reakciók
+Reactions and typing	Reakciók és gépelés
+Read mentions	Olvasott említések
+Read only. Esc opens Channels.	Csak olvasható. Az Esc megnyitja a csatornákat.
+Ready for another round?	Mehet még egy kör?
+Reason	Indok
+Reason (optional)	Indok (nem kötelező)
+Reason · {len} / 80 bytes	Indok · {len} / 80 bájt
+Reassign & delete	Átadás és törlés
+Reassign {count} to {name} before deleting this identity.	Az identitás törlése előtt add át a könyvjelzőket ({count}) ide: {name}.
+Recent	Legutóbbi
+Recent activity	Legutóbbi tevékenység
+Recent activity · {server}	Legutóbbi tevékenység · {server}
+Recent and suggested	Legutóbbi és ajánlott
+Recipient ID · {uid}	Címzett azonosítója · {uid}
+Reconnect	Újracsatlakozás
+Reconnect stopped.	Az újracsatlakozás leállt.
+Reconnect stopped. Drafts kept.	Az újracsatlakozás leállt. Piszkozatok megtartva.
+Reconnect to continue browsing files.	A fájlok böngészéséhez csatlakozz újra.
+Reconnect to open this inbox.	A postaláda megnyitásához csatlakozz újra.
+Reconnect to the original server or copy the draft.	Csatlakozz újra az eredeti szerverhez, vagy másold ki a piszkozatot.
+Reconnect to {voice_host}	Újracsatlakozás: {voice_host}
+Reconnected	Újra csatlakozva
+Reconnected · Microphone off	Újra csatlakozva · Mikrofon ki
+Reconnected. Previous channel unavailable.	Újra csatlakozva. Az előző csatorna nem érhető el.
+Reconnecting in {seconds} s	Újracsatlakozás {seconds} mp múlva
+Reconnecting · Attempt {number}	Újracsatlakozás · {number}. próbálkozás
+Record conversation…	Beszélgetés felvétele…
+Record · {recording_server}	Felvétel · {recording_server}
+# Settings heading or page name. Use a noun, not an activity in progress.
+Recording (heading)	Felvétel
+# Live status on a person who is recording.
+Recording	Felvétel folyik
+Recording controls · {recording_server}	Felvétel vezérlői · {recording_server}
+Recording · Stop	Felvétel · Leállítás
+Recording · {state}	Felvétel · {state}
+Recovered draft · {name}	Helyreállított piszkozat · {name}
+Redo	Újra
+Reduce background noise	Háttérzaj csökkentése
+Reduce echo	Visszhang csökkentése
+Reduce motion	Kevesebb mozgás
+Refresh	Frissítés
+Refresh the list to copy this key.	A kulcs másolásához frissítsd a listát.
+Registering with Hyprland…	Regisztrálás a Hyprlandnél…
+Rejected	Elutasítva
+# Time the microphone stays on after key-up
+Release delay	Elengedési késleltetés
+Release the talk key first.	Előbb engedd el a beszédbillentyűt.
+Release to return to your usual talk mode.	Engedd el, hogy visszatérj a szokásos beszédmódhoz.
+Release to stop	Engedd el
+Release {chord_label}	Engedd el: {chord_label}
+Release {chord_label} to stop	A leállításhoz engedd el: {chord_label}
+Reload settings	Beállítások újratöltése
+Remember on this computer	Megjegyzés ezen a gépen
+Remind me	Emlékeztess
+Reminder cleared	Emlékeztető törölve
+Reminder set · Inbox	Emlékeztető beállítva · Beérkezett
+Reminder · {author} · {place}	Emlékeztető · {author} · {place}
+Reminders	Emlékeztetők
+Remove	Eltávolítás
+Remove #{name}. Channel no longer exists.	Távolítsd el: #{name}. A csatorna már nem létezik.
+Remove #{name}. Channel renamed.	Távolítsd el: #{name}. A csatornát átnevezték.
+Remove a contact first. Limit 256.	Előbb távolíts el egy névjegyet. Legfeljebb 256 lehet.
+Remove a shortcut or sound first.	Előbb távolíts el egy gyorsbillentyűt vagy hangot.
+Remove an older handled copy first.	Előbb távolíts el egy régebbi kezelt másolatot.
+Remove finished transfers first.	Előbb távolítsd el a befejezett átviteleket.
+Remove friend	Barát eltávolítása
+Remove from folder	Eltávolítás a mappából
+Remove from list	Eltávolítás a listáról
+Remove from saved	Eltávolítás a mentettekből
+Remove guest password?	Eltávolítod a vendégjelszót?
+Remove my priority	Kiemelésem megszüntetése
+Remove password	Jelszó eltávolítása
+Remove permission	Jogosultság eltávolítása
+Remove picture	Kép eltávolítása
+Remove quote	Idézet eltávolítása
+Remove server?	Eltávolítod a szervert?
+Remove server…	Szerver eltávolítása…
+Remove these people from this server?	Eltávolítod ezeket az embereket a szerverről?
+Remove this key for {name}?	Eltávolítod ezt a kulcsot: {name}?
+Remove {actor}’s complaint about {title}?	Eltávolítod a panaszt? Beküldte: {actor}, érintett: {title}
+Remove {label}	{label} eltávolítása
+Remove {name} from {name2}.	{name} eltávolítása innen: {name2}.
+Remove {name} from {title}?	Eltávolítod a csoportból ({title}): {name}?
+Rename	Átnevezés
+Rename group	Csoport átnevezése
+Rename identity	Identitás átnevezése
+Rename server	Szerver átnevezése
+Rename sound · Enter to save	Hang átnevezése · Mentés: Enter
+Rename {name}	{name} átnevezése
+Renamed	Átnevezve
+Repair the contacts file before editing contacts.	A névjegyek szerkesztése előtt javítsd ki a névjegyfájlt.
+Replace	Csere
+Replace the existing local file?	Lecseréled a meglévő helyi fájlt?
+Reply	Válasz
+Replying to {colon}	Válasz neki: {colon}
+Report {name}	{name} jelentése
+Request	Kérés
+Request limit reached.	Elérted a kérések limitjét.
+Request rejected.	Kérés elutasítva.
+Request sent.	Kérés elküldve.
+Requested	Kérve
+Required	Kötelező
+Resend is off.	Az újraküldés ki van kapcsolva.
+Resend original	Eredeti újraküldése
+Resending may create a duplicate.	Újraküldéskor lehet, hogy kétszer érkezik meg.
+Reserved key. Press another key or Esc.	Foglalt billentyű. Nyomj meg egy másikat vagy az Escet.
+Reset	Alaphelyzet
+Resolve delivery before editing.	Szerkesztés előtt tisztázd, hogy megérkezett-e.
+Resolve this chat’s previous message first.	Előbb rendezd a csevegés előző üzenetét.
+Restore	Visszaállítás
+Restore and close	Visszaállítás és bezárás
+Restore backup	Biztonsági mentés visszaállítása
+Restore defaults	Alapértékek visszaállítása
+Restore private keys	Privát kulcsok visszaállítása
+Restore the identities file before editing identities.	Az identitások szerkesztése előtt állítsd vissza az identitásfájlt.
+Restored	Visszaállítva
+Restored the key for {name}.	Kulcs visszaállítva: {name}.
+Restoring replaces settings and closes Bloody TS. Only open a file you trust.	A visszaállítás lecseréli a beállításokat, és bezárja a Bloody TS-t. Csak megbízható fájlt nyiss meg.
+Results	Találatok
+Resume	Folytatás
+Resume offline sample	Offline minta folytatása
+Resume sample	Minta folytatása
+Resume the sample and clear its drafts before connecting.	Csatlakozás előtt folytasd a mintát, és töröld a piszkozatait.
+Retry	Újra
+Retry audio	Hang újrapróbálása
+Retry picture	Kép újrapróbálása
+Retry · Space	Újra · Szóköz
+Return from away	Visszatérés a távollétből
+Returning to channel…	Visszatérés a csatornába…
+Review	Áttekintés
+Review invitation	Meghívó áttekintése
+Review messages to free space.	Nézd át az üzeneteket, hogy hely szabaduljon fel.
+Review resend	Áttekintés újraküldés előtt
+Review unsent messages	El nem küldött üzenetek áttekintése
+Review · {delivery_title}	Áttekintés · {delivery_title}
+Right	Jobbra
+Roster unavailable	A névsor nem érhető el
+Same as system	Mint a rendszeré
+# Keep changes
+Save	Mentés
+Save a bookmark in Bloody TS to connect here.	Innen csatlakozáshoz ments el egy könyvjelzőt a Bloody TS-ben.
+Save as	Mentés másként
+Save bookmark	Könyvjelző mentése
+Save keywords	Kulcsszavak mentése
+Save message	Üzenet mentése
+Save permission	Jogosultság mentése
+Save recording	Felvétel mentése
+Save to	Mentés ide
+Saved	Mentve
+Saved messages	Mentett üzenetek
+Saved messages do not expire.	A mentett üzenetek nem járnak le.
+Saved to {path}	Mentve ide: {path}
+Saved until you remove them	Mentve, amíg el nem távolítod
+Saved · {amount}	Mentve · {amount}
+Saved · {label}	Mentve · {label}
+Scroll  ·  Line {start1} of {len}	Görgetés  ·  Sor: {start1}/{len}
+Scroll · {start1} of {len}	Görgetés · {start1}/{len}
+Search	Keresés
+Search channels, people, messages and servers	Keress csatornákat, embereket, üzeneteket és szervereket
+Search limit is 64 characters.	A keresés legfeljebb 64 karakter lehet.
+Search people and channels	Keress embereket és csatornákat
+Search permissions	Jogosultságok keresése
+Search · {chord_label}	Keresés · {chord_label}
+Searching	Keresés
+Searching messages	Üzenetek keresése
+See the licences folder beside the app.	Nézd meg a licencek mappáját az alkalmazás mellett.
+Select	Kijelölés
+Select all	Összes kijelölése
+Select another person.	Válassz valaki mást.
+Selected channels	Kijelölt csatornák
+Selected · {name}	Kijelölve · {name}
+Selecting a channel here only changes its alerts.	Ha itt választasz csatornát, csak az értesítései változnak.
+Selection changed. Choose the target again.	A kijelölés megváltozott. Válaszd ki újra a célt.
+Selection changed. Open the menu again.	A kijelölés megváltozott. Nyisd meg újra a menüt.
+Selection no longer available.	A kijelölés már nem érhető el.
+Semi-perm.	Félállandó
+Semi-permanent	Félig állandó
+Semi-permanent · Until server restart	Félig állandó · A szerver újraindításáig
+Send	Küldés
+Send a complaint to the server administrators.	Panasz küldése a szerver adminisztrátorainak.
+Send a private message below.	Küldj privát üzenetet alább.
+Send complaint	Panasz küldése
+Send file	Fájl küldése
+Send file to {channel_title}	Fájl küldése ide: {channel_title}
+Send file to {title} · {path}	Fájl küldése ide: {title} · {path}
+Send files · Enter	Fájlok küldése · Enter
+Send message	Üzenet küldése
+Send or cancel files before adding more.	Küldd el vagy vedd ki a fájlokat, mielőtt újakat adsz hozzá.
+Send text only	Csak szöveg küldése
+Sending as {name} · {voice_host}	Küldés mint {name} · {voice_host}
+Sending {name}	Küldés: {name}
+Sent messages cannot be recalled.	Az elküldött üzenet nem vonható vissza.
+Sent {file}.	Elküldve: {file}.
+Separate tracks	Külön sávok
+Separate with commas · Enter saves · Esc cancels	Vesszővel válaszd el · Mentés: Enter · Mégse: Esc
+September	szeptember
+Server	Szerver
+Server  Draft	Szerver  Piszkozat
+Server  {count_label}	Szerver  {count_label}
+Server accepted	A szerver elfogadta
+Server address	Szerver címe
+Server address not found	A szerver címe nem található
+Server address or invite link	Szerver címe vagy meghívó hivatkozása
+Server alerts	Szerverértesítések
+Server changed. Open the bookmark again.	A szerver megváltozott. Nyisd meg újra a könyvjelzőt.
+Server chat	Szervercsevegés
+Server default	A szerver alapértéke
+Server details	Szerver részletei
+Server folder	Szervermappa
+Server group	Szervercsoport
+Server group added.	Szervercsoport hozzáadva.
+Server group changed.	Szervercsoport módosítva.
+Server group removed.	Szervercsoport eltávolítva.
+Server groups	Szervercsoportok
+Server invitation	Szervermeghívó
+Server kick accepted.	Kirúgás a szerverről elfogadva.
+Server list full. Remove a server first.	A szerverlista megtelt. Előbb távolíts el egy szervert.
+Server name	Szerver neve
+Server not found. Check the address and spelling.	A szerver nem található. Ellenőrizd a címet és az írásmódot.
+Server options	Szerverlehetőségek
+Server password	Szerver jelszava
+Server removed · Ctrl+Z to undo	Szerver eltávolítva · Visszavonás: Ctrl+Z
+Server settings	Szerverbeállítások
+Server settings saved.	Szerverbeállítások mentve.
+Server stopped	A szerver leállt
+Server volume	Szerver hangereje
+Server volume · Double-click to reset	Szerver hangereje · Alaphelyzet: dupla kattintás
+Server welcome	Szerver üdvözlése
+Server · {server}	Szerver · {server}
+Servers	Szerverek
+Servers {number}	Szerverek {number}
+Session	Munkamenet
+Session limit reached.	Elérted a munkamenetek limitjét.
+Session timed out	A munkamenet lejárt
+# Apply the value
+Set	Beállítás
+Set away	Távollét beállítása
+Set away message	Távolléti üzenet beállítása
+Set key	Billentyű beállítása
+Set only	Csak beállított
+Set talk power above 0 to moderate.	A moderáláshoz 0 fölötti Talk Power kell.
+Settings	Beállítások
+Settings could not be saved	A beállításokat nem sikerült menteni
+Settings folder unavailable.	A beállítások mappája nem érhető el.
+Shift+Up/Down	Shift+Fel/Le
+Shift+↑ ↓	Shift+↑ ↓
+Shortcut already in use.	A gyorsbillentyű már foglalt.
+Shortcut changed · Left your config alone	Gyorsbillentyű módosítva · A konfigurációd érintetlen maradt
+Shortcut was edited · Check Hyprland settings	A gyorsbillentyűt szerkesztették · Ellenőrizd a Hyprland beállításait
+Shortcuts	Gyorsbillentyűk
+Shorten the message to 1024 bytes.	Rövidítsd az üzenetet 1024 bájtra.
+Shorten the reason to 80 bytes.	Rövidítsd az indokot 80 bájtra.
+Shorten the topic or description.	Rövidítsd le a témát vagy a leírást.
+Show details	Részletek megjelenítése
+Show host message	Gazdaüzenet megjelenítése
+Show less	Kevesebb
+Show more	Több
+Show on click only	Megjelenítés csak kattintásra
+Show once	Megjelenítés egyszer
+Show picture	Kép megjelenítése
+Show preview	Előnézet megjelenítése
+Show private details?	Megjeleníted a személyes adatokat?
+Show server banner	Szerver bannerének megjelenítése
+Show typing notices	Gépelés jelzése
+Side buttons are available for Push to talk.	A Push-to-talkhoz az egér oldalsó gombjai is használhatók.
+Signs	Jelek
+# Permission flag
+Skip	Kihagyás
+Skip interface animations.	A felület animációinak kihagyása.
+Skip · Negate	Kihagyás · Negálás
+Small voice window	Kis hangablak
+Small voice window off	Kis hangablak kikapcsolva
+Small voice window on when you switch apps	Kis hangablak alkalmazásváltáskor
+Snooze 1 hour	Halasztás 1 órával
+Snooze 10 min	Halasztás 10 perccel
+Snooze or mark done	Halasztás vagy késznek jelölés
+So your last word is not cut off.	Hogy az utolsó szavad ne vágódjon le.
+Soft	Lágy
+Soften fans, keyboards and street noise.	Tompítja a ventilátor, a billentyűzet és az utca zaját.
+Softer	Halkabb
+Some data couldn’t be read	Néhány adatot nem sikerült beolvasni
+Some emoji are missing. Install Noto Color Emoji and reopen the app.	Néhány emoji hiányzik. Telepítsd a Noto Color Emoji betűtípust, és nyisd meg újra az alkalmazást.
+Some may already have arrived.	Néhány már megérkezhetett.
+Some TeamSpeak 3 data couldn’t be read. Close TeamSpeak 3 and try again. Locked or unsupported items stay behind.	A TeamSpeak 3 néhány adatát nem sikerült beolvasni. Zárd be a TeamSpeak 3-at, és próbáld újra. A zárolt vagy nem támogatott elemek nem kerülnek át.
+# Playback
+Sound	Hang
+Sound is off · {chord_label} to enable	A hang ki van kapcsolva · Bekapcsolás: {chord_label}
+Sound louder	Hang hangosabban
+Sound name	Hang neve
+Sound off	Hang ki
+Sound options	Hangbeállítások
+Sound removed · Ctrl+Z to undo	Hang eltávolítva · Visszavonás: Ctrl+Z
+Sound restored.	Hang visszaállítva.
+Sound set	Hangkészlet
+sound set cues background noise comfort volume	hangkészlet hangjelzések háttérzaj komfortzaj hangerő
+Sound softer	Hang halkabban
+Sound unavailable · Using the built-in cue	A hang nem érhető el · A beépített jelzés szól
+Sound · {level}%	Hang · {level}%
+# Audio clips
+Soundboard	Hangpanel
+Soundboard settings	Hangpanel beállításai
+Soundboard · Open {listener_title} to play	Hangpanel · Lejátszáshoz nyisd meg: {listener_title}
+Sounds	Hangok
+Sounds · {count} · Choose a sound to preview it.	Hangok · {count} · Válassz egy hangot a meghallgatáshoz.
+Space to retry · Enter to change key	Szóköz: újra · Enter: billentyű módosítása
+Space to use this channel · Enter to change key	Szóköz: ezt a csatornát használja · Enter: billentyű módosítása
+Speak above this level to open the mic.	Beszélj e szint fölött, hogy a mikrofon bekapcsoljon.
+Speak to check your level.	Beszélj a szint ellenőrzéséhez.
+Speak to check your level. Only you see this meter.	Beszélj a szint ellenőrzéséhez. Ezt a mérőt csak te látod.
+Speakers	Hangszórók
+Speaking	Beszéd
+Start Bloody TS	Bloody TS indítása
+Start channel	Kezdőcsatorna
+Start in	Kezdés itt
+Start recording	Felvétel indítása
+Starting recording…	Felvétel indítása…
+Stop	Leállítás
+Stop channel playback before previewing.	Meghallgatás előtt állítsd le a lejátszást a csatornán.
+Stop listening to {name}	{name} hallgatásának leállítása
+Stop preview	Előzetes leállítása
+Stop reconnecting	Újracsatlakozás leállítása
+Stop recording	Felvétel leállítása
+Stop test	Teszt leállítása
+Stopping recording…	Felvétel leállítása…
+Subchannels	Alcsatornák
+Subject	Tárgy
+Switch talk mode	Beszédmód váltása
+Switch voice	Hang átváltása
+Switch voice from {source}?	Átváltod a hangot innen: {source}?
+System	Rendszer
+Tab   Message	Tab   Üzenet
+Tab changes the filter	Tab: szűrő váltása
+# Voice action
+Talk	Beszéd
+Talk here · {name}	Beszéd itt · {name}
+Talk here · {server_title_for}	Beszéd itt · {server_title_for}
+Talk power	Talk Power
+Talk power must be between 0 and 75.	A Talk Power 0 és 75 közötti lehet.
+Talk power · 0 to 75	Talk Power · 0–75
+Talk with friends on any TeamSpeak 3 server.	Beszélgess a barátaiddal bármelyik TeamSpeak 3 szerveren.
+# Settings heading or page name. Use a noun, not an activity in progress.
+Talking (heading)	Beszéd
+# Active speaker status in the dock, Find and the desktop bar.
+Talking	Beszél
+Talking in {channel}	Itt beszél: {channel}
+Talking with you	Veled beszél
+Target unavailable or busy.	A cél nem érhető el vagy foglalt.
+Teal	Kékeszöld
+TeamSpeak can’t send pictures in private chats. Send one in a channel.	A TeamSpeak nem tud képet küldeni privát csevegésben. Küldd el egy csatornában.
+TeamSpeak connections are unavailable in this build.	Ebben a verzióban nem érhetők el TeamSpeak-kapcsolatok.
+TeamSpeak error {code}	TeamSpeak-hiba: {code}
+TeamSpeak identity	TeamSpeak-identitás
+TeamSpeak identity file	TeamSpeak-identitásfájl
+TeamSpeak is unavailable. Local tests only. Voice is off.	A TeamSpeak nem érhető el. Csak helyi tesztek. A hang ki van kapcsolva.
+TeamSpeak only shows messages sent while you’re here.	A TeamSpeak csak azokat az üzeneteket mutatja, amelyeket az ittléted alatt küldtek.
+TeamSpeak sends no earlier messages.	A TeamSpeak nem küld korábbi üzeneteket.
+TeamSpeak test servers	TeamSpeak-tesztszerverek
+TeamSpeak unavailable.	A TeamSpeak nem érhető el.
+TeamSpeak’s short name service is not answering. Try again in a few minutes, or use the full server address.	A TeamSpeak rövidnév-szolgáltatása nem válaszol. Próbáld újra pár perc múlva, vagy használd a szerver teljes címét.
+Tell them why	Írd meg, miért
+Temporary	Ideiglenes
+Temporary · Disappears when empty	Ideiglenes · Eltűnik, ha kiürül
+Test	Teszt
+Test relay	Tesztrelay
+Test relay   ·   Local messages only	Tesztrelay   ·   Csak helyi üzenetek
+Test relay   ·   Only clients on this computer receive messages.	Tesztrelay   ·   Csak az ezen a gépen futó kliensek kapnak üzenetet.
+Test relay   ·   Voice off	Tesztrelay   ·   Hang ki
+Test relay  {address}	Tesztrelay  {address}
+Test sound	Hang tesztelése
+Test your audio locally.	Teszteld a hangodat helyben.
+Testing locally	Helyi teszt
+Testing locally · Mic off on server	Helyi teszt · A mikrofon a szerveren ki van kapcsolva
+Text and copies here will be lost.	Az itteni szövegek és másolatok elvesznek.
+Text kept here will be lost.	Az itt megtartott szöveg elvész.
+Text on other servers will be lost.	A többi szerveren lévő szöveg elvész.
+Text size	Szövegméret
+That address is too long.	Ez a cím túl hosszú.
+That file does not exist.	Ez a fájl nem létezik.
+That nickname is in use. Choose another nickname.	Ez a becenév foglalt. Válassz másikat.
+The channel list changed. Open the menu again.	A csatornalista megváltozott. Nyisd meg újra a menüt.
+The connection changed. Cancel and try again.	A kapcsolat megváltozott. Lépj vissza, és próbáld újra.
+The connection changed. Reopen this page from the server.	A kapcsolat megváltozott. Nyisd meg újra ezt az oldalt a szerverről.
+The destination or draft changed. Emoji not inserted.	A címzett vagy a piszkozat megváltozott. Az emoji nem lett beszúrva.
+The file changed. Download it again.	A fájl megváltozott. Töltsd le újra.
+The file size changed. Download it again.	A fájl mérete megváltozott. Töltsd le újra.
+The file transfer stopped unexpectedly.	A fájlátvitel váratlanul leállt.
+The invitation will stop working.	A meghívó nem fog többé működni.
+The newer draft stays unchanged.	Az újabb piszkozat változatlan marad.
+The server cannot find that path.	A szerver nem találja ezt az útvonalat.
+The server controls who can read and send files.	A szerver szabja meg, ki olvashat és küldhet fájlokat.
+The server did not answer. Check the address and port, then try again.	A szerver nem válaszolt. Ellenőrizd a címet és a portot, majd próbáld újra.
+The server does not allow this file operation.	A szerver nem engedi ezt a fájlműveletet.
+The server has not confirmed the upload. Refresh to check.	A szerver nem erősítette meg a feltöltést. Frissíts az ellenőrzéshez.
+The server is full. Try again when someone leaves.	A szerver megtelt. Próbáld újra, ha valaki kilép.
+The server refused that nickname. Choose another nickname.	A szerver elutasította ezt a becenevet. Válassz másikat.
+The server refused the connection. Ask its administrator about the error below.	A szerver elutasította a csatlakozást. Kérdezd meg az adminisztrátorát az alábbi hibáról.
+The server refused this request.	A szerver elutasította ezt a kérést.
+The server refused your picture change. {reason}	A szerver elutasította a kép módosítását. {reason}
+The server rejected this identity	A szerver elutasította ezt az identitást
+The server returned an invalid name.	A szerver érvénytelen nevet adott vissza.
+Theme	Téma
+There are no changes to save.	Nincs menthető módosítás.
+Things	Tárgyak
+This affects every server. You cannot undo it.	Ez minden szervert érint. Nem vonható vissza.
+This can change your own access. Make sure another administrator can restore it.	Ez a saját hozzáférésedet is megváltoztathatja. Győződj meg róla, hogy egy másik adminisztrátor vissza tudja állítani.
+This can turn message history on or off and change how long messages are kept.	Ez be- vagy kikapcsolhatja az üzenetelőzményeket, és módosíthatja az üzenetek megőrzési idejét.
+This can’t be undone.	Ez nem vonható vissza.
+This changes their permissions on the server.	Ez megváltoztatja a személy jogosultságait a szerveren.
+This changes who can connect. Check the password before saving.	Ez megváltoztatja, ki csatlakozhat. Mentés előtt ellenőrizd a jelszót.
+This changes your permissions on the server.	Ez megváltoztatja a jogosultságaidat a szerveren.
+This channel	Ez a csatorna
+This channel changed. Cancel and select it again.	A csatorna megváltozott. Lépj vissza, és válaszd ki újra.
+This channel doesn’t allow uploads.	Ez a csatorna nem engedi a feltöltést.
+This channel is full.	Ez a csatorna megtelt.
+This channel may not allow uploads.	Lehet, hogy ez a csatorna nem engedi a feltöltést.
+This chat	Ez a csevegés
+this chat	ez a csevegés
+This connection only    Tab  Filter	Csak ez a kapcsolat    Tab  Szűrő
+This destination is offline.	A címzett offline.
+This evening · 18:00	Ma este · 18:00
+This forgets the bookmark, visit history and saved identity for this address.	Ezzel törlődik a címhez tartozó könyvjelző, a látogatási előzmény és a mentett identitás.
+This identity is already in your list.	Ez az identitás már szerepel a listádon.
+This is {channel_title}	Ez itt: {channel_title}
+this list	ez a lista
+This may already have arrived.	Ez már megérkezhetett.
+This mode disconnects people after showing the host message.	Ez a mód a gazdaüzenet megjelenítése után lecsatlakoztatja az embereket.
+This name is in use.	Ez a név foglalt.
+This only clears the warning here.	Ez csak itt tünteti el a figyelmeztetést.
+This permanently deletes the private key. Without a backup you will lose access to your server groups, permissions and local conversations.	Ez véglegesen törli a privát kulcsot. Biztonsági mentés nélkül elveszíted a hozzáférést a szervercsoportjaidhoz, jogosultságaidhoz és helyi beszélgetéseidhez.
+This person is no longer available on that server.	Ez a személy már nem érhető el azon a szerveren.
+This person moved.	Ez a személy átment máshová.
+This server	Ez a szerver
+this server	ez a szerver
+This server sent something Bloody TS does not understand yet, so the connection was closed.	A szerver olyasmit küldött, amit a Bloody TS még nem ért, ezért a kapcsolat lezárult.
+This server’s identity has changed. It may have been reinstalled, or someone may be intercepting the connection.	A szerver identitása megváltozott. Lehet, hogy újratelepítették, de az is lehet, hogy valaki lehallgatja a kapcsolatot.
+This session   Tab  Filter   Enter  Person   Ctrl+Enter  Channel	Ez a munkamenet   Tab  Szűrő   Enter  Személy   Ctrl+Enter  Csatorna
+This session and up to {days} days back	Ez a munkamenet és legfeljebb az elmúlt {days} nap
+This session only	Csak ez a munkamenet
+This site will see your IP address.	Ez az oldal látni fogja az IP-címedet.
+This text will be deleted.	Ez a szöveg törlődni fog.
+Time unknown	Ismeretlen időpont
+To	Címzett
+To keep your server permissions on another computer, include your private keys and protect the backup with a password.	Ha egy másik gépen is meg akarod tartani a szerverjogosultságaidat, add hozzá a privát kulcsaidat, és védd jelszóval a biztonsági mentést.
+To {name}	Címzett: {name}
+Today	Ma
+Today {stamp}	Ma {stamp}
+Tomorrow	Holnap
+Tomorrow · 09:00	Holnap · 09:00
+Too many messages	Túl sok üzenet
+Top matches	Legjobb találatok
+Topic	Téma
+tracks wav	sávok wav
+Traffic in	Bejövő forgalom
+Traffic out	Kimenő forgalom
+Transfers	Átvitelek
+Transfers · {len}	Átvitelek · {len}
+Trust new identity and connect	Új identitás elfogadása és csatlakozás
+Try again	Próbáld újra
+Try another name or a shorter search.	Próbálj másik nevet vagy rövidebb keresést.
+Try another name or filter.	Próbálj másik nevet vagy szűrőt.
+Try another word or fewer filters.	Próbálj másik szót vagy kevesebb szűrőt.
+Try searching after a few messages.	Keress újra, ha már érkezett pár üzenet.
+ts.example.com or ts3server://…	ts.example.com vagy ts3server://…
+TS3 default	TS3 alapértelmezett
+Turn off	Kikapcsolás
+Turn off Channel Commander	Channel Commander kikapcsolása
+Turn off history and delete it?	Kikapcsolod és törlöd az előzményeket?
+Turn off in other apps · Space	Kikapcsolás más alkalmazásokban · Szóköz
+Turn off voice activation first.	Előbb kapcsold ki a hangaktiválást.
+Turn on	Bekapcsolás
+Turn on ({chord_label})	Bekapcsolás ({chord_label})
+Turn on sound first.	Előbb kapcsold be a hangot.
+Turn on sound to listen.	A hallgatáshoz kapcsold be a hangot.
+Turn on sound to preview.	A meghallgatáshoz kapcsold be a hangot.
+Turn on the mic to play to the channel.	A csatornán való lejátszáshoz kapcsold be a mikrofont.
+Turn sound on to hear yourself.	Kapcsold be a hangot, hogy halld magad.
+Turn your mic on to play to the channel. Previews work without it.	A csatornán való lejátszáshoz kapcsold be a mikrofont. A meghallgatás anélkül is működik.
+Turn your sound on to use the soundboard.	A hangpanelhez kapcsold be a hangot.
+Type a message first.	Előbb írj üzenetet.
+Type a name and press Enter.	Írj be egy nevet, és nyomj Entert.
+Type a new password	Írj be új jelszót
+Type a reply first.	Előbb írj választ.
+Type or click the field.	Írj, vagy kattints a mezőre.
+Type or paste a WAV path	Írd vagy illeszd be egy WAV útvonalát
+Typing is held. Press Esc to continue.	A gépelés vissza van tartva. Folytatás: Esc.
+Unassigned	Nincs hozzárendelve
+Unassigned input	Címzett nélküli szöveg
+Unassigned keys work only in Bloody TS.	A hozzá nem rendelt billentyűk csak a Bloody TS-ben működnek.
+Unavailable	Nem érhető el
+Unavailable · in-app alerts only	Nem érhető el · értesítések csak az alkalmazásban
+Unbind	Leválasztás
+Unblock	Letiltás feloldása
+Unblock this person before sending a message.	Üzenetküldés előtt oldd fel a személy letiltását.
+Uncommitted input	Be nem fejezett szöveg
+Unconfirmed. Copy lost on close.	Nincs megerősítve. A másolat bezáráskor elvész.
+Undo	Visszavonás
+Undo old key · {binding}	Régi billentyű visszavonása · {binding}
+Unexpected file response.	Váratlan fájlválasz.
+Unfollow	Követés leállítása
+Unfollowed channels hide names and counts.	A nem követett csatornák elrejtik a neveket és a létszámot.
+Ungroup servers	Szervermappa felbontása
+Unknown	Ismeretlen
+Unknown date · Type YYYY-MM-DD or {yesterday}	Ismeretlen dátum · Írj YYYY-MM-DD dátumot vagy ezt: {yesterday}
+Unknown person	Ismeretlen személy
+Unknown sender	Ismeretlen feladó
+Unknown server	Ismeretlen szerver
+Unlimited	Korlátlan
+Unlock	Feloldás
+Unmute voice for me	Hang visszakapcsolása nekem
+Unmute {server_title_for}	Némítás feloldása: {server_title_for}
+Unofficial   ·   Voice off	Nem hivatalos   ·   Hang ki
+Unofficial client for TeamSpeak servers	Nem hivatalos kliens TeamSpeak-szerverekhez
+Unofficial Linux client for TeamSpeak 3. No affiliation with TeamSpeak.	Nem hivatalos linuxos kliens a TeamSpeak 3-hoz. Nem áll kapcsolatban a TeamSpeakkel.
+Unread	Olvasatlan
+Unsent	Nincs elküldve
+Unsent draft	El nem küldött piszkozat
+Unsent text and copies will be lost.	Az el nem küldött szöveg és a másolatok elvesznek.
+Unsent text will be lost.	Az el nem küldött szöveg elvész.
+Unsent text, including offline mail, will be lost.	Az el nem küldött szöveg elvész, az offline üzenetekkel együtt.
+Unset	Nincs beállítva
+Unstable	Instabil
+Unsupported operation	Nem támogatott művelet
+Until I turn it off	Amíg ki nem kapcsolom
+Until removed	Eltávolításig
+Until tomorrow	Holnapig
+Until turned off	Kikapcsolásig
+Until {stamp}	Eddig: {stamp}
+Up Down	Fel Le
+Updating your picture	Képed frissítése
+Upload first, then send	Előbb feltöltés, aztán küldés
+Upload first, then send · Enter	Előbb feltöltés, aztán küldés · Enter
+Upload in progress	Feltöltés folyamatban
+Upload unconfirmed.	A feltöltés nincs megerősítve.
+Use a function key or a free Ctrl or Alt shortcut.	Használj funkcióbillentyűt, vagy szabad kombinációt Ctrl-lal vagy Alttal.
+Use a nickname of 3 to 30 characters.	3–30 karakteres becenevet használj.
+Use a shorter server name.	Használj rövidebb szervernevet.
+Use a shorter value without extra lines.	Használj rövidebb értéket, sortörés nélkül.
+Use a single file or folder name.	Egyetlen fájl- vagy mappanevet adj meg.
+Use a single line up to 128 bytes.	Egyetlen sort adj meg, legfeljebb 128 bájtban.
+Use a single line.	Egyetlen sort adj meg.
+Use a whole number or leave the limit empty.	Adj meg egész számot, vagy hagyd üresen a limitet.
+Use backup’s history settings	Az előzmények beállításai a biztonsági mentésből
+Use bloody-ts control status, watch, show, hide, mic, sound, volume, ptt, away, dnd, join, connect, disconnect or quit.	Így használd: bloody-ts control status, watch, show, hide, mic, sound, volume, ptt, away, dnd, join, connect, disconnect vagy quit.
+Use bloody-ts omarchy install or remove.	Így használd: bloody-ts omarchy install vagy remove.
+Use current	Jelenlegi használata
+Use HH:MM or a future YYYY-MM-DD HH:MM.	HH:MM vagy jövőbeli YYYY-MM-DD HH:MM formátumot használj.
+Use in games and other apps	Használat játékokban és más alkalmazásokban
+Use in offline message	Használat offline üzenetben
+Use in other apps	Használat más alkalmazásokban
+Use in other apps · Space	Használat más alkalmazásokban · Szóköz
+Use key	Kulcs használata
+Use one line up to {count} characters.	Egyetlen sort adj meg, legfeljebb {count} karakterrel.
+Use picture	Kép használata
+Use privilege key	Jogosultságkulcs használata
+Use server setting	A szerver beállítása szerint
+Use {key} in games and other apps too?	Játékokban és más alkalmazásokban is használod? {key}
+Use {key} in other apps?	Más alkalmazásokban is használod? {key}
+Used by a whisper list or sound.	Egy suttogólista vagy hang használja.
+Used by sound · {name}	Hang használja · {name}
+Used by the desktop talk shortcut.	Az asztali beszédbillentyű használja.
+Used by whisper · {name}	Suttogás használja · {name}
+# A shortcut is already in use
+Used by {name}.	Már használja: {name}.
+Used often	Gyakran használt
+Valid for	Érvényesség
+Value	Érték
+version licences	verzió licencek
+View chat	Csevegés megtekintése
+View poke	Bökés megtekintése
+View reminders	Emlékeztetők megtekintése
+Viewing {name}	Ezt nézed: {name}
+# Settings page for microphone and playback
+Voice	Hang
+Voice activation	Hangaktiválás
+Voice activation stays on in other windows.	A hangaktiválás más ablakokban is bekapcsolva marad.
+Voice in {name}	Hang itt: {name}
+Voice in {owner}	Hang itt: {owner}
+Voice loss · in	Hangveszteség · bejövő
+Voice lost	Elveszett hang
+Voice off	Hang ki
+Voice profile	Hangprofil
+Voice settings	Hangbeállítások
+Volume	Hangerő
+Volume for you	Hangerő neked
+Wait	Várj
+Wait a moment before reacting again.	Várj egy kicsit, mielőtt újra reagálsz.
+Wait before speaking…	Várj a beszéddel…
+Wait for confirmation.	Várd meg a megerősítést.
+Wait for the current transfer.	Várd meg az aktuális átvitelt.
+Wait for the previous request, then refresh.	Várd meg az előző kérést, aztán frissíts.
+Wait for the previous selection to finish.	Várd meg, amíg az előző kiválasztás befejeződik.
+Wait for the server and try again.	Várd meg a szervert, és próbáld újra.
+Wait for the server.	Várd meg a szervert.
+Waiting for desktop approval…	Várakozás az asztal jóváhagyására…
+Waiting for the server…	Várakozás a szerverre…
+Waiting for your last session to end…	Várakozás az előző munkameneted végére…
+# Previous nickname
+Was {name}	Korábban: {name}
+Welcome message	Üdvözlő üzenet
+Welcome to Bloody TS	Üdv a Bloody TS-ben
+What happened?	Mi történt?
+When voice moves here, switch devices, levels, talk mode, shortcuts and sounds.	Amikor a hang ide kerül át, váltsanak vele az eszközök, a szintek, a beszédmód, a gyorsbillentyűk és a hangok is.
+When you switch away · {chord_label}	Amikor elváltasz innen · {chord_label}
+# Settings heading or page name. Use a noun, not an activity in progress.
+Whisper (heading)	Suttogás
+# Badge when a person is whispering to you.
+Whisper	Suttog
+Whisper from {recipient_name}	Suttogás tőle: {recipient_name}
+Whisper keys · known servers only	Suttogóbillentyűk · csak ismert szerverek
+Whisper · {sending}	Suttogás · {sending}
+Whispering	Suttogás
+Whispering to {name}	Neki suttogsz: {name}
+Whispering to {name} · {detail}	Neki suttogsz: {name} · {detail}
+Who may whisper to you	Ki suttoghat neked
+Whole number	Egész szám
+# Shortcut group for app windows.
+Windows	Ablakok
+Without keys, your server permissions won’t move.	Kulcsok nélkül a szerverjogosultságaid nem kerülnek át.
+Word	Szó
+Working	Folyamatban
+Working on {name}	Folyamatban: {name}
+Working · {done} of {total}	Folyamatban · {done}/{total}
+Write a local draft	Írj helyi piszkozatot
+Write a message	Írj üzenetet
+Yes	Igen
+Yesterday	Tegnap
+# Label next to your name
+You	Te
+You are already connected to this server with this identity.	Ezzel az identitással már csatlakoztál ehhez a szerverhez.
+You are away.	Távol vagy.
+You are back.	Visszatértél.
+You are banned from this server. Contact its administrator.	Ki vagy tiltva erről a szerverről. Fordulj az adminisztrátorához.
+You are in	Itt vagy:
+You are in {room} on {host}.	Itt vagy: {room}, szerver: {host}.
+You are muted.	Némítva vagy.
+You can review and remember each password at sign-in.	Bejelentkezéskor minden jelszót átnézhetsz és megjegyeztethetsz.
+You can write again in this chat.	Újra írhatsz ebben a csevegésben.
+You don’t have permission to do this.	Ehhez nincs jogosultságod.
+You don’t have permission to make this change.	Ehhez a módosításhoz nincs jogosultságod.
+You don’t have permission to read offline messages.	Az offline üzenetek olvasásához nincs jogosultságod.
+You don’t have permission to send offline messages.	Offline üzenetek küldéséhez nincs jogosultságod.
+You don’t have permission to view this list.	A lista megtekintéséhez nincs jogosultságod.
+You have reminders waiting.	Emlékeztetőid várnak.
+You listen here	Itt hallgatsz
+You may need another administrator to restore your access.	Lehet, hogy egy másik adminisztrátornak kell visszaállítania a hozzáférésedet.
+You talk in	Itt beszélsz:
+You talk in {room}	Itt beszélsz: {room}
+You talk in {room} on {host}.	Itt beszélsz: {room}, szerver: {host}.
+You were moved	Áthelyeztek
+You whisper to	Neki suttogsz:
+Your account cannot change settings on this server.	A fiókod nem módosíthatja a beállításokat ezen a szerveren.
+your channel	a csatornád
+Your contacts	Névjegyeid
+Your data	Adataid
+Your desktop reduces motion.	Az asztalod csökkenti a mozgást.
+Your effective permissions here and where they come from.	Az itt érvényes jogosultságaid, és hogy honnan származnak.
+Your identity level is too low. Retry to raise it or ask the server administrator for help.	Túl alacsony az identitásod szintje. Próbáld újra, hogy megemeld, vagy kérj segítséget a szerver adminisztrátorától.
+Your local draft is kept until you close the app. Nothing is sent. Back or Esc returns here.	A helyi piszkozatod az alkalmazás bezárásáig megmarad. Semmi nem kerül elküldésre. A Vissza gomb vagy az Esc ide hoz vissza.
+Your microphone is off.	A mikrofonod ki van kapcsolva.
+Your microphone works	A mikrofonod működik
+Your name for them	Az általad adott név
+Your previous keys stay in the profile folder.	A korábbi kulcsaid a profilmappában maradnak.
+Your saved messages will stay on this computer.	A mentett üzeneteid ezen a gépen maradnak.
+Your servers	Szervereid
+Your whisper lists	Suttogólistáid
+You’re all caught up	Mindent elolvastál
+You’re here with {count} other people. Say hello. @one	Rajtad kívül még {count} ember van itt. Köszönj be!
+You’re here with {count} other people. Say hello. @other	Rajtad kívül még {count} ember van itt. Köszönj be!
+You’re here with {first} and {second}. Say hello.	Itt van {first} és {second} is. Köszönj be!
+You’re here with {name}. Say hello.	Itt van {name} is. Köszönj be!
+You’re in this channel.	Ebben a csatornában vagy.
+You’re the first one here. Invite a friend.	Te vagy itt az első. Hívj meg egy barátot!
+Zoom	Nagyítás
+{caption} · {config} · {hint} · Ctrl+C to copy	{caption} · {config} · {hint} · Másolás: Ctrl+C
+{channel_title} visible again · {stamp}	{channel_title} újra látható · {stamp}
+{codec}, quality {value}	{codec}, minőség: {value}
+{count_label} new   Ctrl+J	{count_label} új   Ctrl+J
+{count} bookmarks @one	{count} könyvjelző
+{count} bookmarks @other	{count} könyvjelző
+{count} days @one	{count} nap
+{count} days @other	{count} nap
+{count} drafts @one	{count} piszkozat
+{count} drafts @other	{count} piszkozat
+{count} found	{count} találat
+{count} held items @one	{count} visszatartott elem
+{count} held items @other	{count} visszatartott elem
+{count} identities @one	{count} identitás
+{count} identities @other	{count} identitás
+{count} messages @one	{count} üzenet
+{count} messages @other	{count} üzenet
+{count} new	{count} új
+{count} of 16 selected	{count}/16 kijelölve
+{count} people @one	{count} ember
+{count} people @other	{count} ember
+{count} results @one	{count} találat
+{count} results @other	{count} találat
+{count} selected	{count} kijelölve
+{count} selected · Right-click for actions	{count} kijelölve · Műveletek: jobb kattintás
+{count} servers @one	{count} szerver
+{count} servers @other	{count} szerver
+{count} unread messages @one	{count} olvasatlan üzenet
+{count} unread messages @other	{count} olvasatlan üzenet
+{day} {month}	{month} {day}.
+{done} of {total}	{done}/{total}
+{error} · Only in Bloody TS	{error} · Csak a Bloody TS-ben
+{filter} · Choose a date or type YYYY-MM-DD	{filter} · Válassz dátumot, vagy írd be: YYYY-MM-DD
+{flag} · Draft	{flag} · Piszkozat
+{found} · All servers · {coverage}	{found} · Minden szerver · {coverage}
+{group} in subchannels will hear you.	Hallani fognak az alcsatornákban: {group}.
+{group} in the parent channel will hear you.	Hallani fognak a szülőcsatornában: {group}.
+{group} in this channel family will hear you.	Hallani fognak ebben a csatornacsaládban: {group}.
+{group} in this channel will hear you.	Hallani fognak ebben a csatornában: {group}.
+{group} on this server will hear you.	Hallani fognak ezen a szerveren: {group}.
+{hours} h {minutes} min	{hours} óra {minutes} perc
+{key} works in Bloody TS only.	Csak a Bloody TS-ben működik: {key}.
+{label} · By name	{label} · Név szerint
+{label} · Private	{label} · Privát
+{lead} {room}. You also hear {hear}.	{lead} {room}. Ezt is hallod: {hear}.
+{len} more  ·  Next ›	még {len}  ·  Következő ›
+{len} quiet · Next ends {stamp}	{len} csendes · A következő vége: {stamp}
+{link_host} will see your IP	{link_host} látni fogja az IP-címedet
+{mark} Draft	{mark} Piszkozat
+{name} (channel group)	{name} (csatornacsoport)
+{name} (server group)	{name} (szervercsoport)
+{name} (you)	{name} (te)
+{name} can come back unless you ban them.	{name} visszajöhet, hacsak ki nem tiltod.
+{name} is typing…	{name} gépel…
+{name} is typing…  ·  Bloody TS	{name} gépel…  ·  Bloody TS
+{name} poked you	{name} megbökött
+{name} will be disconnected and cannot return until someone removes the ban.	{name} lecsatlakozik, és nem térhet vissza, amíg valaki fel nem oldja a kitiltást.
+{name} will see your message at once.	{name} azonnal látni fogja az üzenetedet.
+{name} · {count} online	{name} · {count} online
+{n} B/s	{n} B/s
+{n} dB	{n} dB
+{n} kB/s	{n} kB/s
+{n} min	{n} perc
+{n} ms	{n} ms
+{n} px	{n} px
+{n} s collected	{n} mp összegyűjtve
+{n}%	{n}%
+{people}  ·  Bloody TS	{people}  ·  Bloody TS
+{place} on {server}	{place}, {server}
+{prefix}Files to {channel_title}	{prefix}Fájlok ide: {channel_title}
+{reason} · Stayed in {name}	{reason} · Itt maradtál: {name}
+{state} · {done} of {total}	{state} · {done}/{total}
+{summary}. TS3 files stay unchanged.	{summary}. A TS3 fájljai változatlanok maradnak.
+{tip}  ·  Only Bloody TS users see reactions	{tip}  ·  A reakciókat csak a Bloody TS felhasználói látják
+{title} · Assigned	{title} · Hozzárendelve
+{title} · Unavailable	{title} · Nem érhető el
+{title} · You	{title} · Te
+{verb} {chord_label} to join or leave	{verb}: {chord_label} · csoportba be- vagy kilépés
+← → Tabs   ↑ ↓ Move   Enter Open   Tab Actions	← → Lapok   ↑ ↓ Mozgás   Enter Megnyitás   Tab Műveletek
+↑ ↓  Choose    Enter  Apply    Esc  Cancel	↑ ↓  Választás    Enter  Alkalmazás    Esc  Mégse
+↑ ↓  Select     Enter  Open message	↑ ↓  Kijelölés     Enter  Üzenet megnyitása
+✓ Remove password	✓ Jelszó eltávolítása

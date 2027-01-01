@@ -1,0 +1,81 @@
+namespace sonora
+priv fn clip_name(p:AlertPrefs,index:u64) -> str {
+    if index == 0 || index > p.clips.len() {return bank_name(p.bank.to_u64())}
+    p.clips[index-1].clone()
+}
+priv fn clip_box(a:App,i:i32) -> Area {
+    let b = alert_row(a,i)
+    let s = sizes(a)
+    let end = play_button(a,i).x-s.gap
+    let w = if b.w < 550 {least(s.small_button,b.h)} else {least(164,most(0,(end-b.x-8)*45/100))}
+    let height = least(b.h-s.tight,s.small_button)
+    area(end-w,b.y+(b.h-height)/2,w,height)
+}
+priv fn pack_folder(mut a:App,path:str) needs {std.sys.Fs} {
+    a.alerts.choose_pack = false
+    if path.is_empty() {return}
+    a.alerts.pack_note = "Choose a folder with WAV files or drop it here."
+    if !std.path.is_abs_in(std.path.host_flavor(),path) {return}
+    let root = if std.text.ascii_lower_str(path).ends_with(".wav") {std.path.parent(path) ?? {return}} else {path.clone()}
+    let files = std.sys.Fs.list(root) ?? {return}
+    let clips:Vec<str> = []
+    for f in files {
+        if clips.len() == 64 {break}
+        if valid(f.name) && f.name.len() <= 240 && std.text.ascii_lower_str(f.name).ends_with(".wav") {clips.push(f.name.clone())}
+    }
+    if clips.is_empty() {return}
+    clips.sort_by {x,y => x.cmp(y)}
+    a.alerts.prefs.folder = root.clone()
+    a.alerts.prefs.clips = clips
+    for cue in mut a.alerts.prefs.sounds {cue.file = 0}
+    a.alerts.pack_note = phrase(a.lang,"Sounds · {count} · Choose a sound to preview it.",["count",number_text(a.lang,a.alerts.prefs.clips.len())])
+    a.alerts.save = true
+}
+priv fn pack_pcm(p:AlertPrefs,cue:Cue) -> Vec<i16> needs {Chime,std.Unsafe,std.sys.Fs} {
+    if cue.file == 0 || cue.file > p.clips.len() || !std.path.is_abs_in(std.path.host_flavor(),p.folder) {return []}
+    let leaf = p.clips[cue.file-1].clone()
+    if leaf.contains("/") || !std.text.ascii_lower_str(leaf).ends_with(".wav") {return []}
+    let bytes = std.sys.Fs.read_regular_bounded("${p.folder}/$leaf",2000000) ?? {return []}
+    decode_clip(bytes,cue)
+}
+priv fn decode_clip(bytes:[u8],cue:Cue) -> Vec<i16> needs {Chime,std.Unsafe} {
+    if bytes.len() < 44 {return []}
+    let stream = Chime.io_bytes(bytes,bytes.len())
+    if stream == 0 {return []}
+    let spec = [0i32;3]
+    let data = 0u64
+    let size = 0u32
+    if !Chime.wav(stream,true,mut spec,mut data,mut size) {return []}
+    defer Chime.free(data)
+    if size > 2000000 || spec[1] < 1 || spec[1] > 2 || spec[2] < 8000 || spec[2] > 192000 {return []}
+    let pcm = 0u64
+    let length = 0i32
+    if !Chime.convert(spec,data,size.to_i32(),[0x8010i32,1,48000],mut pcm,mut length) {return []}
+    defer Chime.free(pcm)
+    if length <= 0 || length > 960000 {return []}
+    let out = Vec.with_capacity<i16>(length.to_u64()/2)
+    for i in 0..length.to_u64()/2 {
+        let v = std.ffi.Ptr.from_raw<i16>(pcm+2*i).read()
+        out.push((v.to_i32()*cue.volume.to_i32()/100).to_i16())
+    }
+    out
+}
+priv fn pack_picker(mut f:FilePicker,mut a:App) -> bool needs {ShortcutBus,std.Unsafe,Native,std.sys.Fs} {
+    if a.guard.mode != "voice" || a.alerts.page != "sounds" {
+        if f.pack {end_portal(mut f.bus);f.pack = false}
+        a.alerts.choose_pack = false
+        return true
+    }
+    if f.bus.bus == 0 {
+        if pick_start(mut f.bus,a.lang,false,false,"sounds",false) {
+            f.pack = true
+            f.bus.deadline = now()+120000000000
+            return true
+        }
+    } else if !f.pack {return false}
+    let result = if f.pack && now() < f.bus.deadline {pick_poll(mut f.bus) ?? {return false}} else {"error"}
+    end_portal(mut f.bus)
+    f.pack = false
+    pack_folder(mut a,result)
+    true
+}

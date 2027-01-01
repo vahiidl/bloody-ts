@@ -1,0 +1,36 @@
+namespace sonora
+
+priv const MOVE_PERSON: u64 = 28
+priv const KICK_CHANNEL: u64 = 29
+priv const KICK_SERVER: u64 = 30
+priv const BAN_PERSON: u64 = 31
+priv const DESTINATION: u64 = 5000
+struct MoveTarget { id: u64 = 0, name: str = "", scope: str = "" }
+
+priv fn moderating(kind: str) -> bool {
+    kind == "move" || kind == "kick_channel" || kind == "kick_server" || kind == "ban"
+}
+priv fn choose_move(mut a: App,slot: u64) {
+    if slot == MOVE_PERSON {
+        let i = a.d.people.get("1/${a.home.tools.uid}") ?? {return}
+        let current = a.d.entries[i].rid
+        home_page(mut a,"tools",DESTINATION)
+        a.home.tools.kind = "move"
+        a.home.tools.options = []
+        for e in a.d.entries {
+            if !e.row.uid.is_empty() || e.rid == current {continue}
+            a.home.tools.options.push(MoveTarget {id:e.rid,name:e.row.name.clone(),scope:scope_key(a.chat,"room","${e.rid}")})
+        }
+    } else if slot >= DESTINATION && slot-DESTINATION < a.home.tools.options.len() {
+        a.home.tools.destination = a.home.tools.options[slot-DESTINATION].clone()
+        home_page(mut a,"tools",SLOT_NAME)
+    }
+}
+priv fn can_moderate(a: App,t: ServerTools) -> bool {
+    if t.uid.is_empty() || t.uid == a.chat.uid || t.title != (a.chat.live.get(t.scope) ?? "") {return false}
+    let i = a.d.people.get("1/${t.uid}") ?? {return false}
+    if a.d.entries[i].rid != t.source.id || (a.chat.live.get(t.source.scope) ?? "") != t.source.name {return false}
+    if t.kind != "move" {return true}
+    let d: view MoveTarget = t.destination
+    d.id != 0 && scope_key(a.chat,"room","${d.id}") == d.scope && (a.chat.live.get(d.scope) ?? "") == d.name
+}

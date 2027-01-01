@@ -1,0 +1,33 @@
+#!/bin/bash
+set -euo pipefail
+id=vahid.bloody-ts
+source_dir=$(dirname "$(readlink -f "$0")")/omarchy
+plugin=${HOME:?}/.config/omarchy/plugins/$id
+managed() { [[ -L $plugin && $(readlink "$plugin") == "$source_dir" ]]; }
+case ${1:-} in
+  install)
+    omarchy plugin validate "$source_dir"
+    mkdir -p "${plugin%/*}"
+    new=false
+    if ! managed; then
+      ln -sT "$source_dir" "$plugin" || { echo "A different plugin is already installed here." >&2; exit 1; }
+      new=true
+    fi
+    if ! omarchy-shell shell rescanPlugins >/dev/null || ! omarchy bar put "$id" --section right; then
+      if $new && managed; then unlink "$plugin"; fi
+      exit 1
+    fi
+    ;;
+  update)
+    if managed; then omarchy-shell shell reloadPlugins >/dev/null; fi
+    ;;
+  remove|uninstall)
+    if managed; then
+      omarchy plugin remove "$id" --yes
+    elif [[ ${1:-} == remove && ( -e $plugin || -L $plugin ) ]]; then
+      echo "This copy is managed elsewhere." >&2
+      exit 1
+    fi
+    ;;
+  *) echo 'Usage: bloody-ts omarchy install|remove' >&2; exit 2 ;;
+esac

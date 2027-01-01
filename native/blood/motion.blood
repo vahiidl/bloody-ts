@@ -1,0 +1,363 @@
+namespace sonora
+// Keep the final pixels canonical. A cosmetic tick only touches the bounded
+// patch and never republishes a recipient, a hit list or a read receipt.
+struct Motion {
+    old_ink:Vec<u64> = [], cues:Cues = Cues {},
+    hot:Area = area(0,0,0,0), down:bool = false, hint:Area = area(0,0,0,0), bad:Area = area(0,0,0,0),
+    restyle:bool = false, fold_revision:u64 = 0, shrink:bool = false,
+    repair: bool = false, picker: bool = false, warm: i32 = 0, receiver: str = "", placement: bool = false, files: bool = false,
+    person: bool = false, home: bool = false, notice: str = "", dark: bool = false, veiled: bool = false, private: bool = false, session: u64 = 0,
+    start: u64 = 0, span: u64 = 0, tick: u64 = 0,
+    box: Area = area(0,0,0,0), pixels: Vec<u32> = [],
+    travel:i32 = 0, ink: u32 = 0, alpha: i32 = 0, slide: i32 = 0, toggle: i32 = 0,
+    hidden: bool = false, system_reduce: bool = false,
+    page: str = "", layer: Area = area(0,0,0,0), panel: str = "",
+    selected: Area = area(0,0,0,0), shift: i32 = 0, hover: bool = false,
+    candidate:i32 = -1, manage: u64 = 0, tip: u64 = 0
+}
+priv fn motion_wait(m: Motion,t: u64) -> i32 {
+    if m.hidden {return -1}
+    let wait = if m.tick == 0 {-1i32} else {wait_ms(m.tick,t)}
+    if m.manage != 0 {wait = sooner(wait,wait_ms(m.manage,t))}
+    if m.tip == 0 {wait} else {sooner(wait,wait_ms(m.tip,t))}
+}
+priv fn motion_event(mut c: Canvas,kind: u64) {
+    if kind == FRAME_READY && c.motion.tick != 0 {c.motion.tick = 1}
+    if kind == 0x401 {c.ui.keyboard = false}
+    if kind == 0x203 || kind == 0x209 || kind == 0x216 {c.motion.hidden = true}
+    if kind == 0x202 || kind == 0x204 || kind == 0x20b || kind == 0x20e {c.motion.hidden = false}
+    if lost_surface(kind) || (kind >= 0x300 && kind <= 0x403 && kind != 0x400) {
+        c.motion.manage = 0;c.motion.tip = 0;c.ui.tips = false
+    }
+    if kind == 0x204 || (lost_surface(kind) && (kind != 0x20d || c.motion.tick != 0 || c.motion.picker)) {
+        c.motion.repair = true
+    }
+    if c.motion.hidden {c.motion.tick = 0}
+}
+priv fn motion_pixels(mut c: Canvas,save: bool) needs {Native} {
+    let b = screen_area(c,c.motion.box)
+    let size = b.w.to_u64()
+    let n = size*b.h.to_u64()
+    if save && c.motion.pixels.len() < n {c.motion.pixels = Vec.filled<u32>(n,0)}
+    for y in 0..b.h.to_u64() {
+        let start = (y+b.y.to_u64())*c.width.to_u64()+b.x.to_u64()
+        let at = y*size
+        if save {let _ = Native.copy_span(mut c.motion.pixels.items.slice_mut(at,at+size),c.pixels[start..start+size],size*4)}
+        else {let _ = Native.copy_span(mut c.pixels.items.slice_mut(start,start+size),c.motion.pixels[at..at+size],size*4)}
+    }
+}
+priv fn remaining(t: u64,start: u64,span: u64) -> i32 {
+    if span == 0 || t >= start+span {return 0}
+    let part = if t <= start {256i32} else {((start+span-t)*256/span).to_i32()}
+    (part*part+255)/256
+}
+priv fn shade_motion(mut c: Canvas,p: i32) {
+    if c.motion.toggle != 0 {
+        let b = c.motion.box
+        let right = c.motion.toggle > 0
+        let r = b.h/2-density(c.ui.compact).marker
+        fill(mut c,b,b.h/2,if right {c.theme.ink} else {c.theme.control})
+        let shift = c.motion.travel*p/256
+        let center = if right {b.w-b.h/2-shift} else {b.h/2+shift}
+        rounded(mut c,b.x+center-r,b.y+b.h/2-r,2*r,2*r,r,c.theme.canvas)
+        return
+    }
+    if c.motion.shift != 0 {
+        let m = c.motion.selected
+        rect(mut c,m.x,m.y,m.w,m.h,c.theme.chosen)
+        rounded(mut c,m.x,m.y+c.motion.shift*p/256,m.w,m.h,1,c.theme.ink)
+        return
+    }
+    let b = screen_area(c,c.motion.box)
+    let part = if c.motion.shrink {256-p} else {p}
+    let alpha = (c.motion.alpha*part/256).to_u32()
+    let dy = (c.motion.slide*part+127)/256
+    for y in 0i32..b.h {
+        let src = (most(0,y-dy)*b.w).to_u64()
+        let dst = ((y+b.y)*c.width+b.x).to_u64()
+        for x in 0..b.w.to_u64() {
+            c.pixels[dst+x] = blend(c.motion.pixels[src+x],c.motion.ink,alpha)
+        }
+    }
+}
+priv fn motion_present(mut c: Canvas,win: u64,t: u64,initial: bool) -> bool needs {Native,std.Unsafe} {
+    let p = remaining(t,c.motion.start,c.motion.span)
+    let layer = c.shm.fade.damage.w > 0
+    let fresh = layer && c.shm.fade.first
+    c.shm.cosmetic = !initial && c.motion.span == 0
+    if !initial {c.shm.patch = c.motion.box}
+    if layer {
+        if c.shm.fade.settled {p = 0}
+        // On capture the rest of the window still has its undimmed
+        // colour. Introduce the panel and the veil at the same rate.
+        c.shm.fade.part = if p <= 4 {0} else {p*254/256}
+    } else if p > 0 {
+        motion_pixels(mut c,true)
+        shade_motion(mut c,p)
+    }
+    let pending = !c.shm.tracks.is_empty() && step_tracks(mut c.shm,t)
+    c.shm.animate = pending || p != 0
+    let ok = present(win,mut c)
+    c.shm.cosmetic = false
+    if layer {
+        if ok && c.shm.fade.quick_veil && c.shm.fade.older == 0 && c.shm.fade.prior == 0 {
+            c.shm.fade.damage = c.shm.fade.layer
+            c.motion.box = screen_area(c,c.shm.fade.layer)
+        }
+        if ok && !initial && c.shm.fade.settled && c.shm.tracks.is_empty() {c.shm.previous.clear()}
+        if p == 0 || !ok {end_fade(mut c.shm.fade)}
+        else if p <= 4 {c.shm.fade.settled = true}
+    } else if p > 0 {motion_pixels(mut c,false)}
+    if !ok {
+        invalidate_motion(mut c)
+        return false
+    }
+    let shown = now()
+    if !c.shm.tracks.is_empty() {settle_tracks(mut c.shm,shown)}
+    if p == 0 {c.motion.span = 0;c.motion.box = area(0,0,0,0)}
+    else if fresh || (!layer && initial && c.motion.start == t) {c.motion.start = shown}
+    // A non-responsive compositor cannot leave a transition half painted.
+    c.motion.tick = if !c.shm.animate {0u64} else if c.shm.service != 0 {shown+80000000} else {t+4000000}
+    true
+}
+priv fn pointer_box(c:Canvas) -> Area {
+    if c.ui.bar_hot.w > 0 {return c.ui.bar_hot}
+    if !c.ui.hand || c.ui.text {return area(0,0,0,0)}
+    let b = control_at(c.ui,c.ui.x,c.ui.y)
+    if c.ui.row_hot && overlaps(c.ui.row,b) {b = c.ui.row}
+    if b.w*b.h > 80000 || b.h > 112 {return area(0,0,0,0)}
+    b
+}
+priv fn surface_track(mut c:Canvas,b:Area,closing:bool) needs {Native} {
+    let corner = (if c.ui.x > b.x+b.w/2 {1i32} else {0})+(if c.ui.y > b.y+b.h/2 {2i32} else {0})
+    tween(mut c,b,if closing {90u64} else {120},if closing {SHRINK} else {GROW},corner,0)
+}
+priv fn show_frame(mut c: Canvas,a: App,win: u64) -> bool needs {Native,std.Unsafe} {
+    let t = now()
+    if !a.privacy && !a.deck.drag.is_empty() {rail_ghost(mut c,a)}
+    let layer = c.ui.layer
+    let page = "${a.guard.mode}/${a.home.page}/${a.alerts.page}/${c.ui.tab}"
+    let pane = a.guard.mode == "channel" || a.guard.mode == "person" || a.width >= DETAILS_WIDTH
+    let panel = if !pane {""} else if person_panel(a) {a.person.clone()} else if show_channel(a) {inspected_room(a)} else {""}
+    let opening = !c.motion.page.is_empty() && c.motion.page != page
+    let previous = c.motion.layer
+    if previous.w > 0 && (layer != previous || opening) {c.shm.erase = screen_area(c,previous)}
+    c.motion.picker = a.guard.mode == "chat_emoji"
+    let dialog = c.motion.dark || c.motion.veiled
+    c.motion.dark = c.motion.veiled
+    let placement = placement_open(a) || (a.guard.mode == "menu" && !a.guard.menu.parent.is_empty()) || !a.extra.menu.owner.is_empty()
+    let popup = layer.w > 0 && (opening || previous.w == 0 || (placement && !c.motion.placement))
+    let closing = previous.w > 0 && (layer.w == 0 || (c.motion.placement && !placement))
+    c.motion.placement = placement
+    let leaving = (panel.is_empty() && !c.motion.panel.is_empty()) || (c.motion.person && !person_panel(a))
+    c.motion.person = person_panel(a)
+    let home_change = c.motion.home != at_start(a)
+    c.motion.home = at_start(a)
+    let tab = c.motion.page.ends_with("/-1") == false
+    let receiver = if a.manager {chat_scope(a.chat)} else {"preview/${a.d.current}"}
+    let changed = receiver != c.motion.receiver || c.motion.session != a.chat.session
+    let private = a.privacy || secret_field(a) || a.editor.owner.contains("password")
+    let ready = !c.motion.page.is_empty() && !a.reduce && !c.motion.system_reduce && !c.motion.hidden &&
+        !private && !c.motion.private && ((c.shm.frames > 0 && c.shm.width == c.width && c.shm.height == c.height) ||
+        (c.x11_surface && c.presented_pixels != 0))
+    let restyle = c.motion.restyle
+    let safe = ready && !changed && !restyle
+    c.motion.receiver = receiver
+    let files_closed = c.motion.files && a.guard.mode != "files"
+    c.motion.files = a.guard.mode == "files"
+    c.motion.private = private
+    c.motion.session = a.chat.session
+    let side = !panel.is_empty() && panel != c.motion.panel
+    let prior = c.motion.selected
+    c.motion.selected = c.ui.selected
+    c.motion.page = page;c.motion.layer = layer;c.motion.panel = panel
+    let folded = a.deck.fold_revision != c.motion.fold_revision
+    c.motion.fold_revision = a.deck.fold_revision
+    let uninterrupted = c.motion.tick == 0
+    if c.ui.tip.is_empty() || c.ui.down || c.motion.hidden {c.motion.tip = 0;c.ui.tips = false}
+    else if !c.ui.tips && c.motion.tip == 0 {c.motion.tip = t+480000000}
+    c.motion.restyle = false
+    let hover = c.motion.hover
+    c.motion.hover = false
+    let hot = pointer_box(c)
+    let old = c.motion.hot
+    let down = c.motion.down
+    let tip = c.motion.hint
+    let error = c.motion.bad
+    c.motion.bad = c.ui.bad;c.motion.hint = c.ui.tooltip
+    c.motion.hot = hot;c.motion.down = c.ui.down
+    let prior_cues = std.mem.replace(mut c.motion.cues,std.mem.replace(mut c.ui.cues,Cues {}))
+    if a.extra.drop.w > 0 {c.motion.cues.drag = a.extra.drop}
+    c.motion.cues.last = if a.chat.posts.is_empty() {0u64} else {a.chat.posts[a.chat.posts.len()-1].number}
+    let page_change = files_closed || home_change || (opening && (tab || c.ui.tab >= 0 || a.guard.mode == "files"))
+    let fraction = remaining(t,c.motion.start,c.motion.span)
+    let marker_y = prior.y+c.motion.shift*fraction/256
+    // Reversing a dialog needn't fall back to blending a whole screen.
+    // Carry over the earlier endpoint's ink as well as today's two masks.
+    let occupied = if safe && (popup || closing) && dialog && c.shm.tracks.is_empty() &&
+        c.shm.fade.whole && c.shm.fade.occupied.len() == c.shm.coverage.painted.len() {
+        std.mem.take(mut c.shm.fade.occupied)
+    } else {Vec.new<u64>()}
+    let behind = c.shm.fade.quick_veil && screen_area(c,c.shm.patch) != c.shm.fade.layer
+    if behind || !safe || ((popup || closing) && (dialog || c.shm.fade.damage.w > 0)) || page_change || (c.motion.shrink && a.deck.closing_folder == 0) {
+        retire_motion(mut c)
+    }
+    if ready && restyle && !changed && !opening && !popup && !closing {
+        // A palette replacement is the only full-scene colour transition.
+        // Its endpoints are real frames, never a solid background.
+        let bounds = area(0,0,c.width,c.height)
+        c.motion.box = bounds
+        c.shm.fade = Fade {damage:bounds,layer:bounds,whole:true}
+        if uninterrupted && c.motion.old_ink.len() == c.shm.coverage.painted.len() && !c.motion.old_ink.is_empty() {
+            let mask = c.shm.coverage.clone()
+            mask.previous = std.mem.take(mut c.motion.old_ink)
+            backdrop_tiles(mut c.shm.fade,mask)
+        }
+        c.motion.start = t;c.motion.span = 120000000
+        return motion_present(mut c,win,t,true)
+    }
+    if !safe && !(ready && changed && layer.w == 0 && !at_start(a)) {return present(win,mut c)}
+    let full = area(0,0,c.width,c.height)
+    if !safe || (page_change && !popup && !closing) {
+        // Only the destination is sampled. Never place the former
+        // receiver's title, transcript or editor over the new one.
+        let s = sizes(a)
+        if c.ui.tab >= 0 {
+            let b = area(settings_x(a)-2*s.pad,0,settings_width(a)+4*s.pad,c.height)
+            tween(mut c,b,138,CONTENT,6,0)
+        } else {
+            let x = side_width(a)
+            tween(mut c,area(x,0,least(660,header_end(a)-x),s.header),130,RISE,4,c.theme.canvas)
+            if a.chat.teamspeak && !at_start(a) {
+                let b = plan(a).chat
+                let top = b.y+b.h-144
+                for r in c.message_rows {top = least(top,r.box.y)}
+                for r in c.message_heads {top = least(top,r.row.y)}
+                top = most(top,b.y)
+                tween(mut c,area(b.x,top,b.w,b.y+b.h-top),130,CONTENT,5,0)
+            }
+        }
+    } else if popup || closing {
+        let b = if closing {previous} else {layer}
+        if b.w > 0 && b.h > 0 && b.x >= 0 && b.y >= 0 && b.x+b.w <= c.width && b.y+b.h <= c.height {
+            if dialog {
+                c.motion.box = full
+                c.shm.fade = Fade {damage:full,layer:screen_area(c,b),whole:true,closing,quick_veil:!closing && !c.x11_surface && search_window(a)}
+                if (uninterrupted || !occupied.is_empty()) && c.shm.coverage.w == c.width &&
+                    c.shm.coverage.h == c.height && c.shm.coverage.dark != c.shm.coverage.was_dark {
+                    c.shm.fade.occupied = move occupied
+                    backdrop_tiles(mut c.shm.fade,c.shm.coverage)
+                }
+                c.motion.span = if closing {90000000u64} else {120000000}
+                c.motion.start = t
+            } else {surface_track(mut c,b,closing)}
+        }
+        return motion_present(mut c,win,t,true)
+    } else if (side || leaving) && !at_start(a) {
+        tween(mut c,person_box(a),if leaving {100u64} else {150},if leaving {PANEL_OUT} else {PANEL_IN},18,0)
+    } else if folded {
+        let start = 0i32
+        let end = 0i32
+        for hit in c.home_hits {
+            if hit.slot < RAIL || hit.slot >= FOLDER || hit.slot-RAIL >= a.chat.saved.len() {continue}
+            if a.chat.saved[hit.slot-RAIL].folder.id != a.deck.fold_id {continue}
+            if start == 0 {start = hit.box.y}
+            end = hit.box.y+hit.box.h
+        }
+        if end > start {
+            c.motion.box = area(0,start,rail_width(a),end-start)
+            c.motion.toggle = 0;c.motion.shift = 0
+            c.motion.ink = c.theme.rail
+            c.motion.shrink = a.deck.closing_folder != 0
+            c.motion.span = 110000000
+            c.motion.slide = 6
+            c.motion.alpha = if c.motion.shrink {242} else {148}
+            c.motion.start = t
+            return motion_present(mut c,win,t,true)
+        }
+        return present(win,mut c)
+    }
+    if safe && !opening && !changed && !side && !leaving {
+        if tip != c.ui.tooltip {
+            if tip.w > 0 {surface_track(mut c,tip,true)}
+            if c.ui.tooltip.w > 0 {surface_track(mut c,c.ui.tooltip,false)}
+        }
+        if hover && a.deck.drag.is_empty() {
+            if old != hot && old.w > 0 {tween(mut c,old,120,CROSS,0,0)}
+            if hot.w > 0 && (hot != old || down != c.ui.down) {
+                tween(mut c,hot,if c.ui.down {0u64} else if down {96} else {80},CROSS,0,0)
+            }
+        }
+        let next_cues = std.mem.replace(mut c.motion.cues,Cues {})
+        cue_motion(mut c,prior_cues,next_cues)
+        c.motion.cues = move next_cues
+        if error != c.ui.bad && c.ui.bad.w > 0 {tween(mut c,c.ui.bad,150,SHAKE,0,c.theme.canvas)}
+    }
+    if c.shm.fade.damage.w == 0 && !c.motion.shrink {
+        let b = area(0,0,0,0)
+        if prior.h > 0 && c.ui.selected.h > 0 && prior.x == c.ui.selected.x && prior.y != c.ui.selected.y {
+            let m = c.ui.selected
+            c.motion.shift = marker_y-m.y;c.motion.toggle = 0
+            b = area(m.x,least(marker_y,m.y),m.w,most(marker_y+prior.h,m.y+m.h)-least(marker_y,m.y))
+        } else if c.ui.flipped != 0 {
+            b = c.ui.toggle
+            let moving = if b == c.motion.box && c.motion.toggle == 0-c.ui.flipped {c.motion.travel*fraction/256} else {0i32}
+            c.motion.travel = b.w-b.h-moving
+            c.motion.toggle = c.ui.flipped;c.motion.shift = 0
+        }
+        if b.w > 0 && b.h > 0 && b.x >= 0 && b.y >= 0 && b.x+b.w <= c.width && b.y+b.h <= c.height {
+            tween(mut c,b,0,CROSS,0,0)
+            c.motion.start = t;c.motion.span = 125000000;c.motion.box = b
+        }
+    }
+    if c.motion.span == 0 && c.shm.tracks.is_empty() {return present(win,mut c)}
+    motion_present(mut c,win,t,true)
+}
+
+priv fn retire_motion(mut c: Canvas) needs {Native} {
+    if !c.shm.tracks.is_empty() {
+        for track in c.shm.tracks {
+            let b = track.box
+            let e = c.shm.erase
+            if e.w == 0 {c.shm.erase = b}
+            else {
+                let x = least(e.x,b.x);let y = least(e.y,b.y)
+                c.shm.erase = area(x,y,most(e.x+e.w,b.x+b.w)-x,most(e.y+e.h,b.y+b.h)-y)
+            }
+        }
+        release_tracks(c.shm.tracks)
+        c.shm.tracks.clear()
+        c.shm.patch = area(0,0,0,0)
+    }
+    c.shm.animate = false
+    c.motion.span = 0
+    c.motion.shift = 0;c.motion.toggle = 0;c.motion.shrink = false
+    let patch = c.shm.patch
+    let old = c.motion.box
+    if c.motion.tick != 0 && (old.x < patch.x || old.y < patch.y || old.x+old.w > patch.x+patch.w || old.y+old.h > patch.y+patch.h) {
+        c.shm.patch = area(0,0,0,0)
+    }
+    if c.shm.fade.whole {c.shm.patch = area(0,0,c.width,c.height);c.shm.erase = c.shm.patch}
+    else if c.shm.fade.damage.w > 0 {
+        // Until settled neither buffer is guaranteed to match the canvas.
+        // Include both the old layer and a newly dismissed nested layer.
+        let d = c.shm.fade.damage
+        let e = c.shm.erase
+        if e.w == 0 {c.shm.erase = d}
+        else {
+            let x = least(d.x,e.x);let y = least(d.y,e.y)
+            c.shm.erase = area(x,y,most(d.x+d.w,e.x+e.w)-x,most(d.y+d.h,e.y+e.h)-y)
+        }
+    }
+    end_fade(mut c.shm.fade)
+    c.motion.tick = 0
+}
+
+// A failed publication rolls back the hit map. No later animation can
+// then assume the front buffer belongs to the attempted receiver.
+priv fn invalidate_motion(mut c:Canvas) needs {Native} {
+    retire_motion(mut c)
+    c.motion.page = ""
+    c.shm.frames = 0
+    c.presented_pixels = 0
+}

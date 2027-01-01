@@ -1,0 +1,40 @@
+namespace ts3session
+
+test "guest permissions follow dictionary and rights in either order and list secrets stay inside the helper" {
+    let s = new()
+    online(mut s,1)
+    receive(mut s,1,"notifyclientneededpermissions permid=53 permvalue=1",100)
+    assert s.active.guests == 0
+    receive(mut s,1,"notifypermissionlist permid=53 permname=b_virtualserver_modify_temporary_passwords",100)
+    assert next_event(mut s).contains("guest_rights") && s.active.guests == 2
+    dispatch(mut s,Request {op:"admin",session:1,id:18,kind:"guests"})
+    assert transmit(mut s,1) == "servertemppasswordlist return_code=18"
+    receive(mut s,1,OK,100)
+    receive(mut s,1,"notifyservertemppasswordlist nickname=Actor uid=fake desc=Workshop pw_clear=test-only start=100 end=3700 tcid=1",100)
+    let e = next_event(mut s)
+    assert e.contains("Workshop") && !e.contains("test-only")
+    let q = Request {op:"admin",session:1,id:19,kind:"guest_remove",snapshot:18,item:1}
+    assert !guest_command(s.active,q).is_empty()
+    q.snapshot = 1
+    assert guest_command(s.active,q).is_empty()
+    receive(mut s,1,"notifyclientneededpermissions permid=53 permvalue=0",100)
+    assert s.active.guests == 0
+}
+
+test "server menus use the supplied dictionary and group membership thresholds" {
+    let p = Policy {}
+    let perms = parse("notifyclientneededpermissions permid=2 permvalue=25")?
+    read_rights(mut p,perms)
+    assert menu_limits(p).is_empty()
+    p.names.insert(2,"b_channel_create_temporary")
+    p.names.insert(5,"b_channel_create_child")
+    assert !menu_limits(p).contains("create") && menu_limits(p).contains("create_child")
+    p.names.insert(6,"b_channel_create_modify_with_codec_opusvoice")
+    assert menu_limits(p).contains("create")
+    p.names.insert(2,"i_group_member_add_power")
+    p.names.insert(3,"b_client_ban_list")
+    p.names.insert(4,"b_client_use_channel_commander")
+    assert menu_limits(p).contains("b_client_ban_list") && menu_limits(p).contains("b_client_use_channel_commander")
+    let rows = parse("servergrouplist n_member_addp=75|n_member_addp=25")?
+    assert group_restricted(p,rows.rows[0],false) && !group_restricted(p,rows.rows[1],false)
+}

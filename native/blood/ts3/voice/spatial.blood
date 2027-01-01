@@ -1,0 +1,56 @@
+namespace voice
+
+// Horizontal plane in front of (-y) and behind (+y) the listener.
+@derive(Copy) pub struct Place { pub x: i32 = 0, pub y: i32 = 0 }
+pub fn position(mut v: Session,move places: Map<str,Place>) {
+    v.call.mixer.places = move places
+}
+priv fn switch_layout(mut s: Stream) -> bool needs {Audio} {
+    let channels = if s.stereo {1i32} else {2}
+    if !Audio.clear(s.handle) || !Audio.source(s.handle,[0x8010,channels,48000],0) {return false}
+    s.stereo = !s.stereo
+    true
+}
+// At the sides the far ear receives the sound up to 0.58 ms later
+// and 10 dB quieter. Rear sources are shaded with a one-pole filter.
+// Retain the last samples across packet boundaries, including PLC.
+priv fn spatial_sample(mut s: Speaker,mut sum: [i32],pcm: [i32],gain: i32,p: Place) {
+    let x = std.num.clamp(p.x,-100,100)
+    let y = std.num.clamp(p.y,-100,100)
+    let side = if x < 0 {-x} else {x}
+    let depth = if y < 0 {-y} else {y}
+    let delay = (side*28/100).to_u64()
+    let near = gain*20000/(200+side+depth)
+    let far = near*(100-side*7/10)/100
+    let rear = if y > 0 {y*75/100} else {0}
+    let ear = if x > 0 {1u64} else {0}
+    let tail = [0i32;28]
+    for i in 0..samples {
+        let sample = pcm[i]
+        s.shade = sample+(s.shade-sample)*rear/100
+        let late = if i < delay {s.tail[28+i-delay]} else if delay == 0 {s.shade} else {tail[(i-delay)%28]}
+        tail[i%28] = s.shade
+        sum[2*i+ear] += (s.shade.to_i64()*near.to_i64()/10000).to_i32()
+        sum[2*i+1-ear] += (late.to_i64()*far.to_i64()/10000).to_i32()
+    }
+    for i in 0..28 {s.tail[i] = tail[(samples-28+i)%28]}
+}
+priv fn output_frame(mut v: Session,mut clean: [i16],mut reference: [i16],pad: Option<[i32;960]>) -> Transfer needs {Opus,Audio} {
+    let channels = if v.speaker.stereo {2u64} else {1u64}
+    let n = channels*samples
+    let sum = [0i32;1920]
+    accumulate(mut v.call.mixer,mut sum[..n])
+    render_local(mut v,mut sum[..n])
+    if v.call.file.open {
+        for i in 0..samples {clean[i] = saturate((sum[i*channels]+sum[(i+1)*channels-1])/2)}
+    }
+    if pad is .Some(extra) {for i in 0..n {sum[i] += extra[i/channels]}}
+    if v.chime != 0 {hold_chime(mut v,mut sum[..n])}
+    clips.process(mut v.call.mixer.output,v.call.mixer.tone,mut sum[..n],v.streams)
+    let pcm = [0i16;1920]
+    for i in 0..n {pcm[i] = sum[i].to_i16()}
+    if v.echo_on {
+        for i in 0..samples {reference[i] = ((sum[i*channels]+sum[(i+1)*channels-1])/2).to_i16()}
+    }
+    play(mut v,pcm[..n])
+}

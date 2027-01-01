@@ -1,0 +1,98 @@
+namespace sonora
+priv const ALARM_ACTIONS: [str;3] = ["open","snooze","done"]
+priv const INBOX_TABS: [str;3] = ["unread","mentions","reminders"]
+priv fn inbox_secondary(t: Theme) -> u32 {
+    if t.light {mix(t.dim,t.ink,58)} else {t.dim}
+}
+priv fn inbox_background(mut c: Canvas,b: Area,selected: bool,focus: i32) {
+    ui_row(mut c,b,c.theme.floating,selected,selected && focus == 0)
+    if selected {rect(mut c,b.x,b.y+5,2,b.h-10,c.theme.accent)}
+}
+priv fn alarm_count(a: App) -> u64 {
+    let n = a.deck.remote.due
+    for r in a.deck.reminders.rows {
+        if !r.fired {break}
+        if !r.opened && reminder_visible(a,r.item) {n += 1}
+    }
+    n
+}
+// The bell owns only the selection. The reminder store owns the excerpt
+// and its delivery state, including reminders for disconnected servers.
+priv fn alarm_refresh(mut a: App) {
+    let rows: Vec<CatchUp> = []
+    // Acknowledged reminders stay available below those still due.
+    for due in [true,false] {
+        for r in a.deck.reminders.rows {
+            if (r.fired && !r.opened) != due || !reminder_visible(a,r.item) {continue}
+            if r.key == a.deck.inbox.anchor {a.deck.inbox.selected = rows.len().to_i32()}
+            rows.push(CatchUp {scope:r.key.clone(),address:"",session:0,first:0,through:0,
+                host:saved_host(a.chat,r.item),place:if r.item.chat.starts_with("direct/") {private_label(r.item)} else {r.item.place.clone()},uid:r.item.sender.clone(),
+                name:r.item.author.clone(),at:r.due,opened:r.opened,undo_until:if can_undo_alarm(a.deck.reminders,r,0) {a.deck.reminders.prior} else {0},count:0,tagged:if r.fired && !r.opened {1} else {0},
+                body:r.item.body.replace("\n"," ")})
+        }
+    }
+    if !a.deck.remote.rows.is_empty() {
+        for row in a.deck.remote.rows {rows.push(row.clone())}
+        rows.sort_by {x,y => if x.tagged != y.tagged {y.tagged.cmp(x.tagged)} else {x.at.cmp(y.at)}}
+        for i in 0..rows.len() {if rows[i].scope == a.deck.inbox.anchor {a.deck.inbox.selected = i.to_i32()}}
+    }
+    a.deck.inbox.rows = move rows
+    inbox_reveal(mut a)
+    a.deck.inbox.change = a.deck.change
+    a.deck.inbox.last = a.chat.next_post
+    a.finder.pending = false
+    a.finder.revision += 1
+}
+priv fn alarm_command(mut a: App,cmd: str,index: u64) needs {Native} {
+    let key = a.deck.inbox.rows[index].scope.clone()
+    if a.deck.inbox.rows[index].session != 0 {
+        if cmd == "open" {find_close(mut a);a.deck.reminders.from_bell = true;a.deck.reminders.open = key}
+        else {request_remote(mut a,key,if cmd == "snooze" {"reminder/ten"} else if cmd == "undo" {"reminder/undo"} else {"reminder/done"})}
+        return
+    }
+    let i = reminder_index(a.deck.reminders,key) ?? {return}
+    let r = a.deck.reminders.rows[i].clone()
+    if cmd == "open" {
+        find_close(mut a)
+        a.deck.reminders.from_bell = true
+        a.deck.reminders.open = key
+    } else if cmd == "snooze" || cmd == "done" || cmd == "undo" {
+        reschedule(mut a,r,if cmd == "snooze" {"reminder/ten"} else if cmd == "undo" {"reminder/undo"} else {"reminder/done"})
+        a.deck.inbox.focus = 0
+    }
+}
+priv fn alarm_row(mut c: Canvas,a: App,b: Area,i: u64) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    let t = c.theme
+    let v: view Inbox = a.deck.inbox
+    let r: view CatchUp = v.rows[i]
+    let line = (b.h-2*s.tight)/3
+    let x = b.x+s.gap
+    let end = b.x+b.w-s.gap
+    let y = b.y+s.tight
+    let date = if reminder_date(r.at) == reminder_date(quiet_clock()) {phrase(c.lang,"Today {stamp}",["stamp","${local_digits(c.lang,stamp(r.at))}"])} else {reminder_label(r.at)}
+    let time = if r.opened {phrase(c.lang,"Opened · {date}",["date","$date"])} else if r.tagged > 0 {phrase(c.lang,"Due · {date}",["date","$date"])} else {date.clone()}
+    let tw = column_width(mut c,time,s.small,true)+s.gap
+    let undo = r.undo_until > quiet_clock()
+    if undo {
+        let box = area(end-tw-64,y,60,line)
+        ui_button(mut c,box,tr(c.lang,"Undo"),"",false)
+        c.library_view.buttons.push(LibraryHit {cmd:"undo",box,index:i})
+    }
+    let later = if r.at > quiet_clock() {phrase(c.lang,"+10 min · {time}",["time",local_digits(c.lang,stamp(r.at+600))])} else {tr(c.lang,"Snooze 10 min")}
+    ui_text(mut c,area(x,y,end-x-tw-if undo {64} else {0},line),"${r.host} · ${r.place}",s.small,false,inbox_secondary(t),false)
+    ui_text(mut c,area(end-tw,y,tw,line),time,s.small,true,if r.tagged > 0 {t.alert} else {inbox_secondary(t)},true)
+    let w = if b.w > 530 {248i32} else {220}
+    ui_text(mut c,area(x,y+line,end-x-w-s.gap,line),r.name,s.body,true,t.ink,false)
+    ui_text(mut c,area(x,y+2*line,end-x-w-s.gap,line),r.body,s.body,false,t.ink,false)
+    let start = end-w
+    let labels = [tr(c.lang,"Open"),later,tr(c.lang,"Done")]
+    for j in 0..3 {
+        let width = if j == 1 {w/2} else {w/4}
+        let box = area(start,y+line+(2*line-s.small_button)/2,width-s.tight,s.small_button)
+        ui_button(mut c,box,labels[j],"neutral",v.selected == i.to_i32() && v.focus == j.to_i32())
+        c.library_view.buttons.push(LibraryHit {cmd:ALARM_ACTIONS[j],box,index:i})
+        start += width
+    }
+    c.library_view.buttons.push(LibraryHit {cmd:"open",box:b,index:i})
+}

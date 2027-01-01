@@ -1,0 +1,107 @@
+namespace sonora
+priv fn launch_transfer(mut p: Helper,plan: str) -> bool needs {Child} {
+    provide {std.mem.Arena} {
+        let path = std.ffi.CStr.from_str(p.path) ?? {return false}
+        let flag = c"--transfer"
+        p.process = Child.launch([path.as_ptr(),flag.as_ptr(),0u64],true)
+    }
+    if !attach(mut p) {return false}
+    p.polite = true
+    p.bytes = std.bytes.of_str(plan)
+    p.bytes.push(10)
+    true
+}
+priv fn file_progress(mut p: Helper,mut f: Files) -> Option<str> needs {Child} {
+    let lost = "The file transfer stopped unexpectedly."
+    if !p.bytes.is_empty() {
+        let n = Child.write(p.input,p.bytes[p.offset..p.bytes.len()])
+        if n == 0 && Child.status(p.input) != 3 {return .Some(lost)}
+        p.offset += n
+        if p.offset < p.bytes.len() {return .None}
+        p.offset = 0
+        p.bytes.clear()
+    }
+    let n = Child.read(p.output,mut p.buffer.items.slice_mut(0,16384))
+    if n == 0 && Child.status(p.output) != 3 {return .Some(lost)}
+    for b in p.buffer[0..n] {
+        if b != 10 {
+            if p.line.len() >= 4096 {return .Some(lost)}
+            p.line.push_byte(b)
+            continue
+        }
+        let status = std.json.decode_bytes<Progress>(p.line) ?? {return .Some(lost)}
+        p.line.clear()
+        if status.done {return .Some(status.error.clone())}
+        f.bytes = status.bytes
+    }
+    .None
+}
+priv fn service_files(mut a: App,mut p: Helper) -> bool needs {Child,std.os.Libc,std.sys.Env,std.sys.Fs,Native} {
+    if a.privacy || (a.guard.mode != "files" && !(a.guard.mode == "close" && a.guard.return_files) && a.shares.active == 0 && a.files.form != "access") || !file_destination(a) {
+        if p.process != 0 {stop(mut p)}
+        if a.files.session != 0 {a.files = Files {id:a.files.id}}
+        if a.guard.mode == "files" {resume_editing(mut a);return true}
+        return false
+    }
+    if a.d.rooms.lookup("1/${a.files.room}") is .Some(i) && a.files.title != a.d.entries[i].row.name {
+        a.files.title = a.d.entries[i].row.name.clone()
+        return true
+    }
+    if a.files.pending != "transfer" && a.files.pending != "stop" && p.process != 0 {stop(mut p)}
+    if a.files.downloads.is_empty() {a.files.downloads = download_folder()}
+    if a.files.form == "put" && a.files.pending.is_empty() && a.files.checked != a.files.value {check_upload(mut a.files);return true}
+    if a.files.submit {file_submit(mut a.files);enqueue_transfer(mut a);return true}
+    if a.files.pending.is_empty() {a.files.stopped = false;return false}
+    if a.files.started == 0 {a.files.started = now()}
+    if a.files.pending != "transfer" {
+        if !a.files.loading && now() >= a.files.started+500000000 {a.files.loading = true;return true}
+        return false
+    }
+    advance_file(mut a.files,mut p)
+}
+priv fn advance_file(mut f: Files,mut p: Helper) -> bool needs {Child} {
+    let failed = false
+    if !f.plan.is_empty() {
+        let plan = std.mem.replace(mut f.plan,"")
+        failed = !f.stopped && !launch_transfer(mut p,plan)
+    }
+    if f.stopped && f.form == "put" && f.remote > 0 && p.process != 0 &&
+       p.bytes.is_empty() && Child.write(p.input,"!") == 1 {
+        f.note = "Cancelled."
+        let remote = f.remote
+        file_query(mut f,"stop","/","put",remote)
+        return true
+    }
+    let old = f.bytes
+    let error = if f.stopped {"Cancelled."} else if failed {"Cannot start the transfer helper."}
+        else {file_progress(mut p,mut f) ?? {return old != f.bytes}}
+    stop(mut p)
+    f.pending = ""
+    f.view = LibraryView {}
+    let put = f.form == "put"
+    f.stopped = false
+    let dir = f.path.clone()
+    if !error.is_empty() {
+        f.error = error.clone()
+        let id = f.remote
+        if id > 0 {
+            f.note = error.clone()
+            file_query(mut f,"stop","/",if put {"put"} else {"get"},id)
+        }
+    } else {
+        f.dropped = false
+        f.form = ""
+        f.note = if put {"Checking upload…"} else {"Saved to ${f.local}"}
+        if put {f.verifying = true;file_query(mut f,"list",dir,"",0)}
+    }
+    true
+}
+priv fn files_wait(a: App,transfer: Helper,portrait: Helper,time: u64) -> i32 {
+    if a.preview.waiting || a.banner.waiting || transfer.process != 0 || portrait.process != 0 {return 12}
+    if !a.files.outbound.is_empty() || !a.pictures.outbound.is_empty() {return 8}
+    if a.shares.wanted.is_empty() && !a.files.pending.is_empty() && !a.files.loading {return wait_ms(a.files.started+500000000,time)}
+    if a.guard.mode != "files" && a.files.pending.is_empty() && !a.pictures.waiting && !a.pictures.queue.is_empty() && a.chat.pending.kind.is_empty() {
+        return wait_ms(a.pictures.next,time)
+    }
+    -1
+}

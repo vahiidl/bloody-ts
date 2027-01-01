@@ -1,0 +1,61 @@
+namespace sonora
+
+priv fn plasma_session(desktop: str,session: str) -> bool {
+    for name in std.text.split(desktop,":") {
+        if std.text.ascii_lower_str(name) == "kde" {return true}
+    }
+    desktop.is_empty() && session == "true"
+}
+
+priv fn plasma_key(text: str,section: str,key: str) -> str {
+    let active = false
+    let value = ""
+    for raw in text.lines() {
+        let line = raw.trim()
+        if line.starts_with("[") {active = line == section;continue}
+        if !active {continue}
+        let at = line.find("=") ?? {continue}
+        if line[0..at].trim() == key {value = line[at+1..line.len()].trim().clone()}
+    }
+    value
+}
+
+priv fn read_plasma(p: Paths) -> DesktopType needs {Native,std.Unsafe,std.sys.Fs} {
+    let path = "${p.config}/kdeglobals"
+    let dpi = "${p.config}/kcmfonts"
+    let globals = preferences(path)
+    let fonts = preferences(dpi)
+    let d = plasma_type(globals,fonts,p.x11)
+    // An empty or unreadable snapshot can be an interrupted rewrite.
+    // Actual removal restores the defaults.
+    if globals.trim().is_empty() && !absent(path) {d.bad_font = true;d.bad_scale = true}
+    if fonts.trim().is_empty() && !absent(dpi) {d.bad_scale = true}
+    d
+}
+
+// QFont writes family, point size and pixel size before the style fields.
+// -1 in the point column selects the explicit pixel size.
+priv fn plasma_type(globals: str,fonts: str,x11: bool) -> DesktopType {
+    let d = DesktopType {font:"Noto Sans 10",explicit_font:true,scale:1.0}
+    let raw = plasma_key(globals,"[General]","font")
+    if !raw.is_empty() {
+        let parts = std.text.split(raw,",")
+        if parts.len() < 3 || parts[0].trim().is_empty() {d.bad_font = true}
+        else {
+            let size = if parts[1] == "-1" {"${parts[2]}px"} else {parts[1].clone()}
+            let spec = "${parts[0]} $size"
+            if description(spec) is .Some(_) && size_candidate(size) {d.font = spec}
+            else {d.bad_font = true}
+        }
+    }
+    // KWin scales Wayland windows. X11 global scaling and a forced font
+    // DPI describe the same adjustment, so never multiply them together.
+    let dpi = plasma_key(fonts,"[General]",if x11 {"forceFontDPI"} else {"forceFontDPIWayland"})
+    let forced = !dpi.is_empty() && dpi != "0"
+    let raw_scale = if forced {dpi.clone()} else if x11 {plasma_key(globals,"[KScreen]","ScaleFactor")} else {""}
+    if !raw_scale.is_empty() {
+        let scale = (std.num.parse_f64(raw_scale) ?? 0.0)/if forced {96.0} else {1.0}
+        if scale >= 0.25 && scale <= 4.0 {d.scale = scale} else {d.bad_scale = true}
+    }
+    d
+}

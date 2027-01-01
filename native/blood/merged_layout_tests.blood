@@ -1,0 +1,132 @@
+namespace sonora
+test "Home and its menus distinguish the active login when parked or in front" {
+    let a = server_app()
+    let addr = a.chat.address.clone()
+    a.chat.saved = [Saved {address:addr.clone(),name:"Riley"},Saved {address:addr.clone(),name:"Sam",shortcut:5}]
+    assert select_bookmark(mut a,1)
+    assert a.chat.saved[0].name == "Sam"
+    for parked in [false,true] {
+        a.chat.connected = !parked
+        if parked {
+            a.chat.address = "another.example"
+            a.deck.badges.push(Badge {address:addr.clone(),online:true,retry:false,unread:false,mentions:0,retained:false})
+        }
+        a.home.browsing = parked
+        for i in 0..2 {
+            let m = ContextMenu {}
+            menu_server(mut m,a,i)
+            let row = home_action(a,a.chat.saved[i])
+            assert row.live == (i == 0)
+            assert m.options[0].text == (if row.live {"Open chat"} else {"Connect"})
+            assert rail_status(a,RAIL+i).online == row.live
+        }
+    }
+}
+test "a second startup choice names the displaced login before saving" {
+    let a = server_app()
+    let addr = a.chat.address.clone()
+    a.chat.saved = [Saved {address:addr.clone(),name:"Riley",alias:"Work",startup:true,bookmark:true},
+        Saved {address:addr.clone(),name:"Sam",shortcut:1,pin:TEST_PIN.clone()}]
+    a.home.selection = 1
+    open_bookmark(mut a)
+    assert !editing_bookmark(a) && startup_notice(a).is_empty()
+    pick_arrival(mut a,BOOK_START)
+    assert startup_notice(a).contains("Work (Riley)") && a.chat.saved[0].startup
+    pick_arrival(mut a,SLOT_CONNECT)
+    assert !a.chat.saved[0].startup && a.chat.saved[1].startup
+    a.home.selection = 1
+    open_bookmark(mut a)
+    assert editing_bookmark(a) && startup_notice(a).is_empty()
+    new_bookmark(mut a)
+    a.home.address = addr
+    pick_arrival(mut a,BOOK_START)
+    assert startup_notice(a).contains("Sam")
+}
+test "server suffixes and alternate logins stay out of new bookmarks" {
+    provide {Unicode,Native} {
+        for retry in [false,true] {
+            let a = server_app()
+            finish_switch(mut a,1)
+            if retry {
+                ended(mut a.chat,"TeamSpeak error 513")
+                assert alternate_login(mut a.chat,2)
+            }
+            let e = server_welcome(a,TEST_PIN)
+            e.rooms[0].people.push(Person {uid:e.r#self.clone(),name:"Riley1"})
+            assert receive(mut a.chat,mut a.d,e)?
+            joined_server(mut a)
+            assert a.chat.name == "Riley1" && a.chat.saved[0].name == "Riley"
+            new_bookmark(mut a)
+            assert a.home.name == "Riley"
+        }
+    }
+}
+test "punctuation consumes only the automatic separator after a mention" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        let _ = bind_editor(mut a)
+        typed_token(mut a,"@caf")
+        assert suggestion_key(mut a,"Tab",false)
+        typed_token(mut a,"?")
+        assert current_text(a) == "@Café Central?"
+        undo_edit(mut a)
+        assert current_text(a) == "@Café Central "
+        typed_token(mut a," .")
+        assert current_text(a) == "@Café Central  ."
+        assert mention_punctuation(", Hi",0) && !mention_punctuation("é",0)
+    }
+}
+test "recording leaves a separate mute target while whispering" {
+    for compact in [true,false] {
+        let a = voice_window(compact,800,760)
+        a.chat.saved = [Saved {address:a.chat.address.clone(),name:"Sam",listening:Listening {muted:true}}]
+        a.audio.whisper.sending = "Friends"
+        a.audio.mic = true
+        assert talk_link(a).w == 0
+        a.audio.recorder.state = 2
+        a.speaker.setting.muted = true
+        let box = unmute_area(a)
+        assert box.x > 0 && box.x+box.w <= dock_text_left(sizes(a))
+        assert dock_stop(a).x > box.x+box.w+90
+        assert record_stop_area(a).y >= rail_bottom(a)+sizes(a).link
+        assert box.y == record_stop_area(a).y && dock_stop(a).y+dock_stop(a).h <= voice_button(a,0).y
+        recording_press(mut a,box.x+2,box.y+2)
+        assert !a.chat.saved[0].listening.muted && a.audio.recorder.state == 2 && !a.audio.recorder.page
+    }
+}
+test "the first mute notice clears the dock and own profile actions stay with the name" {
+    for compact in [false,true] {
+        let a = voice_window(compact,800,760)
+        a.guard.mode = ""
+        a.start.home = true
+        a.audio.hint.until = 9
+        let box = mic_card(a)
+        assert box.w > 0 && box.x >= side_width(a)
+        let more = person_more(a)
+        assert more.x+more.w == a.width-sizes(a).pad && more.y < person_message(a).y
+    }
+}
+test "the identity list uses the paired field width in both densities" {
+    for compact in [false,true] {
+        let a = server_app()
+        a.compact = compact
+        a.width = 800
+        let s = sizes(a)
+        let f = Flow {x:200,y:100,w:s.dialog-2*s.dialog_pad,ctl:s.button,line:s.line}
+        login_fields(mut f,a)
+        let anchor = f.items[3].box
+        assert anchor.x+anchor.w == f.x+f.w && anchor.w < s.menu
+        assert placement_width(a,anchor) == anchor.w
+    }
+}
+test "an emoji shortcut follows a completed mention and retains its space" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        let _ = bind_editor(mut a)
+        typed_token(mut a,"@caf")
+        assert suggestion_key(mut a,"Tab",false)
+        typed_token(mut a,":smi")
+        assert suggestion_key(mut a,"Tab",false)
+        assert current_text(a).starts_with("@Café Central ") && !current_text(a).contains(":smi")
+    }
+}

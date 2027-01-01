@@ -1,0 +1,32 @@
+namespace sonora
+
+test "startup is opt in and never restores a microphone or overrides an invitation" {
+    provide {Unicode,Native} {
+        let a = server_app()
+        let pipe = Helper {}
+        let ready = SendReadiness {}
+        let others: Vec<Background> = []
+        let one = Saved {address:"one.invalid",name:"One",pin:TEST_PIN}
+        a.chat.saved = [one,Saved {address:"two.invalid",name:"Two"},Saved {address:"three.invalid",name:"Three"}]
+        a.deck.mics = [MicChoice {address:"one.invalid",pin:TEST_PIN,uid:"UID",input:"",activation:true}]
+        show_home(mut a)
+        connect_at_launch(mut a,mut pipe,mut ready,mut others,1)
+        assert !a.chat.connecting && a.deck.mics.len() == 1
+        toggle_startup(mut a,0);toggle_startup(mut a,2)
+        assert a.chat.save_due && !a.chat.saved[1].startup
+        init_home(mut a,"invitation.invalid")
+        connect_at_launch(mut a,mut pipe,mut ready,mut others,2)
+        assert !a.chat.connecting && a.home.address == "invitation.invalid"
+        show_home(mut a)
+        connect_at_launch(mut a,mut pipe,mut ready,mut others,3)
+        assert a.chat.connecting && a.chat.address == "one.invalid" && a.chat.pin == TEST_PIN
+        assert others.len() == 1 && others[0].state.chat.address == "three.invalid"
+        assert background_wait(mut others,-1,3) == 0
+        others[0].state.chat.connecting = false
+        others[0].state.chat.changed = true
+        assert !prune_cancelled(mut others)
+        assert a.deck.mics.is_empty() && !a.audio.want_mic && a.deck.mic_session == 0
+        assert remember_server(mut a.chat,"$TEST_PIN:me","One")
+        assert a.chat.saved[0].startup
+    }
+}

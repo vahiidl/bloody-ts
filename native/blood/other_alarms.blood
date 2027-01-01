@@ -1,0 +1,68 @@
+namespace sonora
+// The window owns one timer per identity, even with multiple connections
+// using it. Saved and history only see the foreground Reminders object.
+struct AlarmFile {profile:str, data:Reminders}
+struct OtherAlarms {
+    files:Vec<AlarmFile> = [], rows:Vec<CatchUp> = [], due:u64 = 0,
+    deadline:u64 = 0, epoch:u64 = 0, command:str = "", key:str = ""
+}
+priv fn request_remote(mut a:App,key:str,command:str) {
+    a.deck.remote.command = command.clone()
+    a.deck.remote.key = key.clone()
+    a.deck.inbox.focus = 0
+}
+priv fn sync_other_alarms(mut a:App,mut list:Vec<Background>) -> bool needs {std.sys.Fs,std.os.Libc,Native} {
+    let v = OtherAlarms {epoch:a.deck.change}
+    let dirty = false
+    for i in 0..list.len() {
+        let profile = list[i].state.chat.profile.clone()
+        if profile == a.chat.profile || !list[i].state.chat.connected {continue}
+        let known = for f in v.files {if f.profile == profile {break true}} else {false}
+        if known {continue}
+        let old = for j in 0..a.deck.remote.files.len() {
+            if a.deck.remote.files[j].profile == profile {break j}
+        } else {a.deck.remote.files.len()}
+        let store = if old < a.deck.remote.files.len() {
+            std.mem.replace(mut a.deck.remote.files[old].data,Reminders {})
+        } else {load_reminders(reminder_path(list[i].state))}
+        let due = store.deadline != 0 && quiet_clock() >= store.deadline
+        let edit = !a.deck.remote.command.is_empty() && reminder_index(store,a.deck.remote.key) is .Some(_)
+        if due || edit {
+            // Use this profile's contacts and file path, but the window's
+            // notification policy and delivery queue.
+            std.mem.swap(mut list[i].state.deck.reminders,mut store)
+            std.mem.swap(mut a.alerts,mut list[i].state.alerts)
+            let prior = list[i].state.privacy
+            list[i].state.privacy = a.privacy
+            if edit {
+                let route = AlertTarget {kind:"reminder",target:a.deck.remote.key.clone(),session:0,scope:a.deck.remote.command.clone()}
+                reminder_response(mut list[i].state,route)
+            }
+            dirty = service_reminders(mut list[i].state,quiet_clock()) || dirty
+            list[i].state.privacy = prior
+            std.mem.swap(mut a.alerts,mut list[i].state.alerts)
+            std.mem.swap(mut list[i].state.deck.reminders,mut store)
+        }
+        v.deadline = next_alarm(v.deadline,store.deadline)
+        for r in store.rows {
+            if !reminder_visible(list[i].state,r.item) {continue}
+            // Prefer the original conversation, falling back to the same
+            // identity's kept excerpt when the server is offline.
+            let n = for k in 0..list.len() {
+                if list[k].state.chat.connected && list[k].state.chat.profile == profile &&
+                    list[k].state.chat.uid == r.item.owner {break k}
+            } else {i}
+            let h:view Chat = list[n].state.chat
+            if r.fired && !r.opened {v.due += 1}
+            v.rows.push(CatchUp {profile:profile.clone(),address:h.address.clone(),session:h.session,
+                scope:r.key.clone(),first:0,through:0,host:saved_host(a.chat,r.item),
+                place:if r.item.chat.starts_with("direct/") {private_label(r.item)} else {r.item.place.clone()},
+                name:r.item.author.clone(),uid:r.item.sender.clone(),at:r.due,opened:r.opened,
+                undo_until:if can_undo_alarm(store,r,0) {store.prior} else {0},count:0,tagged:if r.fired && !r.opened {1} else {0},body:r.item.body.replace("\n"," ")})
+        }
+        v.files.push(AlarmFile {profile,data:store})
+    }
+    if dirty && inbox_active(a) {a.finder.pending = true}
+    a.deck.remote = move v
+    dirty
+}

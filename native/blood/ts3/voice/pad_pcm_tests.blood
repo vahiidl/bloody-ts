@@ -1,0 +1,19 @@
+namespace voice
+
+test "soundboard effects are nonempty with bounded duration and WAV samples keep their sign" {
+    for id in 1u8..4 {
+        let v = clips.effect(id)
+        assert v.len() <= 96000 && v[0] == 0
+        let peak = 0i32
+        for n in v {peak = std.num.max(peak,n.to_i32())}
+        assert peak > 5000 && peak < 24000
+    }
+    let d = std.bytes.Bytes.new()
+    d.push_bytes(wave_header(4))
+    assert clips.import_wave(d) is .None
+    d.push_bytes([0u8,128,255,127])
+    let pcm = clips.import_wave(d) ?? {assert false;return}
+    assert pcm.len() == 2 && pcm[0].to_i32() == -32768 && pcm[1] == 32767
+    d.push_bytes([0u8])
+    assert clips.import_wave(d) is .None
+}

@@ -1,0 +1,79 @@
+namespace sonora
+// A compact visual hint only. Routing always uses the complete server and UID.
+priv fn badge(sid: u32,uid: str) -> str {
+    if sid == 1 && person_key(uid) && uid.byte(64) == 58 && std.enc.is_lower_hex(uid[0..64]) && canonical_uid(uid[65..uid.len()]) {
+        return badge(0,uid[65..uid.len()])
+    }
+    scoped_badge(sid,uid)
+}
+priv fn scoped_badge(sid: u32,uid: str) -> str {
+    let seed = std.bytes.Bytes.new()
+    seed.push_u32_be(sid)
+    seed.push_str(uid)
+    let digest = std.crypto.sha256(seed)
+    let code = ""
+    for i in 0..4 { code.push_hex_u64_upper(digest[i].to_u64(),2) }
+    code
+}
+priv fn actor(sid: u32,uid: str,name: str) -> str { "[${badge(sid,uid)}] $name" }
+// Assign short display numbers once, independently of order, room ID and
+// name. Even different rooms retired in the same roster need distinct tags.
+// The origin set also covers handled copies that outlive their list rows.
+priv fn number_archived_rooms(mut h: Chat) {
+    let numbers = Map.new<str,u64>()
+    let used = Map.new<u64,u64>()
+    for key in h.origins.keys_view() {
+        if h.room_numbers.lookup(key) is .Some(n) {
+            numbers.insert(key.clone(),n)
+            used.insert(n,1)
+        }
+    }
+    for key in h.origins.keys_view() {
+        if !key.starts_with("room/") || h.live.contains(key) || numbers.contains(key) { continue }
+        // At most 2,048 posts, 128 each of drafts, failures and handled
+        // copies, plus a selection. Never recycle a retained number.
+        loop {
+            h.last_room_number = h.last_room_number%9999+1
+            if !used.contains(h.last_room_number) { break }
+        }
+        used.insert(h.last_room_number,1)
+        numbers.insert(key.clone(),h.last_room_number)
+    }
+    h.room_numbers = numbers
+}
+priv fn local_archive(l:Language,h:Chat,key:str) -> str {
+    if key.starts_with("direct/${h.session}/") {return tr(l,archive_label(h,key))}
+    let origin = h.origins.get(key) ?? h.connection
+    let label = if key.starts_with("room/") {"Earlier {origin} · Channel"} else if key.starts_with("server/") {"Earlier {origin} · Server"} else {"Earlier {origin}"}
+    phrase(l,label,["origin",number_text(l,origin)])
+}
+priv fn archive_label(h: Chat,key: str) -> str {
+    if key.starts_with("direct/${h.session}/") { return if h.partial_roster || h.follow.selected {"Not visible"} else {"Offline"} }
+    let origin = h.origins.get(key) ?? h.connection
+    if key.starts_with("room/") { return "Earlier $origin Room" }
+    if key.starts_with("server/") { return "Earlier $origin Server" }
+    "Earlier $origin"
+}
+priv fn review_title(h: Chat,key: str,title: str) -> str {
+    if !h.live.contains(key) { return "${archive_label(h,key)}  /  $title" }
+    if key.starts_with("direct/") { return "Direct  /  $title" }
+    if key.starts_with("room/") { return "Room  /  $title" }
+    if key == server_scope(h) { return "Server chat  /  $title" }
+    title.clone()
+}
+priv fn audience(a: App) -> str {
+    let h: view Chat = a.chat
+    if h.kind == "past" { return "${local_archive(a.lang,h,h.target)} / ${h.peer}" }
+    if h.kind == "server" { return tr(a.lang,"Server chat") }
+    if h.kind == "direct" {
+        let i = a.d.people.get("1/${h.target}") ?? { return "${tr(a.lang,"Private")}   /   ${actor(1,h.target,h.peer)}   ·   ${tr(a.lang,"Offline")}" }
+        return phrase(a.lang,"Direct   /   {recipient}",["recipient",actor(1,h.target,a.d.entries[i].row.name)])
+    }
+    let i = a.d.rooms.get("1/${h.target}") ?? { return tr(a.lang,"Channel unavailable") }
+    phrase(a.lang,"Channel · {name}",["name",a.d.entries[i].row.name.clone()])
+}
+test "identity hints follow the UID rather than the label" {
+    assert badge(1,"u1") != badge(1,"u2")
+    assert badge(1,"u1") != badge(2,"u1")
+    assert actor(1,"u1","Sam") != actor(1,"u2","Sam")
+}

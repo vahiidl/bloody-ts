@@ -1,0 +1,20 @@
+namespace ts3session
+
+test "audio settings follow confirmed channel and server changes" {
+    let s = new()
+    online(mut s,1)
+    receive(mut s,1,"notifyserveredited virtualserver_codec_encryption_mode=0",101)
+    receive(mut s,1,"notifychanneledited cid=4 channel_codec=4 channel_codec_is_unencrypted=1",101)
+    let room = audio_room(s) ?? { assert false; return }
+    assert room.room == 4 && room.codec == 4 && room.mode == 0 && room.unencrypted
+    assert (speaker_uid(s,9,false) ?? "") == "$PIN:$THEM"
+    assert helper(mut s,JOIN)
+    assert audio_room(s) is .None
+    assert transmit(mut s,1).contains("clientmove")
+    receive(mut s,1,MOVE_SELF,102)
+    assert audio_room(s) is .None
+    receive(mut s,1,JOIN_OK,103)
+    let next = audio_room(s) ?? { assert false; return }
+    assert speaker_uid(s,9,false) is .None && speaker_uid(s,9,true) is .Some(_)
+    assert next.room == 7 && next.codec == 255 && !next.unencrypted
+}

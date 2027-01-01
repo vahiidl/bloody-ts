@@ -1,0 +1,56 @@
+namespace sonora
+test "escape keeps the destination and typing from the visible roster exits tree navigation" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        let _ = bind_editor(mut a)
+        let before = owner(a)
+        chat_key(mut a,"Escape",false,100)
+        assert !a.tree && a.draft_focus && owner(a) == before
+        open_rooms(mut a)
+        a.highlight = scope_key(a.chat,"room","2")
+        assert tree_typing(a) && owner(a) == before
+        text_event(mut a,"hello",false)
+        assert !a.tree && a.draft_focus && a.chat.target == "1" && composer_words(a.chat) == "hello"
+        open_rooms(mut a)
+        a.width = 400
+        assert !tree_typing(a) && owner(a).is_empty()
+    }
+}
+test "a departed peer keeps a readable thread but cannot inherit a draft on return" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        let key = scope_key(a.chat,"direct","Kai")
+        let e = Notice {event:"message",session:1,kind:"direct",target:"Kai",uid:"Kai",author:"Kai",body:"hello",at:90}
+        assert receive(mut a.chat,mut a.d,e)?
+        assert thread_limit(a) == 1
+        let t = a.chat.threads[0].clone()
+        open_thread(mut a,t)
+        assert chat_scope(a.chat) == key && a.draft_focus
+        edit_chat(mut a.chat,"draft",false)
+        let update = server_welcome(a,TEST_PIN)
+        update.event = "roster"
+        assert receive(mut a.chat,mut a.d,update)?
+        park_departed(mut a)
+        assert a.chat.kind == "past" && a.input.held[0].body == "draft"
+        assert !a.chat.drafts.contains(key) && !open_scope(mut a,key)
+        update.rooms[0].people.push(Person {uid:"Kai",name:"Kai",ticket:8})
+        assert receive(mut a.chat,mut a.d,update)?
+        assert a.chat.kind == "past" && owner(a).is_empty()
+        open_thread(mut a,t)
+        assert a.chat.kind == "direct" && composer_words(a.chat).is_empty() && a.chat.outbound.is_empty()
+    }
+}
+test "review opens an unchanged live draft without submitting and rejects stale versions" {
+    provide {Unicode,Native} {
+        let a = find_fixture()?
+        edit_chat(mut a.chat,"draft",false)
+        destination(mut a.chat,"server","")
+        review_next(mut a)
+        assert openable(a) && guard_actions(a).contains(5) && !guard_actions(a).contains(0)
+        guard_key(mut a,"Return",false)
+        assert a.chat.kind == "room" && a.chat.outbound.is_empty() && composer_words(a.chat) == "draft"
+        review_next(mut a)
+        edit_chat(mut a.chat," again",false)
+        assert !openable(a)
+    }
+}

@@ -1,0 +1,161 @@
+namespace sonora
+test "locale choice survives a preference round trip and a language switch does not rewrite user data" {
+    provide {Native} {
+        let a = App {manager:true,d:Directory {},width:800,height:760,lang:language("nl",0)}
+        assert locale_code("fa_IR.UTF-8") == "fa" && locale_code("de-AT") == "de"
+        assert locale_code("C.UTF-8") == "en"
+        assert tr(a.lang,"Language") == "Taal"
+        assert settings_match(a.lang,PAGE_APPEARANCE,"taal") && settings_match(a.lang,PAGE_APPEARANCE,"language")
+        for compact in [false,true] {
+            a.compact = compact
+            let b = language_box(a)
+            appearance_click(mut a,b.x+2,b.y+2)
+            assert a.guard.language_row == 0
+            for i in 0..LOCALE_IDS.len() {
+                if LOCALE_IDS[i] != "de" {continue}
+                let hit = language_option(a,i.to_i32()+1)
+                assert hit.w > 0 && hit.y >= 0 && hit.y+hit.h <= a.height
+                appearance_click(mut a,hit.x+4,hit.y+4)
+            }
+            let prefs = saved_interface(a)
+            assert prefs.compact == compact && prefs.language == language_id("de")
+            let loaded = language("fa",prefs.language)
+            assert loaded.code == "de" && tr(loaded,"Language") == "Sprache"
+            assert settings_match(loaded,PAGE_APPEARANCE,"sprache")
+            assert settings_match(loaded,PAGE_VOICE,"nachlaufzeit") && settings_match(loaded,PAGE_VOICE,"release delay")
+            assert phrase(loaded,"as {name}",["name","Home"]) == "als Home"
+            assert tr(loaded,"An untranslated key") == "An untranslated key"
+            appearance_click(mut a,b.x+2,b.y+2)
+            appearance_key(mut a,"Escape",false)
+            assert a.lang.code == "de" && a.guard.language_row == -1
+            choose_language(mut a,0)
+            assert a.lang.code == "nl" && a.lang.choice == 0
+        }
+    }
+}
+test "whole number plurals and language specific punctuation" {
+    provide {Native} {
+        assert plural("pl-PL",12) == "many" && plural("ro",101) == "few" && plural("lt",121) == "one"
+        assert plural("pl",12) == "many" && plural("pl",22) == "few" && plural("pl",21) == "many"
+        assert plural("cs",4) == "few" && plural("cs",22) == "other"
+        assert plural("sl",102) == "two" && plural("sl",103) == "few"
+        assert plural("ga",7) == "many" && plural("ga",6) == "few"
+        assert plural("mt",0) == "few" && plural("mt",11) == "many" && plural("mt",2) == "two"
+        assert plural("ar",0) == "zero" && plural("ar",2) == "two" && plural("ar",103) == "few"
+        let l = language("de",0)
+        assert counted(l,1,"{count} person","{count} people") == "1 Person"
+        assert counted(l,2024,"{count} person","{count} people") == "2.024 Personen"
+        assert number_text(Language {code:"fa"},12345) == "۱۲٬۳۴۵"
+        assert local_date(l,"2027-01-21") == "21.01.2027"
+        assert local_size(l,1572864) == "1,5 MB"
+        assert interpolate("{to} {from}",["from","A","to","{from}"]) == "{from} A"
+    }
+}
+test "language row leaves room for both sliders in a short Appearance window" {
+    for compact in [true,false] {
+        let a = App {manager:true,d:Directory {},width:720,height:480,compact}
+        let b = appearance_control(a,10)
+        assert b.y+b.h <= a.height
+        assert language_box(a).y+language_box(a).h <= appearance_control(a,4).y
+    }
+}
+test "translated confirmations preserve spelling and embedded digits in names" {
+    provide {Native} {
+        let nl = language("nl",0)
+        assert local_status(nl,"Poke sent to Mira1") == "Je hebt Mira1 gepord"
+        assert tr(nl,"Rooms") == tr(nl,"Channels")
+        assert tr(nl,"Add bookmark…") == "${tr(nl,"Add bookmark")}…"
+        let fa = language("fa",0)
+        assert badge_count(fa,43) == "۴۳" && badge_count(fa,102) == "۹۹+"
+        assert local_status(fa,"Sent 1{file}.png.").contains("1{file}.png")
+        assert plural("pl",1) == "one" && plural("pl",2) == "few" && plural("pl",112) == "many"
+    }
+}
+test "translated compact units and stored quiet labels use the current language" {
+    provide {Native} {
+        let l = language("de",0)
+        assert unit_value(l,"{n}%","10.5") == "10,5 %"
+        assert profile_time(l,"3780000") == "1 Std. 3 Min."
+        let label = "Chat · Home 12 · Lobby"
+        assert quiet_display(language("fa",0),label) == "گفت‌وگو · ${std.text.from_scalar(0x2068)}Home 12 · Lobby${std.text.from_scalar(0x2069)}"
+        assert quiet_display(l,label) == label
+        assert tr(language("en",0),"Transport lost") == "Connection lost"
+    }
+}
+test "packed catalogues keep count and destination together including literal braces" {
+    provide {Native} {
+        assert plural("pt",0) == "other" && plural("pt-PT",0) == "other" && plural("pt-BR",0) == "one"
+        for code in LOCALE_IDS {
+            let l = language(code,0)
+            assert catalogue(code).len() > 0
+            let destination = "Lobby {count}"
+            for n in [1u64,2,5,11] {
+                let text = counted_fields(l,n,"Move {count} file to {channel_title}","Move {count} files to {channel_title}",["channel_title",destination.clone()])
+                assert text.contains(destination) && text.contains(number_text(l,n))
+                if code == "pl" {
+                    assert text.contains(if n == 1 {" plik "} else if n == 2 {" pliki "} else {" plików "})
+                }
+            }
+        }
+        let de = language("de",0)
+        assert pad_label(de,Pad {pin:"",slot:0}) == tr(de,"Bubbles")
+        assert pad_label(de,Pad {pin:"",slot:0,name:"Bubbles"}) == "Bubbles"
+        assert tr(de,"Left the server") != tr(de,"Left")
+        assert tr(de,GROUPS[4]) != tr(de,"Play")
+    }
+}
+test "language picker reveals typed choices, scrolls and reopens on the persisted selection" {
+    provide {Native,Unicode} {
+        let a = App {manager:true,d:Directory {},width:800,height:550,lang:language("de",0)}
+        for compact in [false,true] {
+            a.compact = compact
+            open_languages(mut a)
+            language_key(mut a,"Home")
+            language_prefix(mut a,"t",100000)
+            language_prefix(mut a,"ü",200000)
+            let i = a.guard.language_row
+            assert language_name(a.lang,i) == "Türkçe" && language_top(a) > 0
+            let hit = language_option(a,i)
+            assert hit.w > 0 && language_at(a,hit.x+4,hit.y+4) == i
+            language_key(mut a,"Return")
+            assert a.lang.code == "tr"
+            open_languages(mut a)
+            assert language_option(a,i).w > 0
+            language_key(mut a,"End")
+            assert language_option(a,language_count()-1).w > 0
+            language_key(mut a,"PageUp")
+            assert language_option(a,a.guard.language_row).w > 0
+            language_key(mut a,"Escape")
+            assert a.lang.code == "tr"
+        }
+    }
+}
+test "Turkish setting names and English keywords match dotted and dotless I" {
+    provide {Native,Unicode} {
+        let l = language("tr",0)
+        for word in ["DİL","DIL","dil","dıl","APPEARANCE","Language"] {
+            assert settings_match(l,PAGE_APPEARANCE,word)
+        }
+        assert words_lower("IĞDIR") == words_lower("ığdır")
+        assert fold("İstanbul") == fold("istanbul")
+        let v = directory_tokens(l,"Durum:Boş kanallar İÇİNDE:Lobby")
+        assert v.len() == 2 && v[0] == "is:empty" && v[1] == "in:Lobby"
+    }
+}
+test "channel welcome uses the measured labels in a row or stack with equal padding" {
+    let a = App {manager:true,d:Directory {},width:800,height:760}
+    for compact in [false,true] {
+        a.compact = compact
+        let s = sizes(a)
+        a.columns.invite = 130
+        a.columns.check_mic = 178
+        for w in [300i32,440] {
+            let chat = area(40,0,w,500)
+            let first = room_prompt_button(a,chat,false)
+            let last = room_prompt_button(a,chat,true)
+            assert first.w >= 130+2*s.btn_pad && last.w == 178+2*s.btn_pad
+            assert first.y >= room_prompt_head(s) && last.x+last.w <= chat.x+w
+            assert if w == 300 {first.y+first.h+s.gap == last.y} else {first.x+first.w+s.gap == last.x}
+        }
+    }
+}

@@ -1,0 +1,136 @@
+namespace sonora
+// SDL supplies no composition or editor id on committed text. Once a
+// preedit was rejected, no number of printable presses proves it ended.
+priv fn paused_input(a: App) -> bool {
+    a.input.foreign_preedit || a.input.await_intent
+}
+// Both states reserve space. Only the unresolved warning is a reset target.
+priv fn pause_visible(a: App) -> bool {
+    paused_input(a) && a.focused && draft_visit(a) && !hidden_draft(a)
+}
+priv fn typing_cue(a: App) -> bool {
+    a.input.foreign_preedit && pause_visible(a)
+}
+priv fn pause_composition(mut a: App) {
+    if !a.input.foreign_preedit {
+        seal_input(mut a.input)
+        a.input.boundary = 0
+        a.input.foreign_preedit = true
+        a.input.await_intent = false
+    }
+}
+priv fn end_composition(mut a: App) {
+    seal_input(mut a.input)
+    a.input.foreign_preedit = false
+    a.input.await_intent = true
+    a.input.foreign_key = true
+    a.input.boundary = 0
+    a.input.printable = 0
+    a.input.repeat_scan = 0
+}
+// Reserve the existing lower warning row. In a crowded layout split the
+// upper notice into disjoint Review and reset buttons.
+priv fn typing_area(a: App,p: Plan) -> Area {
+    let box = p.compose
+    let base = box.y-if failed_here(a.chat) && box.w < 520 {36} else {0}
+    let free = most(0,base-p.chat.y-p.chat.h-4)
+    if p.held.h > 0 && (free < 2*notice_step(a)+4) {
+        let w = if a.input.held.is_empty() && !a.input.overflow {p.held.w} else {p.held.w/2}
+        return Area {x:p.held.x+p.held.w-w,y:p.held.y,w,h:p.held.h}
+    }
+    let h = least(notice_step(a),free/2)
+    Area {x:box.x,y:base-h-2,w:box.w,h}
+}
+priv fn same_band(a: Area,b: Area) -> bool { a.x == b.x && a.y == b.y && a.w == b.w && a.h == b.h }
+// Called from the accepted, foreground caret path only. Ordinary paints
+// must not keep pushing the boundary ahead of fast typing.
+priv fn publish_pause(mut a: App,ticks: u64) -> bool {
+    if !paused_input(a) { return false }
+    if !pause_visible(a) {a.input.boundary = 0; return false}
+    let band = typing_area(a,plan(a))
+    if a.input.boundary != 0 && same_band(a.input.band,band) && same_pause(a) {return false}
+    a.input.shown_owner = a.editor.owner.clone()
+    a.input.shown_revision = draft_version(a)
+    a.input.shown_caret = a.editor.caret
+    a.input.shown_anchor = a.editor.anchor
+    a.input.band = band
+    a.input.boundary = ticks
+    true
+}
+priv fn same_pause(a: App) -> bool {
+    a.input.shown_owner == a.editor.owner && a.input.shown_revision == draft_version(a) &&
+    a.input.shown_caret == a.editor.caret && a.input.shown_anchor == a.editor.anchor
+}
+priv fn recovery_ready(a: App,stamp: u64,ticks: u64) -> bool {
+    pause_visible(a) && same_pause(a) && same_band(a.input.band,typing_area(a,plan(a))) &&
+    a.input.remaining == 0 && current_visit(a,stamp,ticks) &&
+    fresh_send(a.input.boundary,stamp,ticks) && !stale_input(a,stamp,ticks)
+}
+priv fn reset_composition(mut a: App) {
+    end_composition(mut a)
+    a.editor.reset = true
+    a.editor.dragging = false
+}
+// Called only for a fresh, dispatched press in the cue-free visit.
+priv fn resume_input(mut a: App,ev: [u64],ticks: u64) {
+    if !a.input.await_intent || !recovery_ready(a,ev[1],ticks) {return}
+    let kind = ev[0] & 0xffffffff
+    if kind == 0x300 {
+        let code = ev[3] >> 32
+        if ((ev[4] >> 40) & 255) != 0 || code < 32 || code == 127 || code > 0x10ffff ||
+           (ev[4] & 3264) != 0 {return}
+    } else if kind == 0x401 && (ev[3] & 255) == 1 {
+        let x = coord((ev[3] >> 32).to_u32())
+        let y = coord((ev[4] & 0xffffffff).to_u32())
+        let box = composer(a)
+        if !box.has(x,y) || x >= box.x+box.w-46 || ((ev[3] >> 16) & 255) != 1 { return }
+    } else {return}
+    seal_input(mut a.input)
+    a.input.await_intent = false
+    a.input.boundary = 0
+    a.input.foreign_key = false
+}
+
+priv fn paint_pause(mut c: Canvas,b: Area,upper: bool,waiting: bool) needs { Native,std.Unsafe } {
+    if upper {rounded(mut c,b.x,b.y,b.w,b.h,7,c.theme.raised)}
+    let band = Area {x:b.x+4,y:b.y+1,w:b.w-8,h:b.h-2}
+    if waiting {
+        fitted_label(mut c,band,band.y,band.y+band.h,tr(c.lang,"Type or click the field."),tr(c.lang,"Click the field."),c.theme.ink)
+        return
+    }
+    let full = tr(c.lang,"Typing is held. Press Esc to continue.")
+    let middle = tr(c.lang,"Held. Esc to continue.")
+    let prefer = if shape_text(c.fonts,full,false,false).width <= band.w {full.clone()} else {middle}
+    fitted_label(mut c,band,band.y,band.y+band.h,prefer,tr(c.lang,"Esc to type"),c.theme.warn)
+}
+
+// A shortcut owns just this operation. It cannot authorize SDL text,
+// a following repeat, or submission of the modified draft.
+priv fn waiting_key(a: App,ev: [u64],ticks: u64) -> bool {
+    a.input.await_intent && a.chat.preedit.is_empty() && !a.editor.dragging &&
+    !a.guard.held_button && !a.enter_down &&
+    !a.editor.escape &&
+    (ev[0] & 0xffffffff) == 0x300 && ((ev[4] >> 40) & 255) == 0 &&
+    recovery_ready(a,ev[1],ticks)
+}
+priv fn waiting_edit(mut a: App,key: str,ev: [u64],ticks: u64,win: u64) needs { Native,std.Unsafe,Unicode } {
+    if !waiting_key(a,ev,ticks) {return}
+    let mods = ev[4] & 0xcfff
+    if key == "Paste" && (mods == 64 || mods == 128 || mods == 192) {
+        if paste_picture(mut a) {return}
+        let value = clipboard_text(mut a.editor)
+        if value.is_empty() {return}
+        // Clipboard retrieval may pump events while waiting for the offer.
+        Native.pump_input()
+        if Native.focused() != win || Native.peep(0,0,1,0x100,0x2ff) != 0 ||
+           Native.peep(0,0,1,0x401,0x401) != 0 || Native.peep(0,0,1,0x302,0x303) != 0 ||
+           !waiting_key(a,ev,Native.ticks_ns()) {return}
+        if !stage_uris(mut a,value,false) {replace_text(mut a,value)}
+    } else if (key == "Backspace" || key == "Delete") && mods == 0 {
+        if a.editor.anchor == a.editor.caret &&
+           ((key == "Backspace" && a.editor.caret == 0) ||
+            (key == "Delete" && a.editor.caret >= current_text(a).len())) {return}
+        edit_key(mut a,key,false)
+        return
+    }
+}

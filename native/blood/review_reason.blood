@@ -1,0 +1,207 @@
+namespace sonora
+
+// The displayed interval belongs to one accepted frame. Its neighbours
+// are source bytes, so a resize can rewrap without changing either text.
+@derive(Copy) struct ReasonPage {
+    visit: u64 = 0, session: u64 = 0, request: u64 = 0,
+    byte: u64 = 0, start: u64 = 0, end: u64 = 0,
+    before: u64 = 0, after: u64 = 0, resend: bool = false,
+    box: Area = Area {x:0,y:0,w:0,h:0}
+}
+struct ReasonLine { start: u64, end: u64, text: str, height: i32 }
+struct ReasonPlan {
+    lines: Vec<ReasonLine> = [], scale: i32 = 256, reserve: i32 = 0,
+    hint: str = "", cue: str = "", cue_height: i32 = 0, count: u64 = 0
+}
+
+priv fn reason_ink(mut c: Canvas,text: str) -> Area needs { Native,std.Unsafe } {
+    let key = "true:$text"
+    cache_label(mut c,key,text,true)
+    let .Some(run) = c.cache.get_view(key) else {return Area {x:0,y:0,w:0,h:0}}
+    ink_box(run)
+}
+
+// Measure the bold advance first, then verify the exact fragment (including
+// overhangs and the original base direction). Retain spaces in the spans.
+priv fn reason_lines(mut c: Canvas,text: str,w: i32,scale: i32,max_height: i32) -> Vec<ReasonLine> needs { Native,std.Unsafe } {
+    let parts: Vec<ReasonLine> = []
+    let stops = review_stops(text)
+    let i = 0u64
+    while i+1 < stops.len() {
+        let lo = i+1
+        let hi = stops.len()-1
+        while lo < hi {
+            let mid = (lo+hi+1)/2
+            let part = text[stops[i]..stops[mid]].clone()
+            if shape_text(c.fonts,part,true,true).width*scale <= w*256 &&
+                (max_height == 0 || reason_ink(mut c,review_direction(c.fonts,text,part)).h*scale <= max_height*256) {lo = mid}
+            else {hi = mid-1}
+        }
+        let end = lo
+        if end+1 < stops.len() {
+            for j in i..lo {
+                let k = lo-(j-i)
+                if wrap_here(text,stops[k]) {end = k; break}
+            }
+        }
+        while end > i {
+            let fragment = text[stops[i]..stops[end]].clone()
+            let line = review_direction(c.fonts,text,fragment)
+            let ink = reason_ink(mut c,line)
+            let height = most(1,(ink.h*scale+255)/256)
+            if (ink.w*scale <= w*256 && (max_height == 0 || height <= max_height)) || end == i+1 {
+                // A separator between two tall graphemes is part of the
+                // source interval. Don't give a blank run its own page.
+                if max_height > 0 && ink.w == 0 {
+                    if !parts.is_empty() {parts[parts.len()-1].end = stops[end]}
+                } else {
+                    let start = if parts.is_empty() {0u64} else {stops[i]}
+                    parts.push(ReasonLine {start,end:stops[end],text:line,height})
+                }
+                break
+            }
+            end -= 1
+        }
+        i = end
+    }
+    parts
+}
+priv fn reason_height(lines: [ReasonLine]) -> i32 {
+    let h = 0i32
+    for line in lines {h += line.height+2}
+    most(0,h-2)
+}
+
+// Both captions must fit before another message row can be allocated.
+// Never use the remaining space to decide how small the words should be.
+priv fn plan_reason(mut c: Canvas,a: App,w: i32,rows: i32) -> ReasonPlan needs { Native,std.Unsafe } {
+    if a.guard.item.kind != "Rejected" {return ReasonPlan {}}
+    let normal = review_reason(a,false)
+    let retry = review_reason(a,true)
+    let step = most(20,a.metrics.line)
+    let budget = a.height-170-4-54-step
+    let available = budget-rows*20
+    if shape_text(c.fonts,normal,true,true).width <= w && shape_text(c.fonts,retry,true,true).width <= w &&
+        reason_ink(mut c,normal).w <= w && reason_ink(mut c,retry).w <= w &&
+        most(reason_ink(mut c,normal).h,reason_ink(mut c,retry).h) <= available {return ReasonPlan {}}
+    let cap = most(1,reason_ink(mut c,"H").h)
+    let scale = least(256,(12*256+cap-1)/cap)
+    let plain = reason_lines(mut c,normal,w,scale,0)
+    let again = reason_lines(mut c,retry,w,scale,0)
+    let reserve = most(reason_height(plain),reason_height(again))
+    let spare = budget-rows*step
+    if reserve <= spare {
+        let lines = if a.guard.resend {move again} else {move plain}
+        return ReasonPlan {lines,scale,reserve}
+    }
+    let .Some(issue) = a.chat.failures.get_view(a.guard.item.key) else {return ReasonPlan {}}
+    if issue.session != a.guard.item.session || issue.id != a.guard.item.id {return ReasonPlan {}}
+    let lines = reason_lines(mut c,issue.reason,w,scale,0)
+    if lines.is_empty() {return ReasonPlan {}}
+    // A fixed slot height keeps the message, caption and hint stationary
+    // even on the last page. Leave two pixels between each pair of runs.
+    let hint = tr(c.lang,"Shift+Up/Down")
+    if reason_ink(mut c,"${tr(c.lang,"Not sent")} 88/88  $hint").w*scale > w*256 &&
+        Native.glyph_id(c.fonts[1].face,0x2191) != 0 && Native.glyph_id(c.fonts[1].face,0x2193) != 0 {hint = tr(c.lang,"Shift+↑ ↓")}
+    let cue = if a.guard.resend {tr(c.lang,"Not sent")} else {tr(c.lang,"Reason")}
+    let review = reason_ink(mut c,"${tr(c.lang,"Reason")} 888/888  $hint")
+    let resend = reason_ink(mut c,"${tr(c.lang,"Not sent")} 888/888  $hint")
+    let cue_height = (most(review.h,resend.h)*scale+255)/256
+    let pitch = 1i32
+    for line in lines {pitch = most(pitch,line.height+2)}
+    let slot = most(3,least(pitch,available-cue_height))
+    if pitch > slot {
+        // Only a single indivisible grapheme may exceed this page.
+        // Wrap its neighbours at the original scale and keep the same
+        // reserved band for either caption, even on shorter pages.
+        lines = reason_lines(mut c,issue.reason,w,scale,slot-2)
+        return ReasonPlan {lines,scale,count:1,cue,cue_height,reserve:available,hint}
+    }
+    let count = std.num.min(lines.len(),most(1,(spare-cue_height)/slot).to_u64())
+    ReasonPlan {lines,scale,count,cue,cue_height,reserve:cue_height+slot*count.to_i32(),hint}
+}
+
+priv fn reason_run(mut c: Canvas,b: Area,text: str,scale: i32) needs { Native,std.Unsafe } {
+    let key = "true:$text"
+    cache_label(mut c,key,text,true)
+    let .Some(run) = c.cache.get_view(key) else {return}
+    let ink = ink_box(run)
+    let width = least(b.w,(ink.w*scale+255)/256)
+    let height = least(b.h,(ink.h*scale+255)/256)
+    let fitted = fit_ink(run,ink,width,height)
+    let x = if run.rtl && !c.lang.rtl {b.x+b.w-fitted.width} else {b.x}
+    draw_run_in(mut c,x,b.y,b,c.theme.warn,fitted)
+}
+priv fn paint_reason(mut c: Canvas,a: App,b: Area,plan: ReasonPlan) needs { Native,std.Unsafe } {
+    if plan.lines.is_empty() {
+        review_warning(mut c,b,a.height-if a.guard.resend {174i32} else {178},review_reason(a,a.guard.resend),c.theme.warn,true)
+        return
+    }
+    let top = b.y
+    let start = 0u64
+    let end = plan.lines.len()
+    let pitch = 0i32
+    if plan.count != 0 {
+        let total = (end+plan.count-1)/plan.count
+        for i in 0..end {
+            if plan.lines[i].start > a.guard.reason_byte {break}
+            start = i/plan.count*plan.count
+        }
+        end = std.num.min(end,start+plan.count)
+        pitch = (plan.reserve-plan.cue_height)/plan.count.to_i32()
+        let n = start/plan.count+1
+        let cue = if total > 1 {"${plan.cue} ${local_digits(c.lang,"$n/$total")}  ${plan.hint}"} else {plan.cue.clone()}
+        reason_run(mut c,Area {x:b.x,y:top,w:b.w,h:plan.cue_height},cue,plan.scale)
+        top += plan.cue_height+2
+        let v: view Item = a.guard.item
+        c.review_page.reason = ReasonPage {visit:a.review_visit,session:v.session,request:v.id,resend:a.guard.resend,
+            byte:a.guard.reason_byte,start:plan.lines[start].start,end:plan.lines[end-1].end,
+            before:if start > 0 {plan.lines[start-plan.count].start} else {0},
+            after:if end < plan.lines.len() {plan.lines[end].start} else {0},
+            box:Area {x:b.x,y:b.y,w:b.w,h:if total > 1 {plan.reserve} else {0}}}
+    }
+    for i in start..end {
+        let line: view ReasonLine = plan.lines[i]
+        let h = if pitch > 0 {pitch-2} else {line.height}
+        reason_run(mut c,Area {x:b.x,y:top,w:b.w,h},line.text,plan.scale)
+        top += h+2
+    }
+}
+
+priv fn visible_reason(a: App) -> bool {
+    let v: view Item = a.guard.item
+    let r = a.guard.page.reason
+    if !a.focused || a.guard.mode != "review" || a.guard.armed || a.guard.cancelled || a.guard.handling ||
+        v.kind != "Rejected" || !a.guard.page.valid || r.box.h == 0 || r.resend != a.guard.resend ||
+        r.visit != a.review_visit || r.session != v.session || r.request != v.id {return false}
+    let .Some(f) = a.chat.failures.get_view(v.key) else {return false}
+    f.session == v.session && f.id == v.id && !f.unknown
+}
+
+priv fn step_reason(mut a: App,down: bool) {
+    let r = a.guard.page.reason
+    if down && r.after != 0 {a.guard.reason_byte = r.after}
+    if !down && r.start != 0 {a.guard.reason_byte = r.before}
+}
+
+// Fractions never cross a boundary or change owners. One physical event
+// can advance at most one page, even on high-resolution wheel devices.
+priv fn review_wheel(mut a: App,x: i32,y: i32,delta: f32,flipped: bool) {
+    if !delta.is_finite() || delta == 0.0 || !a.focused || a.guard.cancelled {return}
+    if a.guard.page.reason.box.h == 0 {
+        review_scroll(mut a,(delta < 0.0) != flipped)
+        return
+    }
+    let inside = a.guard.page.reason.box.has(x,y)
+    if inside != a.guard.wheel_reason {
+        a.guard.review_delta = 0.0
+        a.guard.wheel_reason = inside
+    }
+    if inside && !visible_reason(a) {a.guard.review_delta = 0.0; return}
+    a.guard.review_delta += if flipped {delta} else {0.0-delta}
+    if a.guard.review_delta >= 1.0 || a.guard.review_delta <= -1.0 {
+        let down = a.guard.review_delta > 0.0
+        a.guard.review_delta = 0.0
+        if inside {step_reason(mut a,down)} else {review_scroll(mut a,down)}
+    }
+}

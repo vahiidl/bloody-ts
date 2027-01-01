@@ -1,0 +1,169 @@
+namespace voice
+
+// Sample numbers are relative to the render clock. Estimate the first
+// capture position from the two queue depths. Thereafter advance by the
+// samples we actually received, not by jitter in calls to tick().
+priv struct Echo {
+    coarse: Vec<f64> = [], input: [f64;240] = [0.0;240],
+    history: Vec<f64> = [], written: i64 = 0, render_time: u64 = 0,
+    suspended: bool = false, cursor: i64 = 0, captured: u64 = 0, clears: u64 = 0,
+    pending: i64 = -1, confirmations: u64 = 0, speed: f64 = 0.0, misses: u64 = 0,
+    lag: i64 = -1, phase: f64 = 0.0, scan: u64 = 0,
+    path: EchoPath = EchoPath {}
+}
+
+// Deliberately opt-in. No reference is retained for disabled sessions.
+pub fn echo_control(mut v: Session,on: bool) {
+    if v.echo_on != on {v.call.echo = Echo {};v.echo_on = on}
+}
+
+// On normal local PTT release keep the room model and playback clock,
+// never microphone samples or overlap from the previous capture stream.
+// A fresh correlation is required before using the prediction again.
+priv fn pause_echo(mut e: Echo) {
+    e.input = [0.0;240]
+    e.path.prior = [0.0;272]
+    for i in 0..e.path.xr.len() {e.path.xr[i] = 0.0;e.path.xi[i] = 0.0}
+    e.captured = 0
+    e.scan = 0
+    e.suspended = true
+    e.speed = 0.0
+}
+priv fn echo_render(mut e: Echo,pcm: [i16],time: u64) {
+    if e.render_time != 0 && (time < e.render_time || time-e.render_time > 50000000) {e = Echo {}}
+    if e.history.is_empty() {e.history = Vec.filled<f64>(16384,0.0);e.coarse = Vec.filled<f64>(16384,0.0)}
+    e.render_time = time
+    for sample in pcm {
+        e.history[(e.written & 16383).to_u64()] = sample.to_f64()
+        let n = e.written
+        e.coarse[(n & 16383).to_u64()] = sample.to_f64()+ref_sample(e,n-1)+ref_sample(e,n-2)+ref_sample(e,n-3)
+        e.written += 1
+    }
+}
+
+priv fn ref_sample(e: Echo,i: i64) -> f64 {
+    if i < 0 || i >= e.written || e.written-i > 16384 {return 0.0}
+    e.history[(i & 16383).to_u64()]
+}
+
+// High-pass the correlation inputs to make adjacent pitch periods less
+// confusable. Search at two-sample spacing then resolve the exact peak.
+priv fn similarity(e: Echo,pcm: [i16],lag: i64,stride: u64) -> f64 {
+    let pos = e.cursor-lag
+    if pos < 0 || pos+960 > e.written || e.written-pos > 16380 {return 0.0}
+    let xx = 50000.0
+    let yy = 50000.0
+    let xy = 0.0
+    let j = if stride == 4 {8u64} else {1u64}
+    while j < 960 {
+        let k = pos+j.to_i64()
+        let a = (k & 16383).to_u64()
+        let b = ((k-stride.to_i64()) & 16383).to_u64()
+        let x = if stride == 4 {e.coarse[a]-e.coarse[b]} else {e.history[a]-e.history[b]}
+        let y = if stride == 4 {e.input[j/4]-e.input[j/4-1]} else {pcm[j].to_f64()-pcm[j-1].to_f64()}
+        xx += x*x
+        yy += y*y
+        xy += x*y
+        j += stride
+    }
+    xy*xy/(xx*yy)
+}
+
+priv fn locate_echo(mut e: Echo,pcm: [i16]) -> f64 {
+    let candidate = e.lag
+    if e.scan == 0 {
+        // Average before decimation so odd sample delays also correlate.
+        for i in 1..240 {
+            let j = 4*i
+            e.input[i] = pcm[j].to_f64()+pcm[j-1].to_f64()+pcm[j-2].to_f64()+pcm[j-3].to_f64()
+        }
+        let best = 0.0
+        for n in 0i64..6001 {
+            let score = similarity(e,pcm,2*n,4)
+            if score > best {candidate = 2*n;best = score}
+        }
+        e.scan = if e.lag < 0 {2} else {9}
+        if best < 0.10 {candidate = e.lag}
+        if e.lag >= 0 && similarity(e,pcm,e.lag,1) > 0.16 {
+            // Keep a coherent direct path even when a pitch harmonic wins
+            // the coarse search.
+            candidate = e.lag
+        }
+        if candidate >= 0 && (e.lag < 0 || candidate+12 < e.lag || candidate > e.lag+12) {
+            // Periodic speech and double talk can give a large but fleeting
+            // peak. Replacing a working filter requires three matching frames.
+            if e.pending >= 0 && candidate+5 >= e.pending && candidate <= e.pending+5 {
+                e.confirmations += 1
+            } else {e.confirmations = 1}
+            e.pending = candidate
+            if e.confirmations < 3 {candidate = e.lag;e.scan = 0}
+        } else {e.pending = -1;e.confirmations = 0}
+    } else {e.scan -= 1}
+    if candidate < 0 {return 0.0}
+    let peak = candidate
+    let power = 0.0
+    for n in std.num.max(0i64,candidate-5)..candidate+6 {
+        let q = similarity(e,pcm,n,1)
+        if q > power {power = q;peak = n}
+    }
+    if power < 0.20 || (e.lag >= 0 && (peak+12 < e.lag || peak > e.lag+12) && power < 0.31) {
+        e.misses += 1
+        if e.lag >= 0 && e.misses <= 50 {e.phase += e.speed;e.lag = (e.phase+0.5).to_i64()}
+        return 0.0
+    }
+    if e.lag < 0 || peak > e.lag+12 || peak+12 < e.lag {
+        e.speed = 0.0
+        e.path = EchoPath {}
+        e.phase = peak.to_f64()
+    } else {
+        // Quadratic interpolation tracks fractional sample-clock drift.
+        let l = similarity(e,pcm,peak-1,1)
+        let r = similarity(e,pcm,peak+1,1)
+        let step = (r-l)/std.num.max(0.0001,2.0*(2.0*power-l-r))
+        let residual = peak.to_f64()+std.num.clamp(step,-0.5,0.5)-e.phase-e.speed
+        e.speed = std.num.clamp(e.speed+0.048*residual,-0.25,0.25)
+        e.phase += e.speed+0.35*residual
+    }
+    e.misses = 0
+    e.lag = peak
+    power
+}
+
+priv fn echo_capture(mut e: Echo,mut pcm: [i16],time: u64,clears: u64) {
+    if e.history.is_empty() {return}
+    if clears != e.clears || (e.captured != 0 && (time < e.captured || time-e.captured > 60000000)) {
+        e = Echo {clears}
+        return
+    }
+    let estimate = e.written-960+(time.to_i64()-e.render_time.to_i64())*48/1000000
+    if e.captured == 0 {e.cursor = estimate}
+    if e.cursor < estimate-1440 || e.cursor > estimate+1440 {
+        // Rebase both sample numbers together when the two clock domains
+        // drift apart. Reset instead on a discontinuity or an invalid lag.
+        let shift = if e.cursor < estimate {960i64} else {-960i64}
+        if e.lag < 0 || e.lag+shift < 0 || e.lag+shift > 12000 ||
+            e.cursor < estimate-2400 || e.cursor > estimate+2400 {e = Echo {clears};return}
+        e.cursor += shift
+        e.lag += shift
+        e.phase += shift.to_f64()
+        e.pending = -1
+    }
+    e.captured = time
+    let score = locate_echo(mut e,pcm)
+    if score > 0.0 {e.suspended = false}
+    if e.lag >= 0 && !e.suspended {
+        // Keep 48 early taps before the principal arrival for timing error.
+        let delay = std.num.max(0.0,e.phase-48.0)
+        let start = e.cursor-delay.to_i64()
+        let part = delay-delay.to_i64().to_f64()
+        let x = [0.0f64;960]
+        for j in 0..960 {
+            let i = start+j.to_i64()
+            x[j] = ref_sample(e,i)*(1.0-part)+ref_sample(e,i-1)*part
+        }
+        for hop in 0..4 {
+            echo_block(mut e.path,x,mut pcm,hop*240,score)
+        }
+    }
+    e.cursor += 960
+}

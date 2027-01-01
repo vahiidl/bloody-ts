@@ -1,0 +1,43 @@
+namespace wire
+
+test "answer both server ping lengths with header ID and ignore bad framing" {
+    provide { std.sys.Host,Native } {
+        provide { std.os.Libc } {
+            let peer = std.sys.bind_udp(std.sys.SocketAddr.localhost(0))?
+            defer std.sys.Net.close_quiet(move peer)
+            std.os.fcntl_nonblocking(peer.borrow().raw_fd(),true)?
+            let port = std.sys.Net.local_port(peer)?
+            let fd = std.sys.dial_udp(std.sys.SocketAddr.localhost(port))?
+            defer std.sys.Net.close_quiet(move fd)
+            let r = Core {fd:fd.borrow().raw_fd(),step:.Active,status:.Secure,cid:17}
+            r.keys.mac = bytes([5u8;8])
+            let ping = [5u8,5,5,5,5,5,5,5,18,52,0x84,0,0]
+            let buf = [0u8;16]
+            for size in [11u64,13] {
+                assert dispatch(mut r,ping[..size],123)
+                assert std.os.recv(peer,mut buf)? == 15
+                assert short(buf,10) == 17 && buf[12] == 0x85 && short(buf,13) == 0x1234
+            }
+            assert dispatch(mut r,ping[..12],124)
+            ping[0] = 4
+            assert dispatch(mut r,ping,125)
+            assert (std.os.recv(peer,mut buf) ?? 0) == 0
+            assert r.last == 0
+        }
+    }
+}
+
+test "limits ping measurements to the first reply to the current ping" {
+    provide {std.sys.Host,Native} {
+        provide {std.os.Libc} {
+            let r = Core {step:.Active,status:.Secure,cid:17,ping:200}
+            r.keys.mac = bytes([5u8;8])
+            r.tx[4] = 2
+            let pong = [5u8,5,5,5,5,5,5,5,18,52,0x85,0,0]
+            assert dispatch(mut r,pong,230) && r.latency_ns == 0
+            pong[12] = 1
+            assert dispatch(mut r,pong,240) && r.latency_ns == 40
+            assert dispatch(mut r,pong,250) && r.latency_ns == 40
+        }
+    }
+}

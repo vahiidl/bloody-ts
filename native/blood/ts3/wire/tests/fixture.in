@@ -1,0 +1,97 @@
+namespace probe
+
+// Built only against the synthetic root. This marker is not a version signature.
+priv fn login(offset: u64) -> str {
+    let line = "clientinit client_nickname=Private\\sFixture client_version=3.?.?\\s[Build:\\s5680278000] client_platform=Linux"
+    line.push(" client_input_hardware=0 client_output_hardware=0 client_default_channel")
+    line.push(" client_default_channel_password client_server_password client_meta_data")
+    line.push(" client_version_sign=test-only client_key_offset=$offset")
+    line.push(" client_nickname_phonetic client_default_token hwid")
+    line
+}
+
+priv fn run(args: Vec<str>) -> u8 needs { std.sys.Env,std.sys.Fs,wire.Native, std.sys.Net, std.sys.Clock, std.sys.Stdio, std.os.Libc } {
+    let port = std.num.parse_u64(args[0]) ?? { return 2 }
+    let host = match args[2] {
+        "v6compact" => "::1",
+        "v6expanded" => "0000:0000:0000:0000:0000:0000:0000:0001",
+        _ => "127.0.0.1"
+    }
+    let c = wire.open(host,port.to_u16(),args[1])
+    defer wire.release(move c)
+    let deadline = std.sys.Clock.now()+3000000000
+    let submitted = false
+    let sent = false
+    let next = 0u64
+    let want = ["low-one","low-two","normal-one","normal-two","abcdefabcdefghi"]
+    while std.sys.Clock.now() < deadline {
+        wire.tick(mut c)
+        if wire.state(c) == .Failed {
+            std.sys.Stdio.eprintln(wire.error(c))
+            return 1
+        }
+        if wire.state(c) == .AwaitingClientInit {
+            if wire.server_pin(c) != args[1] ||
+               wire.uid(c).len() != 28 || wire.receive(mut c) is .Some(_) ||
+               wire.set_client_id(mut c,7) || wire.send(mut c,"other") { return 3 }
+            let cmd = login(wire.key_offset(c))
+            if !submitted {
+                if wire.send_clientinit(mut c,"other") ||
+                   wire.send_clientinit(mut c,login(wire.key_offset(c)+1)) ||
+                   wire.send_clientinit(mut c,cmd.replace("hwid","hwid=private")) ||
+                   wire.send_clientinit(mut c,cmd.replace("Fixture","Fixture|extra")) ||
+                   !wire.send_clientinit(mut c,cmd) { return 4 }
+                submitted = true
+            }
+            if wire.send_clientinit(mut c,cmd) { return 5 }
+        }
+        if wire.state(c) == .Secure {
+            if !submitted { return 6 }
+            if args[2] == "retry" {
+                while wire.receive(mut c) is .Some(msg) {
+                    let line = msg.to_str() ?? { return 13 }
+                    if next == 0 && line == "one" { next += 1; continue }
+                    if next != 1 || line != "end" || wire.receive(mut c) is .Some(_) { return 14 }
+                    wire.close(mut c)
+                    return 0
+                }
+                std.sys.Clock.sleep(std.time.Duration {ns:1000000})
+                continue
+            }
+            let restricted = login(wire.key_offset(c))
+            if wire.send_clientinit(mut c,restricted) || wire.send(mut c,restricted) { return 6 }
+            if args[2] == "direct" || args[2].starts_with("v6") { return 0 }
+            if !sent {
+                if wire.set_client_id(mut c,0) || !wire.set_client_id(mut c,17) ||
+                   !wire.set_client_id(mut c,17) || wire.set_client_id(mut c,18) { return 7 }
+                let data = std.bytes.Bytes.new()
+                data.resize(990,97)
+                if !wire.send(mut c,data) { return 8 }
+                data.clear()
+                let chat = "sendtextmessage targetmode=3 msg=clientinit\\sclientek"
+                if !wire.send(mut c,chat) || !wire.send(mut c,chat) { return 12 }
+                sent = true
+            }
+            loop {
+                let .Some(cmd) = wire.receive(mut c) else { break }
+                if next >= want.len() || (cmd.to_str() ?? "") != want[next] { return 9 }
+                next += 1
+            }
+            if next == want.len() {
+                wire.close(mut c)
+                wire.close(mut c)
+                if wire.state(c) != .Closed || wire.uid(c) != "" || wire.send(mut c,"other") { return 10 }
+                return 0
+            }
+        }
+        std.sys.Clock.sleep(std.time.Duration {ns:1000000})
+    }
+    11
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host, wire.Native } {
+        let args = std.os.args()
+        provide { std.os.Libc } { return run(args) }
+    }
+}

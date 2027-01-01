@@ -1,0 +1,213 @@
+namespace wire
+
+test "disposable canonical identity signs only matching messages" {
+    provide { Native } {
+        assert Native.init()
+        let id = Identity {}
+        assert create(mut id)
+        let der = decode(id.encoded) ?? { assert false; return }
+        let p = public_point(der) ?? { assert false; return }
+        let sig = [0u8;72]
+        let n = Native.sign(id.secret,"fixture",mut sig)
+        assert n > 0
+        assert Native.verify(p,"fixture",sig[..n.to_u64()])
+        assert !Native.verify(p,"other",sig[..n.to_u64()])
+        der[5] = 1
+        assert public_point(der) is .None
+        erase(mut id.secret)
+        assert id.secret.is_empty()
+    }
+}
+
+test "EAX truncated tag includes the entire header" {
+    provide { Native } {
+        assert Native.init()
+        let material = [23u8;32]
+        let tag = [0u8;8]
+        let encrypted = [0u8;4]
+        let out = [0u8;4]
+        assert Native.eax(true,material,"abc","test",mut encrypted,mut tag)
+        assert Native.eax(false,material,"abc",encrypted,mut out,mut tag)
+        assert std.bytes.common_prefix_len(out,"test") == 4
+        assert !Native.eax(false,material,"abd",encrypted,mut out,mut tag)
+        assert out[0] == 0
+    }
+}
+
+test "limits and one complete UTF-8 command" {
+    let c = Connection {core:Core {status:.Secure}}
+    let buf = std.bytes.Bytes.new()
+    buf.resize(65536,97)
+    assert !send(mut c,"")
+    assert !send(mut c,"a\nb")
+    assert !send(mut c,"a\rb")
+    assert !send(mut c,[0u8])
+    assert !send(mut c,[255u8])
+    assert send(mut c,buf)
+    buf.push_byte(97)
+    assert !send(mut c,buf)
+    for _ in 1..16 { assert send(mut c,"ok") }
+    assert !send(mut c,"full")
+    assert c.core.outbox.len() == 16 && c.core.outbox[0].len() == LIMIT
+    let Connection {core} = move c
+    assert core.outbox.len() == 16
+}
+
+test "receive overflow, fragments and gap memory are bounded" {
+    let s = Stream {}
+    let inbox = Vec.new<std.bytes.Bytes>()
+    for seq in 1u64..BACKLOG+WINDOW+1 {
+        assert ordered(mut s,Piece {seq,flags:2,payload:bytes("x")},mut inbox,1,LIMIT)
+    }
+    assert !ordered(mut s,Piece {seq:BACKLOG+WINDOW+1,flags:2,payload:bytes("x")},mut inbox,1,LIMIT)
+    assert inbox.len() == BACKLOG+WINDOW
+    inbox.clear()
+    s = Stream {}
+    assert !ordered(mut s,Piece {seq:17,flags:2,payload:bytes("x")},mut inbox,1,LIMIT)
+    assert s.queue.is_empty()
+    assert ordered(mut s,Piece {seq:1,flags:18,payload:bytes("xx")},mut inbox,1,3)
+    assert !ordered(mut s,Piece {seq:2,flags:18,payload:bytes("xx")},mut inbox,1,3)
+    assert inbox.is_empty()
+    assert stalled(s,30*SECOND+1)
+    assert !expired(0,40*SECOND)
+}
+
+test "wrap and acknowledgment replay" {
+    assert sequence(65535,0) == .Some(65536)
+    assert sequence(65536,65535) == .Some(65535)
+    assert sequence(0,65535) is .None
+    assert sequence(MAX_SEQ,0) is .None
+    let r = Core {}
+    assert remember(mut r,65536)
+    assert remember(mut r,65535)
+    assert !remember(mut r,65536)
+    assert !remember(mut r,0)
+}
+
+test "clear acknowledgments need the session MAC, a login and a matching packet" {
+    provide { Native } {
+        let r = Core {step:.Active,status:.Secure}
+        r.keys.mac = bytes([1u8,2,3,4,5,6,7,8])
+        r.pending.push(Retry {packet:std.bytes.Bytes.new(),seq:3,first:1,due:1})
+        let d = bytes([1u8,2,3,4,5,6,7,8,0,9,0x86,0,3])
+        let other = bytes([1u8,2,3,4,5,6,7,8,0,9,0x86,0,4])
+        let forged = bytes([9u8,2,3,4,5,6,7,8,0,9,0x86,0,3])
+        assert acknowledged(mut r,other,5) && acknowledged(mut r,forged,5) && r.pending.len() == 1
+        r.step = .Login
+        assert acknowledged(mut r,d,5) && r.pending.len() == 1
+        r.step = .Active
+        assert acknowledged(mut r,d,5) && r.pending.is_empty() && r.last == 5
+    }
+}
+
+test "compression rejects missing history, tails and oversized output" {
+    assert inflate([0x45u8,9,10,1,0,0,128,4,0],LIMIT) is .None
+    assert inflate([0x46u8,9,0,0,0,1,0,1,0],LIMIT) is .None
+    assert inflate([0x44u8,5,1,65,66],LIMIT) is .None
+    let ok = inflate([0x44u8,5,2,65,66],LIMIT) ?? { assert false; return }
+    assert ok.to_str()? == "AB"
+}
+
+test "missing pin, repeated close and release" {
+    provide { std.sys.Host,Native } {
+        provide { std.os.Libc } {
+            let c = open("127.0.0.1",9987,"")
+            assert state(c) == .Failed
+            close(mut c)
+            close(mut c)
+            assert state(c) == .Closed && !send(mut c,"x")
+            release(move c)
+        }
+    }
+}
+
+test "new connection after cancellation retains identity with independent counters" {
+    provide { std.sys.Host,Native } {
+        provide { std.os.Libc } {
+            let peer = std.sys.bind_udp(std.sys.SocketAddr.localhost(0))?
+            defer std.sys.Net.close_quiet(move peer)
+            let port = std.sys.Net.local_port(peer)?
+            let pin = std.enc.hex_str([17u8;32])
+            let first = open("127.0.0.1",port,pin)
+            assert state(first) == .Handshaking
+            let previous = first.core.id.uid.clone()
+            close(mut first)
+            assert first.core.fd == -1 && first.core.pending.is_empty() && first.core.id.secret.is_empty()
+            release(move first)
+            let second = open("127.0.0.1",port,pin)
+            assert state(second) == .Handshaking && second.core.id.uid == previous
+            assert second.core.cid == 0 && second.core.command.expected == 0 && second.core.tx[2] == 1
+            assert second.core.inbox.is_empty() && second.core.outbox.is_empty()
+            release(move second)
+        }
+    }
+}
+
+priv fn deliver_piece(mut s: Stream, seq: u64, flags: u8, now: u64) -> bool {
+    let inbox = Vec.new<std.bytes.Bytes>()
+    ordered(mut s,Piece {seq,flags,payload:bytes("x")},mut inbox,now,LIMIT)
+}
+
+test "each advancing gap gets a new deadline on its own stream" {
+    let normal = Stream {expected:2}
+    let low = Stream {}
+    assert deliver_piece(mut normal,3,2,0)
+    assert deliver_piece(mut low,2,3,0)
+    for i in 1u64..18 {
+        let now = i*2*SECOND
+        assert !stalled(normal,now)
+        assert deliver_piece(mut normal,i*2+3,2,now)
+        assert deliver_piece(mut normal,i*2,2,now)
+        assert normal.expected == i*2+2 && normal.queue.len() == 1
+        assert normal.gap_since == now
+        assert deliver_piece(mut low,2,3,now)
+        assert stalled(low,now) == (now >= 30*SECOND)
+    }
+    assert deliver_piece(mut normal,35,2,60*SECOND)
+    assert deliver_piece(mut normal,39,2,62*SECOND)
+    assert deliver_piece(mut normal,39,2,63*SECOND)
+    assert !stalled(normal,64*SECOND-1)
+    assert stalled(normal,64*SECOND)
+}
+
+test "partial command age survives progress but ends at its final fragment" {
+    let s = Stream {}
+    assert deliver_piece(mut s,1,18,0)
+    assert deliver_piece(mut s,3,2,10*SECOND)
+    assert deliver_piece(mut s,2,2,20*SECOND)
+    assert deliver_piece(mut s,3,2,29*SECOND)
+    assert stalled(s,30*SECOND)
+    let fresh = Stream {}
+    assert deliver_piece(mut fresh,1,18,0)
+    assert deliver_piece(mut fresh,3,18,12*SECOND)
+    assert deliver_piece(mut fresh,2,18,25*SECOND)
+    assert fresh.fragments == 1 && !stalled(fresh,30*SECOND)
+    assert stalled(fresh,55*SECOND)
+}
+
+test "Init4 budgets canonical IP and escaped fields exactly" {
+    let a = std.sys.SocketAddr.parse_ip("0000:0000:0000:0000:0000:0000:0000:0001",9987)?
+    let b = std.sys.SocketAddr.parse_ip("::1",9987)?
+    let alpha = [0u8;10]
+    let key = ""
+    for _ in 0..132 { key.push("A") }
+    let line = introduction(a,alpha,key) ?? { assert false; return }
+    assert line.len()+314 == 500 && line.ends_with(" ip=::1")
+    assert introduction(b,alpha,key) == .Some(line)
+    assert introduction(a,alpha,"$key/") is .None
+    assert introduction(b,alpha,"${key}A") is .None
+    let long = std.sys.SocketAddr.parse_ip("2001:0db8:1111:2222:3333:4444:5555:6666",9987)?
+    let normal = ""
+    for _ in 0..104 { normal.push("A") }
+    assert introduction(long,alpha,normal) is .None
+}
+
+test "an encrypted clientek acknowledgment asks for the login before the session opens" {
+    let r = Core {step:.Confirm}
+    r.pending.push(Retry {packet:bytes("x"),seq:0,first:1,due:1})
+    settle(mut r,0,2)
+    assert r.step == .Login && r.status == .AwaitingClientInit && r.pending.is_empty()
+    r.pending.push(Retry {packet:bytes("x"),seq:1,first:1,due:1})
+    settle(mut r,1,3)
+    assert r.step == .Active && r.status == .Secure
+}

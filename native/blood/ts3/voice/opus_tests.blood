@@ -1,0 +1,30 @@
+namespace voice
+
+priv fn signal() -> [i16;960] {
+    let pcm = [0i16;960]
+    for i in 0..samples { pcm[i] = if i%80 < 40 { 9000 } else { -9000 } }
+    pcm
+}
+
+test "twenty millisecond Opus and PLC" {
+    provide { Opus } {
+        let enc = encoder(opus_voice)
+        let dec = decoder()
+        assert enc != 0 && dec != 0
+        defer Opus.free_encoder(enc)
+        defer Opus.free_decoder(dec)
+        let pcm = signal()
+        assert compress(enc,pcm[..959]) is .None
+        let packet = compress(enc,pcm) ?? { assert false; return }
+        assert packet.len() > 1 && packet.len() <= 484
+        let out = [0i16;960]
+        assert !expand(dec,[0xffu8],mut out)
+        assert !expand(dec,packet,mut out[..959])
+        assert expand(dec,packet,mut out)
+        let energy = 0i64
+        for v in out { energy += v.to_i64()*v.to_i64() }
+        assert energy > 1000000000
+        assert expand(dec,"",mut out)
+        assert expand(dec,packet,mut out)
+    }
+}

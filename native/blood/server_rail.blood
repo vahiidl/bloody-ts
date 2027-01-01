@@ -1,0 +1,279 @@
+namespace sonora
+priv fn rail_width(a: App) -> i32 {
+    if !a.chat.teamspeak || a.width < NARROW {0i32} else {sizes(a).rail}
+}
+priv fn rail_capacity(a: App) -> u64 {
+    let s = sizes(a)
+    let step = s.rail_badge+s.rail_gap
+    most(1,(rail_bottom(a)-rail_start(s)-step)/step).to_u64()
+}
+priv fn rail_start(s: UiSizes) -> i32 {
+    s.header+2*s.rail_gap
+}
+priv fn rail_bottom(a: App) -> i32 {
+    a.height-dock_self(a)-if a.chat.connected || !a.deck.listening.is_empty() || !at_start(a) {dock_link(a)} else {0}
+}
+priv fn rail_scroll(mut a: App,delta: f32,flipped: bool) {
+    if !delta.is_finite() || delta == 0.0 {return}
+    let cap = rail_capacity(a)
+    let count = rail_slots(a.chat).len()
+    if count <= cap {return}
+    if (delta < 0.0) != flipped { a.home.first = std.num.min(a.home.first+1,count-cap) }
+    else if a.home.first > 0 { a.home.first -= 1 }
+    a.home.hover = NO_SLOT
+    a.home.revision += 1
+}
+priv fn server_badge(mut c: Canvas,b: Area,name: str,current: bool,hover: bool,pin:str) needs {Native,std.Unsafe} {
+    let t = c.theme
+    let s = density(c.ui.compact)
+    let k = tint_index(name)
+    fill(mut c,b,s.rail_radius,if current {t.people[k]} else if hover {t.rest_hover} else {t.quiet[k]})
+    if draw_server_icon(mut c,b,pin,if current {t.letters[k]} else {t.quiet_ink[k]}) {return}
+    ui_text(mut c,b,initials(name),s.body,true,if current {t.letters[k]} else if hover {t.ink} else {t.quiet_ink[k]},true)
+}
+priv fn rail_icon(mut c: Canvas,a: App,slot: u64,y: i32,name: str,current: bool) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    let h = if slot == RAIL_ADD {least(s.rail_badge,rail_bottom(a)-y)} else {s.rail_badge}
+    let b = area((s.rail-s.rail_badge)/2,y,s.rail_badge,h)
+    let mid = y+b.h/2
+    let enabled = slot == HOME || slot == RAIL_ADD || slot >= RAIL || (!a.chat.connecting && !a.home.switching && (a.home.page.is_empty() || a.home.page == "identity" || policy_active(a)))
+    let owns_voice = slot >= RAIL && ((current && voice_live(a)) || (a.chat.saved[slot-RAIL].address == a.deck.listening && slot-RAIL == saved_index(a.chat,a.deck.listening)))
+    let tip = name.clone()
+    let status = rail_status(a,slot)
+    if slot >= RAIL {
+        tip.push(if status.retry {tr(c.lang," · Connecting")} else if !status.online {tr(c.lang," · Offline")} else if owns_voice {tr(c.lang," · Mic here")} else if status.listening {tr(c.lang," · Listening")} else {tr(c.lang," · Not listening")})
+        if status.online && slot_muted(a,status.address) {tip.push(tr(c.lang," · Server muted"))}
+        if !status.speakers.is_empty() {tip.push(" · ${status.speakers}")}
+        let pin = a.chat.saved[slot-RAIL].pin.clone()
+        if paused(a.alerts.prefs,pin) {tip.push(" · ${quiet_status(a.lang,a.alerts.prefs,pin)}")}
+        if status.retained {tip.push(tr(c.lang," · Text kept"))}
+    }
+    let hover = enabled && hot(mut c,b,tip)
+    let t = c.theme
+    if enabled {c.home_hits.push(HomeHit {slot,box:b})}
+    if (current || hover) && (slot == HOME || !server_page(a) || chat_backdrop(a)) {
+        let h = if current {s.logo} else {s.icon}
+        rounded(mut c,0,mid-h/2,s.marker,h,s.hair,t.ink)
+    }
+    if enabled && a.focused && server_page(a) && slot == a.start.slot && a.guard.mode.is_empty() {ui_focus(mut c,b)}
+    if slot == HOME {
+        if hover {fill(mut c,b,s.rail_radius,t.rail_hover)}
+        logo_at(mut c,area((s.rail-s.logo)/2,mid-s.logo/2,s.logo,s.logo),t.ink)
+    } else if slot == RAIL_ADD {
+        if hover {fill(mut c,b,s.rail_radius,t.rail_hover)}
+        icon_at(mut c,"plus",(s.rail-s.large_icon)/2,mid-s.large_icon/2,s.large_icon.to_u64(),t.ink)
+    } else {
+        if !a.deck.over.is_empty() {drop_hint(mut c,a,b,rail_key(a.chat.saved[slot-RAIL]),false)}
+        if !status.online && paused(a.alerts.prefs,a.chat.saved[slot-RAIL].pin) {
+            let k = tint_index(name)
+            fill(mut c,b,s.rail_radius,mix(t.rail,if current {t.people[k]} else {t.rest},50))
+            if !draw_server_icon(mut c,b,a.chat.saved[slot-RAIL].pin,t.dim) {ui_text(mut c,b,initials(name),s.body,true,t.dim,true)}
+        } else {server_badge(mut c,b,name,status.online,hover,a.chat.saved[slot-RAIL].pin)}
+        rail_marks(mut c,a,b,status,owns_voice)
+    }
+}
+priv fn server_rail(mut c: Canvas,a: App) needs {Native,std.Unsafe} {
+    let w = rail_width(a)
+    let t = c.theme
+    if w == 0 {return}
+    let s = sizes(a)
+    rect(mut c,0,0,w,rail_bottom(a),t.rail)
+    rail_icon(mut c,a,HOME,(s.header-s.rail_badge)/2,tr(c.lang,"Home"),server_page(a) && !chat_backdrop(a))
+    let members = rail_indices(a.chat)
+    let order = visible_folder_slots(a.chat,members,a.deck.closing_folder)
+    let count = order.len()
+    let cap = rail_capacity(a)
+    let first = if count > cap {std.num.min(a.home.first,count-cap)} else {0u64}
+    let y = rail_start(s)
+    for pos in first..std.num.min(first+cap,count) {
+        if order[pos] >= FOLDER {
+            folder_icon(mut c,a,order[pos]-FOLDER,y,members)
+            y += s.rail_badge+s.rail_gap
+            continue
+        }
+        let i = order[pos]-RAIL
+        let saved: view Saved = a.chat.saved[i]
+        if saved.folder.id != 0 {
+            rect(mut c,s.tight,y-s.rail_gap/2,w-2*s.tight,s.rail_badge+s.rail_gap,mix(t.rail,t.people[saved.folder.tint%6],16))
+        }
+        rail_icon(mut c,a,RAIL+i,y,server_title(saved),a.chat.connected && saved.address == a.chat.address && i == saved_index(a.chat,saved.address))
+        y += s.rail_badge+s.rail_gap
+    }
+    let available = least(s.rail_badge,rail_bottom(a)-y)
+    if available >= s.large_icon {rail_icon(mut c,a,RAIL_ADD,y,tr(c.lang,"Add server"),false)}
+    if count > cap {
+        let room = rail_bottom(a)-rail_start(s)-s.pad
+        scrollbar(mut c,a,"rail",w,rail_start(s),room,cap.to_i32(),(count-cap).to_i32(),first.to_i32())
+    }
+}
+
+// Rail order is independent of recency, card indices and server pins.
+priv fn rail_indices(h: Chat) -> Vec<u64> {
+    let order: Vec<u64> = []
+    let positions = Vec.filled<u64>(SERVER_LIMIT,SERVER_LIMIT)
+    let rest: Vec<u64> = []
+    for i in 0..h.saved.len() {
+        let rank = h.saved[i].position
+        if rank > 0 && rank <= SERVER_LIMIT && positions[rank-1] == SERVER_LIMIT {positions[rank-1] = i}
+        else {rest.push(i)}
+    }
+    for i in positions {if i != SERVER_LIMIT {order.push(i)}}
+    for i in rest {order.push(i)}
+    order
+}
+priv fn reorder_rail(mut a: App,source: str,dest: str) {
+    let order = rail_indices(a.chat)
+    let from = for i in 0..order.len() {if a.chat.saved[order[i]].address == source {break i}} else {return}
+    let to = for i in 0..order.len() {if a.chat.saved[order[i]].address == dest {break i}} else {return}
+    if from == to {return}
+    for i in 0..order.len() {
+        let rank = if i == from {to} else if i > from && i <= to {i-1} else if i < from && i >= to {i+1} else {i}
+        a.chat.saved[order[i]].position = rank+1
+    }
+    a.home.revision += 1
+    a.chat.save_due = true
+}
+priv fn rail_gesture(mut a: App,ev: [u64],time: u64) -> bool {
+    let kind = ev[0] & 0xffffffff
+    if kind != 0x401 && (a.deck.drag.is_empty() || (kind != 0x400 && kind != 0x402)) {return false}
+    if !a.manager || !a.chat.teamspeak || !a.focused || !a.chat.preedit.is_empty() ||
+       (ev[3]&255) != 1 || (kind != 0x401 && (a.home.revision != a.deck.revision || a.deck.pointer != ev[2])) {
+        a.deck.drag = ""
+        a.deck.over = ""
+        return false
+    }
+    let x = coord((ev[3] >> 32).to_u32())
+    let y = coord((ev[4] & 0xffffffff).to_u32())
+    if kind == 0x401 && a.guard.mode == "menu" && (menu_box(a).has(x,y) || (beside_parent(a) && parent_box(a).has(x,y))) {return false}
+    let on_rail = x >= 0 && x < rail_width(a)
+    let slot = NO_SLOT
+    if on_rail {slot = home_at(a,x,y)}
+    else if a.guard.mode.is_empty() && server_page(a) && a.home.page.is_empty() && !a.home.book.active && !a.home.browsing && !a.chat.connecting {
+        let card = home_at(a,x,y)
+        if card >= CARD && card < HOME_FOLDER && card%2 == 0 && ((card-CARD)/2)%256 < a.chat.saved.len() {
+            slot = RAIL+((card-CARD)/2)%256
+        }
+    }
+    if kind == 0x401 && slot == NO_SLOT {return false}
+    if kind == 0x401 && (slot == RAIL_ADD || slot == HOME) {
+        a.deck.drag = "#rail"
+        a.deck.rail_press = slot
+        a.deck.revision = a.home.revision
+        a.deck.pointer = ev[2]
+        a.deck.dragging = false
+        return true
+    }
+    if kind != 0x401 && a.deck.rail_press != NO_SLOT {
+        if kind == 0x402 {
+            a.deck.drag = ""
+            if slot == a.deck.rail_press {rail_select(mut a,slot,time)}
+            a.deck.rail_press = NO_SLOT
+        }
+        return true
+    }
+    let zone = 0i32
+    if kind != 0x401 && x >= 0 && x < rail_width(a) {
+        for hit in a.home.hits {
+            let b = hit.box
+            if hit.slot < RAIL || hit.slot == NO_SLOT || y < b.y-sizes(a).rail_gap/2 || y >= b.y+b.h+(sizes(a).rail_gap+1)/2 {continue}
+            slot = hit.slot
+            if a.deck.group_drag || y < b.y+b.h/4 || y >= b.y+3*b.h/4 {
+                zone = if y < b.y+b.h/2 {-1} else {1}
+            }
+            break
+        }
+    }
+    let header = slot >= FOLDER
+    let j = if header {slot-FOLDER} else if slot >= RAIL {slot-RAIL} else {SERVER_LIMIT}
+    let address = if j < a.chat.saved.len() {rail_key(a.chat.saved[j])} else {""}
+    if kind == 0x401 {
+        if address.is_empty() || ((ev[3] >> 16)&255) > 1 {return false}
+        a.deck.pointer = ev[2]
+        a.deck.rail_press = NO_SLOT
+        a.deck.drag = address
+        a.deck.group_drag = header
+        a.deck.revision = a.home.revision
+        a.deck.dragging = false
+    } else if kind == 0x400 {
+        if address != a.deck.drag || header != a.deck.group_drag {a.deck.dragging = true}
+        if a.deck.dragging {a.deck.over = address;a.deck.over_header = header;a.deck.drop_zone = zone}
+    } else {
+        let source = std.mem.take(mut a.deck.drag)
+        a.deck.over = ""
+        if address == source && !a.deck.dragging && header == a.deck.group_drag {
+            if on_rail {rail_select(mut a,slot,time)}
+            else {server_click(mut a,x,y,false,time)}
+        }
+        else if address.is_empty() && a.deck.dragging && !a.deck.group_drag {
+            let i = rail_key_index(a.chat,source)
+            if i < a.chat.saved.len() && a.chat.saved[i].folder.id != 0 {
+                folder_command(mut a,i,MenuChoice {action:"folder_remove",text:"",icon:""})
+            }
+        }
+        else if !address.is_empty() {
+            let i = rail_key_index(a.chat,source)
+            if i < a.chat.saved.len() {
+                let pair = zone == 0 && !a.deck.group_drag && i != j && a.chat.saved[j].folder.id == 0
+                if pair {
+                    folder_command(mut a,j,MenuChoice {action:"folder_new",text:"",icon:""})
+                    a.home.pair_source = source
+                } else {drop_server(mut a,i,a.deck.group_drag,j,header,zone)}
+            }
+        }
+    }
+    true
+}
+priv fn rail_status(a: App,slot: u64) -> Badge {
+    if slot < RAIL {return Badge {address:"",online:false,retry:false,unread:false,mentions:0,retained:false}}
+    let address = a.chat.saved[slot-RAIL].address.clone()
+    if (address == a.chat.address || background_open(a,address)) && slot-RAIL != saved_index(a.chat,address) {
+        return Badge {address,online:false,retry:false,unread:false,mentions:0,retained:false}
+    }
+    if address == a.chat.address {
+        let hear = a.speaker.passive && a.speaker.playing && a.audio.prefs.sound && server_gain(a.speaker.setting) > 0
+        return Badge {address,talking:!a.audio.talking.is_empty() || (hear && !a.speaker.names.is_empty()),listening:hear,speakers:if hear {a.speaker.names.clone()} else {""},online:a.chat.connected,retry:a.chat.connecting || a.chat.retry.room != 0,
+            unread:has_unread(a.chat),mentions:personal_unread(a.chat),retained:false}
+    }
+    for b in a.deck.badges {if b.address == address {return b.clone()}}
+    Badge {address,online:false,retry:false,unread:false,mentions:0,retained:false}
+}
+priv fn rail_marks(mut c: Canvas,a: App,b: Area,status: Badge,owns_voice: bool) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    let t = c.theme
+    let r = most(3,s.badge/4)
+    let right = b.x+b.w-r
+    let top = b.y+r
+    let bottom = b.y+b.h-r
+    let y = b.y+b.h-s.badge+s.rail_gap-1
+    let marked = owns_voice || status.talking || status.listening || (status.online && slot_muted(a,status.address))
+    if marked {
+        let d = s.badge
+        let x = if a.compact {s.rail-d} else {b.x+b.w-d+s.rail_gap/2}
+        if a.compact {y = b.y+b.h-d}
+        rounded(mut c,x,y,d,d,d/2,t.rail)
+        let symbol = if owns_voice {"sound"} else if status.listening {"ear"} else if status.talking {"talking"} else {"sound-off"}
+        icon_at(mut c,symbol,x+(d-16)/2,y+(d-16)/2,16,if symbol == "sound-off" {t.stop} else if symbol == "ear" {t.dim} else {t.speak})
+    }
+    if status.mentions > 0 {
+        let w = if status.mentions > 9 {s.badge_wide} else {s.badge}
+        mention_badge(mut c,area(s.rail-w-2,b.y-s.rail_gap/2,w,s.badge),status.mentions)
+    } else if status.unread {
+        bottom = top
+        rounded(mut c,right-r-2,bottom-r-2,r*2+4,r*2+4,r+2,t.rail)
+        rounded(mut c,right-r,bottom-r,r*2,r*2,r,t.accent)
+    }
+}
+
+priv fn rail_select(mut a: App,slot: u64,time: u64) {
+    if slot >= FOLDER && slot-FOLDER < a.chat.saved.len() {toggle_folder(mut a,slot-FOLDER);return}
+    if a.unsaved && (a.discard || protect_form(mut a)) {return}
+    if !a.guard.mode.is_empty() {
+        if a.guard.mode == "find" {find_close(mut a)}
+        if a.alerts.editing {finish_keywords(mut a,false)}
+        a.keys.picking = false
+        a.audio.whisper.picking = false
+        a.audio.recorder.editing = false
+        if a.guard.mode.starts_with("chat_") {close_message(mut a)} else {resume_editing(mut a)}
+    }
+    activate_server(mut a,slot,time)
+}

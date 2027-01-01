@@ -1,0 +1,278 @@
+namespace ts3session
+
+@derive(std.Json) priv struct Message {
+    event: str = "message", session: u64, kind: str, target: str,
+    uid: str, author: str, body: str, at: i64
+}
+
+priv fn timestamp(at: i64) -> bool { at > 0 && at <= 253402300799 }
+
+priv fn text_event(mut s: Session, r: Row, at: i64) fails { Invalid } {
+    if !ready(s) || !timestamp(at) { fail Invalid {} }
+    let sender = client(r,"invokerid")?
+    if sender == s.active.clid {
+        if r.fields.contains("invokeruid") && get(r,"invokeruid") != s.active.uid { fail Invalid {} }
+        return
+    }
+    let i = peer_index(s.active,sender)
+    // ServerQuery notices have no addressable sender in the roster.
+    let absent = i == s.active.peers.len()
+    if absent {
+        if !s.active.selected || !uid_ok(get(r,"invokeruid")) || get(r,"invokeruid") == s.active.uid {return}
+    } else if s.active.peers[i].hidden {return}
+    let author = title(r,"invokername")?
+    let body = get(r,"msg")
+    let raw = get(r,"invokeruid")
+    if body.trim().is_empty() { return }
+    if !incoming_ok(body) || (!absent && (raw != s.active.peers[i].uid || author != s.active.peers[i].name)) {
+        fail Invalid {}
+    }
+    let uid = scoped(s.active,raw)
+    let target = ""
+    let kind = ""
+    match positive(r,"targetmode")? {
+        1 => {
+            if r.fields.contains("target") && client(r,"target")? != s.active.clid { fail Invalid {} }
+            let _ = s.active.correspondents.insert(uid.clone())
+            kind = "direct"
+            target = uid.clone()
+        },
+        2 => {
+            if absent {return}
+            if s.active.peers[i].room != s.active.joined { fail Invalid {} }
+            kind = "room"
+            target = "${s.active.joined}"
+        },
+        3 => { kind = "server" },
+        _ => { fail Invalid {} }
+    }
+    let event = std.json.encode(Message {session:generation(s),kind,target,uid,author,body,at})
+    membership_event(mut s,event,false)?
+}
+
+priv fn result(mut s: Session, r: Row, at: i64) fails { Invalid } {
+    let code = number(r,"id")?
+    let token = get(r,"return_code")
+    if token.starts_with("bt") {signal_ack(mut s,std.num.parse_u64(token[2..token.len()]) ?? 0,code == 0);return}
+    if token.starts_with("rec_") {
+        s.active.record_token = token.clone()
+        s.active.record_ok = code == 0
+        return
+    }
+    let id = s.active.pending.id
+    if !s.active.reply.uid.is_empty() {
+        if token == "reply$id" {resolve_reply(mut s,code);return}
+        if token == "$id" {return}
+    }
+    if token.is_empty() {
+        // TS3 3.13.7 sends this untagged when all whisper targets are deaf.
+        if code == 1804 && ready(s) {s.active.whisper_failed = true;return}
+        if code == 519 && s.active.phase == .Bootstrap {
+            let level = std.num.parse_u64(get(r,"extra_msg")) ?? 0
+            if level > 0 && level <= 160 { finish(mut s,"Security level $level"); return }
+            finish(mut s,"The server rejected this identity. Check the security level.")
+            return
+        }
+        if code == 3329 && label(get(r,"extra_msg")) {
+            finish(mut s,with_note("Banned from the server",get(r,"extra_msg")))
+        } else if code != 0 { finish(mut s,"TeamSpeak error $code") }
+        return
+    }
+    // Untagged, duplicate and unrelated replies never settle a request.
+    if id == 0 || token != "$id" || s.active.pending.accepted { return }
+    if outstanding(s.active) { fail Invalid {} }
+    let session = generation(s)
+    if s.active.pending.admin {admin_ack(mut s,r,code);return}
+    if s.active.pending.action {
+        s.active.pending = Pending {}
+        emit(mut s,std.json.encode(ActionResult {session,id,error:action_error(r,code)}))
+        return
+    }
+    if code != 0 {
+        if s.active.pending.moved { fail Invalid {} }
+        s.active.pending = Pending {}
+        let why = if code == 2568 || r.fields.contains("failed_permid") {
+            "Insufficient permission (TeamSpeak $code)"
+        } else if code == 777 {action_error(r,code)} else { "TeamSpeak error $code" }
+        rejected(mut s,session,id,why)
+    } else if s.active.pending.room != 0 {
+        s.active.pending.accepted = true
+        if s.active.pending.moved { confirm_join(mut s) }
+    } else {
+        if !timestamp(at) { fail Invalid {} }
+        s.active.pending = Pending {}
+        emit(mut s,std.json.encode(Sent {session,id,at}))
+    }
+}
+
+// The server ends a session by moving our own client out of view.
+priv fn removed(mut s: Session, code: str, note: str) {
+    let why = match code {
+        "3" => "Connection to the server lost",
+        "5" => "Kicked from the server",
+        "6" => "Banned from the server",
+        "11" => "Server stopped",
+        _ => "Removed from the server"
+    }
+    if code == "3" || code == "11" { finish(mut s,why) }
+    else { finish(mut s,with_note(why,note)) }
+}
+
+priv fn with_note(why: str,note: str) -> str {
+    if label(note) && note.len() <= 160 { "$why: $note" } else { why.clone() }
+}
+
+priv fn shared_field(r: Row,first: Row,key: str) -> str {
+    if r.fields.contains(key) {get(r,key)} else {get(first,key)}
+}
+
+priv fn handle(mut s: Session, cmd: Command, at: i64) fails { Invalid } {
+    if cmd.verb == "notifyplugincmd" || cmd.verb == "notifyclientchatcomposing" {incoming_signal(mut s,cmd,at);return}
+    if file_event(mut s,cmd) {return}
+    let first: view Row = cmd.rows[0]
+    if cmd.verb == "notifyclientleftview" && s.active.clid != 0 {
+        for r in cmd.rows {
+            if get(r,"clid") == "${s.active.clid}" {
+                removed(mut s,shared_field(r,first,"reasonid"),shared_field(r,first,"reasonmsg"))
+                return
+            }
+        }
+    }
+    match cmd.verb {
+        "initserver" => {
+            if cmd.rows.len() != 1 || s.active.clid != 0 { fail Invalid {} }
+            s.active.clid = client(first,"aclid")?
+            s.active.default_server_group = positive(first,"virtualserver_default_server_group") ?? 0
+            capture_settings(mut s.active.policy,first)
+            s.active.server = title(first,"virtualserver_name")?
+            s.active.server_icon = resource_id(get(first,"virtualserver_icon_id"))
+            s.active.encryption = setting(first,"virtualserver_codec_encryption_mode")
+        },
+        "notifyserverupdated" | "notifyserveredited" => {
+            capture_settings(mut s.active.policy,first)
+            if cmd.verb == "notifyserverupdated" {policy_data(mut s,cmd)}
+            let name = title(first,"virtualserver_name") ?? s.active.server.clone()
+            let icon = if first.fields.contains("virtualserver_icon_id") {resource_id(get(first,"virtualserver_icon_id"))} else {s.active.server_icon.clone()}
+            if name != s.active.server || icon != s.active.server_icon {
+                s.active.server_icon = icon
+                s.active.server = name
+                if ready(s) {publish(mut s)?}
+            }
+            s.active.default_server_group = positive(first,"virtualserver_default_server_group") ?? s.active.default_server_group
+            if first.fields.contains("virtualserver_codec_encryption_mode") {
+                s.active.encryption = setting(first,"virtualserver_codec_encryption_mode")
+            }
+            return
+        },
+        "channellistfinished" => {
+            if cmd.rows.len() != 1 || s.active.listed { fail Invalid {} }
+            s.active.listed = true
+        },
+        "channellist" | "notifychannelcreated" | "notifychanneledited" | "notifychannelmoved" | "notifychanneldeleted" => {
+            if cmd.verb == "channellist" && s.active.listed { fail Invalid {} }
+            if cmd.verb == "notifychannelcreated" {s.active.subscribe_new = true}
+            for r in cmd.rows { channel(mut s.active,cmd.verb,r)? }
+        },
+        "notifychannelsubscribed" | "notifychannelunsubscribed" => {
+            subscription(mut s,cmd,cmd.verb == "notifychannelsubscribed")?
+            return
+        },
+        "notifycliententerview" => {
+            for r in cmd.rows {
+                let count = s.active.peers.len()
+                enter(mut s.active,r,first)?
+                if count < s.active.peers.len() && shared_field(r,first,"reasonid") != "2" {
+                    observed(mut s.active,count,"join","",at)
+                }
+                unread_count(mut s.active,r)
+            }
+        },
+        "notifyclientleftview" | "notifyclientmoved" | "notifyclientupdated" => {
+            let changed = false
+            for r in cmd.rows {
+                if cmd.verb == "notifyclientleftview" && s.active.reply.peer != 0 && get(r,"clid") == "${s.active.reply.peer}" {
+                    s.active.reply.ambiguous = true
+                }
+                if !change(mut s.active,cmd.verb,r,first,at)? { continue }
+                changed = true
+                if cmd.verb == "notifyclientupdated" {unread_count(mut s.active,r)}
+                if cmd.verb == "notifyclientmoved" && get(r,"clid") == "${s.active.clid}" && !s.active.pending.moved {
+                    let why = if shared_field(r,first,"reasonid") == "4" {"Kicked from the channel"} else {"Moved to another channel"}
+                    s.active.movement = with_note(why,shared_field(r,first,"reasonmsg"))
+                }
+            }
+            if !changed { return }
+        },
+        "notifyservergrouplist" | "notifychannelgrouplist" => {
+            read_roles(mut s.active.policy,cmd,cmd.verb == "notifyservergrouplist")
+            policy_data(mut s,cmd)
+            group_names(mut s.active,cmd)
+            admin_data(mut s,cmd)
+        },
+        "notifyclientneededpermissions" => {read_rights(mut s.active.policy,cmd);guest_access(mut s);return},
+        "notifypermissionlist" => {guest_permissions(mut s,cmd);policy_data(mut s,cmd);return},
+        "notifytokenlist" | "tokenlist" | "notifyservertemppasswordlist" | "servertemppasswordlist" => {admin_data(mut s,cmd);return},
+        "notifyservergrouppermlist" | "notifychannelgrouppermlist" |
+        "notifypermoverview" | "notifychannelpermlist" | "notifyclientpermlist" => {policy_data(mut s,cmd);return},
+        "notifynewmessage" => {
+            let id = positive(first,"msgid") ?? {return}
+            if ready(s) {emit(mut s,std.json.encode(WaitingMail {session:generation(s),id}))}
+            return
+        },
+        "notifymessage" => {
+            if s.active.pending.admin && s.active.admin.kind == "read_mail" {
+                admin_data(mut s,cmd)
+            }
+            return
+        },
+        "notifymessagelist" | "notifymessageget" | "messagelist" | "messageget" => {admin_data(mut s,cmd);return},
+        "notifybanlist" | "notifycomplainlist" | "banlist" | "complainlist" | "servergrouplist" | "channelgrouplist" => {admin_data(mut s,cmd);return},
+        "notifyconnectioninfo" => {if !connection_info(mut s.active,first) {return}},
+        "notifyclientchannelgroupchanged" => {
+            let id = client(first,"clid") ?? {return}
+            let i = peer_index(s.active,id)
+            if i == s.active.peers.len() {return}
+            s.active.peers[i].profile.role = detail(first,"cgid",s.active.peers[i].profile.role,20)
+        },
+        "notifychanneldescriptionchanged" => {
+            let i = room_index(s.active,positive(first,"cid")?)
+            if i == s.active.rooms.len() {return}
+            s.active.channel_version += 1
+            s.active.rooms[i].info.description = ""
+            channel_info(mut s.active.rooms[i],first)
+        },
+        "notifyclientpoke" => {
+            for r in cmd.rows { poke(mut s,r,at)? }
+            return
+        },
+        "notifyclientids" | "clientids" => {reply_ids(mut s.active,cmd);return},
+        "notifytextmessage" => {
+            for r in cmd.rows { text_event(mut s,r,at)? }
+            return
+        },
+        "error" => {
+            if cmd.rows.len() != 1 { fail Invalid {} }
+            result(mut s,first,at)?
+            return
+        },
+        "notifyserverstop" => { finish(mut s,"Server stopped"); return },
+        _ => { return }
+    }
+    publish(mut s)?
+    if ready(s) && s.active.mail_count is .Some(count) {
+        s.active.mail_count = .None
+        emit(mut s,std.json.encode(WaitingMail {session:generation(s),event:"mail_count",id:count}))
+    }
+}
+
+// Consume exactly one authenticated, ordered Command or CommandLow payload.
+// The driver owns reassembly, authentication, packet ACKs and both orderings.
+pub fn receive(mut s: Session, g: u64, data: [u8], unix_seconds: i64) {
+    if !current(s,g) { return }
+    if s.active.phase != .Bootstrap && !ready(s) {
+        finish(mut s,"Session traffic before key confirmation")
+        return
+    }
+    let cmd = parse(data) ?? { finish(mut s,"Malformed server command"); return }
+    handle(mut s,cmd,unix_seconds) ?? { finish(mut s,"Invalid server event") }
+}

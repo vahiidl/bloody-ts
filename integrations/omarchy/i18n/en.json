@@ -1,0 +1,21 @@
+{
+  "start": "Start Bloody TS",
+  "offline": "Not connected",
+  "online": "Connected",
+  "desktopMic": "Desktop microphone live",
+  "micWarning": "Mic closes in under 10 seconds. Release and press again.",
+  "micClosed": "Mic closed. Press again to talk.",
+  "micOff": "Mic off",
+  "soundOff": "Sound off",
+  "mic": "Mic",
+  "sound": "Sound",
+  "talking": "Talking",
+  "away": "Away",
+  "back": "Back",
+  "volume": "Volume",
+  "open": "Open",
+  "leave": "Disconnect",
+  "recent": "Bookmarks",
+  "empty": "Save a bookmark in Bloody TS to connect here.",
+  "unread": { "one": "%1 unread message", "other": "%1 unread messages" }
+}

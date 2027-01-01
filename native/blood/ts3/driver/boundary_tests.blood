@@ -1,0 +1,44 @@
+namespace ts3
+
+test "canonical numeric endpoints only, explicit ports and no scope IDs" {
+    for address in ["127.0.0.1:9987","[::1]:65535","[2001:db8::1]:1"] {
+        let .Some(addr) = endpoint(address) else { assert false; return }
+        assert addr.text() == address
+    }
+    for bad in ["","localhost:9987","127.0.0.1","127.0.0.1:0","127.0.0.1:65536",
+                "127.0.0.1:09987","::1:9987","[::1%1]:9987","127.0.0.1:9987 ",
+                "127.0.0.1:9987\0","example.invalid:9987","user@127.0.0.1:9987"] {
+        assert endpoint(bad) is .None
+    }
+}
+
+priv layer Refuse: Helper {
+    fn cancelled() -> bool { true }
+    fn request() -> Option<std.bytes.Bytes> { assert false; .None }
+    fn event(json: str) -> bool {
+        assert !json.contains("PrivateNickname")
+        assert json.contains("\"event\":\"disconnected\"")
+        false
+    }
+}
+
+test "public run validates before dialing, never reflects input and reports terminal refusal" {
+    provide { std.sys.Host,wire.Native, voice.Audio, voice.Opus, std.Unsafe,Refuse } {
+        provide {std.sys.Threads.Live,std.os.Libc } {
+            let frame = r#"{"op":"connect","session":7,"name":"PrivateNickname","address":"127.0.0.1:9987"}"#
+            let pin = "f".repeat(64)
+            for bad in ["","A".repeat(64),"g".repeat(64),"f".repeat(63),"f".repeat(65)] {
+                let out = run(frame,bad)
+                assert out.error.contains("pin") && out.session == 7 && !out.terminal_delivered
+            }
+            let bad = run(frame.replace("127.0.0.1","hostname"),pin)
+            assert bad.error.contains("numeric")
+            let extra = run(frame.replace("\"session\":7","\"session\":7,\"pin\":\"bad\""),pin)
+            assert extra.error == "Invalid connect request"
+            let invalid = run("{}",pin)
+            assert invalid.session == 0 && !invalid.terminal_delivered
+            let cancelled = run(frame,pin)
+            assert cancelled.session == 7 && cancelled.error.is_empty() && !cancelled.terminal_delivered
+        }
+    }
+}

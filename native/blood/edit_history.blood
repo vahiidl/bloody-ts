@@ -1,0 +1,118 @@
+namespace sonora
+// Keep one current value per receiver and only the changed bytes per step.
+// A server update or a sent draft invalidates the chain even on equal text.
+struct EditStep {at: u64,removed: str,added: str}
+struct EditBatch {kind: str = "",stamp: u64 = 0}
+struct EditHistory {
+    batch: EditBatch = EditBatch {}, sequence: u64 = 0,
+    value: str = "", revision: u64 = 0, session: u64 = 0,
+    past: Vec<EditStep> = [], future: Vec<EditStep> = []
+}
+priv fn history_key(a: App) -> str {
+    let owner = a.editor.owner.clone()
+    if owner == "files" {return "files/${a.files.room}/${a.files.form}/${a.files.path}/${a.files.name}"}
+    if !owner.starts_with("home/") {return owner}
+    let t: view ServerTools = a.home.tools
+    if a.home.page == "tools" {return "$owner/${t.kind}/${t.room}/${t.ticket}/${t.uid}/${t.mail.letter.uid}/${t.request}"}
+    "$owner/${a.home.page}/${a.home.selection}/${a.home.book.value.uid}"
+}
+priv fn edit_revision(a: App) -> u64 {
+    if a.editor.owner.starts_with("chat/") {draft_version(a)} else {0u64}
+}
+// Only real keystrokes opt in. Clipboard edits, completions, emoji and
+// selection changes remain individual steps even for one character.
+priv fn edit_group(batch: EditBatch,step: EditStep) -> EditBatch {
+    if batch.stamp == 0 {return EditBatch {}}
+    let typing = batch.kind == "type"
+    if typing && !step.removed.is_empty() {return EditBatch {}}
+    let text = if typing {step.added.clone()} else {step.removed.clone()}
+    if text.is_empty() || std.text.next_grapheme(text,0) != text.len() {return EditBatch {}}
+    for c in text.chars() {if emoji_base(c) || c == 0xfe0f || c == 0x20e3 {return EditBatch {}}}
+    batch.clone()
+}
+priv fn extend_word(mut h: EditHistory,step: EditStep,next: EditBatch,sequence: u64) -> bool {
+    if h.past.is_empty() || h.sequence != sequence || next.kind.is_empty() || next.kind != h.batch.kind ||
+       next.stamp < h.batch.stamp || next.stamp-h.batch.stamp >= 750000000 {return false}
+    let i = h.past.len()-1
+    let at = h.past[i].at
+    if next.kind == "type" {
+        if at+h.past[i].added.len() != step.at {return false}
+        let prior = word_class(h.value,std.text.prev_grapheme(h.value,step.at))
+        let current = word_class(step.added,0)
+        if current != prior && current != 0 {return false}
+        h.past[i].added.push(step.added)
+    } else if next.kind == "Backspace" {
+        if at != step.at+step.removed.len() || word_class(h.past[i].removed,0) != word_class(step.removed,0) {return false}
+        h.past[i].removed = "${step.removed}${h.past[i].removed}"
+        h.past[i].at = step.at
+    } else {
+        if at != step.at || word_class(h.past[i].removed,0) != word_class(step.removed,0) {return false}
+        h.past[i].removed.push(step.removed)
+    }
+    true
+}
+priv fn log_step(mut a: App,key: str,before: str,after: str,at: u64,end: u64,revision: u64,next: u64) {
+    if before == after || a.extra.replaying {return}
+    let history = a.extra.edits.remove(key) ?? EditHistory {}
+    if history.value != before || history.session != a.chat.session || history.revision != revision {
+        history = EditHistory {session:a.chat.session}
+    }
+    history.future.clear()
+    if at+before.len()-end > after.len() {return}
+    let stop = after.len()-(before.len()-end)
+    let step = EditStep {at,removed:before[at..end].clone(),added:after[at..stop].clone()}
+    let group = edit_group(a.extra.batch,step)
+    if !extend_word(mut history,step,group,a.extra.sequence) {
+        if history.past.len() == 64 {let _ = history.past.remove(0) ?? {return}}
+        history.past.push(move step)
+    }
+    a.extra.sequence += 1
+    history.sequence = a.extra.sequence
+    history.batch = move group
+    history.value = after.clone();history.revision = next
+    if a.extra.edits.len() >= 256 {a.extra.edits = Map.new<str,EditHistory>()}
+    a.extra.edits.insert(key.clone(),move history)
+}
+priv fn travel(mut h: EditHistory,redo: bool) -> u64 {
+    h.batch = EditBatch {}
+    let step = if redo {h.future.pop() ?? {return h.value.len()}} else {h.past.pop() ?? {return h.value.len()}}
+    let end = step.at+if redo {step.removed.len()} else {step.added.len()}
+    let value = h.value[..step.at].clone()
+    if redo {value.push(step.added)} else {value.push(step.removed)}
+    let pos = value.len()
+    value.push(h.value[end..h.value.len()].clone())
+    h.value = move value
+    if redo {h.past.push(move step)} else {h.future.push(move step)}
+    pos
+}
+priv fn can_undo(a: App,redo: bool) -> bool {
+    let .Some(h) = a.extra.edits.get_view(history_key(a)) else {return false}
+    h.session == a.chat.session && h.revision == edit_revision(a) && h.value == current_text(a) &&
+    (if redo {!h.future.is_empty()} else {!h.past.is_empty()})
+}
+priv fn restore_edit(mut a: App,redo: bool) needs {Unicode} {
+    if !can_undo(a,redo) || owner(a) != a.editor.owner || !a.chat.preedit.is_empty() {return}
+    let key = history_key(a)
+    let h = a.extra.edits.remove(key) ?? {return}
+    let n = h.value.len()
+    let pos = travel(mut h,redo)
+    let caret = a.editor.caret
+    let anchor = a.editor.anchor
+    a.editor.anchor = 0;a.editor.caret = n
+    a.extra.replaying = true
+    replace_text(mut a,h.value)
+    a.extra.replaying = false
+    if current_text(a) != h.value {
+        a.editor.caret = caret;a.editor.anchor = anchor
+        let _ = travel(mut h,!redo)
+    } else {
+        a.editor.caret = step_end(h.value,pos);a.editor.anchor = a.editor.caret
+        h.revision = edit_revision(a)
+    }
+    a.extra.edits.insert(key,move h)
+}
+priv fn step_end(text: str,pos: u64) -> u64 {
+    if pos == 0 || pos >= text.len() {return text.floor_char_boundary(std.num.min(pos,text.len()))}
+    std.text.next_grapheme(text,std.text.prev_grapheme(text,pos))
+}
+priv fn undo_edit(mut a: App) needs {Unicode} {restore_edit(mut a,false)}

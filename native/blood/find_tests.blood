@@ -1,0 +1,113 @@
+namespace sonora
+priv fn find_fixture() -> App needs {Unicode} fails {Invalid} {
+    let a = server_app()
+    begin_session(mut a.chat,1,1)
+    let e = server_welcome(a,TEST_PIN)
+    e.rooms[0].people.push(Person {uid:"Kai",name:"Café Central",ticket:4})
+    e.rooms[1].people.push(Person {uid:"Mae",name:"Café",ticket:5})
+    let _ = receive(mut a.chat,mut a.d,e)?
+    a.start.home = false
+    a.home.page = ""
+    a.chat.saved.push(Saved {address:"127.0.0.1:9989",alias:"Another café",name:"Riley"})
+    a.draft_focus = true
+    a
+}
+priv fn find_query(mut a: App,q: str) needs {Unicode} {
+    find_open(mut a)
+    let _ = bind_editor(mut a)
+    a.editor.anchor = 0
+    a.editor.caret = a.finder.query.len()
+    replace_text(mut a,q)
+    find_refresh(mut a)
+    a.finder.shown = a.finder.revision
+}
+test "live find ranks across kinds and rechecks session and roster before inspecting a person" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        let _ = bind_editor(mut a)
+        replace_text(mut a,"private draft")
+        let scope = chat_scope(a.chat)
+        find_query(mut a,"CAFE")
+        assert a.finder.results.len() == 3 && a.finder.results[2] >= FIND_SERVER
+        assert a.d.entries[a.finder.results[0]].row.uid == "Mae"
+        a.chat.roster += 1
+        find_accept(mut a,0,false,2)
+        assert a.person.is_empty() && a.guard.mode == "find"
+        find_refresh(mut a)
+        find_accept(mut a,0,false,3)
+        assert a.person.is_empty()
+        a.finder.shown = a.finder.revision
+        find_accept(mut a,0,true,4)
+        assert a.person == "Mae" && chat_scope(a.chat) == scope
+        assert a.guard.mode == "person" || (!a.tree && !a.draft_focus && a.nav == "message")
+        assert a.chat.drafts.get(scope)? == "private draft" && a.chat.outbound.is_empty()
+        assert a.guard.returned || a.guard.mode == "person"
+    }
+}
+test "find opens a collapsed channel for reading and joins only on explicit request" {
+    provide {Unicode} {
+        for join in [false,true] {
+            let a = find_fixture()?
+            a.d.entries[0].collapsed = true
+            refresh(mut a.d,0)
+            find_query(mut a,"Gaems")
+            assert a.finder.results.len() == 1
+            find_accept(mut a,0,join,2)
+            assert a.chat.target == "2" && a.draft_focus && !send_visible(a.chat) && !a.d.entries[0].collapsed
+            assert (a.chat.pending.kind == "join") == join && a.chat.joined == 1
+        }
+    }
+}
+test "find server switch defaults to cancel and refuses a replaced saved address" {
+    provide {Unicode,Native,std.Unsafe} {
+        let a = find_fixture()?
+        find_query(mut a,"another")
+        find_accept(mut a,0,false,2)
+        assert !a.finder.confirm.is_empty() && a.guard.focus == 0 && !a.home.switching
+        find_key(mut a,"Return",false,false,3)
+        assert a.finder.confirm.is_empty() && a.chat.pending.kind.is_empty()
+        a.finder.shown = a.finder.revision
+        find_accept(mut a,0,false,4)
+        find_key(mut a,"Tab",false,false,5)
+        a.finder.shown = a.finder.revision
+        a.chat.saved[1].address = "127.0.0.1:9990"
+        find_accept(mut a,0,false,6)
+        assert a.chat.pending.kind.is_empty() && !a.home.switching
+    }
+}
+test "Ctrl Enter from Find joins once and changing server needs a published confirmation" {
+    provide {Unicode,Native,std.Unsafe} {
+        let a = find_fixture()?
+        find_query(mut a,"games")
+        process_event(mut a,[0x300u64,0,0,13u64 << 32,64])
+        assert a.chat.pending.kind == "join" && a.chat.target == "2"
+        let b = find_fixture()?
+        find_query(mut b,"another")
+        find_key(mut b,"Return",false,false,10)
+        find_key(mut b,"Tab",false,false,11)
+        find_key(mut b,"Return",false,false,12)
+        assert !b.home.switching && b.chat.outbound.is_empty()
+        b.finder.shown = b.finder.revision
+        find_key(mut b,"Return",false,false,13)
+        assert b.chat.pending.kind.is_empty() && b.deck.target == "127.0.0.1:9989"
+    }
+}
+test "typing after opening an unjoined room keeps its own draft and never sends" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        find_query(mut a,"games")
+        find_accept(mut a,0,false,2)
+        assert bind_editor(mut a) && draft_visit(a)
+        a.editor.active = true
+        a.editor.shown_since = 100
+        input_frame(mut a.input,a.chat.session,100)
+        admitted_edit(mut a,[0x300u64,0,0,120u64 << 32,0])
+        deliver_text(mut a,"x",false,false,4000000,4000001)
+        let scope = chat_scope(a.chat)
+        assert a.input.held.is_empty() && a.chat.drafts.get(scope)? == "x"
+        assert !eligible(a) && !send_visible(a.chat) && !sidebar_review(a) && reviewable(a)
+        assert preview_only(a)
+        chat_key(mut a,"Return",false,5000000)
+        assert a.chat.outbound.is_empty() && a.chat.joined == 1 && a.chat.drafts.get(scope)? == "x"
+    }
+}

@@ -1,0 +1,77 @@
+namespace sonora
+// The server fingerprint, not its address or bookmark name, owns the tile.
+// Prefix each bounded picture with its file ID. A built-in symbol has no payload.
+priv fn server_image(pin:str,id:str) -> str {"server/$pin/$id"}
+priv fn icon_file(store:str,pin:str) -> str {
+    if store.is_empty() || pin.len() != 64 || !std.enc.is_lower_hex(pin) {return ""}
+    "$store.$pin.icon"
+}
+priv fn cache_icon(store:str,pin:str,id:str,data:[u8]) needs {std.os.Libc,std.sys.Fs} {
+    let path = icon_file(store,pin)
+    if path.is_empty() {return}
+    let path_id = icon_path(id)
+    if path_id.is_empty() {return}
+    let n = std.num.parse_u64(path_id[6..path_id.len()]) ?? {return}
+    let bytes = Vec.with_capacity<u8>(data.len()+4)
+    for i in 0..4 {bytes.push(((n>>(8*i))&255).to_u8())}
+    for b in data {bytes.push(b)}
+    let temp = "$path.new"
+    if write_private(temp,bytes,false) {std.sys.Fs.rename(temp,path) ?? {std.os.unlink_quiet(temp)}}
+}
+priv fn restore_icons(a:App,mut c:Canvas) needs {Native,JPEG,std.sys.Fs} {
+    c.restored_icons = true
+    for v in a.chat.saved {
+        let path = icon_file(a.start.store,v.pin)
+        if path.is_empty() || c.server_icons.contains(v.pin) {continue}
+        let data = std.sys.Fs.read_regular_bounded(path,524292) ?? {continue}
+        if data.len() < 4 {continue}
+        let n = 0u64
+        for i in 0..4 {n += data.byte(i).to_u64()<<(8*i)}
+        let id = "$n"
+        if !builtin_badge(id) {
+            let img = decoded_image(data.view_of()[4..data.len()],256) ?? {continue}
+            c.images.insert(server_image(v.pin,id),img)
+        }
+        c.server_icons.insert(v.pin.clone(),id)
+    }
+}
+priv fn request_server_icon(mut a:App,mut c:Canvas) needs {std.sys.Fs,std.os.Libc} {
+    let pin = a.chat.pin.clone()
+    let id = a.chat.server_icon.clone()
+    a.pictures.server_icon = id.clone()
+    let previous = c.server_icons.get(pin) ?? ""
+    if previous == id && (builtin_badge(id) || c.images.contains(server_image(pin,id))) {return}
+    if !previous.is_empty() {
+        let old = server_image(pin,previous)
+        retire_picture(mut a.pictures,old)
+        let _ = a.pictures.seen.remove(old)
+        let _ = c.images.remove(old)
+        let _ = c.server_icons.remove(pin)
+        let path = icon_file(a.start.store,pin)
+        if !path.is_empty() {std.sys.Fs.remove(path) ?? {}}
+    }
+    let path = icon_path(id)
+    if path.is_empty() {return}
+    c.server_icons.insert(pin.clone(),id.clone())
+    if builtin_badge(id) {cache_icon(a.start.store,pin,id,[]);return}
+    let name = server_image(pin,id)
+    let _ = a.pictures.seen.insert(name.clone())
+    a.pictures.queue.insert(0,Portrait {name,path}) ?? {return}
+    a.pictures.next = 0
+}
+priv fn draw_server_icon(mut c:Canvas,b:Area,pin:str,ink:u32) -> bool {
+    if c.server_icons.is_empty() {return false}
+    let id = c.server_icons.get(pin) ?? {return false}
+    if builtin_badge(id) {
+        icon(mut c,badge_symbol(id),b.x+(b.w-16)/2,b.y+(b.h-16)/2,ink)
+        return true
+    }
+    let name = server_image(pin,id)
+    let img = c.images.get_view(name) ?? {return false}
+    let edge = most(img.w.to_i32(),img.h.to_i32())
+    let side = least(edge,least(b.w,b.h)*3/4)
+    let w = most(1,img.w.to_i32()*side/edge)
+    let h = most(1,img.h.to_i32()*side/edge)
+    image(mut c,name,b.x+(b.w-w)/2,b.y+(b.h-h)/2,w.to_u64(),h.to_u64())
+    true
+}

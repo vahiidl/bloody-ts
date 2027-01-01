@@ -1,0 +1,87 @@
+namespace sonora
+// Keep only geometry and visual state across renders. These records have
+// no authority over clicks and never contain names or field values.
+@derive(Copy) struct ControlCue {box:Area, kind:i32, value:i32 = 0, id:u64 = 0}
+@derive(Copy) struct TreeLine {box:Area, room:u64, peer:u64, live:bool}
+struct Cues {
+    rows:Vec<TreeLine> = [], marks:Vec<ControlCue> = [], drag:Area = area(0,0,0,0),
+    flash:Area = area(0,0,0,0), last:u64 = 0
+}
+const KNOB:i32 = 10
+const CHECKMARK:i32 = 11
+const SWITCH:i32 = 12
+
+priv fn same_line(a:TreeLine,b:TreeLine) -> bool {a.room == b.room && a.peer == b.peer}
+priv fn tree_motion(mut c:Canvas,before:[TreeLine],after:[TreeLine]) needs {Native} {
+    if before.is_empty() || after.is_empty() || before[0].box != after[0].box {return}
+    let end = std.num.min(before.len(),after.len())
+    for i in 0..end {
+        let v = after[i]
+        let was = before[i]
+        if v.box != was.box {break}
+        if same_line(v,was) {
+            if v.live != was.live {tween(mut c,v.box,if v.live {78u64} else {145},CROSS,0,0)}
+            continue
+        }
+        // One changed run followed by the former rows, as on a join,
+        // leave, or opening and closing a channel group. Ignore scrolling.
+        if i == 0 {return}
+        let bottom = after[after.len()-1].box
+        let band = area(v.box.x,v.box.y,v.box.w,bottom.y+bottom.h-v.box.y)
+        for j in i+1..end {
+            let fold = same_line(before[j],v)
+            if fold || same_line(after[j],was) {
+                let step = (j-i).to_i32()*v.box.h
+                tween(mut c,band,if fold {100u64} else {125},if fold {FOLD} else {UNFOLD},step,0)
+                return
+            }
+        }
+        tween(mut c,v.box,112,CROSS,0,0)
+        return
+    }
+}
+priv fn arrival_motion(mut c:Canvas,number:u64) needs {Native} {
+    let box = area(0,0,0,0)
+    for r in c.message_rows {
+        if r.number != number {continue}
+        if box.w == 0 {box = r.box}
+        let y = least(box.y,r.box.y)
+        box.h = most(box.y+box.h,r.box.y+r.box.h)-y
+        box.y = y
+    }
+    if box.w > 0 && box.h <= 180 {tween(mut c,box,125,RISE,4,c.theme.canvas)}
+}
+priv fn cue_motion(mut c:Canvas,before:Cues,after:Cues) needs {Native} {
+    tree_motion(mut c,before.rows,after.rows)
+    if after.last > before.last {arrival_motion(mut c,after.last)}
+    if before.flash != after.flash {
+        if after.flash.w > 0 {surface_track(mut c,after.flash,false)}
+        else if before.flash.w > 0 {surface_track(mut c,before.flash,true)}
+    }
+    if before.drag.w == 0 && after.drag.w > 0 {tween(mut c,after.drag,85,CROSS,0,0)}
+    if before.drag.w > 0 && after.drag.w == 0 {tween(mut c,before.drag,110,CROSS,0,0)}
+    for mark in after.marks {
+        let prior:Option<ControlCue> = for item in before.marks {
+            if item.box == mark.box && item.kind == mark.kind && item.id == mark.id {break Option.Some(item)}
+        } else {.None}
+        if prior is .Some(old) {
+            if old.value == mark.value {continue}
+            if mark.kind == KNOB {
+                // A thumb under the finger follows the pointer exactly.
+                if !c.ui.down {tween(mut c,mark.box,100,KNOB,old.value-mark.value,mark.value.to_u32())}
+                continue
+            }
+            if mark.kind == SWITCH {
+                c.ui.toggle = mark.box;c.ui.flipped = mark.value
+                continue
+            }
+        } else if mark.kind != CHECKMARK && mark.kind != POP {continue}
+        if mark.kind == POP {tween(mut c,mark.box,138,POP,0,c.theme.canvas)}
+        else {tween(mut c,mark.box,100,CROSS,0,0)}
+    }
+    for item in before.marks {
+        if item.kind == CHECKMARK && !(for mark in after.marks {if mark.box == item.box && mark.kind == CHECKMARK {break true}} else {false}) {
+            tween(mut c,item.box,118,CROSS,0,0)
+        }
+    }
+}

@@ -1,0 +1,66 @@
+namespace sonora
+
+priv const RELEASE_VERSION: str = "0.1.0"
+struct About {action: i32 = -1, note: str = ""}
+
+// Only fixed labels. Do not copy logs, environment values or session state.
+priv fn report_details(a: App) -> str {
+    let display = if a.x11 {"X11"} else {"Wayland"}
+    let layout = if a.compact {"Compact"} else {"Default"}
+    "Bloody TS $RELEASE_VERSION (unofficial)\nLinux x86-64 · $display\nInterface: $layout\nProtocol: TeamSpeak 3"
+}
+
+priv fn about_button(a: App,i: i32) -> Area {
+    let s = sizes(a)
+    let w = settings_width(a)
+    let y = settings_top(a,s.heading)+s.heading+s.gap+2*s.line+s.block
+    let width = least(w,most(260,w/2))
+    area(settings_x(a),y+i*(s.button+s.gap),width,s.button)
+}
+priv fn about_screen(mut c: Canvas,a: App) needs {Native,std.Unsafe} {
+    settings_page(mut c,a,PAGE_ABOUT)
+    let s = sizes(a)
+    let t = c.theme
+    let w = settings_width(a)
+    let x = settings_x(a)
+    let y = settings_top(a,s.heading)
+    let last = about_button(a,1)
+    settings_card(mut c,a,y-s.pad,last.y+last.h+s.gap+3*s.line)
+    logo_at(mut c,area(x,y+(s.heading-s.logo)/2,s.logo,s.logo),t.ink)
+    let left = s.logo+s.gap
+    ui_text(mut c,area(x+left,y,w-left,s.heading),phrase(c.lang,"Bloody TS {release_version}",["release_version","$RELEASE_VERSION"]),s.title,true,t.ink,false)
+    y += s.heading+s.gap
+    panel_copy(mut c,x,w,mut y,tr(c.lang,"Unofficial Linux client for TeamSpeak 3. No affiliation with TeamSpeak."),t.dim)
+    for i in 0i32..2 {
+        ui_button(mut c,about_button(a,i),if i == 0 {tr(c.lang,"Copy details for a bug report")} else {tr(c.lang,"Open licences")},"neutral",a.alerts.row == i && a.focused)
+    }
+    let b = about_button(a,1)
+    y = b.y+b.h+s.gap
+    let note = a.alerts.about.note.clone()
+    panel_copy(mut c,x,w,mut y,if note.is_empty() {tr(c.lang,"Details include version, platform, interface size and protocol.")} else {tr(c.lang,note)},t.dim)
+    y += s.block
+    y = most(y,last.y+last.h+s.gap+3*s.line)+s.block
+    panel_copy(mut c,x,w,mut y,tr(c.lang,"Bloody TS and Blood use the MIT licence. The licences folder includes the Blood runtime notices, Unicode licence and tsdeclarations notice."),t.ink)
+}
+priv fn about_choose(mut alerts: Alerts,i:i32) {
+    alerts.row = i
+    alerts.about.action = i
+}
+priv fn about_action(mut a: App) needs {Native,std.sys.Fs} {
+    let action = std.mem.replace(mut a.alerts.about.action,-1)
+    provide {std.mem.Arena} {
+        if action == 0 {
+            let details = report_details(a)
+            let value = std.ffi.CStr.from_str(details) ?? {return}
+            a.alerts.about.note = if Native.copy(value) {"Copied. No personal data included."} else {"Copy failed."}
+            return
+        }
+        let exe = std.sys.Fs.read_link("/proc/self/exe") ?? ""
+        let dir = std.path.parent(exe) ?? ""
+        let link = "file://"
+        for part in dir.split("/") {if !part.is_empty() {link.push("/${encoded_path(part)}")}}
+        link.push("/licences")
+        let path = std.ffi.CStr.from_str(link) ?? {return}
+        a.alerts.about.note = if Native.open_url(path) {"Opened the licences folder."} else {"See the licences folder beside the app."}
+    }
+}

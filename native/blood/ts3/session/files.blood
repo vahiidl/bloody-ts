@@ -1,0 +1,181 @@
+namespace ts3session
+
+@derive(std.Json) priv struct FileEntry {name: str, folder: bool, size: u64, date: u64}
+@derive(std.Json) priv struct FileReply {
+    event: str = "files", session: u64 = 0, id: u64 = 0, room: u64 = 0, kind: str = "",
+    entries: Vec<FileEntry> = [], error: str = "", address: str = "",
+    key: str = "", size: u64 = 0, remote: u64 = 0, port: u64 = 0
+}
+priv struct Listing { since: u64 = 0, reply: FileReply = FileReply {}, path: str = "", token: str = "" }
+priv fn filename(s: str) -> bool {
+    label(s) && s.len() <= 255 && s != "." && s != ".." && !s.contains("/") && !s.contains("\\")
+}
+priv fn file_path(path: str) -> bool {
+    if path == "/" {return true}
+    if !path.starts_with("/") || path.len() > 1024 {return false}
+    for part in path[1..path.len()].clone().split("/") {if !filename(part) {return false}}
+    true
+}
+priv fn file_done(mut s: Session,reason: str) {
+    if s.active.files.reply.id == 0 {return}
+    let files = std.mem.replace(mut s.active.files,Listing {})
+    files.reply.error = reason.clone()
+    emit(mut s,std.json.encode(files.reply))
+}
+priv fn file_request(mut s: Session,q: Request) {
+    let portrait = q.room == 0 && q.target == "/avatar" && q.password.is_empty() &&
+        (q.kind == "avatar" || q.kind == "publish_avatar" || q.kind == "remove_avatar")
+    if !ready(s) || s.active.pending.id != 0 || s.active.files.reply.id != 0 || q.id > 65535 ||
+       (q.room == 0 && q.kind != "picture" && !portrait) || (q.room != 0 && room_index(s.active,q.room) == s.active.rooms.len()) {
+        emit(mut s,std.json.encode(FileReply {session:q.session,id:q.id,error:"Channel unavailable or file request still busy."}))
+        return
+    }
+    let base = "cid=${q.room} cpw=${escape(q.password)}"
+    let name = escape(q.target)
+    let command = ""
+    if portrait {
+        if q.kind == "avatar" && q.ticket > 0 && q.ticket <= 65536 {
+            command = "ftinitupload clientftfid=${q.id} name=$name $base size=${q.ticket} overwrite=1 resume=0 proto=1"
+        } else if q.kind == "remove_avatar" {
+            // TS3 deletion takes the base64 identity, unlike downloads
+            // which use the nibble-encoded filename. Only our own UID.
+            if uid_ok(s.active.uid) {
+                let own = "/avatar_${s.active.uid}"
+                command = "ftdeletefile $base name=${escape(own)}"
+            }
+        } else if q.kind == "publish_avatar" && (q.body.is_empty() || (q.body.len() == 32 && std.enc.is_lower_hex(q.body))) {
+            command = "clientupdate client_flag_avatar=${q.body}"
+        }
+    } else if file_path(q.target) {
+        if q.kind == "access" && q.room == s.active.joined {command = "permissionlist"}
+        else if q.kind == "list" {command = "ftgetfilelist $base path=$name"}
+        else if q.target != "/" {
+            command = match q.kind {
+                "mkdir" => "ftcreatedir $base dirname=$name",
+                "delete" => "ftdeletefile $base name=$name",
+                "rename" => if file_path(q.body) && q.body != "/" {"ftrenamefile $base oldname=$name newname=${escape(q.body)}"} else {""},
+                "get" => "ftinitdownload clientftfid=${q.id} name=$name $base seekpos=${q.ticket} proto=1",
+                "picture" => "ftinitdownload clientftfid=${q.id} name=$name $base seekpos=0 proto=1",
+                "put" => "ftinitupload clientftfid=${q.id} name=$name $base size=${q.ticket} overwrite=0 resume=0 proto=1",
+                _ => ""
+            }
+        }
+    }
+    if q.kind == "stop" && q.ticket > 0 && q.ticket <= 65535 {
+        command = "ftstop serverftfid=${q.ticket} delete=${if q.body == "put" {"1"} else {"0"}}"
+    }
+    let token = "f${q.id}"
+    s.active.files = Listing {path:q.target.clone(),token:token.clone(),
+        reply:FileReply {session:q.session,id:q.id,kind:q.kind.clone(),room:q.room,size:q.ticket}}
+    if command.is_empty() {file_done(mut s,"Invalid file or folder name.");return}
+    queue(mut s,"$command return_code=$token")
+}
+priv fn file_error(code: u64) -> str {
+    match code {
+        0 => "",
+        2049 | 2568 => "The server does not allow this file operation.",
+        781 => "Join this channel with its password first.",
+        2054 => "The server cannot find that path.",
+        2048 => "The server rejected this filename.",
+        2050 => "That file already exists.",
+        2051 => "That file does not exist.",
+        2059 => "Could not connect to the server’s file service.",
+        2060 => "This transfer would exceed your file quota.",
+        2061 => "Too many transfers. Try again later.",
+        2063 => "Transfer cancelled by the server.",
+        2067 => "The file transfer timed out.",
+        _ => "The server refused the file request (TeamSpeak $code)."
+    }
+}
+priv fn file_event(mut s: Session,cmd: Command) -> bool {
+    if s.active.files.reply.id == 0 {return false}
+    let row: view Row = cmd.rows[0]
+    let id = s.active.files.reply.id
+    let kind = s.active.files.reply.kind.clone()
+    if kind == "access" && cmd.verb == "notifypermissionlist" {
+        if s.active.joined == s.active.files.reply.room {
+            s.active.files.reply.error = upload_warning(s.active.policy,cmd)
+        }
+        // A permission editor can also be waiting for this dictionary.
+        return false
+    }
+    let upload = kind == "put" || kind == "avatar"
+    if cmd.verb == "error" {
+        if get(row,"return_code") != s.active.files.token {return false}
+        let code = number(row,"id") ?? 1
+        if kind == "access" {
+            let warning = if code == 0 {s.active.files.reply.error.clone()} else {""}
+            file_done(mut s,warning)
+            return true
+        }
+        if (code == 1281 || code == 2055) && kind == "list" {file_done(mut s,"");return true}
+        if code != 0 || (kind != "get" && !upload && kind != "picture") {file_done(mut s,file_error(code))}
+        return true
+    }
+    if cmd.verb == "notifyfilelist" || cmd.verb == "notifyfilelistfinished" {
+        if kind != "list" || (row.fields.contains("cid") && get(row,"cid") != "${s.active.files.reply.room}") ||
+            (row.fields.contains("path") && get(row,"path") != s.active.files.path) {return true}
+        if cmd.verb == "notifyfilelistfinished" {file_done(mut s,"");return true}
+        for r in cmd.rows {
+            let name = get(r,"name")
+            if !filename(name) {continue}
+            if s.active.files.reply.entries.len() >= 1024 {file_done(mut s,"This folder has more than 1,024 entries.");return true}
+            s.active.files.reply.entries.push(FileEntry {name,folder:get(r,"type") == "0",size:number(r,"size") ?? 0,date:number(r,"datetime") ?? 0})
+        }
+        return true
+    }
+    if get(row,"clientftfid") != "$id" {return false}
+    if cmd.verb == "notifystatusfiletransfer" && (kind == "picture" || kind == "get" || upload) {
+        let code = number(row,"status") ?? 1
+        if code != 0 {file_done(mut s,file_error(code))}
+        return true
+    }
+    if (cmd.verb == "notifystartdownload" && (kind == "get" || kind == "picture")) ||
+        (cmd.verb == "notifystartupload" && upload) {
+        let port = number(row,"port") ?? 0
+        let key = get(row,"ftkey")
+        let bytes = if upload {s.active.files.reply.size} else {number(row,"size") ?? std.u64.MAX}
+        let remote = number(row,"serverftfid") ?? 0
+        if key.len() > 256 || port == 0 || port > 65535 || !label(key) || bytes == std.u64.MAX {
+            file_done(mut s,"The server did not provide a usable file transfer.")
+            return true
+        }
+        s.active.files.reply.key = key
+        s.active.files.reply.address = s.active.address.clone()
+        s.active.files.reply.port = port
+        s.active.files.reply.size = bytes
+        s.active.files.reply.remote = remote
+        file_done(mut s,"")
+        return true
+    }
+    false
+}
+
+// The server reports a subset of effective client powers for the joined
+// channel. Resolve their IDs against its own dictionary. A missing grant
+// is a warning only. Never offer a filename or start a transfer on paste.
+priv fn upload_warning(p:Policy,cmd:Command) -> str {
+    let count = 0u64
+    let upload = 0u64
+    let browse = 0u64
+    let needed = 0u64
+    for row in cmd.rows {
+        if row.fields.contains("group_id_end") {continue}
+        count += 1
+        let id = positive(row,"permid") ?? count
+        match get(row,"permname") {
+            "i_ft_file_upload_power" => {upload = id},
+            "i_ft_file_browse_power" => {browse = id},
+            "i_ft_needed_file_upload_power" => {needed = id},
+            _ => {}
+        }
+    }
+    if upload == 0 {return ""}
+    let grant = p.rights.get(upload) ?? ""
+    let limit = p.rights.get(needed) ?? ""
+    if (grant.is_empty() && p.rights.contains(browse)) ||
+        (!limit.is_empty() && (std.num.parse_u64(grant) ?? 0) < (std.num.parse_u64(limit) ?? 0)) {
+        return "No upload permission reported."
+    }
+    ""
+}

@@ -1,0 +1,227 @@
+namespace sonora
+
+// freedesktop.org Desktop Notifications 1.3, Notify and ActionInvoked.
+// Use a dedicated connection so service restarts and notification IDs
+// have no effect on a held shortcut or a pending portal dialog.
+priv struct Receipt {
+    serial: u64, closing: bool = false, owner: str = "", id: u64 = 0, route: AlertTarget
+}
+priv struct Notifier {
+    checked: bool = false, probe: u64 = 0, deadline: u64 = 0, missing: bool = false, refused: bool = false,
+    pending: Option<AlertTarget> = .None, until: u64 = 0,
+    bus: u64 = 0, more: bool = false, receipts: Vec<Receipt> = []
+}
+
+priv fn dismiss_bus(mut n: Notifier) needs {ShortcutBus} {
+    if n.bus != 0 {let _ = ShortcutBus.close(n.bus)}
+    n = Notifier {}
+}
+
+priv fn start_notifier(mut n: Notifier) -> bool needs {ShortcutBus} {
+    if ShortcutBus.open(mut n.bus) < 0 {return false}
+    match_bus(n.bus,"type='signal',sender='org.freedesktop.Notifications',path='/org/freedesktop/Notifications',interface='org.freedesktop.Notifications'") &&
+    match_bus(n.bus,"type='signal',sender='org.freedesktop.DBus',interface='org.freedesktop.DBus',member='NameOwnerChanged',arg0='org.freedesktop.Notifications'")
+}
+
+// Check availability once on entering Notifications, without posting a
+// test popup. A working service can still decline a real notification.
+priv fn check_notifier(mut n: Notifier) -> bool needs {ShortcutBus} {
+    if n.bus == 0 && !start_notifier(mut n) {return false}
+    let m = 0u64
+    if ShortcutBus.call(n.bus,mut m,c"org.freedesktop.Notifications",c"/org/freedesktop/Notifications",
+         c"org.freedesktop.Notifications",c"GetServerInformation") < 0 {return false}
+    defer ShortcutBus.unref(m)
+    ShortcutBus.send(n.bus,m,mut n.probe) >= 0
+}
+
+priv fn notify_desktop(mut n: Notifier,move popup: Popup,show: bool,l:Language) -> bool needs {ShortcutBus} {
+    if n.bus == 0 && !start_notifier(mut n) {return false}
+    let m = 0u64
+    if ShortcutBus.call(n.bus,mut m,c"org.freedesktop.Notifications",c"/org/freedesktop/Notifications",
+         c"org.freedesktop.Notifications",c"Notify") < 0 {return false}
+    defer ShortcutBus.unref(m)
+    provide {std.mem.Arena} {
+        let action = std.ffi.CStr.from_str(tr(l,"Open conversation")) ?? {return false}
+        let title = std.ffi.CStr.from_str(popup.title) ?? {return false}
+        let body = std.ffi.CStr.from_str(if show {popup.body.clone()} else {tr(l,"Open conversation")}) ?? {return false}
+        if ShortcutBus.append(m,115,c"Bloody TS") < 0 || ShortcutBus.scalar(m,117,[0i32]) < 0 ||
+           ShortcutBus.append(m,115,c"") < 0 || ShortcutBus.append(m,115,title) < 0 ||
+           ShortcutBus.append(m,115,body) < 0 || ShortcutBus.begin(m,97,c"s") < 0 ||
+           ShortcutBus.append(m,115,c"default") < 0 || ShortcutBus.append(m,115,action) < 0 ||
+           (popup.route.kind == "reminder" && !reminder_choices(m,l)) ||
+           ShortcutBus.finish(m) < 0 || ShortcutBus.begin(m,97,c"{sv}") < 0 ||
+           ShortcutBus.begin(m,101,c"sv") < 0 || ShortcutBus.append(m,115,c"suppress-sound") < 0 ||
+           ShortcutBus.begin(m,118,c"b") < 0 || ShortcutBus.scalar(m,98,[1i32]) < 0 ||
+           ShortcutBus.finish(m) < 0 || ShortcutBus.finish(m) < 0 || ShortcutBus.finish(m) < 0 ||
+           ShortcutBus.scalar(m,105,[-1i32]) < 0 {return false}
+    }
+    let serial = 0u64
+    if ShortcutBus.send(n.bus,m,mut serial) < 0 {return false}
+    if n.receipts.len() >= 128 {let _ = n.receipts.try_remove(0)}
+    n.receipts.push(Receipt {serial,route:popup.route.clone()})
+    true
+}
+
+priv fn notification_signal(mut n: Notifier,m: u64) -> Option<AlertTarget> needs {ShortcutBus,std.Unsafe} {
+    let kind = 0u8
+    if ShortcutBus.kind(m,mut kind) < 0 {return .None}
+    let sender = bus_text(ShortcutBus.sender(m))
+    if kind == 2 || kind == 3 {
+        let serial = 0u64
+        if ShortcutBus.cookie(m,mut serial) < 0 {return .None}
+        if n.probe != 0 && serial == n.probe {
+            n.probe = 0
+            n.deadline = 0
+            n.missing = kind != 2 || !sender.starts_with(":") || ShortcutBus.signature(m,c"ssss") <= 0
+            return .None
+        }
+        for i in 0..n.receipts.len() {
+            if n.receipts[i].serial != serial || n.receipts[i].id != 0 {continue}
+            let id = 0u64
+            if kind == 2 && sender.starts_with(":") && ShortcutBus.signature(m,c"u") > 0 &&
+               ShortcutBus.basic(m,117,mut id) > 0 && id != 0 {
+                n.missing = false
+                n.refused = false
+                n.receipts[i].owner = sender.clone()
+                n.receipts[i].id = id
+                // A server can recycle an ID after expiry.
+                for j in 0..i {
+                    if n.receipts[j].id == id && n.receipts[j].owner == sender {let _ = n.receipts.try_remove(j);break}
+                }
+            } else {n.refused = true;let _ = n.receipts.try_remove(i)}
+            break
+        }
+        return .None
+    }
+    if kind != 4 {return .None}
+    let iface = bus_text(ShortcutBus.interface(m))
+    let member = bus_text(ShortcutBus.member(m))
+    if sender == "org.freedesktop.DBus" && iface == sender && member == "NameOwnerChanged" {
+        if read_bus(m,115) == "org.freedesktop.Notifications" && !read_bus(m,115).is_empty() {n.receipts.clear();n.missing = true;n.checked = false}
+        return .None
+    }
+    if iface != "org.freedesktop.Notifications" || bus_text(ShortcutBus.path(m)) != "/org/freedesktop/Notifications" {return .None}
+    let action = member == "ActionInvoked" && ShortcutBus.signature(m,c"us") > 0
+    if !action && (member != "NotificationClosed" || ShortcutBus.signature(m,c"uu") <= 0) {return .None}
+    let id = 0u64
+    if ShortcutBus.basic(m,117,mut id) <= 0 || id == 0 {return .None}
+    let choice = if action {read_bus(m,115)} else {""}
+    for i in 0..n.receipts.len() {
+        if n.receipts[i].owner == sender && n.receipts[i].id == id {
+            if action && choice != "default" && (n.receipts[i].route.kind != "reminder" || !reminder_choice(choice)) {return .None}
+            let item = n.receipts.try_remove(i) ?? {return .None}
+            if item.route.kind == "reminder" {item.route.scope = choice.clone()}
+            if action && !item.closing {return .Some(item.route.clone())}
+            break
+        }
+    }
+    .None
+}
+
+// A click may raise Review or an in-progress composition. Wait briefly
+// for it to finish, then revalidate the destination before navigating.
+priv fn open_pending(mut n: Notifier,mut a: App,t: u64) -> bool {
+    if n.pending is .None {return false}
+    if t >= n.until {n.pending = .None;return false}
+    if !a.guard.mode.is_empty() || !a.chat.preedit.is_empty() {return false}
+    let .Some(route) = std.mem.replace(mut n.pending,.None) else {return false}
+    if route.kind == "reminder" {
+        if current_reminder(a,route) {a.deck.reminders.open = route.target.clone();return true}
+        return false
+    }
+    follow_alert(mut a,route)
+}
+
+// Address only the daemon which returned the ID. Keep processing late
+// Notify replies, even if the user has since left sharing mode.
+priv fn withdraw(mut n: Notifier,r: Receipt) needs {ShortcutBus} {
+    let m = 0u64
+    provide {std.mem.Arena} {
+        let owner = std.ffi.CStr.from_str(r.owner) ?? {return}
+        if ShortcutBus.call(n.bus,mut m,owner,c"/org/freedesktop/Notifications",c"org.freedesktop.Notifications",c"CloseNotification") < 0 {return}
+    }
+    defer ShortcutBus.unref(m)
+    if ShortcutBus.scalar(m,117,[r.id.to_i32()]) < 0 {return}
+    let cookie = 0u64
+    let _ = ShortcutBus.send(n.bus,m,mut cookie)
+}
+
+priv fn desktop_events(mut n: Notifier,mut a: App,win: u64) -> bool needs {Native,ShortcutBus,std.Unsafe} {
+    if a.alerts.retry_desktop {a.alerts.retry_desktop = false;n.checked = false;n.refused = false}
+    let prior = a.alerts.desktop_missing
+    let dirty = pump_notifier(mut n,mut a,win)
+    a.alerts.desktop_missing = n.missing || n.refused
+    dirty || prior != a.alerts.desktop_missing
+}
+
+priv fn unavailable(mut n: Notifier) needs {ShortcutBus} {
+    dismiss_bus(mut n)
+    n.missing = true
+    n.checked = true
+}
+
+priv fn pump_notifier(mut n: Notifier,mut a: App,win: u64) -> bool needs {Native,ShortcutBus,std.Unsafe} {
+    if a.privacy {
+        a.alerts.popups.clear()
+        n.pending = .None
+        for i in 0..n.receipts.len() {n.receipts[i].closing = true}
+    } else if (!a.chat.connected && a.deck.reminders.rows.is_empty()) || !a.alerts.prefs.desktop || a.alerts.prefs.dnd {
+        a.alerts.popups.clear()
+        if n.bus != 0 {dismiss_bus(mut n)}
+        return false
+    }
+    let options = !a.privacy && a.guard.mode == "voice" && a.alerts.page == "options"
+    if n.deadline != 0 && now() >= n.deadline {unavailable(mut n)}
+    if options && !n.checked && n.probe == 0 {
+        if check_notifier(mut n) {n.deadline = now()+5000000000}
+        else {unavailable(mut n)}
+    }
+    n.checked = options
+    while a.alerts.popups.try_remove(0) is .Some(popup) {
+        if popup.route.kind == "reminder" {
+            if !current_reminder(a,popup.route) {continue}
+        } else if !a.chat.connected || a.focused || Native.focused() == win || popup.route.session != a.chat.session {continue}
+        if !notify_desktop(mut n,move popup,a.alerts.prefs.previews,a.lang) {unavailable(mut n);break}
+    }
+    if n.bus == 0 {return false}
+    n.more = true
+    let dirty = open_pending(mut n,mut a,now())
+    for _ in 0..32 {
+        let m = 0u64
+        let result = ShortcutBus.process(n.bus,mut m)
+        if result < 0 {unavailable(mut n);break}
+        if result == 0 {n.more = false;break}
+        if m != 0 {
+            let action = notification_signal(mut n,m)
+            let _ = ShortcutBus.unref(m)
+            if action is .Some(r) {
+                if r.kind == "reminder" && r.scope != "default" {
+                    if current_reminder(a,r) {reminder_response(mut a,r);dirty = true;break}
+                } else if (r.kind == "reminder" && current_reminder(a,r)) ||
+                    (r.kind != "reminder" && r.session == a.chat.session && readable_scope(a.chat,r.scope)) {
+                    let _ = ShortcutBus.restore(win)
+                    let _ = ShortcutBus.raise_window(win)
+                    n.pending = .Some(move r)
+                    n.until = now()+30000000000
+                    if open_pending(mut n,mut a,now()) {dirty = true}
+                }
+            }
+        }
+    }
+    let i = n.receipts.len()
+    while i > 0 {
+        i -= 1
+        if n.receipts[i].route.kind == "reminder" && !current_reminder(a,n.receipts[i].route) {n.receipts[i].closing = true}
+        if n.receipts[i].closing && n.receipts[i].id != 0 {
+            if n.receipts.try_remove(i) is .Some(r) {withdraw(mut n,r)}
+        }
+    }
+    dirty
+}
+
+priv fn reminder_choices(m: u64,l:Language) -> bool needs {ShortcutBus,std.mem.Arena} {
+    ShortcutBus.append(m,115,c"reminder/ten") >= 0 && ShortcutBus.append(m,115,(std.ffi.CStr.from_str(tr(l,"Snooze 10 min")) ?? {return false})) >= 0 &&
+    ShortcutBus.append(m,115,c"reminder/hour") >= 0 && ShortcutBus.append(m,115,(std.ffi.CStr.from_str(tr(l,"Snooze 1 hour")) ?? {return false})) >= 0 &&
+    ShortcutBus.append(m,115,c"reminder/tomorrow") >= 0 && ShortcutBus.append(m,115,(std.ffi.CStr.from_str(tr(l,"Tomorrow")) ?? {return false})) >= 0 &&
+    ShortcutBus.append(m,115,c"reminder/done") >= 0 && ShortcutBus.append(m,115,(std.ffi.CStr.from_str(tr(l,"Done")) ?? {return false})) >= 0
+}

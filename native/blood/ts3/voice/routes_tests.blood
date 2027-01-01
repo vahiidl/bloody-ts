@@ -1,0 +1,36 @@
+namespace voice
+test "blocked and unknown speakers cannot bypass whisper filters" {
+    let p = Permissions {policy:0,friends:["a","b"],blocked:["b"]}
+    assert permits(p,"a") && !permits(p,"b") && permits(p,"c") && !permits(p,"")
+    p.policy = 1
+    assert permits(p,"a") && !permits(p,"b") && !permits(p,"c")
+    p.policy = 2
+    assert !permits(p,"a")
+}
+
+test "group whispers are a single route, never empty, mixed or over budget" {
+    let s = ts3session.new()
+    let commander = Target {group:"commanders",scope:1}
+    let route = resolve(s,[commander.clone()]) ?? {assert false;return}
+    assert route.targets.len() == 1 && group_code(route.targets[0]) == 2 && still_valid(s,route)
+    assert resolve(s,[commander,Target {room:1}]) is .None
+    assert resolve(s,[Target {group:"everyone",scope:7}]) is .None
+    assert resolve(s,[Target {group:"commanders",uid:"wrong"}]) is .None
+    assert resolve(s,[Target {group:"unknown"}]) is .None
+    assert group_whisper(1,4,0,1,8,Vec.filled<u8>(474,0)) is .Some(_)
+    assert group_whisper(1,4,0,1,8,Vec.filled<u8>(475,0)) is .None
+}
+
+test "our own soundboard is heard locally at the output level until its last frame" {
+    let v = Session {output_gain:50}
+    v.call.pad = Pad {pcm:Vec.filled<i16>(1000,1000)}
+    let first = pad_frame(mut v) ?? {assert false;return}
+    assert first[0] == 500 && first[959] == 500
+    let last = pad_frame(mut v) ?? {assert false;return}
+    assert last[39] == 500 && last[40] == 0 && pad_frame(mut v) is .None
+    v.output_gain = 200
+    v.call.pad = Pad {pcm:[32000i16]}
+    let loud = pad_frame(mut v) ?? {assert false;return}
+    assert loud[0] == 64000
+    drop_session(move v)
+}

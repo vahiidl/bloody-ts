@@ -1,0 +1,190 @@
+namespace sonora
+
+// Linux sd-bus.h. One private session-bus connection owns one portal
+// session. Never block waiting for a permission dialog or a bus reply.
+priv extern service ShortcutBus {
+    fn folder(id: i32) -> u64 = "SDL_GetUserFolder";
+    fn symbol(u: u32) -> u32 = "xkb_utf32_to_keysym";
+    fn name(sym: u32,@ptr mut buf: [u8],size: u64) -> i32 = "xkb_keysym_get_name";
+    fn scan(code:u32,mods:u64) -> u32 = "SDL_GetScancodeFromKey";
+    fn system(mut bus:u64) -> i32 = "sd_bus_open_system";
+    fn keys(mut count: i32) -> u64 = "SDL_GetKeyboardState";
+    fn fd(bus: u64) -> i32 = "sd_bus_get_fd";
+    fn events(bus: u64) -> i32 = "sd_bus_get_events";
+    fn timeout(bus: u64,mut micros: u64) -> i32 = "sd_bus_get_timeout";
+    fn modifiers() -> u16 = "SDL_GetModState";
+    fn title(win: u64,title: std.ffi.CStr) -> bool = "SDL_SetWindowTitle";
+    fn open(mut bus: u64) -> i32 = "sd_bus_open_user";
+    fn close(bus: u64) -> u64 = "sd_bus_close_unref";
+    fn process(bus: u64, mut message: u64) -> i32 = "sd_bus_process";
+    fn call(bus: u64, mut m: u64, destination: std.ffi.CStr, path: std.ffi.CStr, interface: std.ffi.CStr, method: std.ffi.CStr) -> i32 = "sd_bus_message_new_method_call";
+    fn unref(m: u64) -> u64 = "sd_bus_message_unref";
+    fn retain(m: u64) -> u64 = "sd_bus_message_ref";
+    fn send(bus: u64,m: u64,mut cookie: u64) -> i32 = "sd_bus_send";
+    fn scalar(m: u64,kind: u8,@ptr data: [i32]) -> i32 = "sd_bus_message_append_basic";
+    fn restore(win: u64) -> bool = "SDL_RestoreWindow";
+    fn show(win:u64) -> bool = "SDL_ShowWindow";
+    fn raise_window(win: u64) -> bool = "SDL_RaiseWindow";
+    fn append(m: u64,kind: u8,text: std.ffi.CStr) -> i32 = "sd_bus_message_append_basic";
+    fn begin(m: u64,kind: u8,contents: std.ffi.CStr) -> i32 = "sd_bus_message_open_container";
+    fn finish(m: u64) -> i32 = "sd_bus_message_close_container";
+    fn kind(m: u64,mut value: u8) -> i32 = "sd_bus_message_get_type";
+    fn error(m: u64) -> u64 = "sd_bus_message_get_error";
+    fn cookie(m: u64,mut value: u64) -> i32 = "sd_bus_message_get_reply_cookie";
+    fn path(m: u64) -> u64 = "sd_bus_message_get_path";
+    fn sender(m: u64) -> u64 = "sd_bus_message_get_sender";
+    fn interface(m: u64) -> u64 = "sd_bus_message_get_interface";
+    fn member(m: u64) -> u64 = "sd_bus_message_get_member";
+    fn signature(m: u64,types: std.ffi.CStr) -> i32 = "sd_bus_message_has_signature";
+    fn basic(m: u64,kind: u8,mut value: u64) -> i32 = "sd_bus_message_read_basic";
+    fn enter(m: u64,kind: u8,contents: std.ffi.CStr) -> i32 = "sd_bus_message_enter_container";
+    fn leave(m: u64) -> i32 = "sd_bus_message_exit_container";
+    fn skip(m: u64,types: std.ffi.CStr) -> i32 = "sd_bus_message_skip";
+}
+
+// D-Bus type codes 'a', 's', 'o', 'v', 'e' and 'r' (containers use
+// the sd-bus entry/struct codes, not the signature delimiters).
+priv fn read_bus(m: u64,kind: u8) -> str needs { ShortcutBus,std.Unsafe } {
+    let value = 0u64
+    if ShortcutBus.basic(m,kind,mut value) <= 0 { return "" }
+    bus_text(value)
+}
+
+priv fn match_bus(bus: u64,rule: str) -> bool needs { ShortcutBus } {
+    provide { std.mem.Arena } {
+        let text = std.ffi.CStr.from_str(rule) ?? { return false }
+        let m = 0u64
+        if ShortcutBus.call(bus,mut m,c"org.freedesktop.DBus",c"/org/freedesktop/DBus",c"org.freedesktop.DBus",c"AddMatch") < 0 { return false }
+        defer ShortcutBus.unref(m)
+        let serial = 0u64
+        ShortcutBus.append(m,115,text) >= 0 && ShortcutBus.send(bus,m,mut serial) >= 0
+    }
+}
+
+priv fn bus_pair(m: u64,key: std.ffi.CStr,value: std.ffi.CStr) -> bool needs { ShortcutBus } {
+    ShortcutBus.begin(m,101,c"sv") >= 0 && ShortcutBus.append(m,115,key) >= 0 &&
+    ShortcutBus.begin(m,118,c"s") >= 0 && ShortcutBus.append(m,115,value) >= 0 &&
+    ShortcutBus.finish(m) >= 0 && ShortcutBus.finish(m) >= 0
+}
+
+// org.freedesktop.portal.GlobalShortcuts.xml. One BindShortcuts per
+// session. Handles can use fixed tokens because the bus name is fresh.
+priv fn portal_call(mut p: ShortcutPortal, bind: bool) -> bool needs { ShortcutBus } {
+    let m = 0u64
+    if ShortcutBus.call(p.bus,mut m,c"org.freedesktop.portal.Desktop",c"/org/freedesktop/portal/desktop",
+        c"org.freedesktop.portal.GlobalShortcuts",if bind { c"BindShortcuts" } else { c"CreateSession" }) < 0 { return false }
+    defer ShortcutBus.unref(m)
+    if bind {
+        provide { std.mem.Arena } {
+            let handle = std.ffi.CStr.from_str(p.handle) ?? { return false }
+            if ShortcutBus.append(m,111,handle) < 0 || ShortcutBus.begin(m,97,c"(sa{sv})") < 0 {return false}
+            for i in 0..4 {
+                if p.triggers[i].is_empty() {continue}
+                let trigger = std.ffi.CStr.from_str(p.triggers[i]) ?? {return false}
+                let id = std.ffi.CStr.from_str(DESKTOP_IDS[i]) ?? {return false}
+                let title = std.ffi.CStr.from_str(desktop_description(i)) ?? {return false}
+                if ShortcutBus.begin(m,114,c"sa{sv}") < 0 || ShortcutBus.append(m,115,id) < 0 ||
+                    ShortcutBus.begin(m,97,c"{sv}") < 0 || !bus_pair(m,c"description",title) ||
+                    (!(p.triggers[i].ends_with("Mouse4") || p.triggers[i].ends_with("Mouse5")) &&
+                     !bus_pair(m,c"preferred_trigger",trigger)) || ShortcutBus.finish(m) < 0 ||
+                    ShortcutBus.finish(m) < 0 {return false}
+            }
+            if ShortcutBus.finish(m) < 0 || ShortcutBus.append(m,115,c"") < 0 {return false}
+        }
+    }
+    if ShortcutBus.begin(m,97,c"{sv}") < 0 { return false }
+    if bind {
+        if !bus_pair(m,c"handle_token",c"bind") { return false }
+    } else if !bus_pair(m,c"handle_token",c"create") || !bus_pair(m,c"session_handle_token",c"ptt") { return false }
+    p.request = ""
+    ShortcutBus.finish(m) >= 0 && ShortcutBus.send(p.bus,m,mut p.serial) >= 0
+}
+
+priv fn portal_start(mut p: ShortcutPortal) -> bool needs { ShortcutBus } {
+    if ShortcutBus.open(mut p.bus) < 0 { return false }
+    if !p.triggers[0].is_empty() {watch_desktop(mut p)}
+    if !match_bus(p.bus,"type='signal',sender='org.freedesktop.DBus',interface='org.freedesktop.DBus',member='NameOwnerChanged',arg0='org.freedesktop.portal.Desktop'") { return false }
+    for name in ["Request","Session","GlobalShortcuts"] {
+        if !match_bus(p.bus,"type='signal',sender='org.freedesktop.portal.Desktop',interface='org.freedesktop.portal.$name'") { return false }
+    }
+    portal_call(mut p,false)
+}
+
+// Find a single value in a{sv}, leaving the cursor inside its variant.
+// Unknown backend metadata never becomes an activation or a key event.
+priv fn portal_value(m: u64,key: str,signature: std.ffi.CStr) -> bool needs { ShortcutBus,std.Unsafe } {
+    if ShortcutBus.enter(m,97,c"{sv}") <= 0 { return false }
+    for _ in 0..32 {
+        if ShortcutBus.enter(m,101,c"sv") <= 0 { break }
+        if read_bus(m,115) == key { return ShortcutBus.enter(m,118,signature) > 0 }
+        if ShortcutBus.skip(m,c"v") < 0 || ShortcutBus.leave(m) < 0 { return false }
+    }
+    false
+}
+
+priv fn accept_keys(mut p: ShortcutPortal,mut v: VoicePanel,m: u64) -> bool needs {ShortcutBus,std.Unsafe} {
+    if ShortcutBus.enter(m,97,c"(sa{sv})") <= 0 {return false}
+    let keys = ["","","",""]
+    let manual = [false;4]
+    for _ in 0..32 {
+        if ShortcutBus.enter(m,114,c"sa{sv}") <= 0 {break}
+        let id = read_bus(m,115)
+        if v.desktop.hyprland {
+            for i in 0..4 {if id == DESKTOP_IDS[i] && !p.triggers[i].is_empty() {manual[i] = true}}
+        }
+        if ShortcutBus.enter(m,97,c"{sv}") <= 0 {return false}
+        for _ in 0..32 {
+            if ShortcutBus.enter(m,101,c"sv") <= 0 {break}
+            if read_bus(m,115) == "trigger_description" {
+                if ShortcutBus.enter(m,118,c"s") <= 0 {return false}
+                let title = read_bus(m,115)
+                for i in 0..4 {
+                    if id == DESKTOP_IDS[i] && !p.triggers[i].is_empty() {
+                        if !title.trim().is_empty() && title.len() <= 100 && valid(title) {keys[i] = title.clone();manual[i] = false}
+                        // XDPH registers the ID but leaves the physical key to Hyprland.
+                        else if title.is_empty() && v.desktop.hyprland {manual[i] = true}
+                    }
+                }
+                if ShortcutBus.leave(m) < 0 {return false}
+            } else if ShortcutBus.skip(m,c"v") < 0 {return false}
+            if ShortcutBus.leave(m) < 0 {return false}
+        }
+        if ShortcutBus.leave(m) < 0 || ShortcutBus.leave(m) < 0 {return false}
+    }
+    release_ptt(mut v)
+    if v.mute_hold.global {v.mute_hold = MuteHold {}}
+    p.bound = true
+    p.changed = true
+    v.binding = keys[0].clone()
+    v.desktop.manual = manual
+    v.desktop.lookup = manual_bindings(manual)
+    v.desktop.lines = ["","","",""]
+    v.global_ready = !keys[0].is_empty() || manual[0]
+    v.desktop_keys = move keys
+    v.portal_note = ""
+    for i in 0..4 {
+        if p.triggers[i].is_empty() {continue}
+        v.desktop.error[i] = ""
+        if v.desktop_keys[i].is_empty() && !manual[i] {
+            fail_shortcut(mut v,i,KEY_UNASSIGNED)
+            p.triggers[i] = ""
+            v.portal_note = "Unassigned keys work only in Bloody TS."
+        }
+    }
+    true
+}
+
+// XDG preferred_trigger takes XKB key names, including non-US symbols.
+priv fn portal_trigger(p: VoicePrefs) -> Option<str> needs { ShortcutBus } {
+    let code = talk_code(p)
+    if code >= 0x40000000 { return .Some(talk_trigger(p)) }
+    let buf = [0u8;96]
+    let n = ShortcutBus.name(ShortcutBus.symbol(code),mut buf,96)
+    if n <= 0 || n >= 96 { return .None }
+    let b = std.bytes.Bytes.new()
+    b.push_bytes(buf[..n.to_u64()])
+    let name = b.to_str() ?? { return .None }
+    let s = modifier_prefix(p)
+    s.push(name)
+    .Some(move s)
+}

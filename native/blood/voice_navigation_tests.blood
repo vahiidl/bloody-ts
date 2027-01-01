@@ -1,0 +1,304 @@
+namespace sonora
+
+priv fn voice_window(compact: bool,width: i32,height: i32) -> App {
+    let a = App {manager:true,d:Directory {},compact,width,height,focused:true,chat:Chat {teamspeak:true,connected:true,session:11,joined:2}}
+    sync_voice(mut a)
+    voice_open(mut a)
+    sync_voice(mut a)
+    a.audio.inputs = ["USB input"]
+    a.audio.outputs = ["USB output"]
+    a.audio.sound = true
+    a
+}
+
+priv fn press_row(mut a: App,i: i32) {
+    reveal_voice(mut a,i)
+    let row = voice_row(a,i)
+    let b = if i == V_TEST || i == V_THRESHOLD || i == V_INPUT_GAIN || i == V_OUTPUT_GAIN {voice_control(a,i)} else {row}
+    assert b.x >= 0 && b.y >= 0 && b.w > 0 && b.h > 0
+    assert b.x+b.w <= a.width && b.y+b.h <= a.height
+    voice_click(mut a,b.x+b.w/2,b.y+b.h/2)
+}
+
+priv fn check_voice_controls(mut a: App) {
+    if a.audio.prefs.activation {press_row(mut a,V_PTT)}
+    for device in [V_INPUT,V_OUTPUT] {
+        press_row(mut a,device)
+        assert a.audio.menu == device
+        let box = device_box(a)
+        voice_click(mut a,box.x+box.w/2,box.y+box.h-sizes(a).menu_pad-1)
+        assert a.audio.menu == -1
+    }
+    assert a.audio.prefs.input == "USB input" && a.audio.prefs.output == "USB output"
+    a.audio.sound = true
+    for gain in [V_INPUT_GAIN,V_OUTPUT_GAIN] {
+        reveal_voice(mut a,gain)
+        let row = voice_row(a,gain)
+        let before = a.audio.prefs.clone()
+        voice_click(mut a,row.x,row.y+row.h/2)
+        assert a.audio.drag == -1 && a.audio.prefs.input_gain == before.input_gain && a.audio.prefs.output_gain == before.output_gain
+        press_row(mut a,gain)
+        assert a.audio.row == gain && a.alerts.page.is_empty()
+        let b = voice_control(a,gain)
+        drag_voice(mut a,if gain == V_INPUT_GAIN {b.x} else {b.x+b.w-1})
+    }
+    assert a.audio.prefs.input_gain == 0 && a.audio.prefs.output_gain == 200
+    press_row(mut a,V_NOISE)
+    press_row(mut a,V_LEVEL)
+    press_row(mut a,V_ECHO)
+    assert a.audio.prefs.echo_cancel
+    assert a.audio.prefs.noise && a.audio.prefs.automatic_gain
+    press_row(mut a,V_KEY)
+    assert a.audio.picking
+    pick_key(mut a.audio,103,192)
+    assert !a.audio.picking && talk_trigger(a.audio.prefs) == "CTRL+g"
+    press_row(mut a,V_ACTIVATION)
+    assert a.audio.prefs.activation
+    press_row(mut a,V_THRESHOLD)
+    assert a.audio.prefs.threshold == 50
+    press_row(mut a,V_PTT)
+    assert !a.audio.prefs.activation
+    a.audio.portal_available = false
+    assert voice_row(a,V_GLOBAL).h > 0
+    assert !a.audio.prefs.global_ptt && !voice_skip(a,V_GLOBAL)
+    a.audio.portal_available = true
+    a.audio.ask_talk = false
+    press_row(mut a,V_GLOBAL)
+    assert a.audio.prefs.global_ptt && a.audio.reconnect
+    assert voice_skip(a,V_RETRY)
+    a.audio.error = "Sound unavailable"
+    press_row(mut a,V_RETRY)
+    assert a.audio.queue[0].action == "setup"
+    press_row(mut a,V_DONE)
+    assert a.guard.mode.is_empty()
+}
+
+priv fn check_voice_tabs(mut a: App) {
+    for activation in [false,true] {
+        a.audio.prefs.activation = activation
+        a.audio.portal_available = true
+        let order:Vec<i32> = [V_TEST,V_PTT,V_ACTIVATION]
+        if activation {order.push(V_THRESHOLD)}
+        else {order.push(V_KEY);order.push(V_GLOBAL);order.push(V_RELEASE)}
+        for id in [V_INPUT_GAIN,V_INPUT,V_OUTPUT_GAIN,V_OUTPUT,V_NOISE,V_LEVEL,V_ECHO,V_EVEN,V_DONE,V_WHISPER,V_BOARD,V_RECORD,V_APPEARANCE,V_NOTIFICATIONS,V_SOUNDS,V_KEYS,V_PRIVACY,V_BACKUP,V_ABOUT] {
+            order.push(id)
+            if id == V_DONE && side_width(a) > 0 {order.push(V_FILTER)}
+        }
+        for i in 0..order.len() {
+            assert a.audio.row == order[i]
+            voice_key(mut a,"Tab",false)
+        }
+        for i in 0..order.len() {
+            voice_key(mut a,"Tab",true)
+            assert a.audio.row == order[order.len()-1-i]
+        }
+    }
+    for _ in 0..5 {voice_key(mut a,"Tab",true)}
+    voice_key(mut a,"Return",false)
+    assert a.alerts.page == "sounds" && a.audio.prefs.input_gain == 100
+    voice_key(mut a,"Escape",false)
+    assert a.guard.mode.is_empty() && a.alerts.page.is_empty()
+}
+
+priv fn check_test_navigation(mut a: App) {
+    for destination in [V_NOTIFICATIONS,V_SOUNDS,V_APPEARANCE,V_WHISPER,V_BOARD,V_KEYS] {
+        voice_open(mut a)
+        voice_toggle(mut a.audio,0)
+        press_row(mut a,V_TEST)
+        assert a.audio.testing && !a.audio.want_mic && !a.audio.confirmed
+        let ack = Notice {event:"voice",session:11,room:2,testing:true,sound:true,test_id:a.audio.test_id}
+        if destination != V_NOTIFICATIONS {assert voice_notice(mut a.audio,ack) && a.audio.confirmed}
+        press_row(mut a,destination)
+        assert !a.audio.testing && !a.audio.want_mic && !a.audio.confirmed
+        assert voice_notice(mut a.audio,ack) && !a.audio.testing && !a.audio.confirmed
+        for q in a.audio.queue {if q.action == "mic" || q.action == "test" {assert !q.on}}
+        if destination == V_BOARD {assert a.audio.board.page;continue}
+        if destination == V_KEYS {assert a.guard.mode == "keys";continue}
+        if destination == V_APPEARANCE {assert a.guard.mode == "appearance";continue}
+        if destination == V_WHISPER {assert a.audio.whisper.page;continue}
+        assert a.alerts.page == if destination == V_NOTIFICATIONS {"options"} else {"sounds"}
+        let tab = settings_tab(a,PAGE_VOICE)
+        voice_click(mut a,tab.x+tab.w/2,tab.y+tab.h/2)
+        assert a.alerts.page.is_empty() && a.audio.row == V_TEST
+    }
+}
+
+test "all Voice targets and both tab directions survive density and width changes" {
+    for compact in [false,true] {
+        for size in [[1280i32,800],[2560,1440],[480,700],[320,400]] {
+            let a = voice_window(compact,size[0],size[1])
+            check_voice_tabs(mut a)
+            check_voice_controls(mut a)
+            voice_open(mut a)
+            a.audio.sound = true
+            check_test_navigation(mut a)
+        }
+    }
+}
+
+test "live mic status survives muted sound and a device menu never blocks mute or unmutes" {
+    let a = voice_window(false,1280,800)
+    a.audio.prefs.activation = true
+    a.audio.mic = true
+    a.audio.want_mic = true
+    a.audio.sound = false
+    assert voice_indicator(a.audio,true,"") == "Mic live · Sound off"
+    assert voice_indicator(a.audio,true,"Audio unavailable").starts_with("Mic live")
+    let mic = voice_button(a,0)
+    for device in [V_INPUT,V_OUTPUT] {
+        press_row(mut a,device)
+        voice_click(mut a,mic.x+1,mic.y+1)
+        assert !a.audio.want_mic && a.audio.menu == -1
+    }
+}
+
+test "the local test status distinguishes idle PTT from monitoring" {
+    let v = VoicePanel {mic:true,sound:true}
+    assert voice_indicator(v,false,"") == "Not testing"
+    assert SHORTCUT_MISSING.contains("only while Bloody TS is in front")
+    v.testing = true
+    assert voice_indicator(v,false,"").starts_with("Wait")
+    v.confirmed = true
+    assert voice_indicator(v,false,"") == "Testing locally"
+    v.room = 1
+    assert voice_indicator(v,false,"").contains("Mic off on server")
+}
+
+test "local push to talk shows its desktop switch and settings use the shared close control" {
+    for compact in [false,true] {
+        let a = voice_window(compact,800,760)
+        let s = sizes(a)
+        let ptt = voice_row(a,V_PTT)
+        assert voice_row(a,V_KEY).y >= ptt.y+ptt.h
+        assert voice_row(a,V_GLOBAL).h > 0
+        a.height = 400
+        assert voice_row(a,V_PTT).h >= s.button
+        assert voice_row(a,V_ACTIVATION).x >= ptt.x+ptt.w
+        a.audio.error = "Sound unavailable"
+        reveal_voice(mut a,V_RETRY)
+        assert voice_row(a,V_RETRY).y+s.button <= a.height
+        a.audio.error = ""
+        a.audio.page_offset = 0
+        a.height = 760
+        a.audio.portal_available = true
+        assert voice_row(a,V_GLOBAL).y == voice_row(a,V_KEY).y+voice_row(a,V_KEY).h
+        let close = voice_close(a)
+        for mouse in [false,true] {
+            board_open(mut a)
+            assert a.audio.board.page && board_box(a,BOARD_DONE) == close
+            voice_key(mut a,"Tab",true)
+            assert a.audio.board.row == BOARD_DONE
+            if mouse {voice_click(mut a,close.x+1,close.y+1)} else {voice_key(mut a,"Return",false)}
+            assert a.guard.mode.is_empty()
+            record_page(mut a)
+            assert record_box(a,3) == close
+            voice_key(mut a,"Tab",true)
+            assert a.audio.recorder.row == 3
+            if mouse {voice_click(mut a,close.x+1,close.y+1)} else {voice_key(mut a,"Return",false)}
+            assert a.guard.mode.is_empty()
+        }
+    }
+}
+
+test "before login Voice lists devices and tests the microphone only locally" {
+    provide {std.sys.Host,Chime,std.Unsafe} {
+        if (std.os.env("SDL_AUDIO_DRIVER") ?? "") != "dummy" {return}
+        let a = server_app()
+        a.focused = true
+        voice_open(mut a)
+        let m = LocalAudio {}
+        defer close_local(mut m)
+        assert local_audio(mut m,mut a,1)
+        assert !a.audio.inputs.is_empty() && !a.audio.outputs.is_empty() && m.input != 0 && m.output == 0 && !a.audio.want_mic
+        adjust_voice(mut a,V_TEST,false)
+        let _ = local_audio(mut m,mut a,2)
+        assert a.audio.confirmed && a.audio.queue.is_empty() && m.input != 0
+        a.focused = false
+        let _ = local_audio(mut m,mut a,3)
+        assert !a.audio.testing && a.audio.queue.is_empty() && m.input == 0
+    }
+}
+
+test "Sounds previews and sound selection are distinct from changing a level" {
+    for compact in [false,true] {
+        let a = voice_window(compact,800,760)
+        adjust_voice(mut a,V_SOUNDS,false)
+        a.alerts.prefs.clips = ["Soft.wav"]
+        let play = play_button(a,3)
+        voice_click(mut a,play.x+1,play.y+1)
+        assert a.alerts.preview == 3 && !a.alerts.save
+        let key = command_key(a,32,0)
+        voice_key(mut a,key,false)
+        assert a.alerts.choice.field == 23
+        voice_key(mut a,"Escape",false)
+        a.alerts.row = 2
+        let preview = command_key(a,112,0)
+        voice_key(mut a,preview,false)
+        assert a.alerts.preview == 2
+        let noise = sound_slider(a,10)
+        voice_click(mut a,noise.x,noise.y+noise.h/2)
+        assert a.audio.prefs.comfort_level == 0 && !a.audio.prefs.comfort
+        sync_voice(mut a)
+        drag_voice(mut a,noise.x+noise.w-1)
+        assert a.audio.prefs.comfort_level == 100
+        voice_key(mut a,"Return",false)
+        assert a.audio.prefs.comfort && snapshot_voice(a,"Night").prefs.comfort_level == 100
+        let add = bank_box(a,12)
+        voice_click(mut a,add.x+1,add.y+1)
+        assert a.alerts.choose_pack && a.alerts.choice.field == 0
+    }
+}
+test "switching settings keeps the whisper list, keywords, recording options and clip rename" {
+    provide {Unicode,Native,std.Unsafe} {
+        let a = voice_site(TEST_PIN,11)
+        sync_voice(mut a)
+        voice_open(mut a)
+        adjust_voice(mut a,V_WHISPER,false)
+        whisper_begin(mut a,0)
+        a.audio.whisper.draft.name = "Raid"
+        a.audio.whisper.draft.key.code = 0x40000042
+        a.audio.whisper.draft.targets = [WhisperTarget {room:3,name:"Team"}]
+        for page in [PAGE_RECORD,PAGE_NOTIFICATIONS,PAGE_BOARD,PAGE_WHISPER] {
+            let b = settings_tab(a,page)
+            assert settings_navigation(mut a,b.x+1,b.y+1)
+            if page == PAGE_RECORD {a.audio.recorder.path = "/Music/meeting.wav";a.audio.recorder.tracks = true}
+            if page == PAGE_NOTIFICATIONS {change_option(mut a,3,false);a.alerts.buffer = "launch"}
+            if page == PAGE_BOARD {a.audio.board.rename = 1;a.audio.board.text = "Bell"}
+        }
+        assert a.audio.whisper.editing && a.audio.whisper.draft.name == "Raid"
+        assert a.audio.whisper.draft.targets.len() == 1 && a.audio.whisper.draft.key.code == 0x40000042
+        record_page(mut a)
+        assert a.audio.recorder.path == "/Music/meeting.wav" && a.audio.recorder.tracks
+        board_open(mut a)
+        assert a.audio.board.rename == 1 && a.audio.board.text == "Bell"
+        let tab = settings_tab(a,PAGE_NOTIFICATIONS)
+        assert settings_navigation(mut a,tab.x+1,tab.y+1)
+        assert a.alerts.editing && a.alerts.buffer == "launch"
+        let b = voice_close(a)
+        assert settings_navigation(mut a,b.x+1,b.y+1) && a.discard
+        resolve_edits(mut a,false)
+        assert a.audio.whisper.editing && a.audio.whisper.page
+        assert settings_navigation(mut a,b.x+1,b.y+1)
+        resolve_edits(mut a,true)
+        assert !a.audio.whisper.editing && a.guard.mode.is_empty()
+    }
+}
+
+test "scrolling Voice keeps wheel input off the gain slider and opens devices above a low field" {
+    for compact in [false,true] {
+        let a = voice_window(compact,800,600)
+        assert voice_grid(a).limit > 0
+        reveal_voice(mut a,V_OUTPUT_GAIN)
+        let bar = voice_control(a,V_OUTPUT_GAIN)
+        assert bar.y >= sizes(a).header && bar.y+bar.h <= a.height
+        assert !adjust_point(mut a,bar.x+2,bar.y+2,5)
+        for i in 0..15 {a.audio.outputs.push("USB $i")}
+        open_devices(mut a.audio,V_OUTPUT)
+        let b = device_box(a)
+        assert b.y > 0 && b.y+b.h < voice_control(a,V_OUTPUT).y
+        a.width = 320
+        a.alerts.page = "equaliser"
+        let back = tone_button(a,7)
+        assert back.x+back.w <= settings_tab(a,PAGE_VOICE).x
+    }
+}

@@ -1,0 +1,2111 @@
+# English source, tab, translation. Keep every {placeholder}.
+@name	Latviešu
+    Search	    Meklēt
+  ·  TS3 default	  ·  TS3 noklusējums
+ · Cancelling…	 · Atceļ…
+ · Checking…	 · Pārbauda…
+ · Connecting	 · Savienojas
+ · Listening	 · Klausās
+ · Mic here	 · Mikrofons ir šeit
+ · Not listening	 · Neklausās
+ · Offline	 · Bezsaistē
+ · Queued	 · Rindā
+ · Server muted	 · Servera skaņa izslēgta
+ · Text kept	 · Teksts saglabāts
++ Add sound	+ Pievienot skaņu
++10 min · {time}	+10 min · {time}
+1 day	1 diena
+1 for yes, 0 for no	1 = jā, 0 = nē
+1 hour	1 stunda
+1 hour later	Par 1 stundu vēlāk
+1 min	1 min
+10 min	10 min
+10 min later	Par 10 min vēlāk
+15 minutes	15 minūtes
+18:00 has passed. Choose another time.	Pulkstenis jau ir pāri 18:00. Izvēlies citu laiku.
+3 to 30 characters	No 3 līdz 30 rakstzīmēm
+3D sound	3D skaņa
+8 hours	8 stundas
+8 KiB limit	Līdz 8 KiB
+# Unread badge for more than 99 messages
+99+	99+
+<1 min	<1 min
+<1 ms	<1 ms
+A privilege key can grant a group on this server. Most keys work once.	Privilēģiju atslēga var tev piešķirt grupu šajā serverī. Vairums atslēgu darbojas vienu reizi.
+A server address is required	Ievadi servera adresi
+A time alone sets the next occurrence.	Tikai pulksteņa laiks nozīmē nākamo reizi, kad tas pienāks.
+A transfer is in progress.	Notiek pārsūtīšana.
+About	Par
+Absolute path	Pilns ceļš
+Accent	Akcenta krāsa
+Accepted later	Pieņemts vēlāk
+Access	Piekļuve
+Across the entire server	Visā serverī
+Action accepted.	Darbība pieņemta.
+Action not confirmed.	Darbība nav apstiprināta.
+Action refused.	Darbība noraidīta.
+Action unavailable	Darbība nav pieejama
+Active	Aktīvs
+Add	Pievienot
+Add bookmark	Pievienot grāmatzīmi
+Add contact or note	Pievienot kontaktu vai piezīmi
+Add emoji	Pievienot emoji
+Add friend	Pievienot draugu
+Add list	Pievienot sarakstu
+Add people from their menu on a server.	Pievieno cilvēkus no viņu izvēlnes serverī.
+Add server	Pievienot serveri
+Add sound	Pievienot skaņu
+Add WAV…	Pievienot WAV…
+Add words	Pievienot vārdus
+Add {name} to {title}?	Vai pievienot {name} grupai {title}?
+Adjust speech volume automatically.	Automātiski pielāgot runas skaļumu.
+After	Pēc
+Alert output unavailable.	Paziņojumu skaņa nav pieejama.
+Alert settings full. Reset another channel first.	Paziņojumu iestatījumi ir pilni. Vispirms atiestati citu kanālu.
+alerts quiet keywords desktop channel do not disturb	paziņojumi klusums atslēgvārdi darbvirsma kanāls netraucēt
+All	Visi
+All channels	Visi kanāli
+All except blocked	Visi, izņemot bloķētos
+All off	Viss izslēgts
+all servers	visi serveri
+All shortcuts	Visi īsinājumtaustiņi
+All {number} messages	Visas ziņas: {number}
+All {total} {ascii_lower_str}	Visi rezultāti: {ascii_lower_str} ({total})
+Allow	Atļaut
+Allow in desktop dialog…	Atļaut darbvirsmas logā…
+Allow request…	Atļaut pieprasījumu…
+Allow to talk…	Atļaut runāt…
+Allow whispers	Atļaut čukstus
+Allow {name} to talk in {name2}.	Atļaut lietotājam {name} runāt kanālā {name2}.
+Already in Hyprland settings	Jau ir Hyprland iestatījumos
+Already in Transfers. Resume or remove it there.	Jau ir pārsūtījumos. Turpini vai noņem to tur.
+Also on	Arī serverī
+Always show pictures	Vienmēr rādīt attēlus
+An invitation includes the password. Share it only with your guests.	Ielūgumā ir parole. Kopīgo to tikai ar saviem viesiem.
+Answer last whisper	Atbildēt uz pēdējo čukstu
+App	Lietotne
+Appearance	Izskats
+Applause	Aplausi
+April	aprīlis
+as {name}	kā {name}
+Ask a moderator for permission to talk in {name}.	Palūdz moderatoram atļauju runāt kanālā {name}.
+Ask first. Others can see you record.	Vispirms pajautā. Citi redz, ka tu ieraksti.
+Ask to talk	Lūgt atļauju runāt
+Ask to talk?	Vai lūgt atļauju runāt?
+Assign	Piešķirt
+Assign a key to Talk in your desktop shortcut settings.	Darbvirsmas īsinājumtaustiņu iestatījumos piešķir taustiņu darbībai Runāt.
+Assign {title} to {name} in {name2}?	Vai piešķirt lietotājam {name} grupu {title} kanālā {name2}?
+At least 10 characters	Vismaz 10 rakstzīmes
+At the top	Pašā augšā
+Attempt {number} · {reason}	{number}. mēģinājums · {reason}
+Audio error · F4	Skaņas kļūda · F4
+Audio unavailable	Skaņa nav pieejama
+August	augusts
+Automatic	Automātiski
+Automatic ({device})	Automātiski ({device})
+# Presence status
+Away	Prombūtnē
+Away message	Prombūtnes ziņa
+B	B
+# Return to previous view
+Back	Atpakaļ
+Back to chat	Atpakaļ uz čatu
+Back to files	Atpakaļ uz failiem
+Back to Inbox	Atpakaļ uz iesūtni
+Back to reply	Atpakaļ pie atbildes
+Back to results	Atpakaļ pie rezultātiem
+Back to review	Atpakaļ pie pārskata
+Back to servers	Atpakaļ uz serveriem
+Back to Sounds	Atpakaļ pie skaņām
+Back to speakers  ‹	Atpakaļ pie runātājiem  ‹
+Background noise	Fona troksnis
+Backup	Dublējums
+Backup file	Dublējuma fails
+Backup password	Dublējuma parole
+Backup saved.	Dublējums saglabāts.
+Backups include bookmarks, folders, settings, profiles and contacts. Messages, saved passwords and media files stay on this computer.	Dublējumā ir grāmatzīmes, mapes, iestatījumi, profili un kontakti. Ziņas, saglabātās paroles un multivides faili paliek šajā datorā.
+Balance voices before per-person volume.	Izlīdzināt balsis pirms katras personas skaļuma.
+Ban	Nobanot
+Ban accepted.	Bans pieņemts.
+Ban lifted.	Bans noņemts.
+Ban until removed	Bans līdz noņemšanai
+Ban {name}?	Vai nobanot {name}?
+Banned from the server	Nobanots serverī
+Banner image URL	Reklāmkaroga attēla URL
+Banner link	Reklāmkaroga saite
+Banner unavailable	Reklāmkarogs nav pieejams
+Bans	Bani
+Bans and complaints	Bani un sūdzības
+Before	Pirms
+Behind	Aizmugurē
+Below	Zemāk
+Bind	Piesaistīt
+Bind {key} in Hyprland · {command}	Piesaistīt {key} programmā Hyprland · {command}
+# Local contact action
+Block	Bloķēt
+Blocked	Bloķēts
+Bloody TS and Blood use the MIT licence. The licences folder includes the Blood runtime notices, Unicode licence and tsdeclarations notice.	Bloody TS un Blood izmanto MIT licenci. Licenču mapē ir arī Blood izpildvides, Unicode un tsdeclarations licences.
+Bloody TS needs a text font. Install Liberation Sans or Noto Sans and reopen the app.	Bloody TS ir vajadzīgs teksta fonts. Instalē Liberation Sans vai Noto Sans un atver lietotni vēlreiz.
+Bloody TS {release_version}	Bloody TS {release_version}
+Bloody TS · Channel message	Bloody TS · Kanāla ziņa
+Bloody TS · Mention	Bloody TS · Pieminējums
+Bloody TS · MIC LIVE	Bloody TS · MIKROFONS IESLĒGTS
+Bloody TS · MIC LIVE · Under 10 s left	Bloody TS · MIKROFONS IESLĒGTS · Atlicis mazāk par 10 s
+Bloody TS · Poke	Bloody TS · Bakstījums
+Bloody TS · Private message	Bloody TS · Privāta ziņa
+Bloody TS · Reminder	Bloody TS · Atgādinājums
+Bloody TS · Server message	Bloody TS · Servera ziņa
+Bloody TS · Voice	Bloody TS · Balss
+# A saved server
+Bookmark	Grāmatzīme
+Bookmarks	Grāmatzīmes
+Bookmarks changed. Review them again.	Grāmatzīmes mainījās. Pārskati tās vēlreiz.
+Bookmarks without a matching imported identity use Bloody TS Default.	Grāmatzīmes bez atbilstošas importētās identitātes izmanto Bloody TS noklusējumu.
+Bright	Spilgta
+Browse	Pārlūkot
+Browse public servers	Pārlūkot publiskos serverus
+Bubbles	Burbuļi
+Busy. Wait for confirmation.	Aizņemts. Gaidi apstiprinājumu.
+Button image URL	Pogas attēla URL
+Button link	Pogas saite
+Button tooltip	Pogas padoms
+# Administrator who set a ban
+By {name}	Piešķīra {name}
+Cancel	Atcelt
+Cancel and switch servers to review.	Lai pārskatītu, atcel un pārslēdz serveri.
+Cancel file	Atcelt failu
+Cancel to keep uploading.	Lai turpinātu augšupielādi, spied Atcelt.
+Cancel · Esc	Atcelt · Esc
+Cancelled	Atcelts
+Cancelled. Original kept.	Atcelts. Oriģināls saglabāts.
+Cannot create Downloads. Choose a different folder.	Nevar izveidot mapi Downloads. Izvēlies citu mapi.
+Cannot open the folder.	Nevar atvērt mapi.
+Cannot paste picture. Choose a PNG or JPEG up to 16 MB.	Nevar ielīmēt attēlu. Izvēlies PNG vai JPEG līdz 16 MB.
+Cannot read directory	Nevar nolasīt direktoriju
+Cannot read partial file.	Nevar nolasīt nepabeigto failu.
+Cannot read this backup.	Nevar nolasīt šo dublējumu.
+Cannot read this file. Check its permissions.	Nevar nolasīt šo failu. Pārbaudi tā atļaujas.
+Cannot read this picture.	Nevar nolasīt šo attēlu.
+Cannot restore. Check the file, private keys option and folder permissions.	Nevar atjaunot. Pārbaudi failu, privāto atslēgu izvēli un mapes atļaujas.
+Cannot resume this file.	Šī faila pārsūtīšanu nevar turpināt.
+Cannot run the identity helper.	Nevar palaist identitāšu palīgu.
+Cannot show this picture. Use a PNG or JPEG up to 16 MB.	Nevar parādīt šo attēlu. Izmanto PNG vai JPEG līdz 16 MB.
+Cannot start bloody-ts-helper. Reinstall Bloody TS.	Nevar palaist bloody-ts-helper. Instalē Bloody TS vēlreiz.
+Cannot start bloody-ts-transport.	Nevar palaist bloody-ts-transport.
+Cannot start the picture upload.	Nevar sākt attēla augšupielādi.
+Cannot start the transfer helper.	Nevar palaist pārsūtīšanas palīgu.
+Can’t access message storage. Check permissions and disk space.	Nevar piekļūt ziņu krātuvei. Pārbaudi atļaujas un vietu diskā.
+Can’t read this sound. Choose a short WAV file.	Nevar nolasīt šo skaņu. Izvēlies īsu WAV failu.
+Can’t save chat preferences.	Nevar saglabāt čata iestatījumus.
+Can’t stay on top here.	Šeit logs nevar palikt virspusē.
+Can’t tell repeated messages apart.	Nevar atšķirt vienādas ziņas.
+Change	Mainīt
+Change group	Mainīt grupu
+Change nickname	Mainīt segvārdu
+Change reminder	Mainīt atgādinājumu
+Change the audio shortcut for {name} first.	Vispirms maini skaņas īsinājumtaustiņu: {name}.
+Change time	Mainīt laiku
+Change time or remove reminder	Mainīt laiku vai noņemt atgādinājumu
+Changing channel or server stops recording.	Mainot kanālu vai serveri, ierakstīšana apstājas.
+Channel	Kanāls
+Channel #{id}	Kanāls #{id}
+Channel access denied	Piekļuve kanālam liegta
+Channel alerts	Kanāla paziņojumi
+Channel Commander	Channel Commander
+Channel Commander off.	Channel Commander izslēgts.
+Channel Commander on.	Channel Commander ieslēgts.
+Channel Commanders	Visi Channel Commander
+Channel created.	Kanāls izveidots.
+Channel creator group	Kanāla veidotāja grupa
+Channel deleted.	Kanāls dzēsts.
+Channel details	Informācija par kanālu
+Channel family	Kanālu saime
+Channel files	Kanāla faili
+Channel full	Kanāls ir pilns
+Channel group	Kanāla grupa
+Channel group changed.	Kanāla grupa nomainīta.
+Channel groups	Kanāla grupas
+Channel join	Kāds pievienojas kanālam
+Channel kick accepted.	Lietotājs izmests no kanāla.
+Channel leave	Kāds pamet kanālu
+Channel moved.	Kanāls pārvietots.
+Channel name	Kanāla nosaukums
+Channel password	Kanāla parole
+Channel password required	Kanālam vajadzīga parole
+Channel playback unavailable.	Atskaņošana kanālā nav pieejama.
+Channel saved.	Kanāls saglabāts.
+Channel unavailable	Kanāls nav pieejams
+Channel {related}	Kanāls {related}
+Channel {room} · {server}	Kanāls {room} · {server}
+Channel · {channel}	Kanāls · {channel}
+Channel · {name}	Kanāls · {name}
+Channels	Kanāli
+Channels changed. Refresh first.	Kanāli mainījās. Vispirms atsvaidzini.
+Channels {count}	Kanāli {count}
+Channels, people and servers	Kanāli, cilvēki un serveri
+Chat	Čats
+Chat and privacy	Čats un privātums
+Chat drafts will stay.	Čata melnraksti paliks.
+Chat preferences changed for this run only.	Čata iestatījumi darbosies tikai līdz lietotnes aizvēršanai.
+Chat {count_label}	Čats {count_label}
+Chat · {target}	Čats · {target}
+Check access and the input device.	Pārbaudi piekļuvi un ievades ierīci.
+Check audio devices	Pārbaudīt skaņas ierīces
+Check mic access and the selected device.	Pārbaudi piekļuvi mikrofonam un izvēlēto ierīci.
+Check pending messages and local copies.	Pārbaudi gaidošās ziņas un lokālās kopijas.
+Check speakers	Pārbaudīt skaļruņus
+Check the channel password and try again.	Pārbaudi kanāla paroli un mēģini vēlreiz.
+Check the destination and draft before replying.	Pirms atbildēšanas pārbaudi adresātu un melnrakstu.
+Check the invitation link.	Pārbaudi ielūguma saiti.
+Check the password and backup file. Decryption requires libsodium.	Pārbaudi paroli un dublējuma failu. Atšifrēšanai vajadzīgs libsodium.
+Check the server address or invitation.	Pārbaudi servera adresi vai ielūgumu.
+Check the server password and try again.	Pārbaudi servera paroli un mēģini vēlreiz.
+Check this group’s permissions. New members may gain or lose access.	Pārbaudi šīs grupas atļaujas. Jauni dalībnieki var iegūt vai zaudēt piekļuvi.
+Check your destination and draft before adding emoji.	Pirms emoji pievienošanas pārbaudi adresātu un melnrakstu.
+Check your microphone	Pārbaudīt mikrofonu
+Check your name and note.	Pārbaudi vārdu un piezīmi.
+Check your playback device.	Pārbaudi atskaņošanas ierīci.
+Check your server address.	Pārbaudi servera adresi.
+Check your settings and identities before exporting.	Pirms eksportēšanas pārbaudi iestatījumus un identitātes.
+Checking desktop shortcuts…	Pārbauda darbvirsmas īsinājumtaustiņus…
+Checking microphone	Pārbauda mikrofonu
+Checking upload…	Pārbauda augšupielādi…
+Choose	Izvēlēties
+Choose a channel	Izvēlies kanālu
+Choose a different name.	Izvēlies citu vārdu.
+Choose a duration or use × to end quiet mode.	Izvēlies ilgumu vai beidz kluso režīmu ar ×.
+Choose a fixed channel in Shortcuts.	Izvēlies fiksētu kanālu sadaļā Īsinājumtaustiņi.
+Choose a folder with WAV files or drop it here.	Izvēlies mapi ar WAV failiem vai nomet to šeit.
+Choose a free function key or Ctrl or Alt shortcut.	Izvēlies brīvu funkciju taustiņu vai kombināciju ar Ctrl vai Alt.
+Choose a free shortcut.	Izvēlies brīvu īsinājumtaustiņu.
+Choose a group	Izvēlies grupu
+Choose a group for {room}	Izvēlies grupu kanālam {room}
+Choose a local file or enter its full path.	Izvēlies lokālu failu vai ievadi pilnu ceļu.
+Choose a local WAV file.	Izvēlies lokālu WAV failu.
+Choose a name, key and recipients.	Izvēlies nosaukumu, taustiņu un adresātus.
+Choose a new file in a writable folder.	Izvēlies jaunu failu mapē, kurā var rakstīt.
+Choose a new name in this folder.	Izvēlies jaunu nosaukumu šajā mapē.
+Choose a person	Izvēlies personu
+Choose a picture up to 8 MB.	Izvēlies attēlu līdz 8 MB.
+Choose a PNG or JPEG within the size limits.	Izvēlies PNG vai JPEG, kas iekļaujas izmēra ierobežojumos.
+Choose a recipient	Izvēlies adresātu
+Choose a regular file.	Izvēlies parastu failu.
+Choose a server group	Izvēlies servera grupu
+Choose a shortcut in your Server groups.	Izvēlies īsinājumtaustiņu servera grupās.
+Choose a shortcut with Shift free to move back.	Izvēlies īsinājumtaustiņu, kurā Shift paliek brīvs, lai varētu iet atpakaļ.
+Choose a valid filename.	Izvēlies derīgu faila nosaukumu.
+Choose an available channel.	Izvēlies pieejamu kanālu.
+Choose an available identity.	Izvēlies pieejamu identitāti.
+Choose an earlier After date or a later Before date.	Izvēlies agrāku datumu laukā Pēc vai vēlāku laukā Pirms.
+Choose another picture	Izvēlēties citu attēlu
+Choose file	Izvēlēties failu
+Choose file to send	Izvēlies sūtāmo failu
+Choose how long {name} must stay off the server.	Izvēlies, cik ilgi {name} nedrīkst būt serverī.
+Choose local files to share.	Izvēlies lokālus failus, ko kopīgot.
+Choose location	Izvēlēties vietu
+Choose picture	Izvēlēties attēlu
+Choose Remind me on a message.	Pie ziņas izvēlies Atgādināt man.
+Choose Save message in a message’s menu.	Ziņas izvēlnē izvēlies Saglabāt ziņu.
+Choose Save to keep the name or Esc to discard.	Izvēlies Saglabāt, lai paturētu nosaukumu, vai Esc, lai atmestu.
+Choose Send file to share a file here.	Lai šeit kopīgotu failu, izvēlies Sūtīt failu.
+Choose Set to keep the time or Esc to discard.	Izvēlies Iestatīt, lai paturētu laiku, vai Esc, lai atmestu.
+Choose sound folder	Izvēlēties skaņu mapi
+Choose sound · {clip}	Izvēlies skaņu · {clip}
+Choose up to 16 recipients.	Izvēlies līdz 16 adresātiem.
+Choose WAV sound	Izvēlēties WAV skaņu
+Choose what to import…	Izvēlēties, ko importēt…
+Choose who hears you when you hold a list’s shortcut.	Izvēlies, kas tevi dzird, kad turi saraksta īsinājumtaustiņu.
+Choose who will hear you.	Izvēlies, kas tevi dzirdēs.
+Choose your current channel	Izvēlies savu pašreizējo kanālu
+Classic	Klasiska
+Clean up my voice	Padarīt manu balsi skaidrāku
+Clear all	Notīrīt visu
+Clear all filters	Notīrīt visus filtrus
+Clear dates	Notīrīt datumus
+Clear search	Notīrīt meklēšanu
+Clear selection	Noņemt atlasi
+Clear the new password before removing the old one.	Pirms vecās paroles noņemšanas notīri jauno.
+Clear voices	Skaidras balsis
+Click a sound or press its key. Everyone here hears it, including you.	Noklikšķini uz skaņas vai nospied tās taustiņu. To dzirdēs visi šeit, arī tu.
+Click the field.	Noklikšķini uz lauka.
+Click the map or use arrow keys to position this voice.	Lai novietotu šo balsi, klikšķini kartē vai lieto bulttaustiņus.
+Click to stop · {joined}	Klikšķini, lai apturētu · {joined}
+Client identity	Klienta identitāte
+clips pads	klipi skaņu pogas
+Close	Aizvērt
+Close Bloody TS?	Vai aizvērt Bloody TS?
+Close chat	Aizvērt čatu
+Close folder	Aizvērt mapi
+Close search	Aizvērt meklēšanu
+Close settings	Aizvērt iestatījumus
+Close · Esc	Aizvērt · Esc
+Closed	Aizvērts
+Closing stops the upload.	Aizverot augšupielāde apstāsies.
+Closing stops uploads and discards unsent text.	Aizverot augšupielādes apstāsies un nenosūtītais teksts pazudīs.
+Collapse	Sakļaut
+Collapse channel	Sakļaut kanālu
+Collecting	Vāc datus
+Colour	Krāsa
+Compact	Kompakts
+Complaint removed.	Sūdzība noņemta.
+Complaint sent.	Sūdzība nosūtīta.
+Complaints	Sūdzības
+Confirm discard	Apstiprināt atmešanu
+Connect	Savienoties
+Connect and move voice to	Savienoties un pārcelt balsi uz
+Connect to a server to see its channels and people.	Savienojies ar serveri, lai redzētu tā kanālus un cilvēkus.
+Connect to choose a channel.	Savienojies, lai izvēlētos kanālu.
+Connect to test relay	Savienoties ar testa releju
+Connect to use keys in other apps.	Savienojies, lai lietotu taustiņus citās lietotnēs.
+Connect when Bloody TS starts	Savienoties, kad startē Bloody TS
+Connected	Savienots
+Connected as {name}	Savienots kā {name}
+Connected to test relay	Savienots ar testa releju
+Connected · {name}	Savienots · {name}
+Connecting	Savienojas
+Connecting to test relay…	Savienojas ar testa releju…
+Connecting to {address}…	Savienojas ar {address}…
+Connection cancelled.	Savienošanās atcelta.
+Connection lost	Savienojums zudis
+Connection lost · Drafts kept	Savienojums zudis · Melnraksti saglabāti
+Connection lost · Drafts kept in Review	Savienojums zudis · Melnraksti ir pārskatā
+Connection quality	Savienojuma kvalitāte
+Connection timed out.	Savienojumam iestājās noildze.
+Connection timeout	Savienojuma noildze
+Connection to the server lost	Savienojums ar serveri zudis
+Contact	Kontakts
+Contact actions	Kontakta darbības
+Contact changed. Open it again.	Kontakts mainījās. Atver to vēlreiz.
+Contact options	Kontakta opcijas
+Contacts	Kontakti
+Contacts and notes stay on this computer.	Kontakti un piezīmes paliek šajā datorā.
+Contacts for this identity	Šīs identitātes kontakti
+Contacts updated.	Kontakti atjaunināti.
+Context	Konteksts
+Copied	Nokopēts
+Copied message.	Ziņa nokopēta.
+Copied. No personal data included.	Nokopēts. Personas datu tajā nav.
+Copies the group permissions without adding members.	Kopē grupas atļaujas, nepievienojot dalībniekus.
+Copy	Kopēt
+Copy address	Kopēt adresi
+Copy all	Kopēt visu
+Copy binding · Ctrl+C	Kopēt taustiņa piesaisti · Ctrl+C
+Copy bottom message   Ctrl+C	Kopēt apakšējo ziņu   Ctrl+C
+Copy channel link	Kopēt kanāla saiti
+Copy current	Kopēt pašreizējo
+Copy details	Kopēt informāciju
+Copy details for a bug report	Kopēt informāciju kļūdas ziņojumam
+Copy failed	Kopēšana neizdevās
+Copy full ID	Kopēt pilnu ID
+Copy group	Kopēt grupu
+Copy invite link	Kopēt ielūguma saiti
+Copy kept in {chord_label} until you close.	Kopija pieejama līdz aizvēršanai: {chord_label}.
+Copy key	Kopēt atslēgu
+Copy link	Kopēt saiti
+Copy text	Kopēt tekstu
+Could not connect	Neizdevās savienoties
+Could not copy. Refresh the list.	Neizdevās nokopēt. Atsvaidzini sarakstu.
+Could not disconnect. Try again.	Neizdevās atvienoties. Mēģini vēlreiz.
+Could not load a PNG or JPEG up to 2 MB.	Neizdevās ielādēt attēlu. Izmanto PNG vai JPEG līdz 2 MB.
+Could not load contacts. Saved blocks are unavailable.	Neizdevās ielādēt kontaktus. Saglabātie bloķējumi nav pieejami.
+Could not open link. Copy it instead.	Neizdevās atvērt saiti. Nokopē to.
+Could not open {folder}	Neizdevās atvērt {folder}
+Could not prepare this picture.	Neizdevās sagatavot šo attēlu.
+Could not read voice profiles.	Neizdevās nolasīt balss profilus.
+Could not save alerts.	Neizdevās saglabāt paziņojumus.
+Could not save appearance.	Neizdevās saglabāt izskatu.
+Could not save contacts. Changes apply only until you quit.	Neizdevās saglabāt kontaktus. Izmaiņas darbosies tikai līdz iziešanai.
+Could not save reminders. Check local storage.	Neizdevās saglabāt atgādinājumus. Pārbaudi lokālo krātuvi.
+Could not save servers or identities.	Neizdevās saglabāt serverus vai identitātes.
+Could not save shortcuts.	Neizdevās saglabāt īsinājumtaustiņus.
+Could not save the password privately.	Neizdevās droši saglabāt paroli.
+Could not save voice profiles.	Neizdevās saglabāt balss profilus.
+Could not save voice settings.	Neizdevās saglabāt balss iestatījumus.
+Could not save your identity list.	Neizdevās saglabāt identitāšu sarakstu.
+Could not send the request.	Neizdevās nosūtīt pieprasījumu.
+Could not update Hyprland · Check your config	Neizdevās atjaunināt Hyprland · Pārbaudi konfigurāciju
+Couldn’t read messages on this computer	Neizdevās nolasīt ziņas šajā datorā
+Country	Valsts
+Create	Izveidot
+Create a backup	Izveidot dublējumu
+Create a list	Izveidot sarakstu
+Create a one-use key granting {name}?	Vai izveidot vienreizēju atslēgu, kas piešķir grupu {name}?
+Create a single-use key for a group	Izveidot vienreizēju atslēgu grupai
+Create channel	Izveidot kanālu
+Create folder	Izveidot mapi
+Create group	Izveidot grupu
+Create sub-channel…	Izveidot apakškanālu…
+Creating	Izveido
+Ctrl+R   Reconnect	Ctrl+R   Savienoties vēlreiz
+current channel	pašreizējais kanāls
+Current channel	Pašreizējais kanāls
+Custom	Pielāgots
+Cut	Izgriezt
+Cyan	Ciāna
+Dark	Tumšs
+December	decembris
+# Standard interface size
+Default	Noklusējums
+Default already has a bookmark for {name}.	Noklusējumam jau ir grāmatzīme: {name}.
+Default groups	Noklusējuma grupas
+Delete	Dzēst
+Delete a list before adding another.	Pirms jauna saraksta pievienošanas izdzēs kādu esošu.
+Delete channel	Dzēst kanālu
+Delete channel?	Vai dzēst kanālu?
+Delete everything	Dzēst visu
+Delete everything kept	Dzēst visu saglabāto
+Delete group	Dzēst grupu
+Delete history older than 7 days?	Vai dzēst vēsturi, kas vecāka par 7 dienām?
+Delete history, saves and reminders?	Vai dzēst vēsturi, saglabātās ziņas un atgādinājumus?
+Delete identity	Dzēst identitāti
+Delete {current}?	Vai dzēst {current}?
+Delete {name} from this channel?	Vai dzēst {name} no šī kanāla?
+Delete {name}? The server will refuse if someone is still in the channel.	Vai dzēst {name}? Serveris atteiks, ja kanālā vēl kāds ir.
+Delete “{title}” from this server?	Vai dzēst „{title}” no šī servera?
+Deleted	Dzēsts
+Deleting a group cannot be undone. You or other members may lose access to this server.	Grupas dzēšanu nevar atsaukt. Tu vai citi dalībnieki var zaudēt piekļuvi šim serverim.
+Delivery unconfirmed. Check the original message.	Piegāde nav apstiprināta. Pārbaudi sākotnējo ziņu.
+Delivery unknown	Piegāde nezināma
+Delivery unknown. Check before retrying.	Piegāde nezināma. Pirms atkārtošanas pārbaudi.
+Denoise	Trokšņu slāpēšana
+Describe what happened.	Apraksti, kas notika.
+Description	Apraksts
+Desktop	Darbvirsma
+Desktop alerts	Darbvirsmas paziņojumi
+Desktop alerts appear when the window is in the background.	Darbvirsmas paziņojumi parādās, kad logs ir fonā.
+Desktop did not assign this key	Darbvirsma nepiešķīra šo taustiņu
+Desktop microphone live	Darbvirsmas mikrofons ieslēgts
+Desktop permission refused	Darbvirsma nedeva atļauju
+Desktop shortcut request failed	Darbvirsmas īsinājumtaustiņa pieprasījums neizdevās
+Desktop shortcut service unavailable	Darbvirsmas īsinājumtaustiņu pakalpojums nav pieejams
+Desktop shortcuts unsupported	Darbvirsma neatbalsta īsinājumtaustiņus
+Destination unavailable.	Adresāts nav pieejams.
+Destination unavailable. Draft kept.	Adresāts nav pieejams. Melnraksts saglabāts.
+Destination unknown · Copy to use this text	Adresāts nezināms · Nokopē, lai izmantotu šo tekstu
+Destination · {name}	Adresāts · {name}
+Details include version, platform, interface size and protocol.	Informācijā ir versija, platforma, saskarnes izmērs un protokols.
+Details requested.	Informācija pieprasīta.
+Devices	Ierīces
+Dialog and disconnect	Dialoglogs un atvienošana
+Direct	Privāti
+Direct   /   {recipient}	Privāti   /   {recipient}
+Direct unavailable	Privātais čats nav pieejams
+Discard	Atmest
+Discard all	Atmest visu
+Discard all held text?	Vai atmest visu gaidošo tekstu?
+Discard and close	Atmest un aizvērt
+Discard changes?	Vai atmest izmaiņas?
+Discard copy?	Vai atmest kopiju?
+Discard draft?	Vai atmest melnrakstu?
+Discard everything and close?	Vai atmest visu un aizvērt?
+Discard held text?	Vai atmest gaidošo tekstu?
+Discard message?	Vai atmest ziņu?
+Discard text?	Vai atmest tekstu?
+Disconnect	Atvienoties
+Disconnect all servers and finish your drafts before restoring.	Pirms atjaunošanas atvienojies no visiem serveriem un pabeidz melnrakstus.
+Disconnect before removing this server.	Pirms šī servera noņemšanas atvienojies.
+Disconnect from {name} before switching bookmarks.	Pirms grāmatzīmes maiņas atvienojies no {name}.
+Disconnected	Atvienots
+Disconnected · Drafts kept here	Atvienots · Melnraksti saglabāti šeit
+Disconnected. Delivery unknown.	Atvienots. Piegāde nezināma.
+Disconnected. Draft kept.	Atvienots. Melnraksts saglabāts.
+Disconnected. Drafts are in Review.	Atvienots. Melnraksti ir pārskatā.
+Disconnecting	Atvienojas
+Dismiss	Aizvērt
+Dismiss all	Aizvērt visu
+Display name	Rādāmais vārds
+Do not disturb	Netraucēt
+Do not disturb is on.	Režīms Netraucēt ir ieslēgts.
+Do not disturb silences sounds and desktop alerts.	Netraucēt izslēdz skaņas un darbvirsmas paziņojumus.
+Do not disturb until {stamp}	Netraucēt līdz {stamp}
+Done	Gatavs
+# Group action result. The first number counts successes.
+Done · {done} of {total}	Gatavs · {done} no {total}
+Double knock	Dubultais klauvējiens
+Down	Lejup
+Download	Lejupielādēt
+Downloading {name}	Lejupielādē {name}
+Downloads resume where they stopped. Uploads restart.	Lejupielādes turpinās no pārtrauktās vietas. Augšupielādes sākas no jauna.
+Draft	Melnraksts
+Draft storage full	Melnrakstu krātuve ir pilna
+Draft storage full. Edit rejected.	Melnrakstu krātuve ir pilna. Labojums noraidīts.
+Draft · {position} of {count} · {address}	Melnraksts · {position} no {count} · {address}
+Drafts and handled copies will be lost.	Melnraksti un apstrādātās kopijas pazudīs.
+Drafts stay on this device.	Melnraksti paliek šajā ierīcē.
+Drag to move · Scroll to zoom	Velc, lai pārvietotu · Ritini, lai tuvinātu
+Drop a picture here or paste with Ctrl+V.	Nomet attēlu šeit vai ielīmē ar Ctrl+V.
+Due · {date}	Laiks · {date}
+Each identity has its own contacts and messages. Keep exported keys private.	Katrai identitātei ir savi kontakti un ziņas. Glabā eksportētās atslēgas slepenībā.
+Each person receives a private message.	Katrs saņem privātu ziņu.
+Earlier chat. Esc opens Channels.	Agrāks čats. Esc atver kanālus.
+Earlier messages	Agrākas ziņas
+Earlier {origin}	Agrāk: {origin}
+Earlier {origin} #{number}	Agrāk: {origin} #{number}
+Earlier {origin} · Channel	Agrāk: {origin} · Kanāls
+Earlier {origin} · Server	Agrāk: {origin} · Serveris
+Edit	Labot
+Edit bookmark	Labot grāmatzīmi
+Edit channel	Labot kanālu
+Edit contact and note	Labot kontaktu un piezīmi
+Edit contact…	Labot kontaktu…
+Edit direct rules	Labot tiešos noteikumus
+Edit filename	Labot faila nosaukumu
+Edit folder…	Labot mapi…
+Edit message	Labot ziņu
+Edit refused. Maximum 8192 bytes.	Labojums noraidīts. Ne vairāk kā 8192 baiti.
+Edit {server_title}	Labot: {server_title}
+Emoji does not fit in the draft.	Emoji neietilpst melnrakstā.
+Emoji usage could not be saved.	Emoji lietojumu neizdevās saglabāt.
+Empty rooms	Tukšie kanāli
+Enable microphone	Ieslēgt mikrofonu
+Enable sound	Ieslēgt skaņu
+Ends {visit_time}, {stamp}	Beidzas {visit_time}, {stamp}
+Enter   Review original	Enter   Pārskatīt oriģinālu
+Enter   Send	Enter   Sūtīt
+Enter   Send    Shift+Enter   New line	Enter   Sūtīt    Shift+Enter   Jauna rinda
+Enter   Send    Shift+Enter   New line    Ctrl+U   Review	Enter   Sūtīt    Shift+Enter   Jauna rinda    Ctrl+U   Pārskats
+Enter a backup password of at least 10 characters.	Ievadi dublējuma paroli ar vismaz 10 rakstzīmēm.
+Enter a channel name up to 40 bytes.	Ievadi kanāla nosaukumu līdz 40 baitiem.
+Enter a description up to 128 bytes.	Ievadi aprakstu līdz 128 baitiem.
+Enter a display name up to 64 bytes.	Ievadi rādāmo vārdu līdz 64 baitiem.
+Enter a file name without slashes.	Ievadi faila nosaukumu bez slīpsvītrām.
+Enter a folder name.	Ievadi mapes nosaukumu.
+Enter a full path	Ievadi pilnu ceļu
+Enter a full path ending in .wav.	Ievadi pilnu ceļu, kas beidzas ar .wav.
+Enter a group name up to 30 bytes.	Ievadi grupas nosaukumu līdz 30 baitiem.
+Enter a message.	Ievadi ziņu.
+Enter a password up to 64 bytes.	Ievadi paroli līdz 64 baitiem.
+Enter a password.	Ievadi paroli.
+Enter a server address, such as ts.example.com or 192.0.2.1:9987.	Ievadi servera adresi, piemēram, ts.example.com vai 192.0.2.1:9987.
+Enter a server name up to 64 bytes.	Ievadi servera nosaukumu līdz 64 baitiem.
+Enter a server name.	Ievadi servera nosaukumu.
+Enter a short identity name.	Ievadi īsu identitātes nosaukumu.
+Enter a short profile name.	Ievadi īsu profila nosaukumu.
+Enter a subject up to 128 bytes and a message up to 1024 bytes.	Ievadi tematu līdz 128 baitiem un ziņu līdz 1024 baitiem.
+Enter a valid value.	Ievadi derīgu vērtību.
+Enter a whole number from 1 to 65535.	Ievadi veselu skaitli no 1 līdz 65535.
+Enter a whole number from −2147483648 to 2147483647.	Ievadi veselu skaitli no −2147483648 līdz 2147483647.
+Enter a whole number.	Ievadi veselu skaitli.
+Enter again	Ievadi vēlreiz
+Enter chats   Ctrl+Enter details	Enter atver čatu   Ctrl+Enter informācija
+Enter opens   Ctrl+Enter joins	Enter atver   Ctrl+Enter pievienojas
+Enter opens conversation	Enter atver sarunu
+Enter opens message	Enter atver ziņu
+Enter opens server	Enter atver serveri
+Enter searches messages	Enter meklē ziņās
+Enter sends files	Enter sūta failus
+Enter shows person	Enter parāda personu
+Enter the full path to a file.	Ievadi pilnu ceļu līdz failam.
+Enter the full path, including a filename.	Ievadi pilnu ceļu kopā ar faila nosaukumu.
+Enter the original password	Ievadi sākotnējo paroli
+Enter to change a shortcut	Enter, lai mainītu īsinājumtaustiņu
+Enter valid text.	Ievadi derīgu tekstu.
+Entire server	Viss serveris
+Equaliser	Ekvalaizers
+Esc to leave chat input · Hold {key} in this window	Esc, lai izietu no čata · Turi {key} šajā logā
+Esc to show again	Esc, lai rādītu atkal
+Esc to stop · Mic off	Esc, lai apturētu · Mikrofons izslēgts
+Esc to type	Esc, lai rakstītu
+Even out loud and quiet	Izlīdzināt skaļo un kluso
+Even out voices	Izlīdzināt balsis
+Everyone	Visi
+Everyone here can read your message.	Tavu ziņu var lasīt visi šeit.
+Everyone in this channel can read this	To var lasīt visi šajā kanālā
+Everyone on this server	Visi šajā serverī
+Everyone on this server can read this	To var lasīt visi šajā serverī
+Everything	Viss
+Expand	Izvērst
+Expand channel	Izvērst kanālu
+Experimental · Reduce speaker feedback.	Eksperimentāli · Mazina skaļruņu atgriezenisko skaņu.
+Expiry unknown	Termiņš nezināms
+Explore offline sample	Izpētīt bezsaistes paraugu
+Explore rooms and write a local draft. Nothing is sent. Back or Esc returns here.	Izpēti kanālus un uzraksti lokālu melnrakstu. Nekas netiek sūtīts. Atpakaļ vai Esc atgriež šeit.
+Explore TeamSpeak test servers.	Izpēti TeamSpeak testa serverus.
+Export	Eksportēt
+Export backup	Eksportēt dublējumu
+Export identity	Eksportēt identitāti
+export restore	eksportēt atjaunot
+Exported. Keep the file private.	Eksportēts. Glabā failu slepenībā.
+Extra text not held. {keys}	Liekais teksts nav saglabāts. {keys}
+F1 on a person · Volume and mute	F1 pie personas · Skaļums un izslēgšana
+Faces	Sejas
+Failed	Neizdevās
+Family limit	Limits ar apakškanāliem
+Favorites	Izlase
+February	februāris
+Fewer options	Mazāk opciju
+File not found. Check the full path.	Fails nav atrasts. Pārbaudi pilnu ceļu.
+File picker unavailable. Type or paste a path.	Failu atlasītājs nav pieejams. Ieraksti vai ielīmē ceļu.
+File picker unavailable. Use built-in sounds.	Failu atlasītājs nav pieejams. Izmanto iebūvētās skaņas.
+File removed	Fails noņemts
+File transfers	Failu pārsūtīšana
+File unavailable.	Fails nav pieejams.
+Filename	Faila nosaukums
+Files in {title}	Faili: {title}
+Files removed	Faili noņemti
+Files unavailable	Faili nav pieejami
+Fill in readable passwords at the next sign-in	Nākamajā pieteikšanās reizē aizpildīt nolasāmās paroles
+Filter by person	Filtrēt pēc personas
+Filter servers	Filtrēt serverus
+Find	Atrast
+Find a setting	Atrast iestatījumu
+Find an emoji	Atrast emoji
+Find by name or address	Atrast pēc nosaukuma vai adreses
+Find by name or ID	Atrast pēc vārda vai ID
+Find in saved messages	Meklēt saglabātajās ziņās
+Find people and channels	Atrast cilvēkus un kanālus
+Find someone	Atrast kādu
+Finish the current action and choose a bookmark again.	Pabeidz pašreizējo darbību un izvēlies grāmatzīmi vēlreiz.
+Finish typing first	Vispirms pabeidz rakstīt
+Finish your drafts and disconnect before changing identity.	Pirms identitātes maiņas pabeidz melnrakstus un atvienojies.
+Finish your drafts and disconnect first.	Vispirms pabeidz melnrakstus un atvienojies.
+Finish your drafts before changing identity.	Pirms identitātes maiņas pabeidz melnrakstus.
+Flat	Līdzens
+Folder	Mape
+Folder created.	Mape izveidota.
+Folder name	Mapes nosaukums
+Follow	Sekot
+Food	Ēdiens
+For	Ilgums
+For Arabic text, install Noto Sans Arabic and reopen the app.	Tekstam arābu valodā instalē Noto Sans Arabic un atver lietotni vēlreiz.
+For example, Headset	Piemēram, Headset
+Forget	Aizmirst
+Forget contact…	Aizmirst kontaktu…
+Forget this contact? This also removes the local name, note and any block.	Vai aizmirst šo kontaktu? Tiks noņemts arī lokālais vārds, piezīme un bloķējums, ja tāds ir.
+Formatting exceeds 1024 bytes. Shorten to send.	Formatējums pārsniedz 1024 baitus. Lai nosūtītu, saīsini.
+Found {bookmarks} and {identities}	Atrasts: {bookmarks} un {identities}
+Found {count} items @one	Atrasts {count} vienums
+Found {count} items @zero	Atrasts {count} vienumu
+Found {count} items @other	Atrasti {count} vienumi
+Found {items}	Atrasts: {items}
+Friday rehearsal	Piektdienas mēģinājums
+Friend	Draugs
+Friends	Draugi
+Friends only	Tikai draugi
+From	No
+From a person	No personas
+From TeamSpeak 3	No TeamSpeak 3
+# Who filed a complaint
+From {name}	No {name}
+From {name} · {date}, {time}	No {name} · {date}, {time}
+From {sender_label}	No {sender_label}
+Front	Priekšā
+Full path	Pilns ceļš
+GB	GB
+Give a reason	Norādi iemeslu
+Give permission to talk?	Vai dot atļauju runāt?
+Global key	Globāls taustiņš
+Go to message	Iet uz ziņu
+Go to original message	Iet uz sākotnējo ziņu
+Go to servers	Iet uz serveriem
+Good	Laba
+Group changed. Choose a group again.	Grupa mainījās. Izvēlies grupu vēlreiz.
+Group copied.	Grupa nokopēta.
+Group created.	Grupa izveidota.
+Group deleted.	Grupa dzēsta.
+Group name	Grupas nosaukums
+Group renamed.	Grupa pārdēvēta.
+Group shortcut assigned	Grupas īsinājumtaustiņš piešķirts
+Group shortcut removed	Grupas īsinājumtaustiņš noņemts
+Group whisper	Čuksts grupai
+Groups	Grupas
+Groups and permissions	Grupas un atļaujas
+Groups for {name}	Lietotāja {name} grupas
+Guest password	Viesa parole
+Guest password created.	Viesa parole izveidota.
+Guest password removed.	Viesa parole noņemta.
+Guest passwords	Viesu paroles
+Guest passwords are no longer available.	Viesu paroles vairs nav pieejamas.
+Handle	Apstrādāt
+Handle this to clear the warning.	Apstrādā šo, lai noņemtu brīdinājumu.
+Handle this to write again.	Apstrādā šo, lai atkal varētu rakstīt.
+Handled copies are deleted on close.	Apstrādātās kopijas aizverot tiek dzēstas.
+Handled locally	Apstrādāts lokāli
+Has	Ir
+Has link	Satur saiti
+Hear myself	Dzirdēt sevi
+Hear · {server_title_for}	Klausīties · {server_title_for}
+Held text	Gaidošais teksts
+Held text full. Extra text not kept.	Gaidošā teksta vieta ir pilna. Liekais teksts nav saglabāts.
+Held text full. Extra text not kept. {keys}	Gaidošā teksta vieta ir pilna. Liekais teksts nav saglabāts. {keys}
+Held text {count}	Gaidošais teksts {count}
+Held text · {keys}	Gaidošais teksts · {keys}
+Held {keys}	Gaida {keys}
+Held · {held}	Pauze · {held}
+Held. Esc to continue.	Teksts gaida. Esc, lai turpinātu.
+HH:MM or YYYY-MM-DD HH:MM	HH:MM vai YYYY-MM-DD HH:MM
+Hidden	Paslēpts
+Hide banner	Paslēpt reklāmkarogu
+Hide now	Paslēpt tagad
+Hide private details	Paslēpt privāto informāciju
+History is off. Only messages from this session are available.	Vēsture ir izslēgta. Pieejamas tikai šīs sesijas ziņas.
+history messages typing reactions hide	vēsture ziņas raksta reakcijas paslēpt
+History unavailable. Install SQLite 3 and restart.	Vēsture nav pieejama. Instalē SQLite 3 un restartē.
+History · {history}    Saved · {saved}    Reminders · {reminders}	Vēsture · {history}    Saglabātās · {saved}    Atgādinājumi · {reminders}
+Hold a key while you speak	Runājot turi nospiestu taustiņu
+Hold to mute	Turi, lai izslēgtu
+Hold {binding}	Turi {binding}
+Hold {key} to talk from other windows.	Turi {key}, lai runātu no citiem logiem.
+Hold {key} to talk · All windows	Turi {key}, lai runātu · Visi logi
+Hold {key} to talk · Focused window only	Turi {key}, lai runātu · Tikai aktīvais logs
+# Server list
+Home	Sākums
+Host message	Saimnieka ziņa
+How you talk	Kā tu runā
+ID · {id}	ID · {id}
+Identities	Identitātes
+# TeamSpeak identity
+Identity	Identitāte
+Identity list full.	Identitāšu saraksts ir pilns.
+Identity name	Identitātes nosaukums
+Identity operation timed out. Check the file before retrying.	Identitātes darbībai iestājās noildze. Pirms atkārtošanas pārbaudi failu.
+Identity options	Identitātes opcijas
+Identity unavailable	Identitāte nav pieejama
+Identity unavailable. Edit this bookmark.	Identitāte nav pieejama. Labo šo grāmatzīmi.
+Idle	Dīkstāvē
+Import	Importēt
+Import folder	Importēt mapi
+Import from TeamSpeak 3	Importēt no TeamSpeak 3
+Import identity	Importēt identitāti
+Import WAV folder	Importēt WAV mapi
+Imported {count} items from TeamSpeak 3. @one	No TeamSpeak 3 importēts {count} vienums.
+Imported {count} items from TeamSpeak 3. @zero	No TeamSpeak 3 importēts {count} vienumu.
+Imported {count} items from TeamSpeak 3. @other	No TeamSpeak 3 importēti {count} vienumi.
+Imported · {done}    Skipped · {skipped} (duplicates or unavailable)	Importēts · {done}    Izlaists · {skipped} (dublikāti vai nepieejami)
+In	Kanālā
+In 1 hour	Pēc 1 stundas
+In 10 minutes	Pēc 10 minūtēm
+In a conversation	Sarunā
+In a dialog	Dialoglogā
+In chat, hold the list key to whisper.	Lai čukstētu, čatā turi saraksta taustiņu.
+In other apps	Citās lietotnēs
+In server chat	Servera čatā
+In your channel	Tavā kanālā
+In {room}	Kanālā {room}
+in {room}	kanālā {room}
+In-app alerts only	Tikai paziņojumi lietotnē
+Inbox	Iesūtne
+Inbox · {due} due	Iesūtne · {due} gaida
+Include my sent voice	Iekļaut manu nosūtīto balsi
+Include private keys	Iekļaut privātās atslēgas
+Incorrect password. Try again or ask an administrator for the password.	Nepareiza parole. Mēģini vēlreiz vai palūdz paroli administratoram.
+Input during focus change. Copy to use it.	Rakstīts loga maiņas laikā. Nokopē, lai izmantotu.
+Input too large. Draft unchanged.	Teksts ir par garu. Melnraksts nav mainīts.
+Inside	Iekšpusē
+Install libsodium to protect private keys.	Lai aizsargātu privātās atslēgas, instalē libsodium.
+Interface settings	Saskarnes iestatījumi
+Interface size	Saskarnes izmērs
+Invalid backup.	Nederīgs dublējums.
+Invalid directory	Nederīgs direktorijs
+Invalid measurements	Nederīgi mērījumi
+Invalid message	Nederīga ziņa
+Invalid or duplicate identity	Nederīga vai dublēta identitāte
+Invalid or duplicate server	Nederīgs vai dublēts serveris
+Invalid page	Nederīga lapa
+Invalid session	Nederīga sesija
+Invitation copied. Share it privately.	Ielūgums nokopēts. Kopīgo to privāti.
+Invitation queued · Waiting: {count}	Ielūgums rindā · Gaida: {count}
+Invitation {invite_index} of {invite_total}	{invite_index}. ielūgums no {invite_total}
+It may still have arrived.	Tas tomēr varēja pienākt.
+I’ll meet you in the lobby.	Tiekamies vestibilā.
+January	janvāris
+# Enter a voice channel
+Join	Pievienoties
+Join a channel to share files.	Pievienojies kanālam, lai kopīgotu failus.
+Join a server to add friends from their menus.	Savienojies ar serveri, lai pievienotu draugus no viņu izvēlnes.
+Join a server to make a whisper list.	Savienojies ar serveri, lai izveidotu čukstu sarakstu.
+Join a TeamSpeak 3 server.	Savienojies ar TeamSpeak 3 serveri.
+Join a voice channel to play sounds.	Pievienojies balss kanālam, lai atskaņotu skaņas.
+Join before sending	Pirms sūtīšanas pievienojies
+Join channel	Pievienoties kanālam
+Join fixed channel	Pievienoties fiksētam kanālam
+Join next channel	Pievienoties nākamajam kanālam
+Join not confirmed.	Pievienošanās nav apstiprināta.
+Join or leave chosen group	Pievienoties izvēlētai grupai vai pamest to
+Join previous channel	Pievienoties iepriekšējam kanālam
+Join the original channel first.	Vispirms pievienojies sākotnējam kanālam.
+Join this channel first.	Vispirms pievienojies šim kanālam.
+Join to send	Pievienojies, lai sūtītu
+Join to send · To	Pievienojies, lai sūtītu · Kam
+Join {channel_title} to read and write here	Pievienojies kanālam {channel_title}, lai šeit lasītu un rakstītu
+Join {title}	Pievienoties: {title}
+Is	Ir
+Joined	Kanālā
+Joined the server	Pievienojās serverim
+Joined   {joined}	Pievienojies   {joined}
+Joined room	Tu pievienojies kanālam
+Joined room unavailable	Tavs kanāls nav pieejams
+Joining	Pievienojas
+Joins	Pievienošanās
+July	jūlijs
+June	jūnijs
+KB	KB
+Keep	Paturēt
+Keep 7 days	Glabāt 7 dienas
+Keep current password	Paturēt pašreizējo paroli
+Keep editing	Turpināt labot
+Keep hidden	Atstāt paslēptu
+Keep in bookmarks	Paturēt grāmatzīmēs
+Keep leaves the original in Review.	Paturēt atstāj oriģinālu pārskatā.
+Keep listening here	Turpināt klausīties šeit
+Keep messages after closing	Glabāt ziņas pēc aizvēršanas
+Keep running in the bar when closed	Pēc aizvēršanas turpināt darbu joslā
+Keep the mic open after release	Pēc atlaišanas paturēt mikrofonu ieslēgtu
+Keep them for	Glabāt
+Keep your current choices for saving messages and how long to keep them.	Paturēt pašreizējo izvēli par ziņu saglabāšanu un glabāšanas ilgumu.
+Keep your password safe. It can’t be recovered.	Glabā paroli drošībā. To nevar atgūt.
+Kept in {origin}	Glabājas: {origin}
+Kept on {title} until deleted.	Glabājas serverī {title}, līdz tiek dzēsts.
+# Keyboard binding
+Key	Taustiņš
+Key already in use	Taustiņš jau tiek lietots
+Key copied. Share it privately.	Atslēga nokopēta. Kopīgo to privāti.
+Key created.	Atslēga izveidota.
+Key or side button…	Taustiņš vai sānu poga…
+Key removed.	Atslēga noņemta.
+keyboard keys bindings hotkeys	tastatūra taustiņi piesaistes īsinājumtaustiņi
+Keys	Taustiņi
+Keys work only in Bloody TS.	Taustiņi darbojas tikai Bloody TS.
+Keywords	Atslēgvārdi
+Kick	Izmest
+Kick from channel…	Izmest no kanāla…
+Kick from server…	Izmest no servera…
+Kick selection ({count})	Izmest atlasītos ({count})
+Kick {name} from channel?	Vai izmest {name} no kanāla?
+Kick {name} from server?	Vai izmest {name} no servera?
+Kicked from channel	Izmests no kanāla
+Kicked from server	Izmests no servera
+Kicks	Izmešana
+Kind	Veids
+Language	Valoda
+language theme size text compact motion window font	valoda motīvs izmērs teksts kompakts kustība logs fonts
+Last joined	Pēdējoreiz pievienojies
+Last messages	Pēdējās ziņas
+Last minute	Pēdējā minūte
+Last visit	Pēdējais apmeklējums
+Last week	Pēdējā nedēļa
+Late press ignored. Press Enter again.	Novēlots spiediens ignorēts. Nospied Enter vēlreiz.
+Latest	Jaunākās
+Latest   Ctrl+J	Jaunākās   Ctrl+J
+Latest message	Jaunākā ziņa
+Leave offline message	Atstāt bezsaistes ziņu
+Leave unchanged	Atstāt nemainītu
+Leave {voice_host}	Pamest {voice_host}
+Leaves	Aiziešana
+Left	Pa kreisi
+Left the server	Pameta serveri
+Left {voice_host}	Tu pameti {voice_host}
+Less bass	Mazāk basu
+Let others see when I’m typing	Ļaut citiem redzēt, kad rakstu
+Lift ban	Noņemt banu
+Lift the ban on {title}?	Vai noņemt banu: {title}?
+Light	Gaišs
+Limit	Limits
+Limit 8192 bytes	Ne vairāk kā 8192 baiti
+Limit reached. Reset another person first.	Limits sasniegts. Vispirms atiestati citu personu.
+Lines {range}	Rindas {range}
+Link	Saite
+Links	Saites
+Links must start with https:// or http://.	Saitei jāsākas ar https:// vai http://.
+List changed. Choose the entry again.	Saraksts mainījās. Izvēlies ierakstu vēlreiz.
+List name	Saraksta nosaukums
+List name and shortcut	Saraksta nosaukums un īsinājumtaustiņš
+List storage full. Clear a list first.	Sarakstu krātuve ir pilna. Vispirms notīri kādu sarakstu.
+List {number}	{number}. saraksts
+Listen only · Moderated channel	Tikai klausīties · Moderēts kanāls
+Listen to {name}	Klausīties {name}
+Listeners	Klausītāji
+# Settings heading or page name. Use a noun, not an activity in progress.
+Listening (heading)	Klausīšanās
+# Current listening status in the voice dock.
+Listening	Klausies
+Listening to {name}	Klausies {name}
+lists recipients	saraksti adresāti
+Loading	Ielādē
+Loading banner	Ielādē reklāmkarogu
+Loading files	Ielādē failus
+Loading picture	Ielādē attēlu
+Local chat	Lokāls čats
+Local draft	Lokāls melnraksts
+Local draft only	Tikai lokāls melnraksts
+Local draft only · Nothing sent	Tikai lokāls melnraksts · Nekas nav nosūtīts
+Local draft · {channel_title}	Lokāls melnraksts · {channel_title}
+Local only	Tikai lokāli
+Local relay	Lokāls relejs
+Local test · Mic off	Lokāls tests · Mikrofons izslēgts
+Local tests only.	Tikai lokāli testi.
+Local time · {reminder_label}	Vietējais laiks · {reminder_label}
+Lock	Aizslēgt
+Login nickname	Pieteikšanās segvārds
+Louder	Skaļāk
+Lowering the limit may prevent people from reconnecting.	Samazinot limitu, cilvēki var nespēt savienoties vēlreiz.
+Manage	Pārvaldīt
+March	marts
+Mark all read	Atzīmēt visu kā lasītu
+Mark as read	Atzīmēt kā lasītu
+Mark handled	Atzīmēt kā apstrādātu
+Mark handled?	Vai atzīmēt kā apstrādātu?
+Mark mentions read	Atzīmēt pieminējumus kā lasītus
+Mark this conversation read	Atzīmēt šo sarunu kā lasītu
+Mark unread from here	No šejienes atzīmēt kā nelasītu
+Marked as read.	Atzīmēts kā lasīts.
+Maximum people	Maksimālais cilvēku skaits
+May	maijs
+MB	MB
+Measuring	Mēra
+Measuring voice…	Mēra balsi…
+Mentions	Pieminējumi
+Mentions includes private messages and pokes.	Pie pieminējumiem tiek skaitītas arī privātās ziņas un bakstījumi.
+Menu	Izvēlne
+Message	Ziņa
+Message actions	Ziņas darbības
+Message deleted.	Ziņa dzēsta.
+Message history	Ziņu vēsture
+Message history unavailable	Ziņu vēsture nav pieejama
+Message on {name}	Ziņa serverī {name}
+Message previews	Ziņu priekšskatījumi
+Message privately	Rakstīt privāti
+Message saved on this computer.	Ziņa saglabāta šajā datorā.
+Message selected…	Rakstīt atlasītajiem…
+Message selection ({count})	Rakstīt atlasītajiem ({count})
+Message spacing	Atstarpe starp ziņām
+Message text · {size} px	Ziņas teksts · {size} px
+Message unavailable.	Ziņa nav pieejama.
+Message {recipient_label}	Rakstīt: {recipient_label}
+Message {recipient_label} privately	Rakstīt privāti: {recipient_label}
+Messages	Ziņas
+Mic	Mikrofons
+Mic closed · Press again	Mikrofons aizvērts · Nospied vēlreiz
+Mic closed. Press again to talk.	Mikrofons aizvērts. Lai runātu, nospied vēlreiz.
+Mic closes in under 10 seconds. Release and press again.	Mikrofons aizvērsies pēc mazāk nekā 10 sekundēm. Atlaid un nospied vēlreiz.
+Mic live	Mikrofons ieslēgts
+Mic live · Desktop	Mikrofons ieslēgts · Darbvirsma
+Mic live · Release to stop	Mikrofons ieslēgts · Atlaid, lai apturētu
+Mic live · Under 10 s	Mikrofons ieslēgts · Mazāk par 10 s
+Mic live · Under 10 s left · Release and press again	Mikrofons ieslēgts · Atlicis mazāk par 10 s · Atlaid un nospied vēlreiz
+Mic live · Voice activation stays on in the background	Mikrofons ieslēgts · Aktivizēšana ar balsi fonā turpina darboties
+Mic may resume · {chord_label} to mute	Mikrofons var atsākt darbu · {chord_label}, lai izslēgtu
+Mic off	Mikr. izslēgts
+Mic off · F2 mic  F3 sound  F4 settings	Mikrofons izslēgts · F2 mikrofons  F3 skaņa  F4 iestatījumi
+Mic off · F2 microphone   F3 sound   F4 voice settings	Mikrofons izslēgts · F2 mikrofons   F3 skaņa   F4 balss iestatījumi
+Mic on	Mikrofons ieslēgts
+Mic paused	Mikr. pauzēts
+Mic · {owner}	Mikrofons · {owner}
+Microphone	Mikrofons
+Microphone check paused	Mikrofona pārbaude pauzēta
+Microphone level	Mikrofona līmenis
+microphone mic speakers device volume noise echo input output push to talk activation release key	mikrofons skaļruņi ierīce skaļums troksnis atbalss ievade izvade push-to-talk aktivizēšana atlaišana taustiņš
+Microphone unavailable	Mikrofons nav pieejams
+More	Vairāk
+More actions	Citas darbības
+More details	Plašāka informācija
+More options	Citas opcijas
+Move	Pārvietot
+Move accepted.	Pārvietošana pieņemta.
+Move between areas	Pāriet starp apgabaliem
+Move channel	Pārvietot kanālu
+Move down	Pārvietot lejup
+Move selected…	Pārvietot atlasītos…
+Move selection ({count})	Pārvietot atlasītos ({count})
+Move server down	Pārvietot serveri lejup
+Move server up	Pārvietot serveri augšup
+Move the files from {name} or return there first.	Pārvieto failus no {name} vai vispirms atgriezies tur.
+Move to channel…	Pārvietot uz kanālu…
+Move to {name}	Pārvietot uz {name}
+Move up	Pārvietot augšup
+Move {count} files to {channel_title} @one	Pārvietot {count} failus uz kanālu {channel_title}
+Move {count} files to {channel_title} @zero	Pārvietot {count} failu uz kanālu {channel_title}
+Move {count} files to {channel_title} @other	Pārvietot {count} failus uz kanālu {channel_title}
+Move {name}	Pārvietot {name}
+Moved from {name}	Pārvietots no {name}
+Moves	Pārvietošana
+Moves your voice	Pārceļ tavu balsi
+Moves your voice to {title}	Pārceļ tavu balsi uz {title}
+Moving a band switches to Custom.	Pārvietojot joslu, ieslēdzas pielāgotais režīms.
+Mute all servers	Izslēgt skaņu visiem serveriem
+Mute microphone	Izslēgt mikrofonu
+Mute sound	Izslēgt skaņu
+Mute this server	Izslēgt šī servera skaņu
+Mute voice for me	Izslēgt šo balsi man
+Muted while held · {held}	Izslēgts, kamēr turi · {held}
+My groups…	Manas grupas…
+My picture	Mans attēls
+My profile	Mans profils
+# Display name
+Name	Vārds
+Name limit is 64 bytes.	Vārds nedrīkst pārsniegt 64 baitus.
+Name shown here	Šeit redzamais vārds
+Names	Vārdi
+Names, addresses, IDs and chat are hidden.	Vārdi, adreses, ID un čats ir paslēpti.
+Nature	Daba
+# Permission flag
+Negate	Negācija
+Neutral	Neitrāls
+New	Jauns
+New connection. Chat unverified.	Jauns savienojums. Čats nav apstiprināts.
+New folder	Jauna mape
+New group	Jauna grupa
+New guest password	Jauna viesa parole
+New identity	Jauna identitāte
+New mentions will appear here.	Jauni pieminējumi parādīsies šeit.
+New message	Jauna ziņa
+New messages will appear here.	Jaunas ziņas parādīsies šeit.
+New name	Jauns nosaukums
+New password	Jauna parole
+New profile name	Jauns profila nosaukums
+New server folder…	Jauna serveru mape…
+Newer	Jaunāki
+Next	Nākamais
+Next day	Nākamā diena
+Next page	Nākamā lapa
+Next results	Nākamie rezultāti
+Next sounds	Nākamās skaņas
+Nickname	Segvārds
+Nickname changed.	Segvārds nomainīts.
+Nickname taken · Connected as {name}	Segvārds aizņemts · Savienots kā {name}
+Night	Nakts
+No	Nē
+No active guest passwords.	Nav aktīvu viesu paroļu.
+No activity yet	Vēl nav aktivitātes
+No alerts	Bez paziņojumiem
+No available targets.	Nav pieejamu mērķu.
+No channels found	Kanāli nav atrasti
+No complaints.	Nav sūdzību.
+No days between these dates	Starp šiem datumiem nav nevienas dienas
+No emoji found	Emoji nav atrasts
+No expiry	Bez termiņa
+No files yet	Vēl nav failu
+No groups available.	Nav pieejamu grupu.
+No incoming speech yet	Vēl nav ienākošas runas
+No key	Nav taustiņa
+No longer connected	Vairs nav savienots
+No matches	Nav atbilstību
+No matches this session	Šajā sesijā nav atbilstību
+No matches this session. Message history is off.	Šajā sesijā nav atbilstību. Ziņu vēsture ir izslēgta.
+No matches. Try another name or address.	Nav atbilstību. Mēģini citu nosaukumu vai adresi.
+No matching activity	Nav atbilstošas aktivitātes
+No matching assignments. Turn off Set only to see all permissions.	Nav atbilstošu piešķīrumu. Izslēdz Tikai iestatītās, lai redzētu visas atļaujas.
+No matching channels, people or servers	Nav atbilstošu kanālu, cilvēku vai serveru
+No matching contacts.	Nav atbilstošu kontaktu.
+No matching permissions.	Nav atbilstošu atļauju.
+No matching servers	Nav atbilstošu serveru
+No matching settings	Nav atbilstošu iestatījumu
+No messages found	Ziņas nav atrastas
+No messages yet	Vēl nav ziņu
+No names or addresses	Bez vārdiem un adresēm
+No offline messages.	Nav bezsaistes ziņu.
+No other channels available.	Nav citu pieejamu kanālu.
+No other people or saved contacts.	Nav citu cilvēku vai saglabātu kontaktu.
+No people found	Neviens nav atrasts
+No readable passwords found. Encrypted passwords stay behind.	Nolasāmas paroles nav atrastas. Šifrētās paroles netiks pārnestas.
+No recent speech	Pēdējā laikā neviens nav runājis
+No reminders	Nav atgādinājumu
+No results	Nav rezultātu
+No saved messages	Nav saglabātu ziņu
+No saved servers	Nav saglabātu serveru
+No server storage available.	Servera krātuve nav pieejama.
+No supported items found. Close TeamSpeak 3 and try again.	Atbalstīti vienumi nav atrasti. Aizver TeamSpeak 3 un mēģini vēlreiz.
+No topic	Nav temata
+No transfers yet.	Vēl nav pārsūtījumu.
+No unread mentions	Nav nelasītu pieminējumu
+No unsent text remains.	Nenosūtīta teksta vairs nav.
+No unused keys to show.	Nav neizmantotu atslēgu, ko rādīt.
+No upload permission reported.	Serveris nav norādījis, vai drīksti augšupielādēt.
+No visible rooms	Nav redzamu kanālu
+No whisper lists	Nav čukstu sarakstu
+Nobody	Neviens
+Nobody is banned.	Neviens nav nobanots.
+Nobody is in {name} now	Kanālā {name} tagad neviena nav
+Nobody online · mic paused	Neviena nav tiešsaistē · mikrofons pauzēts
+None	Nav
+None found	Nekas nav atrasts
+Not available	Nav pieejams
+Not confirmed	Nav apstiprināts
+Not connected	Nav savienots
+Not followed	Neseko
+Not followed · Follow channel	Neseko · Sekot kanālam
+Not sent	Nav nosūtīts
+Not sent   ·   {failure_reason}	Nav nosūtīts   ·   {failure_reason}
+Not sent. Copy to use this text.	Nav nosūtīts. Nokopē, lai izmantotu šo tekstu.
+Not testing	Netestē
+Not visible	Nav redzams
+Not visible · {title}	Nav redzams · {title}
+Note	Piezīme
+Notifications	Paziņojumi
+November	novembris
+October	oktobris
+Off	Izslēgts
+Off by default. Stored only on this computer.	Pēc noklusējuma izslēgts. Glabājas tikai šajā datorā.
+Off · Keep Bloody TS in front to talk.	Izslēgts · Lai runātu, turi Bloody TS priekšplānā.
+# Connection state
+Offline	Bezsaistē
+Offline directory	Bezsaistes katalogs
+Offline directory   ·   Local draft only	Bezsaistes katalogs   ·   Tikai lokāls melnraksts
+Offline draft	Bezsaistes melnraksts
+Offline draft · {name}	Bezsaistes melnraksts · {name}
+Offline message	Bezsaistes ziņa
+Offline message sent.	Bezsaistes ziņa nosūtīta.
+Offline messages	Bezsaistes ziņas
+Offline messages fit 1024 bytes. Shorten this draft first.	Bezsaistes ziņā ietilpst 1024 baiti. Vispirms saīsini šo melnrakstu.
+Offline or not visible	Bezsaistē vai nav redzams
+Offline sample	Bezsaistes paraugs
+Offline · {title}	Bezsaistē · {title}
+Older	Vecāki
+Older messages. Join to see new ones.	Vecākas ziņas. Pievienojies, lai redzētu jaunās.
+Omarchy bar	Omarchy josla
+Omarchy bar unavailable	Omarchy josla nav pieejama
+On	Ieslēgts
+On server	Serverī
+On this server · {real}	Šajā serverī · {real}
+One file per person instead of one for all.	Katrai personai savs fails, nevis viens visiem.
+One WAV per speaker in a .tracks folder.	Katram runātājam viens WAV mapē .tracks.
+Online	Tiešsaistē
+Online elsewhere	Tiešsaistē citur
+Online on	Tiešsaistē serverī
+Only Bloody TS users see reactions	Reakcijas redz tikai Bloody TS lietotāji
+Only Bloody TS users see reactions and channel typing.	Reakcijas un rakstīšanu kanālā redz tikai Bloody TS lietotāji.
+Only events seen while connected appear here.	Šeit redzams tikai tas, kas notika savienojuma laikā.
+Only followed channels show people	Cilvēkus rāda tikai sekotie kanāli
+Only one login per address. Saving turns off startup for {server} ({name}).	Tikai viena pieteikšanās katrai adresei. Saglabājot tiks izslēgta automātiskā savienošanās: {server} ({name}).
+Only when your microphone transmits.	Tikai tad, kad tavs mikrofons raida.
+Only you	Tikai tu
+Only you hear the test.	Testu dzirdi tikai tu.
+Only you see this name and note. They follow this TeamSpeak ID.	Šo vārdu un piezīmi redzi tikai tu. Tie ir piesaistīti šim TeamSpeak ID.
+Only you see this.	To redzi tikai tu.
+Only you · {pad_label}	Tikai tu · {pad_label}
+# Switch to an already connected server or open an item
+Open	Atvērt
+Open a private draft · Ctrl+Enter	Atvērt privātu melnrakstu · Ctrl+Enter
+Open at	Atvērt pie
+Open channel files	Atvērt kanāla failus
+Open chat	Atvērt čatu
+Open Client identity to create your first key before including keys.	Pirms atslēgu iekļaušanas atver sadaļu Klienta identitāte un izveido savu pirmo atslēgu.
+Open draft	Atvērt melnrakstu
+Open folder	Atvērt mapi
+Open licences	Atvērt licences
+Open link	Atvērt saiti
+Open menu	Atvērt izvēlni
+Open picture	Atvērt attēlu
+Open sample	Atvērt paraugu
+Open server	Atvērt serveri
+Open someone’s menu and choose Add friend.	Atver kāda izvēlni un izvēlies Pievienot draugu.
+Open the original chat first.	Vispirms atver sākotnējo čatu.
+Open this address?	Vai atvērt šo adresi?
+Open this identity first.	Vispirms atver šo identitāti.
+Opened	Atvērts
+Opened the licences folder.	Licenču mape atvērta.
+Opened · {date}	Atvērts · {date}
+Opens when you speak	Ieslēdzas, kad runā
+Optional	Nav obligāti
+Or start here	Vai sāc šeit
+Or type a name, such as :joy:	Vai ieraksti nosaukumu, piemēram, :joy:
+Orange	Oranža
+Organize servers	Kārtot serverus
+Original chat unavailable. Copy the draft to keep it.	Sākotnējais čats nav pieejams. Nokopē melnrakstu, lai to saglabātu.
+Original message unavailable.	Sākotnējā ziņa nav pieejama.
+Original unavailable. Showing the kept copy.	Oriģināls nav pieejams. Redzama saglabātā kopija.
+Original unavailable. Showing the kept excerpt.	Oriģināls nav pieejams. Redzams saglabātais fragments.
+Other	Cits
+Other contacts	Citi kontakti
+Out	Izeja
+Outgoing voice loss is not available.	Izejošās balss zudumus nevar parādīt.
+Outgoing voice loss not available. Incoming loss uses gaps in server voice packet IDs.	Izejošās balss zudumus nevar parādīt. Ienākošos zudumus aprēķina no pārrāvumiem servera balss pakešu ID.
+Over 1024 bytes. Shorten to send.	Vairāk par 1024 baitiem. Lai nosūtītu, saīsini.
+Overdue	Nokavēts
+Overdue · {date}	Nokavēts · {date}
+Overview	Pārskats
+P to preview · Enter to turn a sound on or off	P, lai noklausītos · Enter, lai ieslēgtu vai izslēgtu skaņu
+P to preview · Space to choose a sound	P, lai noklausītos · Atstarpe, lai izvēlētos skaņu
+Parent channel	Virskanāls
+Parent folder	Virsmape
+Participant {count}	Dalībnieks {count}
+Password	Parole
+Paste	Ielīmēt
+Paste exceeds 8192 bytes.	Ielīmētais teksts pārsniedz 8192 baitus.
+Pause	Pauze
+Pause or resume recording	Pauzēt vai turpināt ierakstīšanu
+Paused	Pauzēts
+Paused while muted	Pauzēts, kamēr skaņa izslēgta
+Pending	Gaida
+Pending server confirmation	Gaida servera apstiprinājumu
+People	Cilvēki
+People  {count}	Cilvēki  {count}
+People and channels	Cilvēki un kanāli
+People and mail	Cilvēki un pasts
+People in your channel can hear you.	Cilvēki tavā kanālā tevi dzird.
+People watching will see names and messages.	Skatītāji redzēs vārdus un ziņas.
+Permanent	Pastāvīgs
+Permanent · Stays until deleted	Pastāvīgs · Paliek, līdz tiek dzēsts
+Permission denied	Nav atļaujas
+Permission removed.	Atļauja noņemta.
+Permission saved.	Atļauja saglabāta.
+Permission to talk granted.	Atļauja runāt piešķirta.
+Permissions	Atļaujas
+Permissions in this person’s channel at the time of lookup.	Atļaujas šīs personas kanālā pieprasījuma brīdī.
+Person	Persona
+Person details	Informācija par personu
+Person no longer available.	Persona vairs nav pieejama.
+Person volume	Personas skaļums
+Picture file	Attēla fails
+Picture preview	Attēla priekšskatījums
+Picture removed.	Attēls noņemts.
+Picture updated.	Attēls atjaunināts.
+Picture was removed	Attēls ir noņemts
+Ping	Ping
+Ping good	Labs ping
+Ping poor	Slikts ping
+Ping unavailable	Ping nav pieejams
+Ping unstable	Nestabils ping
+Ping variation	Ping svārstības
+Ping {latency}	Ping {latency}
+Pink	Rozā
+Games and sports	Spēles un sports
+Play	Atskaņot
+Play to {room}	Atskaņot kanālā {room}
+Play {name} to {room}	Atskaņot {name} kanālā {room}
+Playing	Skan
+Playing {name}	Skan {name}
+Playing {name} · You hear it too	Skan {name} · To dzirdi arī tu
+Playing · {name}	Skan · {name}
+Please wait for the current transfer and try again.	Sagaidi pašreizējās pārsūtīšanas beigas un mēģini vēlreiz.
+Please wait…	Lūdzu, gaidi…
+PNG or JPEG · Max 8 MB and 4096×4096	PNG vai JPEG · Līdz 8 MB un 4096×4096
+# Send an attention request
+Poke	Iebakstīt
+Poke sent to {name}	Tu iebakstīji lietotājam {name}
+Poke {name}	Iebakstīt lietotājam {name}
+Poor	Slikta
+Preset	Sagatave
+Press a key	Nospied taustiņu
+Press a key combination. Esc cancels.	Nospied taustiņu kombināciju. Esc atceļ.
+Press a key. Backspace clears it.	Nospied taustiņu. Backspace to notīra.
+Press again	Spied vēlreiz
+Press Enter again.	Nospied Enter vēlreiz.
+Press Enter to save or Esc to discard.	Nospied Enter, lai saglabātu, vai Esc, lai atmestu.
+Press Enter to save the name.	Nospied Enter, lai saglabātu nosaukumu.
+Press keys	Nospied taustiņus
+Preview	Priekšskatījums
+Preview hidden	Priekšskatījums paslēpts
+Preview locally	Noklausīties lokāli
+Preview sound	Noklausīties skaņu
+Preview {name} · Only you	Noklausīties {name} · Tikai tu
+Preview · Only you	Noklausīšanās · Tikai tu
+Preview · Only you hear {pad_label}	Noklausīšanās · {pad_label} dzirdi tikai tu
+Preview · Voice in {name}	Noklausīšanās · Balss kanālā {name}
+Previous chat	Iepriekšējais čats
+Previous page	Iepriekšējā lapa
+Previous results	Iepriekšējie rezultāti
+Previous sounds	Iepriekšējās skaņas
+Priority speaker for me	Prioritārs runātājs man
+Privacy	Privātums
+Private	Privāts
+Private details hidden	Privātā informācija paslēpta
+Private draft · {name} · {address}	Privāts melnraksts · {name} · {address}
+Private message	Privāta ziņa
+Private messages	Privātas ziņas
+Private test build	Privāta testa versija
+Private to	Privāti
+Private · Ctrl+Enter	Privāti · Ctrl+Enter
+Private · Not visible	Privāti · Nav redzams
+Private · Offline	Privāti · Bezsaistē
+Private · Only the two of you can read this	Privāti · To varat lasīt tikai jūs abi
+Privilege key	Privilēģiju atslēga
+Privilege key accepted.	Privilēģiju atslēga pieņemta.
+Privilege keys	Privilēģiju atslēgas
+# User profile
+Profile	Profils
+Programs you run can read these files.	Tavas palaistās programmas var lasīt šos failus.
+Public servers	Publiskie serveri
+Purple	Violeta
+Push to talk	Push-to-talk
+Push to talk works in other apps. Click to change.	Push-to-talk darbojas citās lietotnēs. Klikšķini, lai mainītu.
+Push to talk works only in Bloody TS. Click for settings.	Push-to-talk darbojas tikai Bloody TS. Klikšķini, lai atvērtu iestatījumus.
+Push to talk works only while Bloody TS is in front.	Push-to-talk darbojas tikai tad, kad Bloody TS ir priekšplānā.
+Put back	Nolikt atpakaļ
+Quality must be between 0 and 10.	Kvalitātei jābūt no 0 līdz 10.
+Quality {value}	Kvalitāte {value}
+Quality · 0 to 10	Kvalitāte · no 0 līdz 10
+Queued	Rindā
+Quiet channel	Apklusināt kanālu
+Quiet now · {len}	Tagad apklusināti · {len}
+Quiet private chat	Apklusināt privāto čatu
+Quiet server	Apklusināt serveri
+Quiet stops alerts. Voice and unread counts stay on.	Apklusināšana aptur paziņojumus. Balss un nelasīto skaits turpina darboties.
+Quiet until turned off	Kluss, līdz to izslēdz
+# Mute notifications until a local time
+Quiet until {stamp}	Kluss līdz {stamp}
+Quit	Iziet
+Quote does not fit in the draft.	Citāts neietilpst melnrakstā.
+# TeamSpeak identity security level and number of attempts
+Raising identity level · {level} of {goal} · Attempts {attempts}	Ceļ identitātes līmeni · {level} no {goal} · Mēģinājumi: {attempts}
+React	Reaģēt
+React with emoji	Reaģēt ar emoji
+React · :{name}:	Reaģēt · :{name}:
+Reaction limit reached. Remove a reaction first.	Sasniegts reakciju limits. Vispirms noņem kādu reakciju.
+Reactions	Reakcijas
+Reactions and typing	Reakcijas un rakstīšana
+Read mentions	Lasītie pieminējumi
+Read only. Esc opens Channels.	Tikai lasāms. Esc atver kanālus.
+Ready for another round?	Gatavs vēl vienam raundam?
+Reason	Iemesls
+Reason (optional)	Iemesls (nav obligāts)
+Reason · {len} / 80 bytes	Iemesls · {len} / 80 baiti
+Reassign & delete	Pārcelt un dzēst
+Reassign {count} to {name} before deleting this identity.	Pirms šīs identitātes dzēšanas pārcel grāmatzīmes ({count}) uz {name}.
+Recent	Nesenie
+Recent activity	Nesenā aktivitāte
+Recent activity · {server}	Nesenā aktivitāte · {server}
+Recent and suggested	Nesenie un ieteiktie
+Recipient ID · {uid}	Adresāta ID · {uid}
+Reconnect	Savienoties vēlreiz
+Reconnect stopped.	Atkārtota savienošanās apturēta.
+Reconnect stopped. Drafts kept.	Atkārtota savienošanās apturēta. Melnraksti saglabāti.
+Reconnect to continue browsing files.	Savienojies vēlreiz, lai turpinātu pārlūkot failus.
+Reconnect to open this inbox.	Savienojies vēlreiz, lai atvērtu šo iesūtni.
+Reconnect to the original server or copy the draft.	Savienojies vēlreiz ar sākotnējo serveri vai nokopē melnrakstu.
+Reconnect to {voice_host}	Savienoties vēlreiz ar {voice_host}
+Reconnected	Atkal savienots
+Reconnected · Microphone off	Atkal savienots · Mikrofons izslēgts
+Reconnected. Previous channel unavailable.	Atkal savienots. Iepriekšējais kanāls nav pieejams.
+Reconnecting in {seconds} s	Savienosies vēlreiz pēc {seconds} s
+Reconnecting · Attempt {number}	Savienojas vēlreiz · {number}. mēģinājums
+Record conversation…	Ierakstīt sarunu…
+Record · {recording_server}	Ierakstīt · {recording_server}
+# Settings heading or page name. Use a noun, not an activity in progress.
+Recording (heading)	Ierakstīšana
+# Live status on a person who is recording.
+Recording	Ieraksta
+Recording controls · {recording_server}	Ierakstīšanas vadība · {recording_server}
+Recording · Stop	Ieraksta · Apturēt
+Recording · {state}	Ieraksta · {state}
+Recovered draft · {name}	Atgūts melnraksts · {name}
+Redo	Atcelt atsaukšanu
+Reduce background noise	Mazināt fona troksni
+Reduce echo	Mazināt atbalsi
+Reduce motion	Mazināt kustību
+Refresh	Atsvaidzināt
+Refresh the list to copy this key.	Atsvaidzini sarakstu, lai nokopētu šo atslēgu.
+Registering with Hyprland…	Reģistrē programmā Hyprland…
+Rejected	Noraidīts
+# Time the microphone stays on after key-up
+Release delay	Atlaišanas aizture
+Release the talk key first.	Vispirms atlaid runāšanas taustiņu.
+Release to return to your usual talk mode.	Atlaid, lai atgrieztos ierastajā runāšanas režīmā.
+Release to stop	Atlaid
+Release {chord_label}	Atlaid {chord_label}
+Release {chord_label} to stop	Atlaid {chord_label}, lai apturētu
+Reload settings	Pārlādēt iestatījumus
+Remember on this computer	Atcerēties šajā datorā
+Remind me	Atgādināt man
+Reminder cleared	Atgādinājums noņemts
+Reminder set · Inbox	Atgādinājums iestatīts · Iesūtne
+Reminder · {author} · {place}	Atgādinājums · {author} · {place}
+Reminders	Atgādinājumi
+Remove	Noņemt
+Remove #{name}. Channel no longer exists.	Noņemt #{name}. Kanāla vairs nav.
+Remove #{name}. Channel renamed.	Noņemt #{name}. Kanāls ir pārdēvēts.
+Remove a contact first. Limit 256.	Vispirms noņem kādu kontaktu. Limits ir 256.
+Remove a shortcut or sound first.	Vispirms noņem kādu īsinājumtaustiņu vai skaņu.
+Remove an older handled copy first.	Vispirms noņem kādu vecāku apstrādāto kopiju.
+Remove finished transfers first.	Vispirms noņem pabeigtos pārsūtījumus.
+Remove friend	Noņemt draugu
+Remove from folder	Noņemt no mapes
+Remove from list	Noņemt no saraksta
+Remove from saved	Noņemt no saglabātajiem
+Remove guest password?	Vai noņemt viesa paroli?
+Remove my priority	Noņemt manu prioritāti
+Remove password	Noņemt paroli
+Remove permission	Noņemt atļauju
+Remove picture	Noņemt attēlu
+Remove quote	Noņemt citātu
+Remove server?	Vai noņemt serveri?
+Remove server…	Noņemt serveri…
+Remove these people from this server?	Vai noņemt šos cilvēkus no servera?
+Remove this key for {name}?	Vai noņemt šo atslēgu: {name}?
+Remove {actor}’s complaint about {title}?	Vai noņemt lietotāja {actor} sūdzību par lietotāju {title}?
+Remove {label}	Noņemt {label}
+Remove {name} from {name2}.	Izņemt {name} no kanāla {name2}.
+Remove {name} from {title}?	Vai noņemt {name} no grupas {title}?
+Rename	Pārdēvēt
+Rename group	Pārdēvēt grupu
+Rename identity	Pārdēvēt identitāti
+Rename server	Pārdēvēt serveri
+Rename sound · Enter to save	Pārdēvēt skaņu · Enter, lai saglabātu
+Rename {name}	Pārdēvēt {name}
+Renamed	Pārdēvēts
+Repair the contacts file before editing contacts.	Pirms kontaktu labošanas salabo kontaktu failu.
+Replace	Aizstāt
+Replace the existing local file?	Vai aizstāt esošo lokālo failu?
+Reply	Atbildēt
+Replying to {colon}	Atbilde: {colon}
+Report {name}	Sūdzēties par {name}
+Request	Pieprasīt
+Request limit reached.	Sasniegts pieprasījumu limits.
+Request rejected.	Pieprasījums noraidīts.
+Request sent.	Pieprasījums nosūtīts.
+Requested	Pieprasīts
+Required	Obligāts
+Resend is off.	Atkārtota sūtīšana ir izslēgta.
+Resend original	Sūtīt oriģinālu vēlreiz
+Resending may create a duplicate.	Sūtot vēlreiz, var rasties dublikāts.
+Reserved key. Press another key or Esc.	Rezervēts taustiņš. Nospied citu taustiņu vai Esc.
+Reset	Atiestatīt
+Resolve delivery before editing.	Pirms labošanas noskaidro, vai ziņa piegādāta.
+Resolve this chat’s previous message first.	Vispirms tiec galā ar šī čata iepriekšējo ziņu.
+Restore	Atjaunot
+Restore and close	Atjaunot un aizvērt
+Restore backup	Atjaunot dublējumu
+Restore defaults	Atjaunot noklusējumu
+Restore private keys	Atjaunot privātās atslēgas
+Restore the identities file before editing identities.	Pirms identitāšu labošanas atjauno identitāšu failu.
+Restored	Atjaunots
+Restored the key for {name}.	Atslēga atjaunota: {name}.
+Restoring replaces settings and closes Bloody TS. Only open a file you trust.	Atjaunošana aizstāj iestatījumus un aizver Bloody TS. Atver tikai failu, kuram uzticies.
+Results	Rezultāti
+Resume	Turpināt
+Resume offline sample	Turpināt bezsaistes paraugu
+Resume sample	Turpināt paraugu
+Resume the sample and clear its drafts before connecting.	Pirms savienošanās turpini paraugu un notīri tā melnrakstus.
+Retry	Vēlreiz
+Retry audio	Mēģināt skaņu vēlreiz
+Retry picture	Mēģināt attēlu vēlreiz
+Retry · Space	Vēlreiz · Atstarpe
+Return from away	Esmu atpakaļ
+Returning to channel…	Atgriežas kanālā…
+Review	Pārskatīt
+Review invitation	Pārskatīt ielūgumu
+Review messages to free space.	Pārskati ziņas, lai atbrīvotu vietu.
+Review resend	Pārskatīt pirms atkārtotas sūtīšanas
+Review unsent messages	Pārskatīt nenosūtītās ziņas
+Review · {delivery_title}	Pārskatīt · {delivery_title}
+Right	Pa labi
+Roster unavailable	Cilvēku saraksts nav pieejams
+Same as system	Tāpat kā sistēmā
+# Keep changes
+Save	Saglabāt
+Save a bookmark in Bloody TS to connect here.	Saglabā grāmatzīmi Bloody TS, lai savienotos no šejienes.
+Save as	Saglabāt kā
+Save bookmark	Saglabāt grāmatzīmi
+Save keywords	Saglabāt atslēgvārdus
+Save message	Saglabāt ziņu
+Save permission	Saglabāt atļauju
+Save recording	Saglabāt ierakstu
+Save to	Saglabāt mapē
+Saved	Saglabāts
+Saved messages	Saglabātās ziņas
+Saved messages do not expire.	Saglabātajām ziņām nav termiņa.
+Saved to {path}	Saglabāts: {path}
+Saved until you remove them	Saglabātas, līdz tās noņemsi
+Saved · {amount}	Saglabāts · {amount}
+Saved · {label}	Saglabāts · {label}
+Scroll  ·  Line {start1} of {len}	Ritināt  ·  Rinda {start1} no {len}
+Scroll · {start1} of {len}	Ritināt · {start1} no {len}
+Search	Meklēt
+Search channels, people, messages and servers	Meklē kanālus, cilvēkus, ziņas un serverus
+Search limit is 64 characters.	Meklēšanas limits ir 64 rakstzīmes.
+Search people and channels	Meklē cilvēkus un kanālus
+Search permissions	Meklē atļaujas
+Search · {chord_label}	Meklēt · {chord_label}
+Searching	Meklē
+Searching messages	Meklē ziņas
+See the licences folder beside the app.	Skati licenču mapi blakus lietotnei.
+Select	Atlasīt
+Select all	Atlasīt visu
+Select another person.	Izvēlies citu personu.
+Selected channels	Atlasītie kanāli
+Selected · {name}	Atlasīts · {name}
+Selecting a channel here only changes its alerts.	Kanāla izvēle šeit maina tikai tā paziņojumus.
+Selection changed. Choose the target again.	Atlase mainījās. Izvēlies mērķi vēlreiz.
+Selection changed. Open the menu again.	Atlase mainījās. Atver izvēlni vēlreiz.
+Selection no longer available.	Atlase vairs nav pieejama.
+Semi-perm.	Daļēji past.
+Semi-permanent	Daļēji pastāvīgs
+Semi-permanent · Until server restart	Daļēji pastāvīgs · Līdz servera restartam
+Send	Sūtīt
+Send a complaint to the server administrators.	Nosūti sūdzību servera administratoriem.
+Send a private message below.	Nosūti privātu ziņu zemāk.
+Send complaint	Sūtīt sūdzību
+Send file	Sūtīt failu
+Send file to {channel_title}	Sūtīt failu uz kanālu {channel_title}
+Send file to {title} · {path}	Sūtīt failu: {title} · {path}
+Send files · Enter	Sūtīt failus · Enter
+Send message	Sūtīt ziņu
+Send or cancel files before adding more.	Pirms citu pievienošanas nosūti vai atcel failus.
+Send text only	Sūtīt tikai tekstu
+Sending as {name} · {voice_host}	Sūti kā {name} · {voice_host}
+Sending {name}	Sūta {name}
+Sent messages cannot be recalled.	Nosūtītās ziņas nevar atsaukt.
+Sent {file}.	Nosūtīts: {file}.
+Separate tracks	Atsevišķi celiņi
+Separate with commas · Enter saves · Esc cancels	Atdali ar komatiem · Enter saglabā · Esc atceļ
+September	septembris
+Server	Serveris
+Server  Draft	Serveris  Melnraksts
+Server  {count_label}	Serveris  {count_label}
+Server accepted	Serveris pieņēma
+Server address	Servera adrese
+Server address not found	Servera adrese nav atrasta
+Server address or invite link	Servera adrese vai ielūguma saite
+Server alerts	Servera paziņojumi
+Server changed. Open the bookmark again.	Serveris mainījās. Atver grāmatzīmi vēlreiz.
+Server chat	Servera čats
+Server default	Servera noklusējums
+Server details	Informācija par serveri
+Server folder	Serveru mape
+Server group	Servera grupa
+Server group added.	Servera grupa pievienota.
+Server group changed.	Servera grupa nomainīta.
+Server group removed.	Servera grupa noņemta.
+Server groups	Servera grupas
+Server invitation	Servera ielūgums
+Server kick accepted.	Lietotājs izmests no servera.
+Server list full. Remove a server first.	Serveru saraksts ir pilns. Vispirms noņem kādu serveri.
+Server name	Servera nosaukums
+Server not found. Check the address and spelling.	Serveris nav atrasts. Pārbaudi adresi un pareizrakstību.
+Server options	Servera opcijas
+Server password	Servera parole
+Server removed · Ctrl+Z to undo	Serveris noņemts · Ctrl+Z, lai atsauktu
+Server settings	Servera iestatījumi
+Server settings saved.	Servera iestatījumi saglabāti.
+Server stopped	Serveris apturēts
+Server volume	Servera skaļums
+Server volume · Double-click to reset	Servera skaļums · Dubultklikšķis, lai atiestatītu
+Server welcome	Servera sveiciens
+Server · {server}	Serveris · {server}
+Servers	Serveri
+Servers {number}	Serveri {number}
+Session	Sesija
+Session limit reached.	Sasniegts sesiju limits.
+Session timed out	Sesijai iestājās noildze
+# Apply the value
+Set	Iestatīt
+Set away	Iestatīt prombūtni
+Set away message	Iestatīt prombūtnes ziņu
+Set key	Iestatīt taustiņu
+Set only	Tikai iestatītās
+Set talk power above 0 to moderate.	Lai moderētu, iestati Talk Power virs 0.
+Settings	Iestatījumi
+Settings could not be saved	Iestatījumus neizdevās saglabāt
+Settings folder unavailable.	Iestatījumu mape nav pieejama.
+Shift+Up/Down	Shift+augšup/lejup
+Shift+↑ ↓	Shift+↑ ↓
+Shortcut already in use.	Īsinājumtaustiņš jau tiek lietots.
+Shortcut changed · Left your config alone	Īsinājumtaustiņš nomainīts · Tava konfigurācija nav aiztikta
+Shortcut was edited · Check Hyprland settings	Īsinājumtaustiņš ir labots · Pārbaudi Hyprland iestatījumus
+Shortcuts	Īsinājumtaustiņi
+Shorten the message to 1024 bytes.	Saīsini ziņu līdz 1024 baitiem.
+Shorten the reason to 80 bytes.	Saīsini iemeslu līdz 80 baitiem.
+Shorten the topic or description.	Saīsini tematu vai aprakstu.
+Show details	Rādīt informāciju
+Show host message	Rādīt saimnieka ziņu
+Show less	Rādīt mazāk
+Show more	Rādīt vairāk
+Show on click only	Rādīt tikai pēc klikšķa
+Show once	Parādīt vienreiz
+Show picture	Rādīt attēlu
+Show preview	Rādīt priekšskatījumu
+Show private details?	Vai rādīt privāto informāciju?
+Show server banner	Rādīt servera reklāmkarogu
+Show typing notices	Rādīt, kad kāds raksta
+Side buttons are available for Push to talk.	Sānu pogas var lietot push-to-talk režīmam.
+Signs	Zīmes
+# Permission flag
+Skip	Izlaist
+Skip interface animations.	Izlaist saskarnes animācijas.
+Skip · Negate	Izlaist · Negācija
+Small voice window	Mazais balss logs
+Small voice window off	Mazais balss logs izslēgts
+Small voice window on when you switch apps	Mazais balss logs ieslēgts, kad pārej uz citu lietotni
+Snooze 1 hour	Atlikt par 1 stundu
+Snooze 10 min	Atlikt par 10 min
+Snooze or mark done	Atlikt vai atzīmēt kā pabeigtu
+So your last word is not cut off.	Lai tavs pēdējais vārds netiktu nogriezts.
+Soft	Maiga
+Soften fans, keyboards and street noise.	Klusina ventilatorus, tastatūras un ielas troksni.
+Softer	Klusāk
+Some data couldn’t be read	Daļu datu neizdevās nolasīt
+Some emoji are missing. Install Noto Color Emoji and reopen the app.	Trūkst dažu emoji. Instalē Noto Color Emoji un atver lietotni vēlreiz.
+Some may already have arrived.	Daļa jau varēja pienākt.
+Some TeamSpeak 3 data couldn’t be read. Close TeamSpeak 3 and try again. Locked or unsupported items stay behind.	Daļu TeamSpeak 3 datu neizdevās nolasīt. Aizver TeamSpeak 3 un mēģini vēlreiz. Aizslēgtie vai neatbalstītie vienumi netiks pārnesti.
+# Playback
+Sound	Skaņa
+Sound is off · {chord_label} to enable	Skaņa ir izslēgta · {chord_label}, lai ieslēgtu
+Sound louder	Skaņa skaļāk
+Sound name	Skaņas nosaukums
+Sound off	Skaņa izslēgta
+Sound options	Skaņas opcijas
+Sound removed · Ctrl+Z to undo	Skaņa noņemta · Ctrl+Z, lai atsauktu
+Sound restored.	Skaņa atjaunota.
+Sound set	Skaņu komplekts
+sound set cues background noise comfort volume	skaņu komplekts signāli fona troksnis skaļums
+Sound softer	Skaņa klusāk
+Sound unavailable · Using the built-in cue	Skaņa nav pieejama · Tiek lietots iebūvētais signāls
+Sound · {level}%	Skaņa · {level}%
+# Audio clips
+Soundboard	Skaņu panelis
+Soundboard settings	Skaņu paneļa iestatījumi
+Soundboard · Open {listener_title} to play	Skaņu panelis · Lai atskaņotu, atver {listener_title}
+Sounds	Skaņas
+Sounds · {count} · Choose a sound to preview it.	Skaņas · {count} · Izvēlies skaņu, lai noklausītos.
+Space to retry · Enter to change key	Atstarpe, lai mēģinātu vēlreiz · Enter, lai mainītu taustiņu
+Space to use this channel · Enter to change key	Atstarpe, lai lietotu šo kanālu · Enter, lai mainītu taustiņu
+Speak above this level to open the mic.	Runā skaļāk par šo līmeni, lai ieslēgtos mikrofons.
+Speak to check your level.	Runā, lai pārbaudītu līmeni.
+Speak to check your level. Only you see this meter.	Runā, lai pārbaudītu līmeni. Šo mērītāju redzi tikai tu.
+Speakers	Skaļruņi
+Speaking	Runā
+Start Bloody TS	Palaist Bloody TS
+Start channel	Sākuma kanāls
+Start in	Sākt kanālā
+Start recording	Sākt ierakstīšanu
+Starting recording…	Sāk ierakstīšanu…
+Stop	Apturēt
+Stop channel playback before previewing.	Pirms noklausīšanās apturi atskaņošanu kanālā.
+Stop listening to {name}	Pārtraukt klausīties {name}
+Stop preview	Apturēt noklausīšanos
+Stop reconnecting	Pārtraukt savienošanos
+Stop recording	Apturēt ierakstīšanu
+Stop test	Apturēt testu
+Stopping recording…	Aptur ierakstīšanu…
+Subchannels	Apakškanāli
+Subject	Temats
+Switch talk mode	Mainīt runāšanas režīmu
+Switch voice	Pārcelt balsi
+Switch voice from {source}?	Vai pārcelt balsi no {source}?
+System	Sistēma
+Tab   Message	Tab   Ziņa
+Tab changes the filter	Tab maina filtru
+# Voice action
+Talk	Runāt
+Talk here · {name}	Runāt šeit · {name}
+Talk here · {server_title_for}	Runāt šeit · {server_title_for}
+Talk power	Talk Power
+Talk power must be between 0 and 75.	Talk Power jābūt no 0 līdz 75.
+Talk power · 0 to 75	Talk Power · no 0 līdz 75
+Talk with friends on any TeamSpeak 3 server.	Runā ar draugiem jebkurā TeamSpeak 3 serverī.
+# Settings heading or page name. Use a noun, not an activity in progress.
+Talking (heading)	Runāšana
+# Active speaker status in the dock, Find and the desktop bar.
+Talking	Runā
+Talking in {channel}	Runā kanālā {channel}
+Talking with you	Runā ar tevi
+Target unavailable or busy.	Mērķis nav pieejams vai ir aizņemts.
+Teal	Zilganzaļa
+TeamSpeak can’t send pictures in private chats. Send one in a channel.	TeamSpeak nevar sūtīt attēlus privātajos čatos. Nosūti to kanālā.
+TeamSpeak connections are unavailable in this build.	TeamSpeak savienojumi šajā versijā nav pieejami.
+TeamSpeak error {code}	TeamSpeak kļūda {code}
+TeamSpeak identity	TeamSpeak identitāte
+TeamSpeak identity file	TeamSpeak identitātes fails
+TeamSpeak is unavailable. Local tests only. Voice is off.	TeamSpeak nav pieejams. Tikai lokāli testi. Balss ir izslēgta.
+TeamSpeak only shows messages sent while you’re here.	TeamSpeak rāda tikai ziņas, kas nosūtītas, kamēr esi šeit.
+TeamSpeak sends no earlier messages.	TeamSpeak nesūta agrākas ziņas.
+TeamSpeak test servers	TeamSpeak testa serveri
+TeamSpeak unavailable.	TeamSpeak nav pieejams.
+TeamSpeak’s short name service is not answering. Try again in a few minutes, or use the full server address.	TeamSpeak īso nosaukumu pakalpojums neatbild. Mēģini vēlreiz pēc dažām minūtēm vai izmanto pilnu servera adresi.
+Tell them why	Pasaki, kāpēc
+Temporary	Pagaidu
+Temporary · Disappears when empty	Pagaidu · Pazūd, kad iztukšojas
+Test	Testēt
+Test relay	Testa relejs
+Test relay   ·   Local messages only	Testa relejs   ·   Tikai lokālas ziņas
+Test relay   ·   Only clients on this computer receive messages.	Testa relejs   ·   Ziņas saņem tikai šī datora klienti.
+Test relay   ·   Voice off	Testa relejs   ·   Balss izslēgta
+Test relay  {address}	Testa relejs  {address}
+Test sound	Testēt skaņu
+Test your audio locally.	Testē skaņu lokāli.
+Testing locally	Testē lokāli
+Testing locally · Mic off on server	Testē lokāli · Mikrofons serverī izslēgts
+Text and copies here will be lost.	Teksts un kopijas šeit pazudīs.
+Text kept here will be lost.	Šeit glabātais teksts pazudīs.
+Text on other servers will be lost.	Teksts citos serveros pazudīs.
+Text size	Teksta izmērs
+That address is too long.	Adrese ir par garu.
+That file does not exist.	Šāda faila nav.
+That nickname is in use. Choose another nickname.	Segvārds jau tiek lietots. Izvēlies citu.
+The channel list changed. Open the menu again.	Kanālu saraksts mainījās. Atver izvēlni vēlreiz.
+The connection changed. Cancel and try again.	Savienojums mainījās. Atcel un mēģini vēlreiz.
+The connection changed. Reopen this page from the server.	Savienojums mainījās. Atver šo lapu no servera vēlreiz.
+The destination or draft changed. Emoji not inserted.	Adresāts vai melnraksts mainījās. Emoji nav ievietots.
+The file changed. Download it again.	Fails mainījās. Lejupielādē to vēlreiz.
+The file size changed. Download it again.	Faila izmērs mainījās. Lejupielādē to vēlreiz.
+The file transfer stopped unexpectedly.	Faila pārsūtīšana negaidīti apstājās.
+The invitation will stop working.	Ielūgums vairs nedarbosies.
+The newer draft stays unchanged.	Jaunākais melnraksts paliek nemainīts.
+The server cannot find that path.	Serveris nevar atrast šo ceļu.
+The server controls who can read and send files.	Serveris nosaka, kas var lasīt un sūtīt failus.
+The server did not answer. Check the address and port, then try again.	Serveris neatbildēja. Pārbaudi adresi un portu, tad mēģini vēlreiz.
+The server does not allow this file operation.	Serveris neatļauj šo darbību ar failu.
+The server has not confirmed the upload. Refresh to check.	Serveris nav apstiprinājis augšupielādi. Atsvaidzini, lai pārbaudītu.
+The server is full. Try again when someone leaves.	Serveris ir pilns. Mēģini vēlreiz, kad kāds aizies.
+The server refused that nickname. Choose another nickname.	Serveris noraidīja šo segvārdu. Izvēlies citu.
+The server refused the connection. Ask its administrator about the error below.	Serveris noraidīja savienojumu. Pajautā administratoram par zemāk redzamo kļūdu.
+The server refused this request.	Serveris noraidīja šo pieprasījumu.
+The server refused your picture change. {reason}	Serveris noraidīja attēla maiņu. {reason}
+The server rejected this identity	Serveris noraidīja šo identitāti
+The server returned an invalid name.	Serveris atgrieza nederīgu vārdu.
+Theme	Motīvs
+There are no changes to save.	Nav izmaiņu, ko saglabāt.
+Things	Lietas
+This affects every server. You cannot undo it.	Tas ietekmē visus serverus. To nevar atsaukt.
+This can change your own access. Make sure another administrator can restore it.	Tas var mainīt tavu piekļuvi. Pārliecinies, ka cits administrators var to atjaunot.
+This can turn message history on or off and change how long messages are kept.	Tas var ieslēgt vai izslēgt ziņu vēsturi un mainīt ziņu glabāšanas ilgumu.
+This can’t be undone.	To nevar atsaukt.
+This changes their permissions on the server.	Tas maina personas atļaujas serverī.
+This changes who can connect. Check the password before saving.	Tas maina, kas var savienoties. Pirms saglabāšanas pārbaudi paroli.
+This changes your permissions on the server.	Tas maina tavas atļaujas serverī.
+This channel	Šis kanāls
+This channel changed. Cancel and select it again.	Kanāls mainījās. Atcel un izvēlies to vēlreiz.
+This channel doesn’t allow uploads.	Kanāls neatļauj augšupielādes.
+This channel is full.	Kanāls ir pilns.
+This channel may not allow uploads.	Kanāls, iespējams, neatļauj augšupielādes.
+This chat	Šis čats
+this chat	šis čats
+This connection only    Tab  Filter	Tikai šis savienojums    Tab  Filtrs
+This destination is offline.	Adresāts ir bezsaistē.
+This evening · 18:00	Šovakar · 18:00
+This forgets the bookmark, visit history and saved identity for this address.	Tiks aizmirsta šīs adreses grāmatzīme, apmeklējumu vēsture un saglabātā identitāte.
+This identity is already in your list.	Identitāte jau ir tavā sarakstā.
+This is {channel_title}	Šis ir {channel_title}
+this list	šis saraksts
+This may already have arrived.	Tas jau varēja pienākt.
+This mode disconnects people after showing the host message.	Šis režīms pēc saimnieka ziņas parādīšanas cilvēkus atvieno.
+This name is in use.	Nosaukums jau tiek lietots.
+This only clears the warning here.	Tas tikai noņem brīdinājumu šeit.
+This permanently deletes the private key. Without a backup you will lose access to your server groups, permissions and local conversations.	Tas neatgriezeniski izdzēš privāto atslēgu. Bez dublējuma tu zaudēsi piekļuvi savām servera grupām, atļaujām un lokālajām sarunām.
+This person is no longer available on that server.	Persona šajā serverī vairs nav pieejama.
+This person moved.	Persona pārgāja uz citu kanālu.
+This server	Šis serveris
+this server	šis serveris
+This server sent something Bloody TS does not understand yet, so the connection was closed.	Serveris nosūtīja kaut ko, ko Bloody TS vēl nesaprot, tāpēc savienojums tika aizvērts.
+This server’s identity has changed. It may have been reinstalled, or someone may be intercepting the connection.	Šī servera identitāte ir mainījusies. Tas, iespējams, ir pārinstalēts, vai arī kāds pārtver savienojumu.
+This session   Tab  Filter   Enter  Person   Ctrl+Enter  Channel	Šī sesija   Tab  Filtrs   Enter  Persona   Ctrl+Enter  Kanāls
+This session and up to {days} days back	Šī sesija un līdz {days} dienām atpakaļ
+This session only	Tikai šī sesija
+This site will see your IP address.	Vietne redzēs tavu IP adresi.
+This text will be deleted.	Teksts tiks dzēsts.
+Time unknown	Laiks nezināms
+To	Kam
+To keep your server permissions on another computer, include your private keys and protect the backup with a password.	Lai saglabātu servera atļaujas citā datorā, iekļauj privātās atslēgas un aizsargā dublējumu ar paroli.
+To {name}	Kam: {name}
+Today	Šodien
+Today {stamp}	Šodien {stamp}
+Tomorrow	Rīt
+Tomorrow · 09:00	Rīt · 09:00
+Too many messages	Pārāk daudz ziņu
+Top matches	Labākie rezultāti
+Topic	Temats
+tracks wav	celiņi wav
+Traffic in	Ienākošā datplūsma
+Traffic out	Izejošā datplūsma
+Transfers	Pārsūtījumi
+Transfers · {len}	Pārsūtījumi · {len}
+Trust new identity and connect	Uzticēties jaunajai identitātei un savienoties
+Try again	Mēģināt vēlreiz
+Try another name or a shorter search.	Mēģini citu nosaukumu vai īsāku meklējumu.
+Try another name or filter.	Mēģini citu nosaukumu vai filtru.
+Try another word or fewer filters.	Mēģini citu vārdu vai mazāk filtru.
+Try searching after a few messages.	Mēģini meklēt, kad būs vairāk ziņu.
+ts.example.com or ts3server://…	ts.example.com vai ts3server://…
+TS3 default	TS3 noklusējums
+Turn off	Izslēgt
+Turn off Channel Commander	Izslēgt Channel Commander
+Turn off history and delete it?	Vai izslēgt vēsturi un dzēst to?
+Turn off in other apps · Space	Izslēgt citās lietotnēs · Atstarpe
+Turn off voice activation first.	Vispirms izslēdz aktivizēšanu ar balsi.
+Turn on	Ieslēgt
+Turn on ({chord_label})	Ieslēgt ({chord_label})
+Turn on sound first.	Vispirms ieslēdz skaņu.
+Turn on sound to listen.	Ieslēdz skaņu, lai klausītos.
+Turn on sound to preview.	Ieslēdz skaņu, lai noklausītos.
+Turn on the mic to play to the channel.	Ieslēdz mikrofonu, lai atskaņotu kanālā.
+Turn sound on to hear yourself.	Ieslēdz skaņu, lai dzirdētu sevi.
+Turn your mic on to play to the channel. Previews work without it.	Ieslēdz mikrofonu, lai atskaņotu kanālā. Noklausīties var arī bez tā.
+Turn your sound on to use the soundboard.	Ieslēdz skaņu, lai lietotu skaņu paneli.
+Type a message first.	Vispirms uzraksti ziņu.
+Type a name and press Enter.	Ieraksti nosaukumu un nospied Enter.
+Type a new password	Ieraksti jaunu paroli
+Type a reply first.	Vispirms uzraksti atbildi.
+Type or click the field.	Raksti vai noklikšķini uz lauka.
+Type or paste a WAV path	Ieraksti vai ielīmē WAV ceļu
+Typing is held. Press Esc to continue.	Rakstīšana ir aizturēta. Nospied Esc, lai turpinātu.
+Unassigned	Nav piešķirts
+Unassigned input	Teksts bez adresāta
+Unassigned keys work only in Bloody TS.	Nepiešķirtie taustiņi darbojas tikai Bloody TS.
+Unavailable	Nav pieejams
+Unavailable · in-app alerts only	Nav pieejams · tikai paziņojumi lietotnē
+Unbind	Noņemt
+Unblock	Atbloķēt
+Unblock this person before sending a message.	Pirms ziņas sūtīšanas atbloķē šo personu.
+Uncommitted input	Neapstiprināts teksts
+Unconfirmed. Copy lost on close.	Nav apstiprināts. Aizverot kopija pazudīs.
+Undo	Atsaukt
+Undo old key · {binding}	Atsaukt veco taustiņu · {binding}
+Unexpected file response.	Negaidīta atbilde par failu.
+Unfollow	Pārtraukt sekošanu
+Unfollowed channels hide names and counts.	Kanāli, kuriem neseko, slēpj vārdus un skaitu.
+Ungroup servers	Izjaukt serveru mapi
+Unknown	Nezināms
+Unknown date · Type YYYY-MM-DD or {yesterday}	Nezināms datums · Raksti YYYY-MM-DD vai {yesterday}
+Unknown person	Nezināma persona
+Unknown sender	Nezināms sūtītājs
+Unknown server	Nezināms serveris
+Unlimited	Bez ierobežojuma
+Unlock	Atslēgt
+Unmute voice for me	Ieslēgt šo balsi man
+Unmute {server_title_for}	Ieslēgt skaņu: {server_title_for}
+Unofficial   ·   Voice off	Neoficiāls   ·   Balss izslēgta
+Unofficial client for TeamSpeak servers	Neoficiāls klients TeamSpeak serveriem
+Unofficial Linux client for TeamSpeak 3. No affiliation with TeamSpeak.	Neoficiāls TeamSpeak 3 klients Linux sistēmai. Nav saistīts ar TeamSpeak.
+Unread	Nelasīts
+Unsent	Nenosūtīts
+Unsent draft	Nenosūtīts melnraksts
+Unsent text and copies will be lost.	Nenosūtītais teksts un kopijas pazudīs.
+Unsent text will be lost.	Nenosūtītais teksts pazudīs.
+Unsent text, including offline mail, will be lost.	Nenosūtītais teksts, arī bezsaistes ziņas, pazudīs.
+Unset	Nav iestatīts
+Unstable	Nestabils
+Unsupported operation	Darbība netiek atbalstīta
+Until I turn it off	Līdz es to izslēgšu
+Until removed	Līdz noņemšanai
+Until tomorrow	Līdz rītdienai
+Until turned off	Līdz izslēgšanai
+Until {stamp}	Līdz {stamp}
+Up Down	Augšup Lejup
+Updating your picture	Atjaunina tavu attēlu
+Upload first, then send	Vispirms augšupielādēt, tad sūtīt
+Upload first, then send · Enter	Vispirms augšupielādēt, tad sūtīt · Enter
+Upload in progress	Notiek augšupielāde
+Upload unconfirmed.	Augšupielāde nav apstiprināta.
+Use a function key or a free Ctrl or Alt shortcut.	Izmanto funkciju taustiņu vai brīvu kombināciju ar Ctrl vai Alt.
+Use a nickname of 3 to 30 characters.	Izmanto segvārdu ar 3 līdz 30 rakstzīmēm.
+Use a shorter server name.	Izmanto īsāku servera nosaukumu.
+Use a shorter value without extra lines.	Izmanto īsāku vērtību bez papildu rindām.
+Use a single file or folder name.	Izmanto vienu faila vai mapes nosaukumu.
+Use a single line up to 128 bytes.	Izmanto vienu rindu līdz 128 baitiem.
+Use a single line.	Izmanto vienu rindu.
+Use a whole number or leave the limit empty.	Izmanto veselu skaitli vai atstāj limitu tukšu.
+Use backup’s history settings	Izmantot dublējuma vēstures iestatījumus
+Use bloody-ts control status, watch, show, hide, mic, sound, volume, ptt, away, dnd, join, connect, disconnect or quit.	Izmanto bloody-ts control status, watch, show, hide, mic, sound, volume, ptt, away, dnd, join, connect, disconnect vai quit.
+Use bloody-ts omarchy install or remove.	Izmanto bloody-ts omarchy install vai remove.
+Use current	Izmantot pašreizējo
+Use HH:MM or a future YYYY-MM-DD HH:MM.	Izmanto HH:MM vai nākotnes laiku YYYY-MM-DD HH:MM.
+Use in games and other apps	Izmantot spēlēs un citās lietotnēs
+Use in offline message	Izmantot bezsaistes ziņā
+Use in other apps	Izmantot citās lietotnēs
+Use in other apps · Space	Izmantot citās lietotnēs · Atstarpe
+Use key	Izmantot atslēgu
+Use one line up to {count} characters.	Izmanto vienu rindu, ne garāku par {count} rakstzīmēm.
+Use picture	Izmantot attēlu
+Use privilege key	Izmantot privilēģiju atslēgu
+Use server setting	Izmantot servera iestatījumu
+Use {key} in games and other apps too?	Vai izmantot {key} arī spēlēs un citās lietotnēs?
+Use {key} in other apps?	Vai izmantot {key} citās lietotnēs?
+Used by a whisper list or sound.	To lieto čukstu saraksts vai skaņa.
+Used by sound · {name}	To lieto skaņa · {name}
+Used by the desktop talk shortcut.	To lieto darbvirsmas runāšanas taustiņš.
+Used by whisper · {name}	To lieto čuksts · {name}
+# A shortcut is already in use
+Used by {name}.	Jau tiek lietots: {name}.
+Used often	Bieži lietotie
+Valid for	Derīga
+Value	Vērtība
+version licences	versija licences
+View chat	Skatīt čatu
+View poke	Skatīt bakstījumu
+View reminders	Skatīt atgādinājumus
+Viewing {name}	Skaties {name}
+# Settings page for microphone and playback
+Voice	Balss
+Voice activation	Aktivizēšana ar balsi
+Voice activation stays on in other windows.	Aktivizēšana ar balsi paliek ieslēgta arī citos logos.
+Voice in {name}	Balss: {name}
+Voice in {owner}	Balss: {owner}
+Voice loss · in	Balss zudums · ienākošais
+Voice lost	Zaudēta balss
+Voice off	Balss izslēgta
+Voice profile	Balss profils
+Voice settings	Balss iestatījumi
+Volume	Skaļums
+Volume for you	Skaļums tev
+Wait	Gaidi
+Wait a moment before reacting again.	Pirms nākamās reakcijas mazliet pagaidi.
+Wait before speaking…	Pagaidi ar runāšanu…
+Wait for confirmation.	Gaidi apstiprinājumu.
+Wait for the current transfer.	Sagaidi pašreizējās pārsūtīšanas beigas.
+Wait for the previous request, then refresh.	Sagaidi iepriekšējo pieprasījumu, tad atsvaidzini.
+Wait for the previous selection to finish.	Sagaidi, kad pabeigta iepriekšējā izvēle.
+Wait for the server and try again.	Sagaidi serveri un mēģini vēlreiz.
+Wait for the server.	Gaidi serveri.
+Waiting for desktop approval…	Gaida darbvirsmas apstiprinājumu…
+Waiting for the server…	Gaida serveri…
+Waiting for your last session to end…	Gaida tavas iepriekšējās sesijas beigas…
+# Previous nickname
+Was {name}	Iepriekš {name}
+Welcome message	Sveiciena ziņa
+Welcome to Bloody TS	Laipni lūdzam Bloody TS
+What happened?	Kas notika?
+When voice moves here, switch devices, levels, talk mode, shortcuts and sounds.	Kad balss pāriet šurp, mainās arī ierīces, līmeņi, runāšanas režīms, īsinājumtaustiņi un skaņas.
+When you switch away · {chord_label}	Kad pārej citur · {chord_label}
+# Settings heading or page name. Use a noun, not an activity in progress.
+Whisper (heading)	Čuksti
+# Badge when a person is whispering to you.
+Whisper	Čukst
+Whisper from {recipient_name}	Čuksts no {recipient_name}
+Whisper keys · known servers only	Čukstu taustiņi · tikai zināmi serveri
+Whisper · {sending}	Čuksts · {sending}
+Whispering	Čuksti
+Whispering to {name}	Čuksti lietotājam {name}
+Whispering to {name} · {detail}	Čuksti: {name} · {detail}
+Who may whisper to you	Kas drīkst tev čukstēt
+Whole number	Vesels skaitlis
+# Shortcut group for app windows.
+Windows	Logi
+Without keys, your server permissions won’t move.	Bez atslēgām tavas servera atļaujas netiks pārnestas.
+Word	Vārds
+Working	Strādā
+Working on {name}	Apstrādā {name}
+Working · {done} of {total}	Strādā · {done} no {total}
+Write a local draft	Uzraksti lokālu melnrakstu
+Write a message	Uzraksti ziņu
+Yes	Jā
+Yesterday	Vakar
+# Label next to your name
+You	Tu
+You are already connected to this server with this identity.	Tu jau esi savienots ar šo serveri ar šo identitāti.
+You are away.	Tu esi prombūtnē.
+You are back.	Tu esi atpakaļ.
+You are banned from this server. Contact its administrator.	Tu esi nobanots šajā serverī. Sazinies ar tā administratoru.
+You are in	Tu esi kanālā
+You are in {room} on {host}.	Tu esi kanālā {room} serverī {host}.
+You are muted.	Tavs mikrofons ir izslēgts.
+You can review and remember each password at sign-in.	Pieteikšanās laikā katru paroli varēsi pārskatīt un saglabāt.
+You can write again in this chat.	Šajā čatā atkal vari rakstīt.
+You don’t have permission to do this.	Tev nav atļaujas to darīt.
+You don’t have permission to make this change.	Tev nav atļaujas veikt šīs izmaiņas.
+You don’t have permission to read offline messages.	Tev nav atļaujas lasīt bezsaistes ziņas.
+You don’t have permission to send offline messages.	Tev nav atļaujas sūtīt bezsaistes ziņas.
+You don’t have permission to view this list.	Tev nav atļaujas skatīt šo sarakstu.
+You have reminders waiting.	Tev ir gaidoši atgādinājumi.
+You listen here	Tu klausies šeit
+You may need another administrator to restore your access.	Lai atjaunotu tavu piekļuvi, var būt vajadzīgs cits administrators.
+You talk in	Tu runā kanālā
+You talk in {room}	Tu runā kanālā {room}
+You talk in {room} on {host}.	Tu runā kanālā {room} serverī {host}.
+You were moved	Tevi pārvietoja
+You whisper to	Tu čuksti
+Your account cannot change settings on this server.	Tavs konts nevar mainīt šī servera iestatījumus.
+your channel	tavs kanāls
+Your contacts	Tavi kontakti
+Your data	Tavi dati
+Your desktop reduces motion.	Tava darbvirsma mazina kustību.
+Your effective permissions here and where they come from.	Tavas spēkā esošās atļaujas šeit un to izcelsme.
+Your identity level is too low. Retry to raise it or ask the server administrator for help.	Tavas identitātes līmenis ir par zemu. Mēģini vēlreiz, lai to paceltu, vai lūdz palīdzību servera administratoram.
+Your local draft is kept until you close the app. Nothing is sent. Back or Esc returns here.	Tavs lokālais melnraksts glabājas līdz lietotnes aizvēršanai. Nekas netiek sūtīts. Atpakaļ vai Esc atgriež šeit.
+Your microphone is off.	Tavs mikrofons ir izslēgts.
+Your microphone works	Tavs mikrofons darbojas
+Your name for them	Tavs dotais vārds
+Your previous keys stay in the profile folder.	Tavas iepriekšējās atslēgas paliek profila mapē.
+Your saved messages will stay on this computer.	Tavas saglabātās ziņas paliks šajā datorā.
+Your servers	Tavi serveri
+Your whisper lists	Tavi čukstu saraksti
+You’re all caught up	Viss izlasīts
+You’re here with {count} other people. Say hello. @one	Šeit bez tevis ir vēl {count} cilvēks. Pasveicini.
+You’re here with {count} other people. Say hello. @zero	Šeit bez tevis ir vēl {count} cilvēku. Pasveicini.
+You’re here with {count} other people. Say hello. @other	Šeit bez tevis ir vēl {count} cilvēki. Pasveicini.
+You’re here with {first} and {second}. Say hello.	Šeit ir arī {first} un {second}. Pasveicini.
+You’re here with {name}. Say hello.	Šeit ir arī {name}. Pasveicini.
+You’re in this channel.	Tu esi šajā kanālā.
+You’re the first one here. Invite a friend.	Tu te esi pirmais. Uzaicini draugu.
+Zoom	Tālummaiņa
+{caption} · {config} · {hint} · Ctrl+C to copy	{caption} · {config} · {hint} · Ctrl+C, lai kopētu
+{channel_title} visible again · {stamp}	{channel_title} atkal redzams · {stamp}
+{codec}, quality {value}	{codec}, kvalitāte {value}
+{count_label} new   Ctrl+J	Jaunas: {count_label}   Ctrl+J
+{count} bookmarks @one	{count} grāmatzīme
+{count} bookmarks @zero	{count} grāmatzīmju
+{count} bookmarks @other	{count} grāmatzīmes
+{count} days @one	{count} diena
+{count} days @zero	{count} dienu
+{count} days @other	{count} dienas
+{count} drafts @one	{count} melnraksts
+{count} drafts @zero	{count} melnrakstu
+{count} drafts @other	{count} melnraksti
+{count} found	Atrasts: {count}
+{count} held items @one	{count} gaidošs teksts
+{count} held items @zero	{count} gaidošu tekstu
+{count} held items @other	{count} gaidoši teksti
+{count} identities @one	{count} identitāte
+{count} identities @zero	{count} identitāšu
+{count} identities @other	{count} identitātes
+{count} messages @one	{count} ziņa
+{count} messages @zero	{count} ziņu
+{count} messages @other	{count} ziņas
+{count} new	Jaunas: {count}
+{count} of 16 selected	Atlasīti {count} no 16
+{count} people @one	{count} cilvēks
+{count} people @zero	{count} cilvēku
+{count} people @other	{count} cilvēki
+{count} results @one	{count} rezultāts
+{count} results @zero	{count} rezultātu
+{count} results @other	{count} rezultāti
+{count} selected	Atlasīti: {count}
+{count} selected · Right-click for actions	Atlasīti: {count} · Labais klikšķis atver darbības
+{count} servers @one	{count} serveris
+{count} servers @zero	{count} serveru
+{count} servers @other	{count} serveri
+{count} unread messages @one	{count} nelasīta ziņa
+{count} unread messages @zero	{count} nelasītu ziņu
+{count} unread messages @other	{count} nelasītas ziņas
+{day} {month}	{day}. {month}
+{done} of {total}	{done} no {total}
+{error} · Only in Bloody TS	{error} · Tikai Bloody TS
+{filter} · Choose a date or type YYYY-MM-DD	{filter} · Izvēlies datumu vai raksti YYYY-MM-DD
+{flag} · Draft	{flag} · Melnraksts
+{found} · All servers · {coverage}	{found} · Visi serveri · {coverage}
+{group} in subchannels will hear you.	Apakškanālos tevi dzirdēs: {group}.
+{group} in the parent channel will hear you.	Virskanālā tevi dzirdēs: {group}.
+{group} in this channel family will hear you.	Šajā kanālu saimē tevi dzirdēs: {group}.
+{group} in this channel will hear you.	Šajā kanālā tevi dzirdēs: {group}.
+{group} on this server will hear you.	Šajā serverī tevi dzirdēs: {group}.
+{hours} h {minutes} min	{hours} h {minutes} min
+{key} works in Bloody TS only.	{key} darbojas tikai Bloody TS.
+{label} · By name	{label} · Pēc vārda
+{label} · Private	{label} · Privāti
+{lead} {room}. You also hear {hear}.	{lead} {room}. Tu dzirdi arī: {hear}.
+{len} more  ·  Next ›	Vēl {len}  ·  Nākamie ›
+{len} quiet · Next ends {stamp}	Apklusināti: {len} · Nākamais beidzas {stamp}
+{link_host} will see your IP	{link_host} redzēs tavu IP adresi
+{mark} Draft	{mark} Melnraksts
+{name} (channel group)	{name} (kanāla grupa)
+{name} (server group)	{name} (servera grupa)
+{name} (you)	{name} (tu)
+{name} can come back unless you ban them.	{name} varēs atgriezties, ja nedosi banu.
+{name} is typing…	{name} raksta…
+{name} is typing…  ·  Bloody TS	{name} raksta…  ·  Bloody TS
+{name} poked you	{name} tev iebakstīja
+{name} will be disconnected and cannot return until someone removes the ban.	{name} tiks atvienots un nevarēs atgriezties, kamēr kāds nenoņems banu.
+{name} will see your message at once.	{name} uzreiz redzēs tavu ziņu.
+{name} · {count} online	{name} · {count} tiešsaistē
+{n} B/s	{n} B/s
+{n} dB	{n} dB
+{n} kB/s	{n} kB/s
+{n} min	{n} min
+{n} ms	{n} ms
+{n} px	{n} px
+{n} s collected	Savākts: {n} s
+{n}%	{n}%
+{people}  ·  Bloody TS	{people}  ·  Bloody TS
+{place} on {server}	{place}, {server}
+{prefix}Files to {channel_title}	{prefix}Faili uz kanālu {channel_title}
+{reason} · Stayed in {name}	{reason} · Tu paliki kanālā {name}
+{state} · {done} of {total}	{state} · {done} no {total}
+{summary}. TS3 files stay unchanged.	{summary}. TS3 faili paliek nemainīti.
+{tip}  ·  Only Bloody TS users see reactions	{tip}  ·  Reakcijas redz tikai Bloody TS lietotāji
+{title} · Assigned	{title} · Piešķirta
+{title} · Unavailable	{title} · Nav pieejama
+{title} · You	{title} · Tu
+{verb} {chord_label} to join or leave	{verb} {chord_label}, lai pievienotos grupai vai to pamestu
+← → Tabs   ↑ ↓ Move   Enter Open   Tab Actions	← → Cilnes   ↑ ↓ Pārvietoties   Enter Atvērt   Tab Darbības
+↑ ↓  Choose    Enter  Apply    Esc  Cancel	↑ ↓  Izvēlēties    Enter  Lietot    Esc  Atcelt
+↑ ↓  Select     Enter  Open message	↑ ↓  Izvēlēties     Enter  Atvērt ziņu
+✓ Remove password	✓ Noņemt paroli

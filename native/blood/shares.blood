@@ -1,0 +1,450 @@
+namespace sonora
+
+// A batch belongs to one live channel. Retain the identity of the row
+// separately from its position so completing a transfer cannot retarget a click.
+struct Share {
+    batch: u64 = 0,
+    id:u64, path:str, name:str, size:u64 = 0, checked:bool = false,
+    caption:u64 = 0, ready:bool = false, refused:bool = false, cancelled:bool = false, undoable:bool = false, error:str = "", link:str = ""
+}
+struct Shares {
+    revision:u64 = 0, submitted:u64 = 0, count:u64 = 0,
+    batch: u64 = 0, origin: str = "", moving_to:str = "", showing:str = "",
+    removed:Vec<Share> = [], undo_until:u64 = 0, undo_version:u64 = 0,
+    missing:Set<str> = Set.new<str>(), access_checked:bool = false, warning:str = "",
+    minute:str = "", number:u64 = 0,
+    session:u64 = 0, room:u64 = 0, scope:str = "", audience:str = "",
+    items:Vec<Share> = [], serial:u64 = 0, active:u64 = 0, page:i32 = 0,
+    paste:str = "", edit:u64 = 0, value:str = "", focus:i32 = -1,
+    picture:str = "", wanted:str = "", failed:Set<str> = Set.new<str>(),
+    loaded:Vec<str> = [], always:bool = false
+}
+struct ShareCache {eviction:u64 = 0, paths:Map<str,str> = Map.new<str,str>(), keys:Vec<str> = []}
+const IMAGE_LIMIT:u64 = 16777216
+
+priv fn picture_name(name:str) -> bool {
+    let n = std.text.ascii_lower_str(name)
+    n.ends_with(".png") || n.ends_with(".jpg") || n.ends_with(".jpeg")
+}
+priv fn share_room(a:App) -> bool {
+    a.manager && !a.privacy && !at_start(a) && a.chat.teamspeak && a.chat.connected &&
+        a.deck.target.is_empty() && a.chat.kind == "room" && a.chat.joined != 0 &&
+        a.chat.target == "${a.chat.joined}" && available_target(a.chat,chat_scope(a.chat))
+}
+priv fn same_share(a:App) -> bool {
+    a.shares.session == a.chat.session && a.shares.room == a.chat.joined && share_room(a) &&
+        a.shares.scope == chat_scope(a.chat) && a.shares.audience == (a.chat.live.get(a.shares.scope) ?? "")
+}
+priv fn stage_target(mut a:App) -> bool {
+    if !a.guard.mode.is_empty() || !a.chat.preedit.is_empty() || at_start(a) || a.privacy {return false}
+    if !share_room(a) {
+        a.chat.status = if a.chat.kind == "direct" || a.chat.kind == "past" {"TeamSpeak can’t send pictures in private chats. Send one in a channel."} else {"Join a channel to share files."}
+        return false
+    }
+    if a.shares.session != 0 && !same_share(a) {
+        a.chat.status = phrase(a.lang,"Move the files from {name} or return there first.",["name",a.shares.origin.clone()])
+        return false
+    }
+    if a.shares.items.len() >= 32 {a.chat.status = "Send or cancel files before adding more.";return false}
+    a.shares.origin = channel_title(a)
+    a.shares.session = a.chat.session
+    a.shares.room = a.chat.joined
+    a.shares.scope = chat_scope(a.chat)
+    a.shares.audience = a.chat.live.get(a.shares.scope) ?? ""
+    true
+}
+priv fn add_share(mut q:Shares,path:str,name:str) {
+    if q.items.is_empty() {q.access_checked = false;q.warning = ""}
+    q.serial += 1
+    q.items.push(Share {id:q.serial,path:path.clone(),name:name.clone()})
+    q.focus = -1
+}
+priv fn paste_picture(mut a:App) -> bool needs {Native,std.Unsafe} {
+    if !a.editor.owner.starts_with("chat/") || !a.chat.teamspeak || !a.guard.mode.is_empty() {return false}
+    if paste_files(mut a) {return true}
+    let ext = if Native.has_data(c"image/png") {"png"} else if Native.has_data(c"image/jpeg") {"jpg"} else {return false}
+    if stage_target(mut a) {a.shares.paste = ext}
+    true
+}
+priv fn take_picture(path:str,jpg:bool) -> bool needs {Native,std.Unsafe,std.os.Libc} {
+    let n = 0u64
+    let p = if jpg {Native.paste_data(c"image/jpeg",mut n)} else {Native.paste_data(c"image/png",mut n)}
+    if p == 0 {return false}
+    defer Native.free_text(p)
+    if n == 0 || n > IMAGE_LIMIT {return false}
+    let bytes = Vec.filled<u8>(n,0)
+    for i in 0..n {bytes[i] = byte_at(p+i)}
+    write_private(path,bytes,false)
+}
+priv fn share_index(q:Shares,id:u64) -> Option<u64> {
+    for i in 0..q.items.len() {if q.items[i].id == id {return .Some(i)}}
+    .None
+}
+priv fn share_key(id:u64) -> str {"staged/$id"}
+priv fn clear_shares(mut a:App,mut c:Canvas,mut cache:ShareCache) needs {std.sys.Fs} {
+    for key in cache.keys {
+        let _ = c.images.remove(key)
+        if cache.paths.lookup(key) is .Some(path) {std.sys.Fs.remove(path) ?? {}}
+    }
+    cache = ShareCache {}
+    a.shares = Shares {always:a.shares.always,serial:a.shares.serial,minute:a.shares.minute.clone(),number:a.shares.number}
+}
+priv fn check_share(mut item:Share,mut c:Canvas,mut cache:ShareCache) needs {std.os.Libc,std.sys.Fs,Native,JPEG} {
+    item.checked = true
+    let f = Files {value:item.path.clone()}
+    check_upload(mut f)
+    item.error = f.error.clone()
+    if !item.error.is_empty() {return}
+    let st = local_info(item.path) ?? {item.error = "File unavailable.";return}
+    item.size = st.size
+    let key = share_key(item.id)
+    if picture_name(item.name) && item.size <= IMAGE_LIMIT && !c.images.contains(key) {
+        let data = std.sys.Fs.read_regular_bounded(item.path,IMAGE_LIMIT) ?? {return}
+        if decoded_image(data,8192) is .Some(img) {
+            let thumb = small_share(img)
+            c.images.insert(key.clone(),move thumb)
+            if !cache.paths.contains(key) {cache.keys.push(key)}
+        } else if cache.paths.contains(key) {item.error = "Cannot read this picture."}
+    }
+}
+priv fn small_share(img:Image) -> Image {
+    let scale = (std.num.max(img.w,img.h)+159)/160
+    let w = std.num.max(1u64,img.w/scale)
+    let h = std.num.max(1u64,img.h/scale)
+    let pixels = Vec.filled<u8>(4*w*h,0)
+    for y in 0..h {
+        for x in 0..w {
+            let at = (y*scale*img.w+x*scale)*4
+            for k in 0..4 {pixels[(y*w+x)*4+k] = img.pixels[at+k]}
+        }
+    }
+    Image {w,h,pixels}
+}
+priv fn file_link(room:u64,e:FileEntry) -> str {
+    "ts3file://${encoded_path(e.name)}?channel=$room&path=/&size=${e.size}&date=${e.date}"
+}
+priv fn link_name(body:str,room:u64) -> str {
+    if !body.starts_with("ts3file://") {return ""}
+    let end = body.find("?") ?? {return ""}
+    if end <= 10 || !body[end..body.len()].starts_with("?channel=$room&path=/&size=") {return ""}
+    let name = decoded_part(body[10..end]) ?? {return ""}
+    if safe_leaf(name) {name} else {""}
+}
+priv fn begin_share(mut a:App,i:u64) {
+    let q:view Shares = a.shares
+    let v = q.items[i].clone()
+    if !safe_leaf(v.name) {a.shares.items[i].error = "Choose a valid filename.";return}
+    a.files = Files {id:a.files.id,session:q.session,scope:q.scope.clone(),room:q.room,title:channel_title(a),
+        form:"put",name:v.name.clone(),local:v.path.clone(),size:v.size}
+    a.shares.items[i].refused = false
+    a.shares.active = v.id
+    file_query(mut a.files,"put",child_path("/",v.name),"",v.size)
+}
+priv const REFUSED_UPLOAD:str = "This channel doesn’t allow uploads."
+priv fn refuse_batch(mut q:Shares) {
+    q.warning = REFUSED_UPLOAD.clone()
+    q.access_checked = true
+    for j in 0..q.items.len() {
+        if q.items[j].link.is_empty() {
+            q.items[j].refused = true
+            q.items[j].ready = false
+            q.items[j].error = REFUSED_UPLOAD.clone()
+        }
+    }
+}
+priv fn end_share(mut a:App,i:u64) {
+    let error = a.files.error.clone()
+    if error == "The server does not allow this file operation." && a.files.form == "put" {
+        error = REFUSED_UPLOAD.clone()
+        let _ = a.chat.denied.insert("put/${a.shares.scope}")
+        refuse_batch(mut a.shares)
+    }
+    if error.is_empty() {
+        for e in a.files.entries {
+            if e.name == a.files.name && !e.folder && e.size == a.files.size {
+                a.shares.items[i].link = file_link(a.files.room,e)
+                break
+            }
+        }
+        if a.shares.items[i].link.is_empty() {error = "Upload unconfirmed."}
+    }
+    a.shares.items[i].error = error
+    a.shares.active = 0
+    a.files = Files {id:a.files.id}
+}
+priv fn composer_send_visible(a:App) -> bool {
+    if !a.shares.items.is_empty() && same_share(a) && (upload_failed(a) || a.shares.active != 0) {return false}
+    if send_visible(a.chat) {return true}
+    !a.shares.items.is_empty() && same_share(a) && share_enabled(a,0) && can_retry(a.chat) &&
+        !failed_here(a.chat) && a.chat.pending.kind.is_empty() && a.chat.preedit.is_empty() &&
+        composer_words(a.chat).trim().is_empty() && !a.chat.quotes.contains(a.shares.scope)
+}
+priv fn upload_failed(a:App) -> bool {
+    for v in a.shares.items {if !v.error.is_empty() {return true}}
+    false
+}
+priv fn upload_denied(a:App) -> bool {
+    let scope = chat_scope(a.chat)
+    a.chat.denied.contains("put/$scope") || (a.shares.scope == scope && a.shares.warning == REFUSED_UPLOAD)
+}
+// The upload check is advisory. Only the server listing matching the file
+// name and size produces a link and allows the caption to be submitted.
+priv fn send_composer(mut a:App,time:u64) {
+    if a.shares.items.is_empty() || !same_share(a) {
+        send_chat(mut a.chat,time,false)
+        return
+    }
+    if upload_failed(a) || a.shares.active != 0 || !share_enabled(a,0) {return}
+    if !composer_words(a.chat).trim().is_empty() || a.chat.quotes.contains(a.shares.scope) {
+        if !send_visible(a.chat) || paused_input(a) {return}
+        a.shares.revision = draft_version(a)
+        a.shares.submitted = a.shares.serial
+        a.shares.count = a.shares.items.len()
+    }
+    share_action(mut a,0)
+}
+priv fn cancel_caption(mut q:Shares) {
+    q.revision = 0
+    for v in mut q.items {v.ready = false}
+}
+priv fn submit_caption(mut a:App,time:u64) {
+    if a.shares.revision == 0 || a.shares.items.is_empty() {return}
+    if !same_share(a) || a.shares.revision != draft_version(a) || paused_input(a) ||
+       a.shares.serial != a.shares.submitted || a.shares.items.len() != a.shares.count || upload_failed(a) {
+        cancel_caption(mut a.shares)
+        return
+    }
+    for v in a.shares.items {if !v.ready || v.cancelled {cancel_caption(mut a.shares);return};if v.link.is_empty() {return}}
+    let before = a.chat.sequence
+    // Send the first verified picture and the caption in one TS3 text
+    // request. Later files wait on that message's acceptance.
+    let link = a.shares.items[0].link.clone()
+    submit_payload(mut a.chat,time,false,"",link)
+    if a.chat.sequence == before {cancel_caption(mut a.shares);return}
+    a.shares.revision = 0
+    for v in mut a.shares.items {v.caption = a.chat.pending.id}
+}
+
+// Discarding an unsuccessful caption must not release its pictures.
+priv fn settle_caption(mut a:App) {
+    for i in 0..a.shares.items.len() {
+        let id = a.shares.items[i].caption
+        if id == 0 || a.chat.pending.id == id {continue}
+        a.shares.items[i].caption = 0
+        a.shares.items[i].ready = false
+        for p in a.chat.posts {
+            if p.request == id && p.scope == a.shares.scope && p.state == "Server accepted" {
+                if p.body.starts_with("${a.shares.items[i].link}\n") {a.shares.items[i].cancelled = true}
+                else {a.shares.items[i].ready = true}
+                break
+            }
+        }
+    }
+}
+
+priv fn dispatch_share(mut a:App,i:u64,mut c:Canvas,mut cache:ShareCache) needs {Native,JPEG,std.sys.Fs} {
+    if a.shares.items[i].link.is_empty() {begin_share(mut a,i);return}
+    let link = a.shares.items[i].link.clone()
+    let before = a.chat.sequence
+    send_payload(mut a.chat,now(),false,link)
+    if a.chat.sequence != before {
+        a.shares.items[i].cancelled = true
+        remember_upload(mut a,i,link,mut c,mut cache)
+    }
+    else {a.shares.items[i].error = a.chat.status.clone()}
+}
+priv fn remember_upload(mut a:App,i:u64,link:str,mut c:Canvas,mut cache:ShareCache) needs {Native,JPEG,std.sys.Fs} {
+    // The helper has verified the upload. Read the local picture before
+    // the next turn unlinks the staged file. Never fetch our own post.
+    if picture_name(a.shares.items[i].name) && a.shares.items[i].size <= IMAGE_LIMIT {
+        let bytes = std.sys.Fs.read_regular_bounded(a.shares.items[i].path,IMAGE_LIMIT) ?? {return}
+        if bytes.len() == a.shares.items[i].size && decoded_image(bytes,8192) is .Some(img) {
+            remember_photo(mut a,mut c,mut cache,photo_key(link),move img)
+        }
+    }
+}
+
+priv fn screenshot_name(mut q:Shares,d:[i32],ext:str) -> str {
+    let minute = "${d[0]}-${two_digits(d[1])}-${two_digits(d[2])} ${two_digits(d[3])}.${two_digits(d[4])}"
+    if q.minute != minute {q.minute = minute.clone();q.number = 0}
+    q.number += 1
+    let suffix = if q.number == 1 {""} else {" (${q.number})"}
+    "Screenshot $minute$suffix.$ext"
+}
+priv fn clipboard_share(mut a:App,mut cache:ShareCache) needs {Native,std.Unsafe,std.sys.Env,std.os.Libc} {
+    let ext = std.mem.replace(mut a.shares.paste,"")
+    let dir = staging_root()
+    let stamp = now()
+    let path = "$dir/bloody-ts-$stamp.$ext"
+    if !std.path.is_abs_in(std.path.host_flavor(),dir) || !take_picture(path,ext == "jpg") {
+        a.chat.status = "Cannot paste picture. Choose a PNG or JPEG up to 16 MB."
+        return
+    }
+    let clock = [0u64;2]
+    let _ = wall_time(mut clock)
+    let date = [0i32;9]
+    let name = "Screenshot-$stamp.$ext"
+    if Native.local_time(clock[0].to_i64()*1000000000,mut date,true) {
+        name = screenshot_name(mut a.shares,date,ext)
+    }
+    add_share(mut a.shares,path,name)
+    let key = share_key(a.shares.serial)
+    cache.keys.push(key.clone())
+    cache.paths.insert(key,path)
+}
+priv fn forget_share(mut c:Canvas,mut cache:ShareCache,id:u64) needs {std.sys.Fs} {
+    let key = share_key(id)
+    for j in 0..cache.keys.len() {if cache.keys[j] == key {let _ = cache.keys.try_remove(j);break}}
+    if cache.paths.remove(key) is .Some(path) {std.sys.Fs.remove(path) ?? {}}
+    let _ = c.images.remove(key)
+}
+priv fn undo_share(mut a:App) -> bool {
+    if !a.guard.mode.is_empty() || a.shares.removed.is_empty() || !same_share(a) {return false}
+    let group = a.shares.removed[a.shares.removed.len()-1].batch
+    let count = 1u64
+    if group != 0 {
+        while count < a.shares.removed.len() && a.shares.removed[a.shares.removed.len()-1-count].batch == group {count += 1}
+    }
+    if a.shares.items.len()+count > 32 {return false}
+    for _ in 0..count {if !restore_share(mut a) {return false}}
+    a.shares.focus = -1
+    true
+}
+priv fn restore_share(mut a:App) -> bool {
+    if !a.guard.mode.is_empty() || a.shares.removed.is_empty() || a.shares.items.len() >= 32 || !same_share(a) {return false}
+    let item = a.shares.removed.try_remove(a.shares.removed.len()-1) ?? {return false}
+    if a.shares.warning == REFUSED_UPLOAD || a.chat.denied.contains("put/${a.shares.scope}") {
+        item.refused = true
+        item.error = REFUSED_UPLOAD.clone()
+        a.shares.warning = REFUSED_UPLOAD.clone()
+    }
+    item.cancelled = false
+    item.undoable = false
+    item.batch = 0
+    item.ready = false
+    item.caption = 0
+    let i = for j in 0..a.shares.items.len() {if a.shares.items[j].id > item.id {break j}} else {a.shares.items.len()}
+    a.shares.items.insert(i,move item) ?? {return false}
+    a.shares.page = i.to_i32()
+    if a.shares.removed.is_empty() {a.shares.undo_until = 0}
+    true
+}
+priv fn remove_cancelled(mut q:Shares,mut c:Canvas,mut cache:ShareCache) needs {std.sys.Fs} {
+    let i = 0u64
+    while i < q.items.len() {
+        let id = q.items[i].id
+        if id == q.active || !q.items[i].cancelled {i += 1;continue}
+        let item = q.items.try_remove(i) ?? {break}
+        if item.undoable {
+            if q.removed.len() >= 32 {
+                if q.removed.try_remove(0) is .Some(old) {forget_share(mut c,mut cache,old.id)}
+            }
+            q.removed.push(move item)
+        } else {forget_share(mut c,mut cache,id)}
+        q.focus = -1
+    }
+}
+priv fn service_shares(mut a:App,mut c:Canvas,mut p:Helper,mut cache:ShareCache) -> bool needs {Native,Child,std.Unsafe,std.sys.Env,std.os.Libc,std.sys.Fs,JPEG} {
+    if a.shares.session == 0 && cache.keys.is_empty() {return false}
+    if cache.eviction != a.chat.file_eviction && a.guard.mode != "chat_picture" {
+        let had_photos = !a.shares.loaded.is_empty()
+        trim_photos(mut a,mut c,mut cache)
+        if had_photos && a.shares.loaded.is_empty() {provide {Heap} {release_image_heap()}}
+    }
+    if (a.shares.undo_until != 0 && now() >= a.shares.undo_until) || (!a.shares.removed.is_empty() && !same_share(a)) {
+        for item in a.shares.removed {forget_share(mut c,mut cache,item.id)}
+        a.shares.removed.clear()
+        a.shares.undo_until = 0
+        if same_share(a) {return true}
+    }
+    if !same_share(a) {
+        a.shares.revision = 0
+        if a.files.form == "access" {a.files = Files {id:a.files.id}}
+        // A join never grants permission to forward a file. Stop work on
+        // the old room and retain only local, unsubmitted attachments.
+        if a.shares.session == a.chat.session && a.chat.connected && !a.privacy &&
+           !a.shares.items.is_empty() && a.deck.target.is_empty() {
+            if share_modal(a) && !(a.guard.mode == "chat_picture" && share_room(a) && a.shares.showing == chat_scope(a.chat)) {close_message(mut a)}
+            if !a.shares.wanted.is_empty() && share_room(a) && a.files.session == a.chat.session && a.files.scope == chat_scope(a.chat) {
+                return receive_photo(mut a,mut c,mut p,mut cache)
+            }
+            if a.shares.active != 0 || !a.shares.wanted.is_empty() {
+                if p.process != 0 {stop(mut p)}
+                a.files = Files {id:a.files.id}
+                a.shares.wanted = ""
+            }
+            for item in mut a.shares.items {
+                item.ready = false
+                item.caption = 0
+                if !item.link.is_empty() || item.id == a.shares.active {item.cancelled = true}
+            }
+            a.shares.active = 0
+            remove_cancelled(mut a.shares,mut c,mut cache)
+            if a.shares.focus != MOVE_BATCH || !share_room(a) || a.shares.moving_to != chat_scope(a.chat) {a.shares.focus = -1}
+            if !a.shares.items.is_empty() {return false}
+        }
+        if a.shares.active != 0 || !a.shares.wanted.is_empty() {
+            if p.process != 0 {stop(mut p)}
+            a.files = Files {id:a.files.id}
+        }
+        if share_modal(a) {close_message(mut a)}
+        clear_shares(mut a,mut c,mut cache)
+        return true
+    }
+    if a.files.form == "access" && a.files.pending.is_empty() {
+        if a.files.room == a.chat.joined && a.files.session == a.chat.session && a.files.error == "No upload permission reported." {
+            a.shares.warning = "This channel may not allow uploads."
+        }
+        a.files = Files {id:a.files.id}
+    }
+    if !a.shares.paste.is_empty() {clipboard_share(mut a,mut cache)}
+    if a.shares.active != 0 && a.files.pending.is_empty() {
+        if share_index(a.shares,a.shares.active) is .Some(i) {end_share(mut a,i)}
+    }
+    settle_caption(mut a)
+    remove_cancelled(mut a.shares,mut c,mut cache)
+    if !a.shares.removed.is_empty() && a.shares.undo_until == 0 {a.shares.undo_until = now()+7000000000}
+    for i in 0..a.shares.items.len() {
+        if !a.shares.items[i].checked {
+            check_share(mut a.shares.items[i],mut c,mut cache)
+            if a.shares.warning == REFUSED_UPLOAD || a.chat.denied.contains("put/${a.shares.scope}") {
+                refuse_batch(mut a.shares)
+            }
+        }
+    }
+    if !a.shares.access_checked && !a.shares.items.is_empty() && a.files.pending.is_empty() && a.guard.mode.is_empty() &&
+       a.shares.active == 0 && a.shares.wanted.is_empty() && a.chat.pending.kind.is_empty() {
+        a.shares.access_checked = true
+        a.shares.warning = ""
+        a.files = Files {id:a.files.id,session:a.chat.session,scope:a.shares.scope.clone(),room:a.chat.joined,title:channel_title(a),form:"access"}
+        file_query(mut a.files,"access","/","",0)
+        return true
+    }
+    if !a.shares.wanted.is_empty() {return receive_photo(mut a,mut c,mut p,mut cache)}
+    if a.shares.active != 0 || failed_here(a.chat) || !a.guard.mode.is_empty() || !a.chat.pending.kind.is_empty() ||
+       !a.chat.outbound.is_empty() || !a.files.pending.is_empty() || !a.chat.preedit.is_empty() {return false}
+    if a.shares.revision != 0 {
+        if upload_failed(a) || a.shares.submitted != a.shares.serial || a.shares.count != a.shares.items.len() ||
+           draft_version(a) != a.shares.revision {
+            cancel_caption(mut a.shares)
+            return true
+        }
+        for i in 0..a.shares.items.len() {
+            if a.shares.items[i].link.is_empty() {begin_share(mut a,i);return true}
+        }
+        submit_caption(mut a,now())
+        if a.shares.items[0].caption != 0 {
+            let body = a.chat.posts[post_slot(a.chat,a.chat.posts.len()-1)].body.clone()
+            remember_upload(mut a,0,body,mut c,mut cache)
+        }
+        return true
+    }
+    for i in 0..a.shares.items.len() {
+        if a.shares.items[i].ready && a.shares.items[i].error.is_empty() {
+            dispatch_share(mut a,i,mut c,mut cache)
+            return true
+        }
+    }
+    false
+}
+priv fn share_modal(a:App) -> bool {a.guard.mode == "chat_picture" || a.guard.mode == "chat_filename"}

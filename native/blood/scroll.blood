@@ -1,0 +1,100 @@
+namespace sonora
+// SDL supplies wheel units, including high resolution trackpad fractions.
+// Continuous and fractional input never starts a timer.
+priv fn scroll_input(mut a: App,x: i32,y: i32,delta: f32,flipped: bool) {
+    if !delta.is_finite() || delta == 0.0 {return}
+    if at_start(a) || (a.manager && a.chat.teamspeak && x < rail_width(a)) {
+        chat_wheel(mut a,x,y,delta,flipped)
+        return
+    }
+    let amount = if a.manager && a.chat.teamspeak && plan(a).chat.has(x,y) && std.f32.round(delta) == delta {100.0} else {16.0}
+    scroll_pixels(mut a,x,y,std.f32.clamp(delta,-96.0,96.0)*amount,flipped)
+}
+// Animated distances are already in pixels, including exact multiples of 16.
+priv fn scroll_pixels(mut a: App,x: i32,y: i32,pixels: f32,flipped: bool) {
+    if a.guard.mode == "keys" {key_scroll(mut a,if flipped {0.0-pixels} else {pixels});return}
+    if at_start(a) {chat_wheel(mut a,x,y,pixels/16.0,flipped);return}
+    let p = plan(a)
+    let step = if a.manager && p.tree && x < p.width {p.row} else {history_step(a)}
+    let lines = pixels/step.to_f32()
+    chat_wheel(mut a,x,y,lines,flipped)
+}
+priv fn reset_history(mut a: App) {
+    a.scroll = 0; a.scroll_byte = 0
+    if a.wheel_region == 6 {a.wheel_delta = 0.0}
+}
+priv fn history_shift(a: App) -> i32 {
+    if a.wheel_region != 6 || a.wheel_delta == 0.0 {return 0}
+    let scope = if a.manager {chat_scope(a.chat)} else {"preview/${a.d.current}"}
+    if a.wheel_scope != scope {return 0}
+    let step = history_step(a)
+    std.num.clamp(std.f32.round((0.0-a.wheel_delta)*step.to_f32()).to_i32(),1-step,step-1)
+}
+priv fn scroll_list(mut a: App,delta: f32) {
+    let count = chat_capacity(a)
+    let offline = a.chat.teamspeak && !a.chat.connected
+    let limit = if offline {a.d.rooms.len()} else {row_count(a)}
+    let top = if offline {a.list_offset} else {chat_start(a)}
+    let max = if limit > count {limit-count} else {0u64}
+    let amount = std.f32.clamp(delta+a.list_fraction,-96.0,96.0)
+    let pos = std.f32.clamp(top.to_f32()+amount,0.0,max.to_f32())
+    a.list_offset = pos.to_u64()
+    a.list_fraction = pos-a.list_offset.to_f32()
+    if a.list_offset != top {a.follow_row = ""}
+}
+priv fn list_shift(a: App) -> i32 {
+    if a.list_fraction == 0.0 || chat_start(a)+chat_capacity(a) >= row_count(a) {return 0}
+    let row = plan(a).row
+    least(row-1,std.f32.round(a.list_fraction*row.to_f32()).to_i32())
+}
+priv fn painted_rows(a: App) -> u64 {
+    chat_capacity(a)+if list_shift(a) > 0 {1u64} else {0u64}
+}
+
+// SDL reports accumulated whole steps on both devices. A fractional
+// sample identifies a continuous gesture even if a later sample is whole.
+@derive(std.Default) struct Glide {
+    scope: str = "", x: i32 = 0, y: i32 = 0,
+    distance: i32 = 0, left: i32 = 0, start: u64 = 0, next: u64 = 0, direct: u64 = 0
+}
+priv fn wheel_target(a: App,x: i32) -> str {
+    if a.guard.mode == "keys" {return "keys"}
+    if at_start(a) {return "home/${a.home.page}"}
+    if !a.manager {return "preview/${a.d.current}"}
+    if plan(a).tree && x < plan(a).width {return "list/${a.chat.session}"}
+    "${a.chat.session}/${chat_scope(a.chat)}"
+}
+priv fn glide_tick(mut a: App,t: u64) -> bool {
+    if a.extra.glide.next == 0 || t < a.extra.glide.next {return false}
+    let g = std.mem.take(mut a.extra.glide)
+    if a.privacy || (!a.guard.mode.is_empty() && (a.guard.mode != "keys" || a.keys.picking)) || g.scope != wheel_target(a,g.x) {return false}
+    let left = g.distance*remaining(t,g.start,112000000)/256
+    let px = g.left-left
+    if px != 0 {scroll_pixels(mut a,g.x,g.y,px.to_f32(),false)}
+    if left != 0 {g.left = left;g.next = t+4000000;a.extra.glide = move g}
+    px != 0
+}
+priv fn wheel_input(mut a: App,x: i32,y: i32,delta: f32,flipped: bool,whole: bool,t: u64) {
+    if !delta.is_finite() || delta == 0.0 {return}
+    let g = std.mem.take(mut a.extra.glide)
+    let fractional = std.f32.round(delta) != delta
+    let keys = a.guard.mode == "keys"
+    if !whole || fractional || t < g.direct || (!keys && ((a.manager && a.chat.teamspeak && x < rail_width(a)) || placement_open(a))) {
+        if fractional || t < g.direct {
+            a.extra.glide.direct = t+120000000
+            if !fractional && !at_start(a) && x >= rail_width(a) {scroll_pixels(mut a,x,y,std.f32.clamp(delta,-96.0,96.0)*16.0,flipped);return}
+        }
+        if keys {scroll_pixels(mut a,x,y,std.f32.clamp(delta,-96.0,96.0)*16.0,flipped);return}
+        scroll_input(mut a,x,y,delta,flipped)
+        return
+    }
+    let distance = std.f32.clamp(delta,-12.0,12.0).to_i32()*(if flipped {-100} else {100})
+    let target = wheel_target(a,x)
+    if g.scope == target && (distance > 0) == (g.left > 0) {distance += g.left}
+    distance = std.num.clamp(distance,-1500,1500)
+    let first = if a.reduce || a.extra.system_reduce {distance} else {distance/8}
+    scroll_pixels(mut a,x,y,first.to_f32(),false)
+    if first != distance {
+        a.extra.glide = Glide {x,y,scope:target,distance:distance-first,left:distance-first,start:t,next:t+4000000}
+    }
+}

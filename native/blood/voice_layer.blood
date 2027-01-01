@@ -1,0 +1,111 @@
+namespace sonora
+// wlr-layer-shell-unstable-v1, version 1. SDL keeps the wl_surface and
+// pointer routing. Only this secondary surface gets a custom role.
+@derive(Copy) struct VoiceLayer {memory: u64 = 0, service: u64 = 0}
+priv fn layer_event(data: u64,obj: u64,opcode: u32,args: u64) needs {Native,std.Unsafe,Changes} {
+    if opcode == 0 {
+        let _ = Native.request(obj,6,0,1,0,[ptr(args) & 0xffffffff])
+        put(data+8,1)
+    } else {
+        put(data+8,2)
+        let wake = [0u64;16]
+        wake[0] = 0x8006
+        let _ = Changes.post_event(mut wake)
+    }
+}
+
+priv fn layer_window(w: i32,h: i32) -> u64 needs {Native} {
+    let p = Native.properties()
+    if p == 0 {return 0}
+    defer Native.destroy_props(p)
+    if !Native.set_boolean(p,c"SDL.window.create.wayland.surface_role_custom",true) ||
+       !Native.set_number(p,c"SDL.window.create.width",w.to_i64()) ||
+       !Native.set_number(p,c"SDL.window.create.height",h.to_i64()) ||
+       !Native.set_number(p,c"SDL.window.create.flags",0xc0000010) {return 0}
+    Native.custom_window(p)
+}
+
+priv fn unbind_layer(l: VoiceLayer) needs {Native,std.Unsafe} {
+    let p = l.memory
+    if p == 0 {return}
+    if ptr(p) != 0 {let _ = Native.request(ptr(p),7,0,1,1,[0u64])}
+    put(p,0);put(p+8,0)
+}
+priv fn free_layer(l: VoiceLayer) needs {Native,std.Unsafe} {
+    let p = l.memory
+    if p == 0 {return}
+    if l.service != 0 {Native.drop_proxy(l.service)}
+    for i in 0..11 {
+        Native.free_text(ptr(p+144+i*24))
+        Native.free_text(ptr(p+152+i*24))
+    }
+    Native.free_text(ptr(p+64))
+    Native.free_text(ptr(p+104))
+    Native.free_text(ptr(p+56))
+    Native.free_text(p)
+}
+
+// Metadata stays pinned for the lifetime of both proxies. Each message
+// has one type pointer per argument, including scalar and nullable slots.
+priv fn layer_types(p: u64) -> bool needs {Native,std.Unsafe} {
+    let shell = p+64
+    let layer = p+104
+    let msg = p+144
+    let types = p+416
+    let empty = types+40
+    put(p+56,Native.dupstr(c"bloody-ts-voice"))
+    put(types,layer);put(types+8,Native.surface_type().raw());put(types+16,Native.output_type().raw())
+    message(msg,c"get_layer_surface",c"no?ous",types)
+    message(msg+24,c"set_size",c"uu",empty)
+    message(msg+48,c"set_anchor",c"u",empty)
+    message(msg+72,c"set_exclusive_zone",c"i",empty)
+    message(msg+96,c"set_margin",c"iiii",empty)
+    message(msg+120,c"set_keyboard_interactivity",c"u",empty)
+    message(msg+144,c"get_popup",c"o",empty)
+    message(msg+168,c"ack_configure",c"u",empty)
+    message(msg+192,c"destroy",c"",empty)
+    message(msg+216,c"configure",c"uuu",empty)
+    message(msg+240,c"closed",c"",empty)
+    put(shell,Native.dupstr(c"zwlr_layer_shell_v1"));put(shell+8,1+(1u64<<32));put(shell+16,msg)
+    put(layer,Native.dupstr(c"zwlr_layer_surface_v1"));put(layer+8,1+(8u64<<32));put(layer+16,msg+24)
+    put(layer+24,2);put(layer+32,msg+216)
+    for i in 0..11 {if ptr(msg+i*24) == 0 || ptr(msg+i*24+8) == 0 {return false}}
+    ptr(p+56) != 0 && ptr(shell) != 0 && ptr(layer) != 0
+}
+
+priv fn anchor_layer(l: VoiceLayer,corner: u8) needs {Native,std.Unsafe} {
+    let sides = [9u64,10,6,5]
+    let _ = Native.request(ptr(l.memory),1,0,1,0,[sides[(corner%4).to_u64()]])
+}
+priv fn layer_service(mut l: VoiceLayer,s: SharedWindow) -> bool needs {Native,std.Unsafe} {
+    if l.memory != 0 {return l.service != 0}
+    if s.service == 0 || !s.layers {return false}
+    let p = Native.zero(1,512)
+    l.memory = p
+    if p == 0 || !layer_types(p) {return false}
+    let wrapper = Native.wrap_proxy(s.display)
+    if wrapper == 0 {return false}
+    Native.assign(wrapper,s.queue)
+    let reg = Native.request(wrapper,1,Native.registry_type().raw(),1,0,[0u64])
+    Native.free_wrapper(wrapper)
+    if !hook(reg,p,s.queue,4) {return false}
+    let ok = Native.roundtrip(s.display,s.queue) >= 0 && ptr(p+24) != 0
+    if ok {l.service = Native.request(reg,0,p+64,1,0,[ptr(p+24),ptr(p+64),1u64,0u64])}
+    clear_slot(p)
+    l.service != 0
+}
+priv fn bind_layer(l: VoiceLayer,win: u64,s: SharedWindow,w: i32,h: i32,corner: u8) -> bool needs {Native,std.Unsafe} {
+    let p = l.memory
+    let surface = window_surface(win)
+    let role = Native.request(l.service,0,p+104,1,0,[0u64,surface,0u64,3u64,ptr(p+56)])
+    if !hook(role,p,s.queue,5) {return false}
+    let _ = Native.request(role,0,0,1,0,[w.to_u64(),h.to_u64()])
+    anchor_layer(l,corner)
+    let _ = Native.request(role,3,0,1,0,[16u64,16,16,16])
+    let _ = Native.request(role,4,0,1,0,[0u64])
+    let _ = Native.request(surface,6,0,Native.proxy_version(surface),0,[0u64])
+    if Native.roundtrip(s.display,s.queue) < 0 || ptr(p+8) != 1 {return false}
+    // SDL services the default queue even while the main window sleeps.
+    Native.assign(role,0)
+    true
+}

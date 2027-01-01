@@ -1,0 +1,25 @@
+namespace sonora
+// A panel click used to synchronously replace interface.json before the
+// first visible frame. Only an immutable snapshot crosses to the writer.
+// Keep one writer, and coalesce further clicks to the newest preference.
+const INTERFACE_SAVED:u64 = 0x8008
+struct WindowWrite {path:str,prefs:InterfacePrefs}
+priv fn write_window(move data:WindowWrite) -> bool needs {std.sys.Fs,Changes} {
+    let ok = save_interface(data.path,data.prefs)
+    let wake = [0u64;16]
+    wake[0] = INTERFACE_SAVED
+    let _ = Changes.post_event(mut wake)
+    ok
+}
+priv fn start_window_write(mut a:App) -> Option<std.sys.Thread<bool>> needs {std.sys.Threads,std.sys.Fs,Changes} {
+    let data = WindowWrite {path:interface_path(a),prefs:saved_interface(a)}
+    match std.sys.Thread.spawn(move data,std.sys.Thread.Options {},write_window) {
+        .Ok(thread) => .Some(move thread),
+        .Err(_) => {a.size_error = !save_interface(interface_path(a),saved_interface(a));.None}
+    }
+}
+priv fn finish_window_write(mut a:App,move pending:Option<std.sys.Thread<bool>>) -> bool {
+    let error = a.size_error
+    if move pending is .Some(thread) {a.size_error = !std.sys.Thread.join(move thread)}
+    error != a.size_error
+}

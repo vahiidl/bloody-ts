@@ -1,0 +1,116 @@
+namespace sonora
+
+test "a departed person keeps only local contact and same-owner history actions" {
+    provide {Unicode} {
+        for width in [800i32,1600] {
+            let a = alert_app()?
+            a.width = width
+            let uid = "$TEST_PIN:BBBBBBBBBBBBBBBBBBBBBBBBBBA="
+            let e = server_welcome(a,TEST_PIN)
+            e.event = "roster"
+            e.rooms[1].people = [Person {uid:uid.clone(),name:"Bo"}]
+            assert receive(mut a.chat,mut a.d,e)?
+            inspect_person(mut a,uid)
+            assert receive(mut a.chat,mut a.d,Notice {event:"message",session:1,kind:"direct",target:uid.clone(),uid:uid.clone(),author:"Bo",body:"Hi!"})?
+            e.rooms[1].people = []
+            assert receive(mut a.chat,mut a.d,e)?
+            assert person_panel(a) && !visible_person(a) && !show_channel(a) && a.person_name == "Bo"
+            let stops = panel_stops(a,a.panel)
+            assert stops.len() == 3 && stops[0].id == "contact" && stops[1].id == "history"
+            let b = stops[if width == 800 {0} else {1}].box
+            person_click(mut a,b.x+2,b.y+2)
+            if width == 800 {
+                assert a.home.page == "contact" && a.home.book.value.name == "Bo" && a.home.book.value.uid == uid[65..93]
+            } else {
+                assert a.chat.kind == "past" && past_uid(a) == uid
+            }
+            assert a.chat.outbound.is_empty() && !person_panel(a)
+        }
+    }
+}
+
+test "narrow device levels sit underneath their own menu with room for System default" {
+    for compact in [false,true] {
+        for h in [600i32,760] {
+            let a = voice_window(compact,800,h)
+            for i in [V_INPUT,V_OUTPUT] {
+                let device = voice_control(a,i)
+                let gain = voice_control(a,if i == V_INPUT {V_INPUT_GAIN} else {V_OUTPUT_GAIN})
+                assert device.w >= 230 && device.y+device.h <= gain.y
+                assert gain.y+gain.h <= voice_row(a,if i == V_INPUT {V_OUTPUT} else {V_NOISE}).y
+            }
+            assert voice_grid(a).h == setting_height(a)
+            assert voice_grid(a).listen > voice_grid(a).noise+3*voice_grid(a).h
+            reveal_voice(mut a,V_ECHO)
+            assert voice_row(a,V_ECHO).y+voice_grid(a).h <= a.height
+        }
+    }
+}
+
+test "home keeps header actions at the window edge and centres cards and retry controls" {
+    provide {Native,std.Unsafe} {
+        for compact in [false,true] {
+            let a = server_app()
+            a.width = 1600
+            a.height = 900
+            a.compact = compact
+            a.home.page = ""
+            a.chat.saved.push(Saved {address:a.chat.address.clone(),name:"Riley",bookmark:true})
+            let c = Canvas {width:a.width,height:a.height,clip_bottom:a.height,pixels:Vec.filled<u32>(1440000,0)}
+            let lib = 0u64
+            assert Native.ft(mut lib) == 0
+            defer finish(lib)
+            defer close_fonts(c)
+            assert fonts(mut c,lib)
+            server_screen(mut c,a)
+            let s = sizes(a)
+            let added = false
+            let address = false
+            for hit in c.home_hits {
+                if hit.slot == ADD_SERVER {added = hit.box.x+hit.box.w == home_x(a)+home_width(a)}
+                if hit.slot == SLOT_ADDRESS {address = hit.box.x == home_x(a)+s.card_inside}
+            }
+            assert added && address
+            a.home.page = "add"
+            a.home.attempt = true
+            for busy in [true,false] {
+                a.chat.connecting = busy
+                c.home_hits.clear()
+                server_screen(mut c,a)
+                let button = false
+                for hit in c.home_hits {
+                    if hit.slot == SLOT_CONNECT {
+                        button = hit.box.w > 0 && hit.box.y >= s.header && hit.box.y+hit.box.h <= a.height
+                        if busy {assert hit.box.x*2+hit.box.w == a.width+side_width(a)-s.frame}
+                    }
+                }
+                assert button
+            }
+        }
+    }
+}
+
+test "empty search clears the query and resets the selection, empty inbox offers Done" {
+    provide {Unicode,Native,std.Unsafe} {
+        let a = find_fixture()?
+        a.focused = true
+        a.width = 1280
+        a.height = 800
+        find_query(mut a,"no such message")
+        let layout = find_layout(a)
+        assert previewing(a) && layout.count == 0 && layout.box == search_box(a)
+        a.finder.messages.page = "search"
+        library_command(mut a,"clear_query",0)
+        assert a.finder.pending && a.finder.query.is_empty() && a.editor.caret == 0 && a.editor.anchor == 0
+        find_close(mut a)
+        key_event(mut a,"Inbox",false,false,true,1)
+        find_refresh(mut a)
+        let list:Vec<Background> = []
+        inbox_service(mut a,mut list)
+        a.finder.shown = a.finder.revision
+        let l = inbox_layout(a)
+        assert l.count == 0 && l.box.h-l.head >= prompt_height(sizes(a))
+        inbox_key(mut a,"Return",false,false)
+        assert a.guard.mode.is_empty()
+    }
+}

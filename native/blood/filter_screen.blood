@@ -1,0 +1,66 @@
+namespace sonora
+priv fn filter_button(mut c: Canvas,a: App,b: Area,cmd: str,i: u64,label: str) needs {Native,std.Unsafe} {
+    let focus = a.finder.messages.focus == c.library_view.buttons.len().to_i32()
+    c.library_view.buttons.push(LibraryHit {box:b,cmd:cmd.clone(),index:i})
+    if cmd != "drop" {ui_button(mut c,b,label,if cmd == "filter" {"neutral"} else {"tab"},focus);return}
+    let s = sizes(a)
+    let t = c.theme
+    let over = hot(mut c,b,phrase(c.lang,"Remove {label}",["label","$label"]))
+    fill(mut c,b,s.row_radius,row_color(t,true,over,c.ui.down,t.canvas))
+    if focus && c.ui.keyboard {ui_focus(mut c,b)}
+    ui_text(mut c,area(b.x+s.gap,b.y,b.w-2*s.gap-s.icon,b.h),label,s.small,true,t.ink,false)
+    icon_at(mut c,"close",b.x+b.w-s.icon-s.tight,b.y+(b.h-s.icon)/2,s.icon.to_u64(),t.dim)
+}
+priv fn filter_bar(mut c: Canvas,a: App,b: Area) -> i32 needs {Native,std.Unsafe} {
+    let m: view MessageSearch = a.finder.messages
+    let s = sizes(a)
+    let y = b.y
+    let x = b.x
+    let w = if b.w >= 480 {b.w/5+s.gap} else {b.w/3}
+    if !m.chat.is_empty() {
+        filter_button(mut c,a,area(x,y,w,b.h),"filter",0,if m.group.is_empty() {tr(c.lang,"This server")} else {tr(c.lang,"This chat")})
+        x += w+s.tight
+    }
+    let narrow = b.w < 480
+    for i in 0..5 {
+        if narrow && i == 2 {x = b.x;y += b.h+s.tight}
+        let n = if narrow && i < 2 {2-i} else {5-i}
+        let width = (b.x+b.w-x+s.tight)/n.to_i32()-s.tight
+        filter_button(mut c,a,area(x,y,width,b.h),"facet",i,tr(c.lang,FILTER_NAMES[i]))
+        x += width+s.tight
+    }
+    x = b.x
+    y += b.h+s.gap
+    for i in 0..m.chips.len() {
+        let f: view SearchFacet = m.chips[i]
+        let value = if f.distinct.is_empty() {f.label.clone()} else {f.distinct.clone()}
+        let label = if f.kind == 4 {tr(c.lang,"Has link")} else {"${tr(c.lang,FILTER_NAMES[f.kind])} · $value"}
+        let width = least(b.w/2-s.tight,shape_text(c.fonts,label,true,true).width+3*s.gap+s.icon)
+        if x+width > b.x+b.w {x = b.x;y += b.h+s.tight}
+        filter_button(mut c,a,area(x,y,width,b.h),"drop",i,label)
+        x += width+s.tight
+    }
+    if !m.chips.is_empty() {y += b.h+s.gap}
+    y
+}
+priv fn filter_suggestions(mut c: Canvas,a: App,b: Area) needs {Native,std.Unsafe} {
+    let m: view FilterMenu = a.finder.messages.menu
+    let s = sizes(a)
+    let h = most(s.row,a.metrics.line+2*s.tight)
+    let n = std.num.min(m.rows.len(),least(6,most(0,(b.h-h)/h)).to_u64())
+    let start = m.selected+1-std.num.min(m.selected+1,n)
+    ui_text(mut c,area(b.x,b.y,b.w,h),m.prompt,s.small,true,c.theme.dim,false)
+    for i in start..start+n {
+        let r: view SearchFacet = m.rows[i]
+        let row = area(b.x,b.y+(1+(i-start).to_i32())*h,b.w,h)
+        c.library_view.buttons.push(LibraryHit {box:row,cmd:"choose",index:i})
+        if r.distinct.is_empty() && r.entry < a.d.entries.len() && (if r.kind == 0 {a.d.entries[r.entry].row.uid == r.id} else {"room/${a.d.entries[r.entry].rid}" == r.id}) {
+            find_result(mut c,a,row,r.entry,i == m.selected)
+            if r.kind == 0 {draw_portrait(mut c,a,r.id,area(row.x+most(10,s.inset),row.y+(row.h-s.avatar)/2,s.avatar,s.avatar))}
+        } else {
+            ui_row(mut c,row,c.theme.floating,i == m.selected,false)
+            let label = if !r.distinct.is_empty() {r.distinct.clone()} else if r.id.starts_with("direct/") {phrase(c.lang,"{label} · Private",["label","${r.label}"])} else if r.id.is_empty() && r.kind < 2 {phrase(c.lang,"{label} · By name",["label","${r.label}"])} else {r.label.clone()}
+            ui_text(mut c,inset(row,s.gap),label,s.body,false,c.theme.ink,false)
+        }
+    }
+}

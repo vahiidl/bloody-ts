@@ -1,0 +1,52 @@
+namespace sonora
+
+@derive(Eq) struct FriendRoute {address: str = "", uid: str = "", session: u64 = 0, ticket: u64 = 0}
+priv fn friend_available(a: App,r: FriendRoute) -> bool {
+    if r.session != a.chat.session || r.address != a.chat.address || r.ticket == 0 {return false}
+    let i = live_contact(a,r.uid) ?? {return false}
+    a.d.entries[i].ticket == r.ticket
+}
+// Keep only the addresses where a known friend is visible. A snapshot is
+// informational. Only live_contact on the active server authorizes actions.
+priv fn refresh_friends(mut a: App,list: Vec<Background>) {
+    a.deck.friends = Map.new<str,Vec<FriendRoute>>()
+    for person in a.chat.contacts {
+        if person.state != "friend" {continue}
+        let addresses: Vec<FriendRoute> = []
+        for b in list {
+            if b.state.chat.profile != a.chat.profile {continue}
+            if live_contact(b.state,person.uid) is .Some(i) {
+                addresses.push(FriendRoute {address:b.state.chat.address.clone(),session:b.state.chat.session,
+                    uid:person.uid.clone(),ticket:b.state.d.entries[i].ticket})
+            }
+        }
+        if !addresses.is_empty() {a.deck.friends.insert(person.uid.clone(),move addresses)}
+    }
+}
+priv fn friend_servers(a: App,uid: str) -> str {
+    let addresses = a.deck.friends.get_view(uid) ?? {return ""}
+    let names: Vec<str> = []
+    for route in addresses {
+        let address = route.address.clone()
+        let i = saved_index(a.chat,address)
+        let name = if i < a.chat.saved.len() {server_title(a.chat.saved[i])} else {address.clone()}
+        names.push(if name == address {address.clone()} else {"$name ($address)"})
+    }
+    std.text.join(names,", ")
+}
+priv fn update_parked_contacts(mut a: App,mut list: Vec<Background>) {
+    for i in 0..list.len() {
+        if a.chat.profile != list[i].state.chat.profile {continue}
+        list[i].state.chat.contacts = a.chat.contacts.clone()
+        apply_blocks(mut list[i].state.chat)
+        if list[i].state.speaker.passive {refresh_listener_levels(mut list[i])}
+        if voice_live(list[i].state) {
+            if a.deck.listening == list[i].state.chat.address && a.audio.session == list[i].state.chat.session {audio_command(mut a.audio,"levels",true)}
+            else {audio_command(mut list[i].state.audio,"levels",true)}
+            list[i].armed = false
+            list[i].helper.quiet = false
+        }
+    }
+    refresh_badges(mut a,list)
+    refresh_friends(mut a,list)
+}

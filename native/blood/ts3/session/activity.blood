@@ -1,0 +1,26 @@
+namespace ts3session
+
+// A visible roster is not a log. Capture actual membership notices while
+// their peer and channel still exist, without treating subscriptions as joins.
+@derive(std.Json) priv struct Activity {
+    kind: str, uid: str, person: str, room: u64, channel: str, prior: str, at: i64
+}
+@derive(std.Json) priv struct ActivityBatch {
+    event: str = "recent", session: u64, recent: Vec<Activity>
+}
+priv fn observed(mut a: Active,i: u64,kind: str,prior: str,at: i64) {
+    if a.phase != .Ready || i >= a.peers.len() || a.peers[i].hidden || !timestamp(at) {return}
+    let room = a.peers[i].room
+    let j = room_index(a,room)
+    if j >= a.rooms.len() {return}
+    let event = Activity {kind:kind.clone(),uid:scoped(a,a.peers[i].uid),person:a.peers[i].name.clone(),
+        room,channel:a.rooms[j].name.clone(),prior:prior.clone(),at}
+    if a.recent.len() >= 128 {let _ = a.recent.try_remove(0)}
+    a.recent.push(event)
+}
+// The session commits the authoritative roster first, including during
+// deferred joins. Activity is an independent, bounded display-only batch.
+pub fn take_activity(mut s: Session) -> Option<str> {
+    if s.active.recent.is_empty() || !ready(s) || s.active.pending.moved {return .None}
+    .Some(std.json.encode(ActivityBatch {session:generation(s),recent:std.mem.take(mut s.active.recent)}))
+}

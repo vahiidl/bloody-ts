@@ -1,0 +1,217 @@
+namespace sonora
+
+// Only the current job owns a negotiated transfer key. Pending jobs keep
+// the channel incarnation and metadata, never a reusable network request.
+struct TransferJob {
+    room: u64, scope: str, dir: str, name: str, local: str, form: str,
+    partial: str = "", size: u64 = 0, date: u64 = 0, bytes: u64 = 0,
+    state: str = "Queued", error: str = "", speed: u64 = 0
+}
+struct Transfers {
+    session: u64 = 0, jobs: Vec<TransferJob> = [], current: u64 = 0,
+    work: Files = Files {id:16384}, folder: str = "", since: u64 = 0
+}
+priv fn transfer_command(mut a: App,cmd: str,index: u64) {
+    a.files.focus = -1
+    a.files.view = LibraryView {}
+    if cmd == "queue" || cmd == "back_files" {
+        a.files.queue = cmd == "queue"
+        a.files.offset = 0
+        return
+    }
+    if index >= a.transfers.jobs.len() {return}
+    let state = a.transfers.jobs[index].state.clone()
+    if cmd == "folder" {a.transfers.folder = std.path.parent(a.transfers.jobs[index].local) ?? "";return}
+    if cmd == "pause" && (state == "Queued" || state == "Active") {
+        a.transfers.jobs[index].state = "Paused"
+        if state == "Active" {a.transfers.work.stopped = true}
+    } else if cmd == "retry" && (state == "Failed" || state == "Paused") && a.transfers.current != index+1 {
+        a.transfers.jobs[index].state = "Queued"
+        a.transfers.jobs[index].error = ""
+    } else if cmd == "clear" && a.transfers.current != index+1 {
+        let _ = a.transfers.jobs.try_remove(index)
+        if a.transfers.current > index+1 {a.transfers.current -= 1}
+    }
+}
+priv fn enqueue_transfer(mut a: App) {
+    let q = std.json.decode<FileRequest>(a.files.outbound) ?? {return}
+    if q.kind != "put" && q.kind != "get" {return}
+    a.files.pending = ""
+    a.files.outbound = ""
+    if a.transfers.session != q.session {a.transfers = Transfers {session:q.session}}
+    let f: view Files = a.files
+    let job = TransferJob {room:q.room,scope:f.scope.clone(),dir:f.path.clone(),local:f.local.clone(),form:f.form.clone(),name:f.name.clone(),size:q.ticket}
+    if q.kind == "get" {
+        for e in f.entries {if e.name == f.name {job.size = e.size;job.date = e.date}}
+        let fields: Vec<str> = [a.chat.uid.clone(),q.target.clone(),"${q.room}","${job.size}","${job.date}",f.local.clone()]
+        let digest = std.crypto.sha256(std.json.encode(fields))
+        job.partial = ".bloody-ts-${std.enc.hex_str(digest)}.part"
+    }
+    for j in a.transfers.jobs {
+        if j.local == job.local && j.state != "Done" {a.files.error = "Already in Transfers. Resume or remove it there.";return}
+    }
+    if a.transfers.jobs.len() >= 128 {a.files.error = "Remove finished transfers first.";return}
+    a.transfers.jobs.push(move job)
+    a.files.form = ""
+    a.files.queue = true
+    a.files.offset = 0
+    a.files.dropped = false
+    a.files.note = ""
+    a.files.view = LibraryView {}
+    a.unsaved = false
+}
+priv fn pause_transfers(mut q: Transfers) {
+    if q.current == 0 {return}
+    q.jobs[q.current-1].state = "Paused"
+    q.current = 0
+    q.work = Files {id:q.work.id}
+}
+priv fn queue_busy(q: Transfers) -> bool {
+    q.current != 0 && !q.work.pending.is_empty() && q.work.pending != "transfer"
+}
+priv fn transfer_result(mut q: Transfers,r: FileReply) {
+    if r.session != q.session || q.current == 0 || q.work.id != r.id {return}
+    let checking = q.work.pending == "list" && !q.work.verifying
+    file_result(mut q.work,r)
+    let j: view TransferJob = q.jobs[q.current-1]
+    if !q.work.error.is_empty() {return}
+    if checking && !q.work.stopped {
+        for e in r.entries {
+            if !e.folder && e.name == j.name && e.size == j.size && e.date == j.date {
+                file_query(mut q.work,"get",child_path(j.dir,j.name),"",q.work.seek)
+                return
+            }
+        }
+        q.work.error = "The file changed. Download it again."
+    } else if r.kind == "get" && j.size != r.size {
+        q.work.plan = ""
+        q.work.pending = ""
+        q.work.error = "The file size changed. Download it again."
+    }
+}
+priv fn start_job(mut q: Transfers,index: u64) needs {std.os.Libc} {
+    q.current = index+1
+    q.jobs[index].state = "Active"
+    let j: view TransferJob = q.jobs[index]
+    q.work = Files {session:q.session,id:q.work.id,scope:j.scope.clone(),room:j.room,path:j.dir.clone(),name:j.name.clone(),
+        form:j.form.clone(),local:j.local.clone(),partial:j.partial.clone(),size:j.size}
+    let path = child_path(j.dir,j.name)
+    if j.form == "put" {file_query(mut q.work,"put",path,"",j.size);return}
+    let dir = std.path.parent(j.local) ?? ""
+    if file_exists("$dir/${j.partial}",false) {
+        let st = local_info("$dir/${j.partial}") ?? {q.work.error = "Cannot read partial file.";return}
+        if !st.regular || st.size > j.size {q.work.error = "Cannot resume this file.";return}
+        q.work.seek = st.size
+    }
+    if q.work.seek > 0 {file_query(mut q.work,"list",j.dir,"",0)}
+    else {file_query(mut q.work,"get",path,"",0)}
+}
+priv fn transfer_ready(a: App) -> bool {
+    if a.transfers.jobs.is_empty() || a.transfers.current != 0 || a.pictures.waiting ||
+       !a.files.pending.is_empty() || !a.chat.pending.kind.is_empty() {return false}
+    for j in a.transfers.jobs {if j.state == "Queued" {return true}}
+    false
+}
+priv fn service_transfers(mut a: App,mut p: Helper) -> bool needs {Child,std.os.Libc,Native} {
+    if a.transfers.jobs.is_empty() {if p.process != 0 {stop(mut p)};return false}
+    if a.chat.session != a.transfers.session || !a.chat.connected || a.privacy {
+        stop(mut p)
+        a.transfers = Transfers {}
+        return true
+    }
+    if !a.transfers.folder.is_empty() {
+        let dir = std.mem.take(mut a.transfers.folder)
+        let url = "file://"
+        for part in dir.split("/") {if !part.is_empty() {url.push("/${encoded_path(part)}")}}
+        if dir == "/" {url.push("/")}
+        provide {std.mem.Arena} {
+            let value = std.ffi.CStr.from_str(url) ?? {return true}
+                if !Native.open_url(value) {a.files.error = "Cannot open the folder."}
+        }
+        return true
+    }
+    if a.transfers.current == 0 {
+        if !transfer_ready(a) {return false}
+        for i in 0..a.transfers.jobs.len() {
+            if a.transfers.jobs[i].state == "Queued" {
+                start_job(mut a.transfers,i)
+                a.transfers.since = 0
+                break
+            }
+        }
+        if a.transfers.current == 0 {return false}
+    }
+    let i = a.transfers.current-1
+    let dirty = false
+    if !a.d.rooms.contains("1/${a.transfers.work.room}") || a.transfers.work.scope != scope_key(a.chat,"room","${a.transfers.work.room}") {
+        a.transfers.work.error = "Channel unavailable."
+        a.transfers.work.pending = ""
+    }
+    if a.transfers.work.pending == "transfer" {
+        if a.transfers.since == 0 {a.transfers.since = now()}
+        dirty = advance_file(mut a.transfers.work,mut p)
+        if dirty {
+            let bytes = a.transfers.work.bytes
+            a.transfers.jobs[i].bytes = bytes
+            let elapsed = (now()-a.transfers.since)/1000000
+            if elapsed > 0 && bytes >= a.transfers.work.seek {
+                a.transfers.jobs[i].speed = (bytes-a.transfers.work.seek)*1000/elapsed
+            }
+        }
+    }
+    if !a.transfers.work.pending.is_empty() {return dirty}
+    stop(mut p)
+    let error = a.transfers.work.error.clone()
+    if a.transfers.jobs[i].state != "Paused" {
+        a.transfers.jobs[i].state = if error.is_empty() {"Done"} else {"Failed"}
+        a.transfers.jobs[i].error = error
+    }
+    if !a.transfers.work.verifying && a.transfers.jobs[i].form == "put" && a.transfers.jobs[i].state == "Done" &&
+        a.files.room == a.transfers.work.room && a.files.path == a.transfers.work.path && a.files.form.is_empty() {
+        a.files.entries = std.mem.take(mut a.transfers.work.entries)
+    }
+    a.transfers.current = 0
+    a.transfers.work = Files {id:a.transfers.work.id}
+    true
+}
+priv fn transfer_rows(mut c: Canvas,a: App,b: Area) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    let t = c.theme
+    let h = 2*s.line+2*s.pad+s.tight
+    let y = b.y
+    let jobs: view Vec<TransferJob> = a.transfers.jobs
+    let info = if upload_denied(a) {REFUSED_UPLOAD} else if jobs.is_empty() {tr(c.lang,"No transfers yet.")} else {tr(c.lang,"Downloads resume where they stopped. Uploads restart.")}
+    ui_text(mut c,area(b.x,y,b.w,s.line),if a.files.error.is_empty() {info} else {tr(c.lang,a.files.error)},s.small,false,t.dim,false)
+    y += s.line+s.gap
+    let rows = most(1,(a.height-y)/h)
+    c.library_view.rows = rows
+    c.library_view.limit = most(0,jobs.len().to_i32()-rows)
+    let first = least(a.files.offset,c.library_view.limit).to_u64()
+    for i in first..std.num.min(jobs.len(),first+rows.to_u64()) {
+        let j: view TransferJob = jobs[i]
+        let active = j.state == "Active"
+        let pause = active || j.state == "Queued"
+        let done = j.state == "Done"
+        let action = if done {tr(c.lang,"Open folder")} else if pause {tr(c.lang,"Pause")} else if j.state == "Paused" {tr(c.lang,"Resume")} else {tr(c.lang,"Retry")}
+        let right = b.x+b.w
+        let box = area(right-s.add_width-s.icon_button-s.gap,y+s.pad,s.add_width,s.small_button)
+        ui_button(mut c,box,action,"",false)
+        c.library_view.buttons.push(LibraryHit {box,cmd:if done {"folder"} else if pause {"pause"} else {"retry"},index:i})
+        if !pause {
+            let close = area(right-s.icon_button,box.y,s.icon_button,s.small_button)
+            ui_icon(mut c,close,"close",tr(c.lang,"Remove from list"),"",false)
+            c.library_view.buttons.push(LibraryHit {box:close,cmd:"clear",index:i})
+        }
+        let width = box.x-b.x-s.gap
+        let label = if j.form == "put" {"↑"} else {"↓"}
+        ui_text(mut c,area(b.x,y+s.gap,width,s.line),"$label  ${j.name}",s.body,true,t.ink,false)
+        let detail = if !j.error.is_empty() {tr(c.lang,j.error)} else if done {phrase(c.lang,"Saved · {amount}",["amount","${local_size(c.lang,j.size)}"])}
+            else {phrase(c.lang,"{state} · {done} of {total}",["state",tr(c.lang,j.state),"done",local_size(c.lang,j.bytes),"total",local_size(c.lang,j.size)])}
+        if active {detail.push(" · ${local_size(c.lang,j.speed)}/s")}
+        ui_text(mut c,area(b.x,y+s.gap+s.line,width,s.line),detail,s.small,false,if j.error.is_empty() {t.dim} else {t.alert},false)
+        y += h
+        fill(mut c,area(b.x,y-s.gap,b.w,s.tight),2,t.line)
+        let fraction = if done {1.0} else if j.size == 0 {0.0} else {std.num.min(j.bytes,j.size).to_f64()/j.size.to_f64()}
+        fill(mut c,area(b.x,y-s.gap,(fraction*b.w.to_f64()).to_i32(),s.tight),2,t.accent)
+    }
+}

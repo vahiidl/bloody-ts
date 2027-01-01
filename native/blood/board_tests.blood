@@ -1,0 +1,243 @@
+namespace sonora
+
+test "pad shortcuts pin the speaker and mute or focus loss cancels queued playback" {
+    let a = voice_window(true,320,400)
+    a.chat.pin = TEST_PIN
+    a.chat.uid = "self"
+    let row = Row {key:"x",server:"s",name:"Me",path:"Lobby",uid:"self"}
+    a.d.entries.push(Entry {row,room:0,sid:1,rid:2,depth:0,parent:0,index:"",place:"",ticket:21})
+    a.d.people.insert("1/self",0)
+    board_open(mut a)
+    let key = Chord {code:0x40000042,mods:0}
+    board_action(mut a,1)
+    pad_option(mut a,0)
+    pad_key(mut a,key)
+    assert pad_reserved(a.audio.prefs,key)
+    assert pad_press(mut a,key,false) && a.audio.board.playing < 0
+    a.audio.mic = true
+    a.audio.want_mic = true
+    a.audio.whisper.sending = "Captain"
+    assert pad_press(mut a,key,false) && a.audio.board.playing < 0
+    a.audio.whisper.sending = ""
+    a.audio.testing = true
+    assert pad_press(mut a,key,false) && a.audio.board.playing < 0
+    a.audio.testing = false
+    assert pad_press(mut a,key,false) && a.audio.board.playing == 0
+    let cmd = a.audio.queue[a.audio.queue.len()-1].clone()
+    assert cmd.pin == TEST_PIN && cmd.ticket == 21 && cmd.room == 2 && cmd.session == 11 && cmd.clip == 1
+    voice_toggle(mut a.audio,0)
+    voice_toggle(mut a.audio,0)
+    assert a.audio.board.playing < 0
+    for q in a.audio.queue {assert q.action != "board" || !q.on}
+    assert pad_press(mut a,key,false) && a.audio.board.playing == 0
+    board_action(mut a,3)
+    pad_option(mut a,0)
+    voice_focus(mut a.audio,false)
+    assert a.audio.board.picking == -1 && a.audio.board.playing < 0
+    for q in a.audio.queue {assert q.action != "board" || !q.on}
+    a.chat.pin = "another"
+    assert !pad_press(mut a,key,false)
+    a.chat.pin = TEST_PIN
+    a.chat.connected = false
+    assert !pad_press(mut a,key,false)
+}
+
+test "sound sets and custom pads persist and empty slots skip key and delete" {
+    let a = voice_window(true,320,400)
+    a.chat.pin = TEST_PIN
+    adjust_voice(mut a,V_SOUNDS,false)
+    let set = bank_box(a,10)
+    alert_click(mut a,set.x+1,set.y+1)
+    assert a.alerts.choice.field == 10
+    alert_key(mut a,"Down",false)
+    alert_key(mut a,"Return",false)
+    assert a.alerts.preview == ARRIVE
+    a.alerts.row = 2
+    adjust_cue(mut a,55)
+    assert a.alerts.preview == 2
+    assert a.alerts.prefs.bank == 1 && a.alerts.save
+    let prefs = std.json.decode<AlertPrefs>(std.json.encode(a.alerts.prefs))?
+    assert prefs.bank == 1 && cue_set(ARRIVE,50,1) != cue_pcm(ARRIVE,50)
+    assert cue_set(ARRIVE,50,2) != cue_set(ARRIVE,50,1)
+    let tab = settings_tab(a,PAGE_BOARD)
+    voice_click(mut a,tab.x+1,tab.y+1)
+    assert a.audio.board.page
+    a.audio.board.row = 6
+    board_key(mut a,"Tab",false)
+    assert a.audio.board.row == BOARD_LEVEL
+    board_key(mut a,"Tab",true)
+    board_key(mut a,"Return",false)
+    assert a.audio.board.browse == 3
+    pad_chosen(mut a,"/Music/audio.wav")
+    let v = std.json.decode<VoicePrefs>(std.json.encode(a.audio.prefs))?
+    assert v.pads.len() == 1 && v.pads[0].path == "/Music/audio.wav"
+    board_key(mut a,"Tab",false)
+    assert a.audio.board.row == 7
+    board_key(mut a,"Return",false)
+    pad_option(mut a,2)
+    assert a.audio.prefs.pads.is_empty() && a.audio.board.row == 0
+}
+
+test "soundboard pad targets never overlap in either density or column count" {
+    for compact in [true,false] {
+        for w in [320i32,1280] {
+            let a = voice_window(compact,w,400)
+            board_open(mut a)
+            for i in 0i32..7 {
+                let b = board_box(a,i)
+                assert b.x >= 0 && b.w > 0 && b.h > 0 && b.x+b.w <= w && b.y+b.h <= a.height
+                for j in 0i32..i {
+                    let p = board_box(a,j)
+                    assert b.x >= p.x+p.w || b.y >= p.y+p.h || b.x+b.w <= p.x || b.y+b.h <= p.y
+                }
+            }
+        }
+    }
+}
+
+test "tile menu reaches all 24 files and renaming preserves the shortcut and path" {
+    provide {Native,Unicode,std.Unsafe} {
+        let a = voice_site(TEST_PIN,11)
+        sync_voice(mut a)
+        let dock = voice_button(a,-1)
+        chat_click(mut a,dock.x+1,dock.y+1,false,0)
+        assert a.audio.board.quick
+        board_action(mut a,BOARD_DONE)
+        assert !a.audio.board.quick && a.audio.board.page
+        a.width = 320
+        a.height = 400
+        for i in 3i32..27 {
+            let rows = pad_rows(a)
+            assert rows.len() == (i*2+1).to_u64()
+            let add = rows[rows.len()-1]
+            board_action(mut a,add)
+            assert a.audio.board.browse == i
+            pad_chosen(mut a,"/Music/clip$i.wav")
+        }
+        assert pad_rows(a).len() == 54
+        board_scroll(mut a,99)
+        let menu = board_box(a,53)
+        assert menu.w > 0 && menu.y+menu.h < board_box(a,BOARD_LEVEL).y
+        board_click(mut a,menu.x+1,menu.y+1)
+        board_key(mut a,"Return",false)
+        process_event(mut a,[0x300u64,0,0,0x40000042u64<<32,0])
+        board_click(mut a,menu.x+1,menu.y+1)
+        let r = inset(board_menu(a),sizes(a).menu_pad)
+        board_click(mut a,r.x+1,r.y+sizes(a).menu_row+1)
+        assert a.audio.board.rename == 26
+        a.audio.board.text = "Bell"
+        process_event(mut a,[0x300u64,0,0,13u64<<32,0])
+        let p = pad_at(a,26)
+        assert p.name == "Bell" && p.key.code == 0x40000042 && p.path == "/Music/clip26.wav"
+        board_click(mut a,menu.x+1,menu.y+1)
+        pad_option(mut a,2)
+        assert pad_rows(a).len() == 53 && pad_at(a,26).path.is_empty()
+    }
+}
+
+test "leaving a tile menu or rename cannot swallow the next shortcut" {
+    let a = voice_site(TEST_PIN,11)
+    sync_voice(mut a)
+    a.audio.mic = true
+    a.audio.want_mic = true
+    a.audio.sound = true
+    let key = Chord {code:0x40000042,mods:0}
+    store_pad(mut a,Pad {pin:TEST_PIN,slot:0,key})
+    board_open(mut a)
+    board_action(mut a,1)
+    pad_option(mut a,1)
+    let tab = settings_tab(a,PAGE_VOICE)
+    voice_click(mut a,tab.x+1,tab.y+1)
+    assert a.audio.board.rename < 0
+    board_open(mut a)
+    board_action(mut a,1)
+    let close = voice_close(a)
+    voice_click(mut a,close.x+1,close.y+1)
+    sync_voice(mut a)
+    assert pad_press(mut a,key,false) && a.audio.board.playing == 0
+}
+
+test "the dock gives a wide name the Soundboard shortcut space in both densities" {
+    for compact in [false,true] {
+        let a = voice_window(compact,1280,800)
+        let s = sizes(a)
+        let slot = voice_button(a,-1)
+        if compact {assert slot.w == 0;continue}
+        assert slot.w > 0
+        a.columns.dock_name = slot.x-dock_text_left(s)-s.tight+1
+        let board = voice_button(a,-1)
+        assert board.w == 0 && !board.has(slot.x+1,slot.y+1)
+        assert own_area(a).x+own_area(a).w == voice_button(a,0).x && own_area(a).has(slot.x+1,slot.y+1)
+        for stop in area_stops(a) {assert stop.id != "board"}
+        a.width = LARGE
+        assert voice_button(a,-1).w > 0
+    }
+}
+
+test "the clip menu previews locally with no mic, voice command or broadcast" {
+    provide {std.sys.Host,Chime,std.Unsafe,std.os.Libc} {
+        if (std.os.env("SDL_AUDIO_DRIVER") ?? "") != "dummy" {return}
+        let a = voice_site(TEST_PIN,11)
+        sync_voice(mut a)
+        board_open(mut a)
+        a.audio.queue.clear()
+        let player = Player {}
+        defer close_player(mut player)
+        a.audio.board.playing = 1
+        board_action(mut a,1)
+        pad_option(mut a,3)
+        assert a.audio.board.preview < 0 && a.audio.board.playing == 1
+        a.audio.board.playing = -1
+        board_action(mut a,1)
+        board_key(mut a,"Up",false)
+        board_key(mut a,"Return",false)
+        assert a.audio.board.preview == 0 && local_preview(mut a,mut player,1)
+        assert player.stream != 0 && a.audio.board.playing < 0
+        assert a.audio.queue.is_empty() && !a.audio.want_mic && !a.audio.mic
+        board_action(mut a,BOARD_STOP)
+        assert local_preview(mut a,mut player,2)
+        assert player.stream == 0 && a.audio.queue.is_empty()
+    }
+}
+
+test "the dock opens channel playback over chat and Manage still reaches settings" {
+    provide {Native,Unicode,std.Unsafe} {
+        for compact in [false,true] {
+            let a = voice_site(TEST_PIN,11)
+            a.compact = compact
+            sync_voice(mut a)
+            a.audio.mic = true;a.audio.want_mic = true;a.audio.sound = true
+            quick_sounds(mut a)
+            sync_voice(mut a)
+            assert a.audio.board.quick && quick_panel(a).y+quick_panel(a).h < voice_button(a,-1).y
+            let hit = quick_box(a,0)
+            voice_click(mut a,hit.x+4,hit.y+4)
+            assert a.audio.board.playing == 0
+            let stop = quick_box(a,BOARD_STOP)
+            voice_click(mut a,stop.x+4,stop.y+4)
+            assert a.audio.board.playing < 0
+            voice_key(mut a,"Escape",false)
+            assert a.guard.mode.is_empty()
+            quick_sounds(mut a)
+            voice_click(mut a,1,1)
+            assert a.guard.mode.is_empty()
+        }
+    }
+}
+
+test "the headphones on a quick tile preview locally with no microphone" {
+    let a = voice_site(TEST_PIN,11)
+    sync_voice(mut a)
+    quick_sounds(mut a)
+    for compact in [false,true] {
+        a.compact = compact
+        a.audio.prefs.sound = false
+        let preview = quick_box(a,1)
+        assert preview.w == 28
+        let before = a.audio.queue.len()
+        board_click(mut a,preview.x+4,preview.y+4)
+        assert a.audio.board.preview == 0 && a.audio.board.playing < 0
+        assert !a.audio.mic && a.audio.queue.len() == before
+        board_action(mut a,BOARD_STOP)
+    }
+}

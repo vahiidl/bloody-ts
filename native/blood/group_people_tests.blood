@@ -1,0 +1,32 @@
+namespace sonora
+
+test "range skips channels, group confirmation does not use a chat draft and failures name the person" {
+    provide {Unicode} {
+        for kind in ["group_move","group_note","group_kick"] {
+            let a = server_app()
+            begin_session(mut a.chat,1,1)
+            let e = server_welcome(a,TEST_PIN)
+            e.rooms[0].people.push(Person {uid:"$TEST_PIN:BBBBBBBBBBBBBBBBBBBBBBBBBBA=",name:"Kai",ticket:4})
+            e.rooms[1].people.push(Person {uid:"$TEST_PIN:CCCCCCCCCCCCCCCCCCCCCCCCCCA=",name:"Maya",ticket:5})
+            let _ = receive(mut a.chat,mut a.d,e)?
+            a.start.home = false
+            let scope = chat_scope(a.chat)
+            a.chat.drafts.insert(scope.clone(),"unfinished")
+            assert select_people(mut a,1,64) && select_people(mut a,3,1)
+            assert a.chat.chosen.peers.len() == 2
+            people_open(mut a,kind)
+            if kind == "group_move" {tools_activate(mut a,DESTINATION,1)}
+            assert a.home.tools.members.len() == 2 && a.chat.outbound.is_empty()
+            a.home.tools.value = "Hi"
+            tools_activate(mut a,SLOT_CONNECT,2)
+            let id = a.chat.group.request
+            assert id > 0 && a.chat.outbound.contains("\"ticket\":4")
+            assert receive(mut a.chat,mut a.d,Notice {event:"action",session:1,id})?
+            group_next(mut a,3)
+            assert a.chat.group.request > id && a.chat.outbound.contains("\"ticket\":5")
+            assert receive(mut a.chat,mut a.d,Notice {event:"action",session:1,id:a.chat.group.request,error:"No permission"})?
+            assert a.chat.status.contains("Maya") && a.chat.status.contains("No permission") && a.chat.status.contains("1 of 2")
+            assert (a.chat.drafts.get(scope) ?? "") == "unfinished"
+        }
+    }
+}

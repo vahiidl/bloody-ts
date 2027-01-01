@@ -1,0 +1,143 @@
+namespace sonora
+priv fn family_roster() -> Notice fails {Invalid} {
+    std.json.decode<Notice>(r#"{"event":"roster","session":7,"joined":1,"rooms":[{"id":4,"parent":3,"name":"Gaming Room 1","people":[{"name":"Sam","uid":"b"}]},{"id":1,"name":"Lobby","people":[{"name":"Alice","uid":"a"}]},{"id":2,"name":"[cspacer7]Games"},{"id":3,"name":"Gaming","parent":0},{"id":5,"parent":4,"name":"Spectators"},{"id":6,"name":"[*spacer]---"},{"id":7,"name":"Music","people":[{"name":"Sam","uid":"c"}]}]}"#) ?? {fail Invalid {why:"fixture"}}
+}
+test "live slots follow the hierarchy and skip self and consecutive spacers in either direction" {
+    provide {Unicode,Native} {
+        for width in [320i32,1152] {
+            let d = Directory {}
+            let h = connected(mut d)?
+            assert receive(mut h,mut d,family_roster()?)?
+            let a = App {manager:true,d,chat:h,width,height:400,tree:true}
+            assert live_rows(a) == 10 && a.d.roster_rows[4] == 0
+            assert row_scope(a,5) == "direct/7/b" && row_scope(a,9) == "direct/7/c"
+            let old = chat_scope(a.chat)
+            edit_chat(mut a.chat,"Lobby draft",false)
+            chat_key(mut a,"Down",false,0)
+            assert highlighted(a) == row_scope(a,3)
+            chat_key(mut a,"Up",false,0)
+            assert highlighted(a) == old
+            let band = chat_row(a,2)
+            chat_click(mut a,band.x+40,band.y+2,true,1)
+            assert a.tree && highlighted(a) == old && a.chat.outbound.is_empty()
+            let row = chat_row(a,3)
+            chat_click(mut a,row.x+12,row.y+10,false,2)
+            assert live_rows(a) == 7 && highlighted(a) == row_scope(a,3)
+            assert receive(mut a.chat,mut a.d,family_roster()?)?
+            assert live_rows(a) == 7 && row_scope(a,6) == "direct/7/c"
+            chat_key(mut a,"Right",false,3)
+            assert live_rows(a) == 10
+            chat_key(mut a,"Right",false,4)
+            assert highlighted(a) == row_scope(a,4)
+            chat_key(mut a,"Right",false,5)
+            assert highlighted(a) == "direct/7/b"
+            chat_key(mut a,"Left",false,6)
+            assert highlighted(a) == row_scope(a,4)
+            chat_key(mut a,"Left",false,7)
+            assert live_rows(a) == 8 && chat_scope(a.chat) == old && a.chat.outbound.is_empty()
+            chat_key(mut a,"Right",false,8)
+            let person = chat_row(a,5)
+            chat_click(mut a,person.x+69,person.y+10,false,9)
+            assert chat_scope(a.chat) == "direct/7/b" && a.d.current == 0 && a.draft_focus
+            assert a.chat.drafts.get(old)? == "Lobby draft" && a.chat.outbound.is_empty()
+        }
+    }
+}
+test "a double click joins the rendered nested room and a hidden direct editor cannot mutate" {
+    provide {Native,std.Unsafe,Unicode} {
+        let d = Directory {}
+        let h = connected(mut d)?
+        assert receive(mut h,mut d,family_roster()?)?
+        let a = App {manager:true,d,chat:h,width:1152,height:740}
+        choose(mut a,5)
+        let _ = bind_editor(mut a)
+        text_event(mut a,"private",false)
+        let key = chat_scope(a.chat)
+        open_rooms(mut a)
+        let row = chat_row(a,3)
+        chat_click(mut a,row.x+10,row.y+5,false,0)
+        a.width = 320; a.height = 400
+        assert hidden_draft(a) && owner(a).is_empty()
+        text_event(mut a,"late",true)
+        text_event(mut a,"input",false)
+        assert !edit_key(mut a,"Backspace",false)
+        assert a.chat.preedit.is_empty() && a.chat.outbound.is_empty()
+        assert a.chat.drafts.get(key)? == "private"
+        chat_key(mut a,"Right",false,1)
+        a.width = 1152
+        let child = chat_row(a,4)
+        chat_click(mut a,child.x+100,child.y+10,false,2)
+        chat_click(mut a,child.x+100,child.y+10,true,2)
+        assert a.chat.pending.kind == "join" && a.chat.pending.target == "4"
+        assert a.chat.drafts.get(key)? == "private"
+    }
+}
+test "spacer identifiers are distinct from literal labels" {
+    for name in ["[cspacer] Games","[CSPACER07]Games","[rspacer1]Games","[lspacer]Games","[spacer]Games","[*spacer]Games"] {
+        assert spacer(name) is .Some(s) && s.title == "Games"
+    }
+    assert spacer("[*spacer42]---") is .Some(r) && r.align == "repeat"
+    assert spacer("[spacer]") is .Some(line) && line.title.is_empty()
+    for name in ["[スペース]","[csspacer]Games","Test [spacer]","[spacer","Lobby"] {assert spacer(name) is .None}
+}
+test "compact hits retain distinct endings and quote each literal path component" {
+    provide {Native,std.Unsafe,Unicode} {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {library:lib}
+        defer close_fonts(c)
+        assert acquire_type(mut c,"DejaVu Sans","",Type {body:32,title:59,line:34},320,400)
+        let d = load(std.bytes.of_str(r#"[{"id":1,"name":"Test","rooms":[{"id":1,"name":"A / B"},{"id":2,"name":"A"},{"id":3,"parent":2,"name":"B"},{"id":4,"parent":1,"name":"Gaming Room 1"},{"id":5,"parent":3,"name":"Gaming Room 2"}]}]"#))?
+        assert result_path(d,3) == "Test / \"A / B\"" && result_path(d,4) == "Test / A / B"
+        let one = room_label(c.fonts,d.entries[3].row.name,true,170)
+        let two = room_label(c.fonts,d.entries[4].row.name,true,170)
+        assert one.contains("…") && one.ends_with("1") && two.ends_with("2")
+        let a = App {d,width:320,height:400}
+        dispatch(mut a,"Ctrl+K","")
+        a.search.query = "gaming"
+        reload(mut a,0,false)
+        assert a.search.page.rows.len() == 2
+        dispatch(mut a,"Down","")
+        dispatch(mut a,"Return","")
+        assert a.d.entries[a.d.current].rid == 5
+    }
+}
+test "collapsing at the scroll limit cannot pass the next click to a different room" {
+    provide {Native,Unicode} {
+        let d = Directory {}
+        let h = connected(mut d)?
+        let roster = family_roster()?
+        roster.rooms[2].name = "Another room"
+        assert receive(mut h,mut d,roster)?
+        let a = App {manager:true,d,chat:h,width:720,height:400,list_offset:4,tree:true}
+        let row = chat_row(a,0)
+        let x = row.x+22
+        assert chat_start(a) == 4
+        chat_click(mut a,x,row.y+10,false,1)
+        assert chat_start(a) == 2 && a.tree && !skip_row(a,2)
+        chat_click(mut a,x,row.y+10,true,2)
+        assert a.tree && a.chat.target == "1" && a.chat.outbound.is_empty()
+        let next = family_roster()?
+        next.rooms[0].name = "[cspacer4]Members"
+        assert receive(mut a.chat,mut a.d,next)?
+        assert live_rows(a) == 10 && row_scope(a,5) == "direct/7/b"
+    }
+}
+test "decorated repeat spacers keep a reachable room when occupied or joinable" {
+    provide {Unicode} {
+        for name in ["[*cspacer2]...","[*rspacer]","[*Lspacer]...","[cspacer2]..."] {
+            assert spacer(name) is .Some(_)
+        }
+        let d = Directory {}
+        let h = connected(mut d)?
+        assert receive(mut h,mut d,family_roster()?)?
+        let a = App {manager:true,d,chat:h}
+        let i = a.d.roster_rows[2]
+        a.d.entries[i].row.name = "[*cspacer2]..."
+        a.d.entries[i].info.limit = "0"
+        assert skip_row(a,2)
+        a.d.entries[i].info.limit = "12"
+        assert !skip_row(a,2)
+    }
+}

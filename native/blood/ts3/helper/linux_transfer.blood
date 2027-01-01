@@ -1,0 +1,105 @@
+namespace ts3helper
+
+priv fn stream(t: Transfer,file: std.os.Fd,socket: std.os.Fd) -> str needs {std.os.Libc,std.sys.Clock} {
+    let buf = [0u8;65536]
+    let pos = 0u64
+    let end = 0u64
+    let total = t.seek
+    let last = std.sys.Clock.now()
+    let shown = last
+    while total < t.size {
+        if cancelled() {return "Cancelled."}
+        let want = std.num.min(t.size-total,65536u64)
+        if t.put && pos == end {
+            pos = 0
+            end = file.read(mut buf[..want]) ?? {return "Cannot read this file."}
+            if end == 0 {return "File changed while sending."}
+        }
+        let count = try {
+            if t.put {std.os.send(socket,buf[pos..end])?} else {std.os.recv(socket,mut buf[..want])?}
+        } catch {std.os.Errno {code} => if code == 11 || code == 4 {std.u64.MAX} else {0u64}}
+        let time = std.sys.Clock.now()
+        if count == std.u64.MAX {
+            if expired(time,last,15*SECOND) {return "The file transfer timed out."}
+            std.sys.Clock.sleep(std.time.millis(4))
+            continue
+        }
+        if count == 0 {return "The server closed the transfer early."}
+        if t.put {pos += count}
+        else {std.os.write_all(file,buf[..count]) ?? {return "Could not write the download. Check free space."}}
+        total += count
+        last = time
+        if !t.local.is_empty() && expired(time,shown,50000000) {
+            if !progress(total,false,"") {return "Cancelled."}
+            shown = time
+        }
+    }
+    ""
+}
+priv fn discard_partial(path: str,keep: bool) needs {std.os.Libc} {
+    if !keep {std.os.unlink_quiet(path)}
+}
+priv fn transfer(t: Transfer) -> str needs {std.os.Libc,std.sys.Clock,wire.Native} {
+    if t.key.is_empty() || t.key.len() > 256 || t.port == 0 || t.port > 65535 {return "Invalid file request."}
+    let address = std.sys.SocketAddr.parse(t.address) ?? {return "Invalid transfer address."}
+    let socket = std.os.tcp_connect_addr(address.with_port(t.port.to_u16()),.Some(std.os.Timespec {sec:3,nsec:0})) ??
+        {return "Cannot reach the server’s file service. Check whether file transfers are allowed."}
+    defer std.os.close_quiet(move socket)
+    std.os.set_nonblocking(socket) ?? {return "File service unavailable."}
+    if cancelled() {return "Cancelled."}
+    std.os.send_all(socket,t.key) ?? {return "Could not start the transfer."}
+    if t.local.is_empty() {
+        let output = std.os.from_raw(1)
+        defer std.os.close_quiet(move output)
+        return stream(t,output,socket)
+    }
+    if t.put && t.local == "@portrait" {
+        let data = std.enc.base64_decode_vec(t.picture,.Standard) ?? {return "Cannot read picture."}
+        if data.len() != t.size || data.len() > 32768 || data.is_empty() {return "Invalid picture size."}
+        std.os.send_all(socket,data) ?? {return "Could not send this picture."}
+        return ""
+    }
+    let bad = "Choose a full file path in a writable folder."
+    if !t.local.starts_with("/") || t.local.contains("\0") {return bad}
+    if t.put {
+        let file = std.os.open(t.local,std.os.o_nofollow() | std.os.O_NONBLOCK | std.os.O_CLOEXEC,0) ?? {return "Cannot read the selected file."}
+        defer std.os.close_quiet(move file)
+        let st = file.fstat() ?? {return "Cannot check this file."}
+        if std.sys.stat_mode(st) & 61440 != 32768 || std.sys.stat_size(st).to_u64() != t.size {return "Select the file again."}
+        return stream(t,file,socket)
+    }
+    let parent = std.path.parent(t.local) ?? {return bad}
+    let leaf = std.path.file_name(t.local) ?? {return bad}
+    if leaf.is_empty() || leaf == "." || leaf == ".." || leaf.contains("/") || leaf.contains("\\") {return bad}
+    let dir = std.os.open(parent,std.os.o_directory() | std.os.o_nofollow() | std.os.O_CLOEXEC,0) ?? {return bad}
+    let raw = std.os.into_raw(move dir)
+    defer std.os.close_quiet(std.os.from_raw(raw))
+    // Pin the chosen directory across network waits. An attacker racing a
+    // destination symlink cannot redirect a write or replace without consent.
+    let root = "/proc/self/fd/$raw"
+    let path = "$root/$leaf"
+    let nonce = [0u8;16]
+    wire.Native.random(mut nonce)
+    let tmp = "$root/.bloody-ts-${std.enc.hex_str(nonce)}"
+    let keep = !t.partial.is_empty()
+    if keep {
+        if t.partial.len() != 80 || !t.partial.starts_with(".bloody-ts-") || !t.partial.ends_with(".part") ||
+           !std.enc.is_lower_hex(t.partial[11..75]) || t.seek > t.size {return bad}
+        tmp = "$root/${t.partial}"
+    }
+    // Never truncate. Resume at the exact offset agreed with the server.
+    let flags = if t.seek > 0 {1024} else {std.os.O_CREAT | std.os.O_EXCL}
+    let file = std.os.open(tmp,flags | std.os.o_nofollow() | std.os.O_NONBLOCK | std.os.O_CLOEXEC | std.os.O_WRONLY,384) ?? {return bad}
+    defer discard_partial(tmp,keep)
+    defer std.os.close_quiet(move file)
+    let st = file.fstat() ?? {return bad}
+    if std.sys.stat_mode(st)&61440 != 32768 || std.sys.stat_size(st).to_u64() != t.seek {return bad}
+    let error = stream(t,file,socket)
+    if !error.is_empty() {if keep && std.sys.stat_size(file.fstat() ?? st) == 0 {std.os.unlink_quiet(tmp)};return error}
+    std.os.sync(file) ?? {return "Could not finish saving the download."}
+    if cancelled() {return "Cancelled."}
+    if t.replace {std.os.rename(tmp,path) ?? {return bad}}
+    else {std.os.link(tmp,path) ?? {return "Cannot save here. Choose another filename."}}
+    if keep && !t.replace {std.os.unlink_quiet(tmp)}
+    ""
+}

@@ -1,0 +1,2091 @@
+# English source, tab, translation. Keep every {placeholder}.
+@name	한국어
+    Search	    검색
+  ·  TS3 default	  ·  TS3 기본값
+ · Cancelling…	 · 취소하는 중…
+ · Checking…	 · 확인하는 중…
+ · Connecting	 · 연결 중
+ · Listening	 · 듣는 중
+ · Mic here	 · 마이크 여기
+ · Not listening	 · 듣지 않음
+ · Offline	 · 오프라인
+ · Queued	 · 대기 중
+ · Server muted	 · 서버 음소거됨
+ · Text kept	 · 글 보관됨
++ Add sound	+ 소리 추가
++10 min · {time}	+10분 · {time}
+1 day	1일
+1 for yes, 0 for no	1은 예, 0은 아니요
+1 hour	1시간
+1 hour later	1시간 미루기
+1 min	1분
+10 min	10분
+10 min later	10분 미루기
+15 minutes	15분
+18:00 has passed. Choose another time.	18:00이 지났어요. 다른 시간을 선택하세요.
+3 to 30 characters	3~30자
+3D sound	3D 사운드
+8 hours	8시간
+8 KiB limit	최대 8 KiB
+# Unread badge for more than 99 messages
+99+	99+
+<1 min	1분 미만
+<1 ms	<1 ms
+A privilege key can grant a group on this server. Most keys work once.	권한 키를 쓰면 이 서버의 그룹을 받을 수 있어요. 대부분의 키는 한 번만 쓸 수 있어요.
+A server address is required	서버 주소가 필요해요
+A time alone sets the next occurrence.	시간만 입력하면 다음에 돌아오는 그 시간으로 설정돼요.
+A transfer is in progress.	전송이 진행 중이에요.
+About	정보
+Absolute path	절대 경로
+Accent	강조 색
+Accepted later	나중에 수락됨
+Access	접근 권한
+Across the entire server	서버 전체에서
+Action accepted.	요청이 처리됐어요.
+Action not confirmed.	처리됐는지 확인하지 못했어요.
+Action refused.	요청이 거부됐어요.
+Action unavailable	쓸 수 없는 작업
+Active	사용 중
+Add	추가
+Add bookmark	북마크 추가
+Add contact or note	연락처 또는 메모 추가
+Add emoji	이모지 추가
+Add friend	친구 추가
+Add list	목록 추가
+Add people from their menu on a server.	서버에서 상대의 메뉴를 열어 추가하세요.
+Add server	서버 추가
+Add sound	소리 추가
+Add WAV…	WAV 추가…
+Add words	단어 추가
+Add {name} to {title}?	{name} 님을 {title}에 추가할까요?
+Adjust speech volume automatically.	말소리 크기를 자동으로 맞춰요.
+After	이후
+Alert output unavailable.	알림을 내보낼 장치를 쓸 수 없어요.
+Alert settings full. Reset another channel first.	알림 설정이 가득 찼어요. 먼저 다른 채널을 초기화하세요.
+alerts quiet keywords desktop channel do not disturb	알림 조용히 끄기 키워드 데스크톱 채널 방해 금지
+All	전체
+All channels	모든 채널
+All except blocked	차단한 사람 빼고 모두
+All off	모두 꺼짐
+all servers	모든 서버
+All shortcuts	모든 단축키
+All {number} messages	메시지 {number}개 모두
+All {total} {ascii_lower_str}	{ascii_lower_str} 모두 보기({total})
+Allow	허용
+Allow in desktop dialog…	데스크톱 대화 상자에서 허용…
+Allow request…	요청 허용…
+Allow to talk…	발언 허용…
+Allow whispers	귓속말 허용
+Allow {name} to talk in {name2}.	{name2}에서 {name} 님의 발언을 허용해요.
+Already in Hyprland settings	이미 Hyprland 설정에 있어요
+Already in Transfers. Resume or remove it there.	이미 전송 목록에 있어요. 거기서 이어받거나 삭제하세요.
+Also on	다른 접속 서버
+Always show pictures	사진 항상 표시
+An invitation includes the password. Share it only with your guests.	초대에는 비밀번호가 들어 있어요. 초대할 사람에게만 공유하세요.
+Answer last whisper	마지막 귓속말에 답하기
+App	앱
+Appearance	화면 스타일
+Applause	박수
+April	4월
+as {name}	{name}(으)로
+Ask a moderator for permission to talk in {name}.	{name}에서 말하려면 관리자에게 권한을 요청하세요.
+Ask first. Others can see you record.	먼저 동의를 구하세요. 녹음 중이라는 사실이 다른 사람에게도 보여요.
+Ask to talk	발언 요청
+Ask to talk?	발언을 요청할까요?
+Assign	지정
+Assign a key to Talk in your desktop shortcut settings.	데스크톱 단축키 설정에서 ‘말하기’에 키를 지정하세요.
+Assign {title} to {name} in {name2}?	{name2}에서 {name} 님에게 {title} 그룹을 줄까요?
+At least 10 characters	10자 이상
+At the top	맨 위
+Attempt {number} · {reason}	{number}번째 시도 · {reason}
+Audio error · F4	오디오 오류 · F4
+Audio unavailable	오디오를 쓸 수 없음
+August	8월
+Automatic	자동
+Automatic ({device})	자동({device})
+# Presence status
+Away	자리 비움
+Away message	자리 비움 메시지
+B	B
+# Return to previous view
+Back	뒤로
+Back to chat	채팅으로 돌아가기
+Back to files	파일로 돌아가기
+Back to Inbox	수신함으로 돌아가기
+Back to reply	답장으로 돌아가기
+Back to results	결과로 돌아가기
+Back to review	검토로 돌아가기
+Back to servers	서버로 돌아가기
+Back to Sounds	소리로 돌아가기
+Back to speakers  ‹	말하는 사람으로 돌아가기  ‹
+Background noise	배경 소음
+Backup	백업
+Backup file	백업 파일
+Backup password	백업 비밀번호
+Backup saved.	백업을 저장했어요.
+Backups include bookmarks, folders, settings, profiles and contacts. Messages, saved passwords and media files stay on this computer.	백업에는 북마크, 폴더, 설정, 프로필, 연락처가 들어가요. 메시지, 저장된 비밀번호, 미디어 파일은 이 컴퓨터에 남아요.
+Balance voices before per-person volume.	사람별 음량을 적용하기 전에 목소리 크기를 고르게 맞춰요.
+Ban	밴
+Ban accepted.	밴 처리했어요.
+Ban lifted.	밴을 풀었어요.
+Ban until removed	해제할 때까지 밴
+Ban {name}?	{name} 님을 밴할까요?
+Banned from the server	서버에서 밴됨
+Banner image URL	배너 이미지 URL
+Banner link	배너 링크
+Banner unavailable	배너를 볼 수 없음
+Bans	밴
+Bans and complaints	밴과 신고
+Before	이전
+Behind	뒤
+Below	아래
+Bind	지정
+Bind {key} in Hyprland · {command}	Hyprland에서 {key} 지정 · {command}
+# Local contact action
+Block	차단
+Blocked	차단됨
+Bloody TS and Blood use the MIT licence. The licences folder includes the Blood runtime notices, Unicode licence and tsdeclarations notice.	Bloody TS와 Blood는 MIT 라이선스를 사용해요. 라이선스 폴더에는 Blood 런타임 고지, Unicode 라이선스, tsdeclarations 고지가 들어 있어요.
+Bloody TS needs a text font. Install Liberation Sans or Noto Sans and reopen the app.	Bloody TS에는 텍스트 글꼴이 필요해요. Liberation Sans나 Noto Sans를 설치하고 앱을 다시 여세요.
+Bloody TS {release_version}	Bloody TS {release_version}
+Bloody TS · Channel message	Bloody TS · 채널 메시지
+Bloody TS · Mention	Bloody TS · 멘션
+Bloody TS · MIC LIVE	Bloody TS · 마이크 켜짐
+Bloody TS · MIC LIVE · Under 10 s left	Bloody TS · 마이크 켜짐 · 10초 미만 남음
+Bloody TS · Poke	Bloody TS · 콕 찌르기
+Bloody TS · Private message	Bloody TS · 개인 메시지
+Bloody TS · Reminder	Bloody TS · 미리 알림
+Bloody TS · Server message	Bloody TS · 서버 메시지
+Bloody TS · Voice	Bloody TS · 음성
+# A saved server
+Bookmark	북마크
+Bookmarks	북마크
+Bookmarks changed. Review them again.	북마크가 바뀌었어요. 다시 확인하세요.
+Bookmarks without a matching imported identity use Bloody TS Default.	맞는 신원을 가져오지 않은 북마크는 Bloody TS 기본 신원을 써요.
+Bright	밝은 소리
+Browse	찾아보기
+Browse public servers	공개 서버 둘러보기
+Bubbles	말풍선
+Busy. Wait for confirmation.	처리 중이에요. 확인될 때까지 기다리세요.
+Button image URL	버튼 이미지 URL
+Button link	버튼 링크
+Button tooltip	버튼 도움말
+# Administrator who set a ban
+By {name}	처리한 사람: {name}
+Cancel	취소
+Cancel and switch servers to review.	취소하고 서버를 바꿔서 검토하세요.
+Cancel file	파일 취소
+Cancel to keep uploading.	계속 업로드하려면 ‘취소’를 누르세요.
+Cancel · Esc	취소 · Esc
+Cancelled	취소됨
+Cancelled. Original kept.	취소했어요. 원본은 그대로 있어요.
+Cannot create Downloads. Choose a different folder.	다운로드 폴더를 만들 수 없어요. 다른 폴더를 선택하세요.
+Cannot open the folder.	폴더를 열 수 없어요.
+Cannot paste picture. Choose a PNG or JPEG up to 16 MB.	사진을 붙여 넣을 수 없어요. 16 MB 이하의 PNG나 JPEG를 선택하세요.
+Cannot read directory	폴더를 읽을 수 없음
+Cannot read partial file.	받다 만 파일을 읽을 수 없어요.
+Cannot read this backup.	이 백업을 읽을 수 없어요.
+Cannot read this file. Check its permissions.	이 파일을 읽을 수 없어요. 파일 권한을 확인하세요.
+Cannot read this picture.	이 사진을 읽을 수 없어요.
+Cannot restore. Check the file, private keys option and folder permissions.	복원할 수 없어요. 파일, 개인 키 옵션, 폴더 권한을 확인하세요.
+Cannot resume this file.	이 파일은 이어받을 수 없어요.
+Cannot run the identity helper.	신원 도우미를 실행할 수 없어요.
+Cannot show this picture. Use a PNG or JPEG up to 16 MB.	이 사진을 표시할 수 없어요. 16 MB 이하의 PNG나 JPEG를 쓰세요.
+Cannot start bloody-ts-helper. Reinstall Bloody TS.	bloody-ts-helper를 시작할 수 없어요. Bloody TS를 다시 설치하세요.
+Cannot start bloody-ts-transport.	bloody-ts-transport를 시작할 수 없어요.
+Cannot start the picture upload.	사진 업로드를 시작할 수 없어요.
+Cannot start the transfer helper.	전송 도우미를 시작할 수 없어요.
+Can’t access message storage. Check permissions and disk space.	메시지 저장소를 열 수 없어요. 권한과 디스크 공간을 확인하세요.
+Can’t read this sound. Choose a short WAV file.	이 소리를 읽을 수 없어요. 짧은 WAV 파일을 선택하세요.
+Can’t save chat preferences.	채팅 설정을 저장할 수 없어요.
+Can’t stay on top here.	여기서는 항상 위에 둘 수 없어요.
+Can’t tell repeated messages apart.	똑같은 메시지를 구분할 수 없어요.
+Change	변경
+Change group	그룹 변경
+Change nickname	닉네임 변경
+Change reminder	미리 알림 변경
+Change the audio shortcut for {name} first.	먼저 {name}의 오디오 단축키를 바꾸세요.
+Change time	시간 변경
+Change time or remove reminder	시간 변경 또는 미리 알림 삭제
+Changing channel or server stops recording.	채널이나 서버를 바꾸면 녹음이 멈춰요.
+Channel	채널
+Channel #{id}	채널 #{id}
+Channel access denied	채널에 들어갈 수 없음
+Channel alerts	채널 알림
+Channel Commander	채널 커맨더
+Channel Commander off.	채널 커맨더를 껐어요.
+Channel Commander on.	채널 커맨더를 켰어요.
+Channel Commanders	채널 커맨더
+Channel created.	채널을 만들었어요.
+Channel creator group	채널 생성자 그룹
+Channel deleted.	채널을 삭제했어요.
+Channel details	채널 정보
+Channel family	채널과 하위 채널
+Channel files	채널 파일
+Channel full	채널이 가득 참
+Channel group	채널 그룹
+Channel group changed.	채널 그룹을 바꿨어요.
+Channel groups	채널 그룹
+Channel join	채널 입장
+Channel kick accepted.	채널에서 강퇴했어요.
+Channel leave	채널 퇴장
+Channel moved.	채널을 옮겼어요.
+Channel name	채널 이름
+Channel password	채널 비밀번호
+Channel password required	채널 비밀번호 필요
+Channel playback unavailable.	채널에서 재생할 수 없어요.
+Channel saved.	채널을 저장했어요.
+Channel unavailable	채널을 쓸 수 없음
+Channel {related}	채널 {related}
+Channel {room} · {server}	채널 {room} · {server}
+Channel · {channel}	채널 · {channel}
+Channel · {name}	채널 · {name}
+Channels	채널
+Channels changed. Refresh first.	채널이 바뀌었어요. 먼저 새로 고치세요.
+Channels {count}	채널 {count}
+Channels, people and servers	채널, 사람, 서버
+Chat	채팅
+Chat and privacy	채팅 및 개인정보
+Chat drafts will stay.	채팅 초안은 그대로 남아요.
+Chat preferences changed for this run only.	바꾼 채팅 설정은 이번 실행에만 적용돼요.
+Chat {count_label}	채팅 {count_label}
+Chat · {target}	채팅 · {target}
+Check access and the input device.	접근 권한과 입력 장치를 확인하세요.
+Check audio devices	오디오 장치 확인
+Check mic access and the selected device.	마이크 접근 권한과 선택한 장치를 확인하세요.
+Check pending messages and local copies.	대기 중인 메시지와 로컬 사본을 확인하세요.
+Check speakers	스피커 확인
+Check the channel password and try again.	채널 비밀번호를 확인하고 다시 시도하세요.
+Check the destination and draft before replying.	답장하기 전에 받는 곳과 초안을 확인하세요.
+Check the invitation link.	초대 링크를 확인하세요.
+Check the password and backup file. Decryption requires libsodium.	비밀번호와 백업 파일을 확인하세요. 암호를 풀려면 libsodium이 필요해요.
+Check the server address or invitation.	서버 주소나 초대를 확인하세요.
+Check the server password and try again.	서버 비밀번호를 확인하고 다시 시도하세요.
+Check this group’s permissions. New members may gain or lose access.	이 그룹의 권한을 확인하세요. 새 멤버의 접근 권한이 늘거나 줄 수 있어요.
+Check your destination and draft before adding emoji.	이모지를 추가하기 전에 받는 곳과 초안을 확인하세요.
+Check your microphone	마이크 확인
+Check your name and note.	이름과 메모를 확인하세요.
+Check your playback device.	재생 장치를 확인하세요.
+Check your server address.	서버 주소를 확인하세요.
+Check your settings and identities before exporting.	내보내기 전에 설정과 신원을 확인하세요.
+Checking desktop shortcuts…	데스크톱 단축키 확인 중…
+Checking microphone	마이크 확인 중
+Checking upload…	업로드 확인 중…
+Choose	선택
+Choose a channel	채널 선택
+Choose a different name.	다른 이름을 선택하세요.
+Choose a duration or use × to end quiet mode.	기간을 선택하거나 ×를 눌러 알림을 다시 켜세요.
+Choose a fixed channel in Shortcuts.	‘단축키’에서 고정 채널을 선택하세요.
+Choose a folder with WAV files or drop it here.	WAV 파일이 있는 폴더를 선택하거나 여기에 끌어다 놓으세요.
+Choose a free function key or Ctrl or Alt shortcut.	비어 있는 기능 키나 Ctrl 또는 Alt 단축키를 선택하세요.
+Choose a free shortcut.	비어 있는 단축키를 선택하세요.
+Choose a group	그룹 선택
+Choose a group for {room}	{room} 그룹 선택
+Choose a local file or enter its full path.	로컬 파일을 선택하거나 전체 경로를 입력하세요.
+Choose a local WAV file.	로컬 WAV 파일을 선택하세요.
+Choose a name, key and recipients.	이름, 키, 받는 사람을 선택하세요.
+Choose a new file in a writable folder.	쓸 수 있는 폴더에 새 파일을 지정하세요.
+Choose a new name in this folder.	이 폴더에서 쓸 새 이름을 선택하세요.
+Choose a person	사람 선택
+Choose a picture up to 8 MB.	8 MB 이하의 사진을 선택하세요.
+Choose a PNG or JPEG within the size limits.	크기 제한에 맞는 PNG나 JPEG를 선택하세요.
+Choose a recipient	받는 사람 선택
+Choose a regular file.	일반 파일을 선택하세요.
+Choose a server group	서버 그룹 선택
+Choose a shortcut in your Server groups.	내 서버 그룹에서 단축키를 선택하세요.
+Choose a shortcut with Shift free to move back.	Shift가 없는 단축키를 선택하세요. Shift는 뒤로 이동할 때 써요.
+Choose a valid filename.	올바른 파일 이름을 선택하세요.
+Choose an available channel.	쓸 수 있는 채널을 선택하세요.
+Choose an available identity.	쓸 수 있는 신원을 선택하세요.
+Choose an earlier After date or a later Before date.	‘이후’ 날짜를 앞당기거나 ‘이전’ 날짜를 늦추세요.
+Choose another picture	다른 사진 선택
+Choose file	파일 선택
+Choose file to send	보낼 파일 선택
+Choose how long {name} must stay off the server.	{name} 님이 얼마 동안 서버에 못 들어오게 할지 선택하세요.
+Choose local files to share.	공유할 로컬 파일을 선택하세요.
+Choose location	위치 선택
+Choose picture	사진 선택
+Choose Remind me on a message.	메시지에서 ‘미리 알림 받기’를 선택하세요.
+Choose Save message in a message’s menu.	메시지 메뉴에서 ‘메시지 저장’을 선택하세요.
+Choose Save to keep the name or Esc to discard.	이름을 저장하려면 ‘저장’을, 버리려면 Esc를 누르세요.
+Choose Send file to share a file here.	여기에 파일을 공유하려면 ‘파일 보내기’를 누르세요.
+Choose Set to keep the time or Esc to discard.	시간을 저장하려면 ‘설정하기’를, 버리려면 Esc를 누르세요.
+Choose sound folder	소리 폴더 선택
+Choose sound · {clip}	소리 선택 · {clip}
+Choose up to 16 recipients.	받는 사람은 16명까지 선택할 수 있어요.
+Choose WAV sound	WAV 소리 선택
+Choose what to import…	가져올 항목 선택…
+Choose who hears you when you hold a list’s shortcut.	목록의 단축키를 누르고 있을 때 내 목소리를 들을 사람을 선택하세요.
+Choose who will hear you.	내 목소리를 들을 사람을 선택하세요.
+Choose your current channel	지금 있는 채널 선택
+Classic	클래식
+Clean up my voice	내 목소리 다듬기
+Clear all	모두 지우기
+Clear all filters	필터 모두 지우기
+Clear dates	날짜 지우기
+Clear search	검색 지우기
+Clear selection	선택 해제
+Clear the new password before removing the old one.	이전 비밀번호를 삭제하려면 먼저 새 비밀번호를 지우세요.
+Clear voices	또렷한 목소리
+Click a sound or press its key. Everyone here hears it, including you.	소리를 클릭하거나 키를 누르세요. 나를 포함해 여기 있는 모두에게 들려요.
+Click the field.	입력란을 클릭하세요.
+Click the map or use arrow keys to position this voice.	지도를 클릭하거나 화살표 키로 이 목소리의 위치를 정하세요.
+Click to stop · {joined}	클릭해서 중지 · {joined}
+Client identity	클라이언트 신원
+clips pads	클립 패드 소리
+Close	닫기
+Close Bloody TS?	Bloody TS를 닫을까요?
+Close chat	채팅 닫기
+Close folder	폴더 닫기
+Close search	검색 닫기
+Close settings	설정 닫기
+Close · Esc	닫기 · Esc
+Closed	닫힘
+Closing stops the upload.	닫으면 업로드가 멈춰요.
+Closing stops uploads and discards unsent text.	닫으면 업로드가 멈추고 보내지 않은 글은 사라져요.
+Collapse	접기
+Collapse channel	채널 접기
+Collecting	수집 중
+Colour	색
+Compact	촘촘하게
+Complaint removed.	신고를 삭제했어요.
+Complaint sent.	신고를 보냈어요.
+Complaints	신고
+Confirm discard	버리기 확인
+Connect	연결
+Connect and move voice to	연결하고 음성 옮기기:
+Connect to a server to see its channels and people.	서버에 연결하면 채널과 사람이 보여요.
+Connect to choose a channel.	채널을 선택하려면 연결하세요.
+Connect to test relay	테스트 릴레이에 연결
+Connect to use keys in other apps.	다른 앱에서 키를 쓰려면 연결하세요.
+Connect when Bloody TS starts	Bloody TS를 시작할 때 연결
+Connected	연결됨
+Connected as {name}	{name}(으)로 연결됨
+Connected to test relay	테스트 릴레이에 연결됨
+Connected · {name}	연결됨 · {name}
+Connecting	연결 중
+Connecting to test relay…	테스트 릴레이에 연결 중…
+Connecting to {address}…	{address}에 연결 중…
+Connection cancelled.	연결을 취소했어요.
+Connection lost	연결이 끊어짐
+Connection lost · Drafts kept	연결이 끊어짐 · 초안은 남아 있음
+Connection lost · Drafts kept in Review	연결이 끊어짐 · 초안은 ‘검토’에 있음
+Connection quality	연결 품질
+Connection timed out.	연결 시간이 초과됐어요.
+Connection timeout	연결 시간 초과
+Connection to the server lost	서버와 연결이 끊어짐
+Contact	연락처
+Contact actions	연락처 작업
+Contact changed. Open it again.	연락처가 바뀌었어요. 다시 여세요.
+Contact options	연락처 옵션
+Contacts	연락처
+Contacts and notes stay on this computer.	연락처와 메모는 이 컴퓨터에만 저장돼요.
+Contacts for this identity	이 신원의 연락처
+Contacts updated.	연락처를 업데이트했어요.
+Context	앞뒤 대화
+Copied	복사됨
+Copied message.	메시지를 복사했어요.
+Copied. No personal data included.	복사했어요. 개인정보는 들어 있지 않아요.
+Copies the group permissions without adding members.	멤버는 추가하지 않고 그룹 권한만 복사해요.
+Copy	복사
+Copy address	주소 복사
+Copy all	모두 복사
+Copy binding · Ctrl+C	키 지정 복사 · Ctrl+C
+Copy bottom message   Ctrl+C	맨 아래 메시지 복사   Ctrl+C
+Copy channel link	채널 링크 복사
+Copy current	현재 설정 복사
+Copy details	자세한 정보 복사
+Copy details for a bug report	버그 신고용 정보 복사
+Copy failed	복사하지 못함
+Copy full ID	전체 ID 복사
+Copy group	그룹 복사
+Copy invite link	초대 링크 복사
+Copy kept in {chord_label} until you close.	사본은 닫을 때까지 {chord_label}에 남아 있어요.
+Copy key	키 복사
+Copy link	링크 복사
+Copy text	글 복사
+Could not connect	연결하지 못함
+Could not copy. Refresh the list.	복사하지 못했어요. 목록을 새로 고치세요.
+Could not disconnect. Try again.	연결을 끊지 못했어요. 다시 시도하세요.
+Could not load a PNG or JPEG up to 2 MB.	2 MB 이하의 PNG나 JPEG를 불러오지 못했어요.
+Could not load contacts. Saved blocks are unavailable.	연락처를 불러오지 못했어요. 저장된 차단 목록을 쓸 수 없어요.
+Could not open link. Copy it instead.	링크를 열지 못했어요. 대신 복사하세요.
+Could not open {folder}	{folder} 폴더를 열지 못함
+Could not prepare this picture.	이 사진을 준비하지 못했어요.
+Could not read voice profiles.	음성 프로필을 읽지 못했어요.
+Could not save alerts.	알림 설정을 저장하지 못했어요.
+Could not save appearance.	화면 스타일을 저장하지 못했어요.
+Could not save contacts. Changes apply only until you quit.	연락처를 저장하지 못했어요. 변경 사항은 종료할 때까지만 유지돼요.
+Could not save reminders. Check local storage.	미리 알림을 저장하지 못했어요. 로컬 저장소를 확인하세요.
+Could not save servers or identities.	서버나 신원을 저장하지 못했어요.
+Could not save shortcuts.	단축키를 저장하지 못했어요.
+Could not save the password privately.	비밀번호를 안전하게 저장하지 못했어요.
+Could not save voice profiles.	음성 프로필을 저장하지 못했어요.
+Could not save voice settings.	음성 설정을 저장하지 못했어요.
+Could not save your identity list.	신원 목록을 저장하지 못했어요.
+Could not send the request.	요청을 보내지 못했어요.
+Could not update Hyprland · Check your config	Hyprland를 업데이트하지 못함 · 설정 파일을 확인하세요
+Couldn’t read messages on this computer	이 컴퓨터의 메시지를 읽지 못함
+Country	국가
+Create	만들기
+Create a backup	백업 만들기
+Create a list	목록 만들기
+Create a one-use key granting {name}?	{name} 그룹을 주는 일회용 키를 만들까요?
+Create a single-use key for a group	그룹용 일회용 키 만들기
+Create channel	채널 만들기
+Create folder	폴더 만들기
+Create group	그룹 만들기
+Create sub-channel…	하위 채널 만들기…
+Creating	만드는 중
+Ctrl+R   Reconnect	Ctrl+R   다시 연결
+current channel	현재 채널
+Current channel	현재 채널
+Custom	사용자 지정
+Cut	잘라내기
+Cyan	시안
+Dark	어둡게
+December	12월
+# Standard interface size
+Default	기본
+Default already has a bookmark for {name}.	기본 신원에 이미 {name} 북마크가 있어요.
+Default groups	기본 그룹
+Delete	삭제
+Delete a list before adding another.	다른 목록을 추가하려면 먼저 하나를 삭제하세요.
+Delete channel	채널 삭제
+Delete channel?	채널을 삭제할까요?
+Delete everything	모두 삭제
+Delete everything kept	보관한 내용 모두 삭제
+Delete group	그룹 삭제
+Delete history older than 7 days?	7일이 지난 기록을 삭제할까요?
+Delete history, saves and reminders?	기록, 저장한 메시지, 미리 알림을 삭제할까요?
+Delete identity	신원 삭제
+Delete {current}?	{current} 항목을 삭제할까요?
+Delete {name} from this channel?	이 채널에서 {name} 파일을 삭제할까요?
+Delete {name}? The server will refuse if someone is still in the channel.	{name} 채널을 삭제할까요? 아직 누가 있으면 서버가 거부해요.
+Delete “{title}” from this server?	이 서버에서 ‘{title}’ 그룹을 삭제할까요?
+Deleted	삭제됨
+Deleting a group cannot be undone. You or other members may lose access to this server.	그룹을 삭제하면 되돌릴 수 없어요. 나나 다른 멤버가 이 서버에 접근하지 못하게 될 수 있어요.
+Delivery unconfirmed. Check the original message.	전송을 확인하지 못했어요. 원본 메시지를 확인하세요.
+Delivery unknown	전송 여부를 알 수 없음
+Delivery unknown. Check before retrying.	전송 여부를 알 수 없어요. 다시 시도하기 전에 확인하세요.
+Denoise	소음 제거
+Describe what happened.	무슨 일이 있었는지 적어 주세요.
+Description	설명
+Desktop	데스크톱
+Desktop alerts	데스크톱 알림
+Desktop alerts appear when the window is in the background.	창이 뒤에 있을 때 데스크톱 알림이 나타나요.
+Desktop did not assign this key	데스크톱이 이 키를 지정하지 않음
+Desktop microphone live	데스크톱 마이크 켜짐
+Desktop permission refused	데스크톱 권한이 거부됨
+Desktop shortcut request failed	데스크톱 단축키 요청 실패
+Desktop shortcut service unavailable	데스크톱 단축키 서비스를 쓸 수 없음
+Desktop shortcuts unsupported	데스크톱 단축키를 지원하지 않음
+Destination unavailable.	받는 곳을 쓸 수 없어요.
+Destination unavailable. Draft kept.	받는 곳을 쓸 수 없어요. 초안은 남아 있어요.
+Destination unknown · Copy to use this text	받는 곳을 알 수 없음 · 이 글을 쓰려면 복사하세요
+Destination · {name}	받는 곳 · {name}
+Details include version, platform, interface size and protocol.	버전, 플랫폼, 화면 크기 설정, 프로토콜이 들어가요.
+Details requested.	자세한 정보를 요청했어요.
+Devices	장치
+Dialog and disconnect	대화 상자를 띄우고 연결 끊기
+Direct	개인
+Direct   /   {recipient}	개인   /   {recipient}
+Direct unavailable	개인 채팅을 쓸 수 없음
+Discard	버리기
+Discard all	모두 버리기
+Discard all held text?	보관한 글을 모두 버릴까요?
+Discard and close	버리고 닫기
+Discard changes?	변경 사항을 버릴까요?
+Discard copy?	사본을 버릴까요?
+Discard draft?	초안을 버릴까요?
+Discard everything and close?	모두 버리고 닫을까요?
+Discard held text?	보관한 글을 버릴까요?
+Discard message?	메시지를 버릴까요?
+Discard text?	글을 버릴까요?
+Disconnect	연결 끊기
+Disconnect all servers and finish your drafts before restoring.	복원하기 전에 모든 서버와 연결을 끊고 초안을 마무리하세요.
+Disconnect before removing this server.	이 서버를 삭제하려면 먼저 연결을 끊으세요.
+Disconnect from {name} before switching bookmarks.	북마크를 바꾸려면 먼저 {name} 연결을 끊으세요.
+Disconnected	연결 끊김
+Disconnected · Drafts kept here	연결 끊김 · 초안은 여기에 남아 있음
+Disconnected. Delivery unknown.	연결이 끊겼어요. 전송 여부를 알 수 없어요.
+Disconnected. Draft kept.	연결이 끊겼어요. 초안은 남아 있어요.
+Disconnected. Drafts are in Review.	연결이 끊겼어요. 초안은 ‘검토’에 있어요.
+Disconnecting	연결 끊는 중
+Dismiss	지우기
+Dismiss all	모두 지우기
+Display name	표시 이름
+Do not disturb	방해 금지
+Do not disturb is on.	방해 금지가 켜져 있어요.
+Do not disturb silences sounds and desktop alerts.	방해 금지를 켜면 소리와 데스크톱 알림이 꺼져요.
+Do not disturb until {stamp}	{stamp}까지 방해 금지
+Done	완료
+# Group action result. The first number counts successes.
+Done · {done} of {total}	완료 · {done}/{total}
+Double knock	두 번 노크
+Down	아래로
+Download	다운로드
+Downloading {name}	{name} 다운로드 중
+Downloads resume where they stopped. Uploads restart.	다운로드는 멈춘 곳부터 이어져요. 업로드는 처음부터 다시 시작해요.
+Draft	초안
+Draft storage full	초안 저장 공간이 가득 참
+Draft storage full. Edit rejected.	초안 저장 공간이 가득 찼어요. 수정 내용은 반영되지 않았어요.
+Draft · {position} of {count} · {address}	초안 · {position}/{count} · {address}
+Drafts and handled copies will be lost.	초안과 처리한 사본이 사라져요.
+Drafts stay on this device.	초안은 이 기기에만 남아요.
+Drag to move · Scroll to zoom	끌어서 이동 · 스크롤해서 확대/축소
+Drop a picture here or paste with Ctrl+V.	여기에 사진을 끌어다 놓거나 Ctrl+V로 붙여 넣으세요.
+Due · {date}	예정 · {date}
+Each identity has its own contacts and messages. Keep exported keys private.	신원마다 연락처와 메시지가 따로 있어요. 내보낸 키는 남에게 주지 마세요.
+Each person receives a private message.	각자에게 개인 메시지로 가요.
+Earlier chat. Esc opens Channels.	이전 채팅이에요. Esc를 누르면 채널이 열려요.
+Earlier messages	이전 메시지
+Earlier {origin}	이전 연결 {origin}
+Earlier {origin} #{number}	이전 연결 {origin} #{number}
+Earlier {origin} · Channel	이전 연결 {origin} · 채널
+Earlier {origin} · Server	이전 연결 {origin} · 서버
+Edit	편집
+Edit bookmark	북마크 편집
+Edit channel	채널 편집
+Edit contact and note	연락처와 메모 편집
+Edit contact…	연락처 편집…
+Edit direct rules	개별 권한 편집
+Edit filename	파일 이름 편집
+Edit folder…	폴더 편집…
+Edit message	메시지 편집
+Edit refused. Maximum 8192 bytes.	수정할 수 없어요. 최대 8192바이트예요.
+Edit {server_title}	{server_title} 편집
+Emoji does not fit in the draft.	이모지가 초안에 들어가지 않아요.
+Emoji usage could not be saved.	이모지 사용 기록을 저장하지 못했어요.
+Empty rooms	빈 채널
+Enable microphone	마이크 켜기
+Enable sound	소리 켜기
+Ends {visit_time}, {stamp}	{visit_time} 종료, {stamp}
+Enter   Review original	Enter   원본 검토
+Enter   Send	Enter   보내기
+Enter   Send    Shift+Enter   New line	Enter   보내기    Shift+Enter   줄 바꿈
+Enter   Send    Shift+Enter   New line    Ctrl+U   Review	Enter   보내기    Shift+Enter   줄 바꿈    Ctrl+U   검토
+Enter a backup password of at least 10 characters.	백업 비밀번호를 10자 이상으로 입력하세요.
+Enter a channel name up to 40 bytes.	채널 이름을 40바이트 이내로 입력하세요.
+Enter a description up to 128 bytes.	설명을 128바이트 이내로 입력하세요.
+Enter a display name up to 64 bytes.	표시 이름을 64바이트 이내로 입력하세요.
+Enter a file name without slashes.	슬래시가 없는 파일 이름을 입력하세요.
+Enter a folder name.	폴더 이름을 입력하세요.
+Enter a full path	전체 경로 입력
+Enter a full path ending in .wav.	.wav로 끝나는 전체 경로를 입력하세요.
+Enter a group name up to 30 bytes.	그룹 이름을 30바이트 이내로 입력하세요.
+Enter a message.	메시지를 입력하세요.
+Enter a password up to 64 bytes.	비밀번호를 64바이트 이내로 입력하세요.
+Enter a password.	비밀번호를 입력하세요.
+Enter a server address, such as ts.example.com or 192.0.2.1:9987.	ts.example.com이나 192.0.2.1:9987 같은 서버 주소를 입력하세요.
+Enter a server name up to 64 bytes.	서버 이름을 64바이트 이내로 입력하세요.
+Enter a server name.	서버 이름을 입력하세요.
+Enter a short identity name.	신원의 짧은 이름을 입력하세요.
+Enter a short profile name.	프로필의 짧은 이름을 입력하세요.
+Enter a subject up to 128 bytes and a message up to 1024 bytes.	제목은 128바이트, 메시지는 1024바이트 이내로 입력하세요.
+Enter a valid value.	올바른 값을 입력하세요.
+Enter a whole number from 1 to 65535.	1~65535 사이의 정수를 입력하세요.
+Enter a whole number from −2147483648 to 2147483647.	−2147483648~2147483647 사이의 정수를 입력하세요.
+Enter a whole number.	정수를 입력하세요.
+Enter again	다시 입력
+Enter chats   Ctrl+Enter details	Enter 채팅   Ctrl+Enter 정보
+Enter opens   Ctrl+Enter joins	Enter 열기   Ctrl+Enter 입장
+Enter opens conversation	Enter로 대화 열기
+Enter opens message	Enter로 메시지 열기
+Enter opens server	Enter로 서버 열기
+Enter searches messages	Enter로 메시지 검색
+Enter sends files	Enter로 파일 보내기
+Enter shows person	Enter로 사람 보기
+Enter the full path to a file.	파일의 전체 경로를 입력하세요.
+Enter the full path, including a filename.	파일 이름까지 포함한 전체 경로를 입력하세요.
+Enter the original password	원래 비밀번호 입력
+Enter to change a shortcut	Enter로 단축키 변경
+Enter valid text.	올바른 글을 입력하세요.
+Entire server	서버 전체
+Equaliser	이퀄라이저
+Esc to leave chat input · Hold {key} in this window	Esc로 채팅 입력 끝내기 · 이 창에서 {key} 누르고 말하기
+Esc to show again	다시 보려면 Esc
+Esc to stop · Mic off	Esc로 중지 · 마이크 꺼짐
+Esc to type	Esc로 입력
+Even out loud and quiet	크고 작은 소리 고르게
+Even out voices	목소리 크기 고르게
+Everyone	모두
+Everyone here can read your message.	여기 있는 모두가 메시지를 볼 수 있어요.
+Everyone in this channel can read this	이 채널의 모두가 볼 수 있음
+Everyone on this server	이 서버의 모두
+Everyone on this server can read this	이 서버의 모두가 볼 수 있음
+Everything	전부
+Expand	펼치기
+Expand channel	채널 펼치기
+Experimental · Reduce speaker feedback.	실험 기능 · 스피커 소리가 마이크로 다시 들어가는 것을 줄여요.
+Expiry unknown	만료일을 알 수 없음
+Explore offline sample	오프라인 샘플 둘러보기
+Explore rooms and write a local draft. Nothing is sent. Back or Esc returns here.	채널을 둘러보고 로컬 초안을 써 보세요. 아무것도 전송되지 않아요. ‘뒤로’나 Esc를 누르면 여기로 돌아와요.
+Explore TeamSpeak test servers.	TeamSpeak 테스트 서버를 둘러보세요.
+Export	내보내기
+Export backup	백업 내보내기
+Export identity	신원 내보내기
+export restore	내보내기 복원 백업
+Exported. Keep the file private.	내보냈어요. 파일을 남에게 주지 마세요.
+Extra text not held. {keys}	넘친 글은 보관하지 못했어요. {keys}
+F1 on a person · Volume and mute	사람을 선택하고 F1 · 음량과 음소거
+Faces	표정
+Failed	실패
+Family limit	하위 채널 포함 제한
+Favorites	즐겨찾기
+February	2월
+Fewer options	옵션 줄이기
+File not found. Check the full path.	파일을 찾을 수 없어요. 전체 경로를 확인하세요.
+File picker unavailable. Type or paste a path.	파일 선택기를 쓸 수 없어요. 경로를 입력하거나 붙여 넣으세요.
+File picker unavailable. Use built-in sounds.	파일 선택기를 쓸 수 없어요. 기본 소리를 쓰세요.
+File removed	파일 삭제됨
+File transfers	파일 전송
+File unavailable.	파일을 쓸 수 없어요.
+Filename	파일 이름
+Files in {title}	{title}의 파일
+Files removed	파일 삭제됨
+Files unavailable	파일을 쓸 수 없음
+Fill in readable passwords at the next sign-in	다음 로그인 때 읽을 수 있는 비밀번호 채우기
+Filter by person	사람으로 거르기
+Filter servers	서버 거르기
+Find	찾기
+Find a setting	설정 찾기
+Find an emoji	이모지 찾기
+Find by name or address	이름이나 주소로 찾기
+Find by name or ID	이름이나 ID로 찾기
+Find in saved messages	저장한 메시지에서 찾기
+Find people and channels	사람과 채널 찾기
+Find someone	사람 찾기
+Finish the current action and choose a bookmark again.	지금 하는 작업을 끝내고 북마크를 다시 선택하세요.
+Finish typing first	먼저 입력을 끝내세요
+Finish your drafts and disconnect before changing identity.	신원을 바꾸기 전에 초안을 마무리하고 연결을 끊으세요.
+Finish your drafts and disconnect first.	먼저 초안을 마무리하고 연결을 끊으세요.
+Finish your drafts before changing identity.	신원을 바꾸기 전에 초안을 마무리하세요.
+Flat	플랫
+Folder	폴더
+Folder created.	폴더를 만들었어요.
+Folder name	폴더 이름
+Follow	팔로우
+Food	음식
+For	기간
+For Arabic text, install Noto Sans Arabic and reopen the app.	아랍 문자를 보려면 Noto Sans Arabic을 설치하고 앱을 다시 여세요.
+For example, Headset	예: 헤드셋
+Forget	삭제
+Forget contact…	연락처 삭제…
+Forget this contact? This also removes the local name, note and any block.	이 연락처를 삭제할까요? 로컬 이름, 메모, 차단도 함께 삭제돼요.
+Formatting exceeds 1024 bytes. Shorten to send.	서식을 포함하면 1024바이트가 넘어요. 보내려면 줄이세요.
+Found {bookmarks} and {identities}	{bookmarks}, {identities} 찾음
+Found {count} items @other	항목 {count}개 찾음
+Found {items}	{items} 찾음
+Friday rehearsal	금요일 리허설
+Friend	친구
+Friends	친구
+Friends only	친구만
+From	보낸 사람
+From a person	보낸 사람 지정
+From TeamSpeak 3	TeamSpeak 3에서
+# Who filed a complaint
+From {name}	{name} 님이 보냄
+From {name} · {date}, {time}	{name} 님이 보냄 · {date}, {time}
+From {sender_label}	{sender_label} 님이 보냄
+Front	앞
+Full path	전체 경로
+GB	GB
+Give a reason	이유 입력
+Give permission to talk?	발언을 허용할까요?
+Global key	전역 키
+Go to message	메시지로 이동
+Go to original message	원본 메시지로 이동
+Go to servers	서버로 이동
+Good	좋음
+Group changed. Choose a group again.	그룹이 바뀌었어요. 그룹을 다시 선택하세요.
+Group copied.	그룹을 복사했어요.
+Group created.	그룹을 만들었어요.
+Group deleted.	그룹을 삭제했어요.
+Group name	그룹 이름
+Group renamed.	그룹 이름을 바꿨어요.
+Group shortcut assigned	그룹 단축키 지정됨
+Group shortcut removed	그룹 단축키 해제됨
+Group whisper	그룹 귓속말
+Groups	그룹
+Groups and permissions	그룹과 권한
+Groups for {name}	{name} 님의 그룹
+Guest password	게스트 비밀번호
+Guest password created.	게스트 비밀번호를 만들었어요.
+Guest password removed.	게스트 비밀번호를 삭제했어요.
+Guest passwords	게스트 비밀번호
+Guest passwords are no longer available.	게스트 비밀번호를 더 이상 쓸 수 없어요.
+Handle	처리하기
+Handle this to clear the warning.	처리하면 경고가 사라져요.
+Handle this to write again.	처리하면 다시 쓸 수 있어요.
+Handled copies are deleted on close.	처리한 사본은 닫으면 삭제돼요.
+Handled locally	로컬에서 처리됨
+# Search keyword in has:link, before the colon.
+Has	포함
+Has link	링크 있음
+Hear myself	내 목소리 듣기
+Hear · {server_title_for}	듣기 · {server_title_for}
+Held text	보관한 글
+Held text full. Extra text not kept.	글을 더 보관할 수 없어요. 넘친 글은 남지 않아요.
+Held text full. Extra text not kept. {keys}	글을 더 보관할 수 없어요. 넘친 글은 남지 않아요. {keys}
+Held text {count}	보관한 글 {count}
+Held text · {keys}	보관한 글 · {keys}
+Held {keys}	보관함: {keys}
+Held · {held}	보류됨 · {held}
+Held. Esc to continue.	보류 중이에요. 계속하려면 Esc를 누르세요.
+HH:MM or YYYY-MM-DD HH:MM	HH:MM 또는 YYYY-MM-DD HH:MM
+Hidden	숨김
+Hide banner	배너 숨기기
+Hide now	지금 숨기기
+Hide private details	개인 정보 숨기기
+History is off. Only messages from this session are available.	기록이 꺼져 있어요. 이번 세션의 메시지만 볼 수 있어요.
+history messages typing reactions hide	기록 메시지 입력 중 반응 숨기기
+History unavailable. Install SQLite 3 and restart.	기록을 쓸 수 없어요. SQLite 3을 설치하고 다시 시작하세요.
+History · {history}    Saved · {saved}    Reminders · {reminders}	기록 · {history}    저장됨 · {saved}    미리 알림 · {reminders}
+Hold a key while you speak	말하는 동안 키 누르고 있기
+Hold to mute	누르는 동안 음소거
+Hold {binding}	{binding} 누르고 있기
+Hold {key} to talk from other windows.	다른 창에서 말하려면 {key} 키를 누르고 있으세요.
+Hold {key} to talk · All windows	{key} 누르고 말하기 · 모든 창
+Hold {key} to talk · Focused window only	{key} 누르고 말하기 · 활성 창에서만
+# Server list
+Home	홈
+Host message	서버 공지
+How you talk	말하기 방식
+ID · {id}	ID · {id}
+Identities	신원
+# TeamSpeak identity
+Identity	신원
+Identity list full.	신원 목록이 가득 찼어요.
+Identity name	신원 이름
+Identity operation timed out. Check the file before retrying.	신원 작업 시간이 초과됐어요. 다시 시도하기 전에 파일을 확인하세요.
+Identity options	신원 옵션
+Identity unavailable	신원을 쓸 수 없음
+Identity unavailable. Edit this bookmark.	신원을 쓸 수 없어요. 이 북마크를 편집하세요.
+Idle	활동 없음
+Import	가져오기
+Import folder	폴더 가져오기
+Import from TeamSpeak 3	TeamSpeak 3에서 가져오기
+Import identity	신원 가져오기
+Import WAV folder	WAV 폴더 가져오기
+Imported {count} items from TeamSpeak 3. @other	TeamSpeak 3에서 항목 {count}개를 가져왔어요.
+Imported · {done}    Skipped · {skipped} (duplicates or unavailable)	가져옴 · {done}    건너뜀 · {skipped} (중복 또는 쓸 수 없음)
+# Search keyword for a channel or conversation, before the colon.
+In	위치
+In 1 hour	1시간 뒤
+In 10 minutes	10분 뒤
+In a conversation	대화에서
+In a dialog	대화 상자로
+In chat, hold the list key to whisper.	채팅에서 목록 키를 누르고 있으면 귓속말을 할 수 있어요.
+In other apps	다른 앱에서
+In server chat	서버 채팅에
+In your channel	내 채널에서
+In {room}	{room}에서
+in {room}	{room}에서
+In-app alerts only	앱 안에서만 알림
+Inbox	수신함
+Inbox · {due} due	수신함 · 기한 지남 {due}개
+Include my sent voice	내가 보내는 음성도 포함
+Include private keys	개인 키 포함
+Incorrect password. Try again or ask an administrator for the password.	비밀번호가 틀렸어요. 다시 시도하거나 관리자에게 비밀번호를 물어보세요.
+Input during focus change. Copy to use it.	창이 바뀌는 동안 입력된 글이에요. 쓰려면 복사하세요.
+Input too large. Draft unchanged.	입력한 내용이 너무 커요. 초안은 그대로예요.
+Inside	안
+Install libsodium to protect private keys.	개인 키를 보호하려면 libsodium을 설치하세요.
+Interface settings	화면 설정
+Interface size	화면 크기
+Invalid backup.	잘못된 백업이에요.
+Invalid directory	잘못된 폴더
+Invalid measurements	잘못된 측정값
+Invalid message	잘못된 메시지
+Invalid or duplicate identity	잘못됐거나 중복된 신원
+Invalid or duplicate server	잘못됐거나 중복된 서버
+Invalid page	잘못된 페이지
+Invalid session	잘못된 세션
+Invitation copied. Share it privately.	초대를 복사했어요. 따로 공유하세요.
+Invitation queued · Waiting: {count}	초대 대기 중 · 남은 초대: {count}
+Invitation {invite_index} of {invite_total}	초대 {invite_index}/{invite_total}
+It may still have arrived.	그래도 도착했을 수 있어요.
+I’ll meet you in the lobby.	로비에서 봐.
+January	1월
+# Enter a voice channel
+Join	입장
+Join a channel to share files.	파일을 공유하려면 채널에 입장하세요.
+Join a server to add friends from their menus.	서버에 들어가면 상대의 메뉴에서 친구로 추가할 수 있어요.
+Join a server to make a whisper list.	귓속말 목록을 만들려면 서버에 들어가세요.
+Join a TeamSpeak 3 server.	TeamSpeak 3 서버에 들어가세요.
+Join a voice channel to play sounds.	소리를 재생하려면 음성 채널에 입장하세요.
+Join before sending	보내기 전에 입장하세요
+Join channel	채널 입장
+Join fixed channel	고정 채널 입장
+Join next channel	다음 채널 입장
+Join not confirmed.	입장을 확인하지 못했어요.
+Join or leave chosen group	선택한 그룹 들어가기/나가기
+Join previous channel	이전 채널 입장
+Join the original channel first.	먼저 원래 채널에 입장하세요.
+Join this channel first.	먼저 이 채널에 입장하세요.
+Join to send	입장해서 보내기
+Join to send · To	입장해서 보내기 · 받는 곳
+Join {channel_title} to read and write here	여기서 읽고 쓰려면 {channel_title}에 입장하세요
+Join {title}	{title} 입장
+# Directory filter prefix, as in is:friend.
+Is	상태
+# Badge on the channel where you are in voice.
+Joined	입장함
+# Recent activity when a person connects.
+Joined the server	서버에 들어옴
+Joined   {joined}	입장함   {joined}
+Joined room	입장한 채널
+Joined room unavailable	입장한 채널을 쓸 수 없음
+Joining	입장하는 중
+Joins	입장
+July	7월
+June	6월
+KB	KB
+Keep	유지
+Keep 7 days	7일간 보관
+Keep current password	현재 비밀번호 유지
+Keep editing	계속 편집
+Keep hidden	계속 숨기기
+Keep in bookmarks	북마크에 남기기
+Keep leaves the original in Review.	‘유지’를 누르면 원본이 ‘검토’에 남아요.
+Keep listening here	여기서 계속 듣기
+Keep messages after closing	닫은 뒤에도 메시지 보관
+Keep running in the bar when closed	닫아도 바에서 계속 실행
+Keep the mic open after release	키를 뗀 뒤에도 마이크를 잠시 열어 두기
+Keep them for	보관 기간
+Keep your current choices for saving messages and how long to keep them.	메시지 저장 여부와 보관 기간을 지금 설정 그대로 둬요.
+Keep your password safe. It can’t be recovered.	비밀번호를 잘 보관하세요. 잃어버리면 되찾을 수 없어요.
+Kept in {origin}	{origin}에 보관됨
+Kept on {title} until deleted.	삭제할 때까지 {title}에 남아요.
+# Keyboard binding
+Key	키
+Key already in use	이미 쓰고 있는 키
+Key copied. Share it privately.	키를 복사했어요. 따로 공유하세요.
+Key created.	키를 만들었어요.
+Key or side button…	키 또는 측면 버튼…
+Key removed.	키를 삭제했어요.
+keyboard keys bindings hotkeys	키보드 키 지정 단축키 핫키
+Keys	키
+Keys work only in Bloody TS.	키는 Bloody TS 안에서만 작동해요.
+Keywords	키워드
+Kick	강퇴
+Kick from channel…	채널에서 강퇴…
+Kick from server…	서버에서 강퇴…
+Kick selection ({count})	선택한 사람 강퇴({count})
+Kick {name} from channel?	{name} 님을 채널에서 강퇴할까요?
+Kick {name} from server?	{name} 님을 서버에서 강퇴할까요?
+Kicked from channel	채널에서 강퇴됨
+Kicked from server	서버에서 강퇴됨
+Kicks	강퇴
+Kind	종류
+Language	언어
+language theme size text compact motion window font	언어 테마 크기 글자 촘촘하게 움직임 창 글꼴
+Last joined	마지막으로 입장한 채널
+Last messages	최근 메시지
+Last minute	최근 1분
+Last visit	마지막 방문
+Last week	지난주
+Late press ignored. Press Enter again.	늦게 눌러서 무시했어요. Enter를 다시 누르세요.
+Latest	최신
+Latest   Ctrl+J	최신   Ctrl+J
+Latest message	최신 메시지
+Leave offline message	오프라인 메시지 남기기
+Leave unchanged	그대로 두기
+Leave {voice_host}	{voice_host} 나가기
+Leaves	퇴장
+# Direction, opposite of Right.
+Left	왼쪽
+# Recent activity when a person disconnects.
+Left the server	서버에서 나감
+Left {voice_host}	{voice_host}에서 나감
+Less bass	저음 줄이기
+Let others see when I’m typing	내가 입력 중일 때 다른 사람에게 표시
+Lift ban	밴 해제
+Lift the ban on {title}?	{title} 밴을 풀까요?
+Light	밝게
+Limit	제한
+Limit 8192 bytes	최대 8192바이트
+Limit reached. Reset another person first.	한도에 도달했어요. 먼저 다른 사람을 초기화하세요.
+Lines {range}	{range}번째 줄
+Link	링크
+Links	링크
+Links must start with https:// or http://.	링크는 https:// 또는 http://로 시작해야 해요.
+List changed. Choose the entry again.	목록이 바뀌었어요. 항목을 다시 선택하세요.
+List name	목록 이름
+List name and shortcut	목록 이름과 단축키
+List storage full. Clear a list first.	목록 저장 공간이 가득 찼어요. 먼저 목록 하나를 비우세요.
+List {number}	목록 {number}
+Listen only · Moderated channel	듣기만 가능 · 발언 제한 채널
+Listen to {name}	{name} 듣기
+Listeners	듣는 사람
+# Settings heading or page name. Use a noun, not an activity in progress.
+Listening (heading)	듣기
+# Current listening status in the voice dock.
+Listening	듣는 중
+Listening to {name}	{name} 듣는 중
+lists recipients	목록 받는 사람 귓속말
+Loading	불러오는 중
+Loading banner	배너 불러오는 중
+Loading files	파일 불러오는 중
+Loading picture	사진 불러오는 중
+Local chat	로컬 채팅
+Local draft	로컬 초안
+Local draft only	로컬 초안만
+Local draft only · Nothing sent	로컬 초안만 · 전송된 것 없음
+Local draft · {channel_title}	로컬 초안 · {channel_title}
+Local only	로컬 전용
+Local relay	로컬 릴레이
+Local test · Mic off	로컬 테스트 · 마이크 꺼짐
+Local tests only.	로컬 테스트만 할 수 있어요.
+Local time · {reminder_label}	현지 시간 · {reminder_label}
+Lock	잠금
+Login nickname	로그인 닉네임
+Louder	더 크게
+Lowering the limit may prevent people from reconnecting.	제한을 낮추면 다시 연결하지 못하는 사람이 생길 수 있어요.
+Manage	관리
+March	3월
+Mark all read	모두 읽음으로 표시
+Mark as read	읽음으로 표시
+Mark handled	처리됨으로 표시
+Mark handled?	처리됨으로 표시할까요?
+Mark mentions read	멘션을 읽음으로 표시
+Mark this conversation read	이 대화를 읽음으로 표시
+Mark unread from here	여기부터 안 읽음으로 표시
+Marked as read.	읽음으로 표시했어요.
+Maximum people	최대 인원
+May	5월
+MB	MB
+Measuring	측정 중
+Measuring voice…	목소리 측정 중…
+Mentions	멘션
+Mentions includes private messages and pokes.	멘션에는 개인 메시지와 콕 찌르기도 들어가요.
+Menu	메뉴
+Message	메시지
+Message actions	메시지 작업
+Message deleted.	메시지를 삭제했어요.
+Message history	메시지 기록
+Message history unavailable	메시지 기록을 쓸 수 없음
+Message on {name}	{name}에서 메시지 보내기
+Message previews	메시지 미리보기
+Message privately	개인 메시지 보내기
+Message saved on this computer.	메시지를 이 컴퓨터에 저장했어요.
+Message selected…	선택한 사람에게 메시지…
+Message selection ({count})	선택한 사람에게 메시지({count})
+Message spacing	메시지 간격
+Message text · {size} px	메시지 글자 · {size} px
+Message unavailable.	메시지를 볼 수 없어요.
+Message {recipient_label}	{recipient_label}에 메시지 보내기
+Message {recipient_label} privately	{recipient_label} 님에게 개인 메시지 보내기
+Messages	메시지
+Mic	마이크
+Mic closed · Press again	마이크 닫힘 · 다시 누르세요
+Mic closed. Press again to talk.	마이크가 닫혔어요. 말하려면 다시 누르세요.
+Mic closes in under 10 seconds. Release and press again.	10초 안에 마이크가 닫혀요. 뗐다가 다시 누르세요.
+Mic live	마이크 켜짐
+Mic live · Desktop	마이크 켜짐 · 데스크톱
+Mic live · Release to stop	마이크 켜짐 · 떼면 중지
+Mic live · Under 10 s	마이크 켜짐 · 10초 미만
+Mic live · Under 10 s left · Release and press again	마이크 켜짐 · 10초 미만 남음 · 뗐다가 다시 누르세요
+Mic live · Voice activation stays on in the background	마이크 켜짐 · 음성 감지는 백그라운드에서도 계속 작동
+Mic may resume · {chord_label} to mute	마이크가 다시 켜질 수 있음 · {chord_label} 키로 음소거
+Mic off	마이크 꺼짐
+Mic off · F2 mic  F3 sound  F4 settings	마이크 꺼짐 · F2 마이크  F3 소리  F4 설정
+Mic off · F2 microphone   F3 sound   F4 voice settings	마이크 꺼짐 · F2 마이크   F3 소리   F4 음성 설정
+Mic on	마이크 켬
+Mic paused	마이크 일시 중지됨
+Mic · {owner}	마이크 · {owner}
+Microphone	마이크
+Microphone check paused	마이크 확인 일시 중지됨
+Microphone level	마이크 레벨
+microphone mic speakers device volume noise echo input output push to talk activation release key	마이크 스피커 장치 음량 소음 에코 입력 출력 눌러서 말하기 음성 감지 떼기 키
+Microphone unavailable	마이크를 쓸 수 없음
+More	더 보기
+More actions	다른 작업
+More details	자세히
+More options	다른 옵션
+Move	이동
+Move accepted.	이동했어요.
+Move between areas	영역 간 이동
+Move channel	채널 이동
+Move down	아래로 이동
+Move selected…	선택한 사람 이동…
+Move selection ({count})	선택한 사람 이동({count})
+Move server down	서버를 아래로 이동
+Move server up	서버를 위로 이동
+Move the files from {name} or return there first.	{name}의 파일을 옮기거나 먼저 그 채널로 돌아가세요.
+Move to channel…	채널로 이동…
+Move to {name}	{name}(으)로 이동
+Move up	위로 이동
+Move {count} files to {channel_title} @other	파일 {count}개를 {channel_title}(으)로 옮기기
+Move {name}	{name} 이동
+Moved from {name}	{name}에서 이동함
+Moves	이동
+Moves your voice	내 음성이 옮겨져요
+Moves your voice to {title}	내 음성이 {title}(으)로 옮겨져요
+Moving a band switches to Custom.	대역을 움직이면 ‘사용자 지정’으로 바뀌어요.
+Mute all servers	모든 서버 음소거
+Mute microphone	마이크 음소거
+Mute sound	소리 음소거
+Mute this server	이 서버 음소거
+Mute voice for me	나에게만 음소거
+Muted while held · {held}	누르는 동안 음소거 · {held}
+My groups…	내 그룹…
+My picture	내 사진
+My profile	내 프로필
+# Display name
+Name	이름
+Name limit is 64 bytes.	이름은 64바이트까지 쓸 수 있어요.
+Name shown here	여기에 표시할 이름
+Names	이름 변경
+Names, addresses, IDs and chat are hidden.	이름, 주소, ID, 채팅이 숨겨져 있어요.
+Nature	자연
+# Permission flag
+Negate	반전
+Neutral	중립
+New	새로 만들기
+New connection. Chat unverified.	새 연결이에요. 채팅은 아직 확인되지 않았어요.
+New folder	새 폴더
+New group	새 그룹
+New guest password	새 게스트 비밀번호
+New identity	새 신원
+New mentions will appear here.	새 멘션이 여기에 나타나요.
+New message	새 메시지
+New messages will appear here.	새 메시지가 여기에 나타나요.
+New name	새 이름
+New password	새 비밀번호
+New profile name	새 프로필 이름
+New server folder…	새 서버 폴더…
+Newer	더 최근 항목
+Next	다음
+Next day	다음 날
+Next page	다음 페이지
+Next results	다음 결과
+Next sounds	다음 소리
+Nickname	닉네임
+Nickname changed.	닉네임을 바꿨어요.
+Nickname taken · Connected as {name}	이미 쓰는 닉네임 · {name}(으)로 연결됨
+Night	야간
+No	아니요
+No active guest passwords.	사용 중인 게스트 비밀번호가 없어요.
+No activity yet	아직 활동이 없음
+No alerts	알림 없음
+No available targets.	쓸 수 있는 대상이 없어요.
+No channels found	채널을 찾을 수 없음
+No complaints.	신고가 없어요.
+No days between these dates	이 날짜 사이에 해당하는 날이 없음
+No emoji found	이모지를 찾을 수 없음
+No expiry	만료 없음
+No files yet	아직 파일이 없음
+No groups available.	쓸 수 있는 그룹이 없어요.
+No incoming speech yet	아직 들어온 음성이 없음
+No key	키 없음
+No longer connected	더 이상 연결되어 있지 않음
+No matches	일치하는 항목 없음
+No matches this session	이번 세션에는 일치하는 항목 없음
+No matches this session. Message history is off.	이번 세션에는 일치하는 항목이 없어요. 메시지 기록이 꺼져 있어요.
+No matches. Try another name or address.	일치하는 항목이 없어요. 다른 이름이나 주소로 찾아보세요.
+No matching activity	일치하는 활동 없음
+No matching assignments. Turn off Set only to see all permissions.	일치하는 지정 항목이 없어요. 모든 권한을 보려면 ‘설정된 것만’을 끄세요.
+No matching channels, people or servers	일치하는 채널, 사람, 서버 없음
+No matching contacts.	일치하는 연락처가 없어요.
+No matching permissions.	일치하는 권한이 없어요.
+No matching servers	일치하는 서버 없음
+No matching settings	일치하는 설정 없음
+No messages found	메시지를 찾을 수 없음
+No messages yet	아직 메시지가 없음
+No names or addresses	이름이나 주소는 들어가지 않음
+No offline messages.	오프라인 메시지가 없어요.
+No other channels available.	쓸 수 있는 다른 채널이 없어요.
+No other people or saved contacts.	다른 사람이나 저장된 연락처가 없어요.
+No people found	사람을 찾을 수 없음
+No readable passwords found. Encrypted passwords stay behind.	읽을 수 있는 비밀번호가 없어요. 암호화된 비밀번호는 가져오지 않아요.
+No recent speech	최근에 말한 사람 없음
+No reminders	미리 알림 없음
+No results	결과 없음
+No saved messages	저장한 메시지 없음
+No saved servers	저장한 서버 없음
+No server storage available.	쓸 수 있는 서버 저장 공간이 없어요.
+No supported items found. Close TeamSpeak 3 and try again.	지원하는 항목을 찾지 못했어요. TeamSpeak 3을 닫고 다시 시도하세요.
+No topic	주제 없음
+No transfers yet.	아직 전송이 없어요.
+No unread mentions	읽지 않은 멘션 없음
+No unsent text remains.	보내지 않은 글이 남아 있지 않아요.
+No unused keys to show.	표시할 미사용 키가 없어요.
+No upload permission reported.	업로드 권한 정보가 없어요.
+No visible rooms	볼 수 있는 채널 없음
+No whisper lists	귓속말 목록 없음
+Nobody	아무도 없음
+Nobody is banned.	밴된 사람이 없어요.
+Nobody is in {name} now	지금 {name}에는 아무도 없음
+Nobody online · mic paused	접속한 사람 없음 · 마이크 일시 중지됨
+None	없음
+None found	찾지 못함
+Not available	쓸 수 없음
+Not confirmed	확인되지 않음
+Not connected	연결되지 않음
+Not followed	팔로우하지 않음
+Not followed · Follow channel	팔로우하지 않음 · 채널 팔로우
+Not sent	보내지 못함
+Not sent   ·   {failure_reason}	보내지 못함   ·   {failure_reason}
+Not sent. Copy to use this text.	보내지 못했어요. 이 글을 쓰려면 복사하세요.
+Not testing	테스트 중 아님
+Not visible	보이지 않음
+Not visible · {title}	보이지 않음 · {title}
+Note	메모
+Notifications	알림
+November	11월
+October	10월
+Off	끔
+Off by default. Stored only on this computer.	기본으로 꺼져 있어요. 이 컴퓨터에만 저장돼요.
+Off · Keep Bloody TS in front to talk.	끔 · 말하려면 Bloody TS 창을 앞에 두세요.
+# Connection state
+Offline	오프라인
+Offline directory	오프라인 목록
+Offline directory   ·   Local draft only	오프라인 목록   ·   로컬 초안만
+Offline draft	오프라인 초안
+Offline draft · {name}	오프라인 초안 · {name}
+Offline message	오프라인 메시지
+Offline message sent.	오프라인 메시지를 보냈어요.
+Offline messages	오프라인 메시지
+Offline messages fit 1024 bytes. Shorten this draft first.	오프라인 메시지는 1024바이트까지 쓸 수 있어요. 먼저 초안을 줄이세요.
+Offline or not visible	오프라인이거나 보이지 않음
+Offline sample	오프라인 샘플
+Offline · {title}	오프라인 · {title}
+Older	더 이전 항목
+Older messages. Join to see new ones.	이전 메시지예요. 새 메시지를 보려면 입장하세요.
+Omarchy bar	Omarchy 바
+Omarchy bar unavailable	Omarchy 바를 쓸 수 없음
+On	켬
+On server	서버에서 쓰는 이름
+On this server · {real}	이 서버에서는 · {real}
+One file per person instead of one for all.	전체를 하나로 만들지 않고 사람마다 파일을 따로 만들어요.
+One WAV per speaker in a .tracks folder.	말한 사람마다 WAV 하나씩 .tracks 폴더에 저장해요.
+Online	온라인
+Online elsewhere	다른 곳에서 온라인
+Online on	접속 중인 서버
+Only Bloody TS users see reactions	반응은 Bloody TS 사용자에게만 보여요
+Only Bloody TS users see reactions and channel typing.	반응과 채널의 입력 중 표시는 Bloody TS 사용자에게만 보여요.
+Only events seen while connected appear here.	연결되어 있는 동안 생긴 일만 여기에 나타나요.
+Only followed channels show people	팔로우한 채널에만 사람이 표시됨
+Only one login per address. Saving turns off startup for {server} ({name}).	주소마다 하나만 자동 연결할 수 있어요. 저장하면 {server}({name})의 시작 시 연결이 꺼져요.
+Only when your microphone transmits.	내 마이크가 전송할 때만요.
+Only you	나만
+Only you hear the test.	테스트는 나에게만 들려요.
+Only you see this name and note. They follow this TeamSpeak ID.	이 이름과 메모는 나에게만 보여요. 이 TeamSpeak 신원에 연결돼 있어요.
+Only you see this.	나에게만 보여요.
+Only you · {pad_label}	나만 · {pad_label}
+# Switch to an already connected server or open an item
+Open	열기
+Open a private draft · Ctrl+Enter	개인 초안 열기 · Ctrl+Enter
+Open at	감지 레벨
+Open channel files	채널 파일 열기
+Open chat	채팅 열기
+Open Client identity to create your first key before including keys.	키를 포함하려면 먼저 ‘클라이언트 신원’를 열어 첫 키를 만드세요.
+Open draft	초안 열기
+Open folder	폴더 열기
+Open licences	라이선스 열기
+Open link	링크 열기
+Open menu	메뉴 열기
+Open picture	사진 열기
+Open sample	샘플 열기
+Open server	서버 열기
+Open someone’s menu and choose Add friend.	상대의 메뉴를 열고 ‘친구 추가’를 선택하세요.
+Open the original chat first.	먼저 원래 채팅을 여세요.
+Open this address?	이 주소를 열까요?
+Open this identity first.	먼저 이 신원을 여세요.
+Opened	열림
+Opened the licences folder.	라이선스 폴더를 열었어요.
+Opened · {date}	열림 · {date}
+Opens when you speak	말하면 마이크가 열려요
+Optional	선택 사항
+Or start here	또는 여기서 시작
+Or type a name, such as :joy:	또는 :joy: 같은 이름 입력
+Orange	주황
+Organize servers	서버 정리
+Original chat unavailable. Copy the draft to keep it.	원래 채팅을 쓸 수 없어요. 초안을 남기려면 복사하세요.
+Original message unavailable.	원본 메시지를 볼 수 없어요.
+Original unavailable. Showing the kept copy.	원본을 볼 수 없어요. 보관한 사본을 보여 드려요.
+Original unavailable. Showing the kept excerpt.	원본을 볼 수 없어요. 보관한 일부를 보여 드려요.
+Other	기타
+Other contacts	다른 연락처
+Out	출력
+Outgoing voice loss is not available.	보내는 음성의 손실은 알 수 없어요.
+Outgoing voice loss not available. Incoming loss uses gaps in server voice packet IDs.	보내는 음성의 손실은 알 수 없어요. 받는 음성의 손실은 서버 음성 패킷 ID의 빈틈으로 계산해요.
+Over 1024 bytes. Shorten to send.	1024바이트가 넘어요. 보내려면 줄이세요.
+Overdue	기한 지남
+Overdue · {date}	기한 지남 · {date}
+Overview	개요
+P to preview · Enter to turn a sound on or off	P로 미리 듣기 · Enter로 소리 켜기/끄기
+P to preview · Space to choose a sound	P로 미리 듣기 · 스페이스로 소리 선택
+Parent channel	상위 채널
+Parent folder	상위 폴더
+Participant {count}	참가자 {count}
+Password	비밀번호
+Paste	붙여넣기
+Paste exceeds 8192 bytes.	붙여 넣을 내용이 8192바이트를 넘어요.
+Pause	일시 중지
+Pause or resume recording	녹음 일시 중지/재개
+Paused	일시 중지됨
+Paused while muted	음소거 중에는 일시 중지됨
+Pending	대기 중
+Pending server confirmation	서버 확인 대기 중
+People	사람
+People  {count}	사람  {count}
+People and channels	사람과 채널
+People and mail	사람과 메시지
+People in your channel can hear you.	내 채널에 있는 사람들이 내 목소리를 들을 수 있어요.
+People watching will see names and messages.	화면을 보는 사람에게 이름과 메시지가 보여요.
+Permanent	영구
+Permanent · Stays until deleted	영구 · 삭제할 때까지 유지
+Permission denied	권한 없음
+Permission removed.	권한을 삭제했어요.
+Permission saved.	권한을 저장했어요.
+Permission to talk granted.	발언을 허용했어요.
+Permissions	권한
+Permissions in this person’s channel at the time of lookup.	조회한 시점에 이 사람이 있던 채널에서의 권한이에요.
+Person	사람
+Person details	사용자 정보
+Person no longer available.	이 사람을 더 이상 찾을 수 없어요.
+Person volume	이 사람의 음량
+Picture file	사진 파일
+Picture preview	사진 미리보기
+Picture removed.	사진을 삭제했어요.
+Picture updated.	사진을 바꿨어요.
+Picture was removed	사진이 삭제됨
+Ping	핑
+Ping good	핑 좋음
+Ping poor	핑 나쁨
+Ping unavailable	핑을 알 수 없음
+Ping unstable	핑 불안정
+Ping variation	핑 변동
+Ping {latency}	핑 {latency}
+Pink	분홍
+# Emoji category, including games and sport. Play is a playback command.
+Games and sports	게임과 스포츠
+Play	재생
+Play to {room}	{room}에 재생
+Play {name} to {room}	{room}에 {name} 재생
+Playing	재생 중
+Playing {name}	{name} 재생 중
+Playing {name} · You hear it too	{name} 재생 중 · 나에게도 들려요
+Playing · {name}	재생 중 · {name}
+Please wait for the current transfer and try again.	지금 전송이 끝날 때까지 기다렸다가 다시 시도하세요.
+Please wait…	잠시만 기다리세요…
+PNG or JPEG · Max 8 MB and 4096×4096	PNG 또는 JPEG · 최대 8 MB, 4096×4096
+# Send an attention request
+Poke	콕 찌르기
+Poke sent to {name}	{name} 님을 콕 찔렀어요
+Poke {name}	{name} 님 콕 찌르기
+Poor	나쁨
+Preset	프리셋
+Press a key	키를 누르세요
+Press a key combination. Esc cancels.	키 조합을 누르세요. 취소하려면 Esc를 누르세요.
+Press a key. Backspace clears it.	키를 누르세요. Backspace를 누르면 지워져요.
+Press again	다시 누르기
+Press Enter again.	Enter를 다시 누르세요.
+Press Enter to save or Esc to discard.	저장하려면 Enter, 버리려면 Esc를 누르세요.
+Press Enter to save the name.	이름을 저장하려면 Enter를 누르세요.
+Press keys	키 누르기
+Preview	미리보기
+Preview hidden	미리보기 숨김
+Preview locally	나만 미리 듣기
+Preview sound	소리 미리 듣기
+Preview {name} · Only you	{name} 미리 듣기 · 나만
+Preview · Only you	미리 듣기 · 나만
+Preview · Only you hear {pad_label}	미리 듣기 · {pad_label} 소리는 나에게만 들려요
+Preview · Voice in {name}	미리보기 · 음성은 {name}에
+Previous chat	이전 채팅
+Previous page	이전 페이지
+Previous results	이전 결과
+Previous sounds	이전 소리
+Priority speaker for me	나만의 우선 발언자
+Privacy	개인정보 보호
+Private	개인
+Private details hidden	개인 정보 숨김
+Private draft · {name} · {address}	개인 초안 · {name} · {address}
+Private message	개인 메시지
+Private messages	개인 메시지
+Private test build	비공개 테스트 빌드
+Private to	개인 메시지 받는 사람
+Private · Ctrl+Enter	개인 · Ctrl+Enter
+Private · Not visible	개인 · 보이지 않음
+Private · Offline	개인 · 오프라인
+Private · Only the two of you can read this	개인 · 둘만 볼 수 있음
+Privilege key	권한 키
+Privilege key accepted.	권한 키가 적용됐어요.
+Privilege keys	권한 키
+# User profile
+Profile	프로필
+Programs you run can read these files.	실행 중인 다른 프로그램도 이 파일을 읽을 수 있어요.
+Public servers	공개 서버
+Purple	보라
+Push to talk	눌러서 말하기
+Push to talk works in other apps. Click to change.	눌러서 말하기가 다른 앱에서도 작동해요. 바꾸려면 클릭하세요.
+Push to talk works only in Bloody TS. Click for settings.	눌러서 말하기가 Bloody TS에서만 작동해요. 설정하려면 클릭하세요.
+Push to talk works only while Bloody TS is in front.	눌러서 말하기는 Bloody TS가 앞에 있을 때만 작동해요.
+Put back	되돌리기
+Quality must be between 0 and 10.	품질은 0에서 10 사이여야 해요.
+Quality {value}	품질 {value}
+Quality · 0 to 10	품질 · 0~10
+Queued	대기 중
+Quiet channel	채널 알림 끄기
+Quiet now · {len}	알림 꺼짐 · {len}
+Quiet private chat	개인 채팅 알림 끄기
+Quiet server	서버 알림 끄기
+Quiet stops alerts. Voice and unread counts stay on.	알림만 꺼져요. 음성과 안 읽은 메시지 수는 그대로예요.
+Quiet until turned off	다시 켤 때까지 알림 끔
+# Mute notifications until a local time
+Quiet until {stamp}	{stamp}까지 알림 끔
+Quit	종료
+Quote does not fit in the draft.	인용문이 초안에 들어가지 않아요.
+# TeamSpeak identity security level and number of attempts
+Raising identity level · {level} of {goal} · Attempts {attempts}	신원 레벨 올리는 중 · {level}/{goal} · 시도 {attempts}회
+React	반응
+React with emoji	이모지로 반응
+React · :{name}:	반응 · :{name}:
+Reaction limit reached. Remove a reaction first.	반응을 더 추가할 수 없어요. 먼저 하나를 지우세요.
+Reactions	반응
+Reactions and typing	반응과 입력 중 표시
+Read mentions	멘션 읽기
+Read only. Esc opens Channels.	읽기 전용이에요. Esc를 누르면 채널이 열려요.
+Ready for another round?	한 판 더 할래?
+Reason	이유
+Reason (optional)	이유(선택 사항)
+Reason · {len} / 80 bytes	이유 · {len} / 80바이트
+Reassign & delete	다시 지정하고 삭제
+Reassign {count} to {name} before deleting this identity.	이 신원을 삭제하기 전에 {count} 항목을 {name}에 다시 지정하세요.
+Recent	최근
+Recent activity	최근 활동
+Recent activity · {server}	최근 활동 · {server}
+Recent and suggested	최근 및 추천
+Recipient ID · {uid}	받는 사람 ID · {uid}
+Reconnect	다시 연결
+Reconnect stopped.	다시 연결을 중지했어요.
+Reconnect stopped. Drafts kept.	다시 연결을 중지했어요. 초안은 남아 있어요.
+Reconnect to continue browsing files.	파일을 계속 보려면 다시 연결하세요.
+Reconnect to open this inbox.	이 수신함을 열려면 다시 연결하세요.
+Reconnect to the original server or copy the draft.	원래 서버에 다시 연결하거나 초안을 복사하세요.
+Reconnect to {voice_host}	{voice_host}에 다시 연결
+Reconnected	다시 연결됨
+Reconnected · Microphone off	다시 연결됨 · 마이크 꺼짐
+Reconnected. Previous channel unavailable.	다시 연결됐어요. 이전 채널은 쓸 수 없어요.
+Reconnecting in {seconds} s	{seconds}초 뒤 다시 연결
+Reconnecting · Attempt {number}	다시 연결 중 · {number}번째 시도
+Record conversation…	대화 녹음…
+Record · {recording_server}	녹음 · {recording_server}
+# Settings heading or page name. Use a noun, not an activity in progress.
+Recording (heading)	녹음
+# Live status on a person who is recording.
+Recording	녹음 중
+Recording controls · {recording_server}	녹음 조작 · {recording_server}
+Recording · Stop	녹음 중 · 중지
+Recording · {state}	녹음 중 · {state}
+Recovered draft · {name}	복구된 초안 · {name}
+Redo	다시 실행
+Reduce background noise	배경 소음 줄이기
+Reduce echo	에코 줄이기
+Reduce motion	움직임 줄이기
+Refresh	새로 고침
+Refresh the list to copy this key.	이 키를 복사하려면 목록을 새로 고치세요.
+Registering with Hyprland…	Hyprland에 등록 중…
+Rejected	거부됨
+# Time the microphone stays on after key-up
+Release delay	키를 뗀 뒤 지연
+Release the talk key first.	먼저 말하기 키를 떼세요.
+Release to return to your usual talk mode.	떼면 평소 말하기 방식으로 돌아가요.
+Release to stop	떼면 중지
+Release {chord_label}	{chord_label} 떼기
+Release {chord_label} to stop	{chord_label} 키를 떼면 중지
+Reload settings	설정 다시 불러오기
+Remember on this computer	이 컴퓨터에 기억
+Remind me	미리 알림 받기
+Reminder cleared	미리 알림 해제됨
+Reminder set · Inbox	미리 알림 설정됨 · 수신함
+Reminder · {author} · {place}	미리 알림 · {author} · {place}
+Reminders	미리 알림
+Remove	삭제
+Remove #{name}. Channel no longer exists.	#{name} 채널을 지우세요. 더 이상 없는 채널이에요.
+Remove #{name}. Channel renamed.	#{name} 채널을 지우세요. 채널 이름이 바뀌었어요.
+Remove a contact first. Limit 256.	먼저 연락처 하나를 삭제하세요. 최대 256개예요.
+Remove a shortcut or sound first.	먼저 단축키나 소리 하나를 삭제하세요.
+Remove an older handled copy first.	먼저 오래된 처리 사본 하나를 삭제하세요.
+Remove finished transfers first.	먼저 끝난 전송을 삭제하세요.
+Remove friend	친구 삭제
+Remove from folder	폴더에서 빼기
+Remove from list	목록에서 빼기
+Remove from saved	저장한 메시지에서 빼기
+Remove guest password?	게스트 비밀번호를 삭제할까요?
+Remove my priority	내 우선 발언자 해제
+Remove password	비밀번호 삭제
+Remove permission	권한 삭제
+Remove picture	사진 삭제
+Remove quote	인용 삭제
+Remove server?	서버를 삭제할까요?
+Remove server…	서버 삭제…
+Remove these people from this server?	이 사람들을 이 서버에서 내보낼까요?
+Remove this key for {name}?	{name} 키를 삭제할까요?
+Remove {actor}’s complaint about {title}?	{title} 님에 대한 {actor} 님의 신고를 삭제할까요?
+Remove {label}	{label} 삭제
+Remove {name} from {name2}.	{name2}에서 {name} 님을 빼요.
+Remove {name} from {title}?	{title}에서 {name} 님을 뺄까요?
+Rename	이름 바꾸기
+Rename group	그룹 이름 바꾸기
+Rename identity	신원 이름 바꾸기
+Rename server	서버 이름 바꾸기
+Rename sound · Enter to save	소리 이름 바꾸기 · Enter로 저장
+Rename {name}	{name} 이름 바꾸기
+Renamed	이름이 바뀜
+Repair the contacts file before editing contacts.	연락처를 편집하기 전에 연락처 파일을 복구하세요.
+Replace	바꾸기
+Replace the existing local file?	이미 있는 로컬 파일을 바꿀까요?
+Reply	답장
+Replying to {colon}	답장 중: {colon}
+Report {name}	{name} 님 신고
+Request	요청
+Request limit reached.	요청 한도에 도달했어요.
+Request rejected.	요청이 거부됐어요.
+Request sent.	요청을 보냈어요.
+Requested	요청함
+Required	필수
+Resend is off.	다시 보내기가 꺼져 있어요.
+Resend original	원본 다시 보내기
+Resending may create a duplicate.	다시 보내면 같은 메시지가 두 번 갈 수 있어요.
+Reserved key. Press another key or Esc.	이미 정해진 키예요. 다른 키나 Esc를 누르세요.
+Reset	초기화
+Resolve delivery before editing.	편집하기 전에 전송 결과를 확인하세요.
+Resolve this chat’s previous message first.	먼저 이 채팅의 이전 메시지를 처리하세요.
+Restore	복원
+Restore and close	복원하고 닫기
+Restore backup	백업 복원
+Restore defaults	기본값으로 되돌리기
+Restore private keys	개인 키 복원
+Restore the identities file before editing identities.	신원을 편집하기 전에 신원 파일을 복원하세요.
+Restored	복원됨
+Restored the key for {name}.	{name}의 키를 되돌렸어요.
+Restoring replaces settings and closes Bloody TS. Only open a file you trust.	복원하면 설정이 바뀌고 Bloody TS가 닫혀요. 믿을 수 있는 파일만 여세요.
+Results	결과
+Resume	이어하기
+Resume offline sample	오프라인 샘플 이어하기
+Resume sample	샘플 이어하기
+Resume the sample and clear its drafts before connecting.	연결하기 전에 샘플로 돌아가 초안을 지우세요.
+Retry	다시 시도
+Retry audio	오디오 다시 시도
+Retry picture	사진 다시 시도
+Retry · Space	다시 시도 · 스페이스
+Return from away	자리 비움 해제
+Returning to channel…	채널로 돌아가는 중…
+Review	검토
+Review invitation	초대 검토
+Review messages to free space.	메시지를 검토해서 공간을 비우세요.
+Review resend	다시 보내기 검토
+Review unsent messages	보내지 않은 메시지 검토
+Review · {delivery_title}	검토 · {delivery_title}
+Right	오른쪽
+Roster unavailable	접속자 목록을 볼 수 없음
+Same as system	시스템과 동일
+# Keep changes
+Save	저장
+Save a bookmark in Bloody TS to connect here.	여기에 연결하려면 Bloody TS에서 북마크를 저장하세요.
+Save as	다른 이름으로 저장
+Save bookmark	북마크 저장
+Save keywords	키워드 저장
+Save message	메시지 저장
+Save permission	권한 저장
+Save recording	녹음 저장
+Save to	저장 위치
+Saved	저장됨
+Saved messages	저장한 메시지
+Saved messages do not expire.	저장한 메시지는 만료되지 않아요.
+Saved to {path}	{path}에 저장됨
+Saved until you remove them	삭제할 때까지 저장됨
+Saved · {amount}	저장됨 · {amount}
+Saved · {label}	저장됨 · {label}
+Scroll  ·  Line {start1} of {len}	스크롤  ·  {len}줄 중 {start1}번째 줄
+Scroll · {start1} of {len}	스크롤 · {start1}/{len}
+Search	검색
+Search channels, people, messages and servers	채널, 사람, 메시지, 서버 검색
+Search limit is 64 characters.	검색어는 64자까지 쓸 수 있어요.
+Search people and channels	사람과 채널 검색
+Search permissions	권한 검색
+Search · {chord_label}	검색 · {chord_label}
+Searching	검색 중
+Searching messages	메시지 검색 중
+See the licences folder beside the app.	앱과 같은 위치에 있는 라이선스 폴더를 보세요.
+Select	선택
+Select all	모두 선택
+Select another person.	다른 사람을 선택하세요.
+Selected channels	선택한 채널
+Selected · {name}	선택됨 · {name}
+Selecting a channel here only changes its alerts.	여기서 채널을 선택하면 알림만 바뀌어요.
+Selection changed. Choose the target again.	선택이 바뀌었어요. 대상을 다시 선택하세요.
+Selection changed. Open the menu again.	선택이 바뀌었어요. 메뉴를 다시 여세요.
+Selection no longer available.	선택한 항목을 더 이상 쓸 수 없어요.
+Semi-perm.	반영구
+Semi-permanent	반영구
+Semi-permanent · Until server restart	반영구 · 서버가 다시 시작될 때까지
+Send	보내기
+Send a complaint to the server administrators.	서버 관리자에게 신고를 보내세요.
+Send a private message below.	아래에서 개인 메시지를 보내세요.
+Send complaint	신고 보내기
+Send file	파일 보내기
+Send file to {channel_title}	{channel_title}에 파일 보내기
+Send file to {title} · {path}	{title}에 파일 보내기 · {path}
+Send files · Enter	파일 보내기 · Enter
+Send message	메시지 보내기
+Send or cancel files before adding more.	더 추가하기 전에 지금 파일을 보내거나 취소하세요.
+Send text only	글만 보내기
+Sending as {name} · {voice_host}	{name}(으)로 보내는 중 · {voice_host}
+Sending {name}	{name} 보내는 중
+Sent messages cannot be recalled.	보낸 메시지는 되돌릴 수 없어요.
+Sent {file}.	{file} 파일을 보냈어요.
+Separate tracks	트랙 분리
+Separate with commas · Enter saves · Esc cancels	쉼표로 구분 · Enter 저장 · Esc 취소
+September	9월
+Server	서버
+Server  Draft	서버  초안
+Server  {count_label}	서버  {count_label}
+Server accepted	서버가 수락함
+Server address	서버 주소
+Server address not found	서버 주소를 찾을 수 없음
+Server address or invite link	서버 주소 또는 초대 링크
+Server alerts	서버 알림
+Server changed. Open the bookmark again.	서버가 바뀌었어요. 북마크를 다시 여세요.
+Server chat	서버 채팅
+Server default	서버 기본값
+Server details	서버 정보
+Server folder	서버 폴더
+Server group	서버 그룹
+Server group added.	서버 그룹을 추가했어요.
+Server group changed.	서버 그룹을 바꿨어요.
+Server group removed.	서버 그룹에서 뺐어요.
+Server groups	서버 그룹
+Server invitation	서버 초대
+Server kick accepted.	서버에서 강퇴했어요.
+Server list full. Remove a server first.	서버 목록이 가득 찼어요. 먼저 서버 하나를 삭제하세요.
+Server name	서버 이름
+Server not found. Check the address and spelling.	서버를 찾을 수 없어요. 주소와 철자를 확인하세요.
+Server options	서버 옵션
+Server password	서버 비밀번호
+Server removed · Ctrl+Z to undo	서버 삭제됨 · Ctrl+Z로 실행 취소
+Server settings	서버 설정
+Server settings saved.	서버 설정을 저장했어요.
+Server stopped	서버가 중지됨
+Server volume	서버 음량
+Server volume · Double-click to reset	서버 음량 · 두 번 클릭하면 초기화
+Server welcome	서버 환영 메시지
+Server · {server}	서버 · {server}
+Servers	서버
+Servers {number}	서버 {number}
+Session	세션
+Session limit reached.	세션 한도에 도달했어요.
+Session timed out	세션 시간이 초과됨
+# Apply the value
+Set	설정하기
+Set away	자리 비움으로 설정
+Set away message	자리 비움 메시지 설정
+Set key	키 설정
+Set only	설정된 것만
+Set talk power above 0 to moderate.	발언권을 0보다 높게 설정하면 발언을 제한할 수 있어요.
+Settings	설정
+Settings could not be saved	설정을 저장하지 못함
+Settings folder unavailable.	설정 폴더를 쓸 수 없어요.
+Shift+Up/Down	Shift+위/아래
+Shift+↑ ↓	Shift+↑ ↓
+Shortcut already in use.	이미 쓰고 있는 단축키예요.
+Shortcut changed · Left your config alone	단축키를 바꿈 · 설정 파일은 그대로 뒀어요
+Shortcut was edited · Check Hyprland settings	단축키가 수정됨 · Hyprland 설정을 확인하세요
+Shortcuts	단축키
+Shorten the message to 1024 bytes.	메시지를 1024바이트 이내로 줄이세요.
+Shorten the reason to 80 bytes.	이유를 80바이트 이내로 줄이세요.
+Shorten the topic or description.	주제나 설명을 줄이세요.
+Show details	자세히 보기
+Show host message	서버 공지 표시
+Show less	간단히 보기
+Show more	더 보기
+Show on click only	클릭할 때만 표시
+Show once	한 번만 표시
+Show picture	사진 표시
+Show preview	미리보기 표시
+Show private details?	개인 정보를 표시할까요?
+Show server banner	서버 배너 표시
+Show typing notices	입력 중 표시 보기
+Side buttons are available for Push to talk.	눌러서 말하기에 측면 버튼을 쓸 수 있어요.
+Signs	기호
+# Permission flag
+Skip	건너뛰기
+Skip interface animations.	화면 애니메이션을 생략해요.
+Skip · Negate	건너뛰기 · 반전
+Small voice window	작은 음성 창
+Small voice window off	작은 음성 창 꺼짐
+Small voice window on when you switch apps	다른 앱으로 바꾸면 작은 음성 창 표시
+Snooze 1 hour	1시간 뒤 다시 알림
+Snooze 10 min	10분 뒤 다시 알림
+Snooze or mark done	다시 알림 또는 완료로 표시
+So your last word is not cut off.	마지막 말이 잘리지 않게 해요.
+Soft	부드러운 소리
+Soften fans, keyboards and street noise.	팬, 키보드, 바깥 소음을 줄여요.
+Softer	더 작게
+Some data couldn’t be read	일부 데이터를 읽지 못함
+Some emoji are missing. Install Noto Color Emoji and reopen the app.	표시되지 않는 이모지가 있어요. Noto Color Emoji를 설치하고 앱을 다시 여세요.
+Some may already have arrived.	일부는 이미 도착했을 수 있어요.
+Some TeamSpeak 3 data couldn’t be read. Close TeamSpeak 3 and try again. Locked or unsupported items stay behind.	TeamSpeak 3 데이터 일부를 읽지 못했어요. TeamSpeak 3을 닫고 다시 시도하세요. 잠겨 있거나 지원하지 않는 항목은 가져오지 않아요.
+# Playback
+Sound	소리
+Sound is off · {chord_label} to enable	소리 꺼짐 · {chord_label} 키로 켜기
+Sound louder	소리 크게
+Sound name	소리 이름
+Sound off	소리 꺼짐
+Sound options	소리 옵션
+Sound removed · Ctrl+Z to undo	소리 삭제됨 · Ctrl+Z로 실행 취소
+Sound restored.	소리를 되돌렸어요.
+Sound set	소리 세트
+sound set cues background noise comfort volume	소리 세트 효과음 배경 소음 편안한 잡음 음량
+Sound softer	소리 작게
+Sound unavailable · Using the built-in cue	소리를 쓸 수 없음 · 기본 알림음 사용 중
+Sound · {level}%	소리 · {level}%
+# Audio clips
+Soundboard	사운드보드
+Soundboard settings	사운드보드 설정
+Soundboard · Open {listener_title} to play	사운드보드 · 재생하려면 {listener_title} 열기
+Sounds	소리
+Sounds · {count} · Choose a sound to preview it.	소리 · {count} · 미리 들으려면 소리를 선택하세요.
+Space to retry · Enter to change key	스페이스로 다시 시도 · Enter로 키 변경
+Space to use this channel · Enter to change key	스페이스로 이 채널 사용 · Enter로 키 변경
+Speak above this level to open the mic.	이 레벨보다 크게 말하면 마이크가 열려요.
+Speak to check your level.	말해서 레벨을 확인하세요.
+Speak to check your level. Only you see this meter.	말해서 레벨을 확인하세요. 이 표시기는 나에게만 보여요.
+Speakers	스피커
+Speaking	말하는 중
+Start Bloody TS	Bloody TS 시작
+Start channel	시작 채널
+Start in	시작 위치
+Start recording	녹음 시작
+Starting recording…	녹음 시작하는 중…
+Stop	중지
+Stop channel playback before previewing.	미리 들으려면 먼저 채널 재생을 중지하세요.
+Stop listening to {name}	{name} 그만 듣기
+Stop preview	미리 듣기 중지
+Stop reconnecting	다시 연결 중지
+Stop recording	녹음 중지
+Stop test	테스트 중지
+Stopping recording…	녹음 중지하는 중…
+Subchannels	하위 채널
+Subject	제목
+Switch talk mode	말하기 방식 전환
+Switch voice	음성 전환
+Switch voice from {source}?	{source}에서 음성을 옮길까요?
+System	시스템
+Tab   Message	Tab   메시지
+Tab changes the filter	Tab으로 필터 변경
+# Voice action
+Talk	말하기
+Talk here · {name}	여기서 말하기 · {name}
+Talk here · {server_title_for}	여기서 말하기 · {server_title_for}
+Talk power	발언권
+Talk power must be between 0 and 75.	발언권은 0에서 75 사이여야 해요.
+Talk power · 0 to 75	발언권 · 0~75
+Talk with friends on any TeamSpeak 3 server.	어느 TeamSpeak 3 서버에서든 친구와 이야기하세요.
+# Settings heading or page name. Use a noun, not an activity in progress.
+Talking (heading)	통화
+# Active speaker status in the dock, Find and the desktop bar.
+Talking	말하는 중
+Talking in {channel}	{channel}에서 말하는 중
+Talking with you	나와 대화 중
+Target unavailable or busy.	대상을 쓸 수 없거나 처리 중이에요.
+Teal	청록
+TeamSpeak can’t send pictures in private chats. Send one in a channel.	TeamSpeak에서는 개인 채팅으로 사진을 보낼 수 없어요. 채널에서 보내세요.
+TeamSpeak connections are unavailable in this build.	이 빌드에서는 TeamSpeak에 연결할 수 없어요.
+TeamSpeak error {code}	TeamSpeak 오류 {code}
+TeamSpeak identity	TeamSpeak 신원
+TeamSpeak identity file	TeamSpeak 신원 파일
+TeamSpeak is unavailable. Local tests only. Voice is off.	TeamSpeak를 쓸 수 없어요. 로컬 테스트만 할 수 있어요. 음성은 꺼져 있어요.
+TeamSpeak only shows messages sent while you’re here.	TeamSpeak에서는 내가 여기 있는 동안 보낸 메시지만 볼 수 있어요.
+TeamSpeak sends no earlier messages.	TeamSpeak는 이전 메시지를 보내 주지 않아요.
+TeamSpeak test servers	TeamSpeak 테스트 서버
+TeamSpeak unavailable.	TeamSpeak를 쓸 수 없어요.
+TeamSpeak’s short name service is not answering. Try again in a few minutes, or use the full server address.	TeamSpeak의 짧은 이름 서비스가 응답하지 않아요. 몇 분 뒤 다시 시도하거나 전체 서버 주소를 쓰세요.
+Tell them why	상대에게 이유 알리기
+Temporary	임시
+Temporary · Disappears when empty	임시 · 비면 사라짐
+Test	테스트
+Test relay	테스트 릴레이
+Test relay   ·   Local messages only	테스트 릴레이   ·   로컬 메시지만
+Test relay   ·   Only clients on this computer receive messages.	테스트 릴레이   ·   이 컴퓨터의 클라이언트만 메시지를 받아요.
+Test relay   ·   Voice off	테스트 릴레이   ·   음성 꺼짐
+Test relay  {address}	테스트 릴레이  {address}
+Test sound	소리 테스트
+Test your audio locally.	내 오디오를 로컬에서 테스트해요.
+Testing locally	로컬에서 테스트 중
+Testing locally · Mic off on server	로컬에서 테스트 중 · 서버에서는 마이크 꺼짐
+Text and copies here will be lost.	여기 있는 글과 사본이 사라져요.
+Text kept here will be lost.	여기에 보관한 글이 사라져요.
+Text on other servers will be lost.	다른 서버에 있는 글이 사라져요.
+Text size	글자 크기
+That address is too long.	주소가 너무 길어요.
+That file does not exist.	그런 파일이 없어요.
+That nickname is in use. Choose another nickname.	이미 쓰고 있는 닉네임이에요. 다른 닉네임을 선택하세요.
+The channel list changed. Open the menu again.	채널 목록이 바뀌었어요. 메뉴를 다시 여세요.
+The connection changed. Cancel and try again.	연결이 바뀌었어요. 취소하고 다시 시도하세요.
+The connection changed. Reopen this page from the server.	연결이 바뀌었어요. 서버에서 이 페이지를 다시 여세요.
+The destination or draft changed. Emoji not inserted.	받는 곳이나 초안이 바뀌었어요. 이모지를 넣지 않았어요.
+The file changed. Download it again.	파일이 바뀌었어요. 다시 다운로드하세요.
+The file size changed. Download it again.	파일 크기가 바뀌었어요. 다시 다운로드하세요.
+The file transfer stopped unexpectedly.	파일 전송이 갑자기 멈췄어요.
+The invitation will stop working.	이 초대는 더 이상 쓸 수 없게 돼요.
+The newer draft stays unchanged.	더 최근 초안은 그대로 남아요.
+The server cannot find that path.	서버에서 그 경로를 찾을 수 없어요.
+The server controls who can read and send files.	파일을 읽고 보낼 수 있는 사람은 서버가 정해요.
+The server did not answer. Check the address and port, then try again.	서버가 응답하지 않았어요. 주소와 포트를 확인하고 다시 시도하세요.
+The server does not allow this file operation.	서버에서 이 파일 작업을 허용하지 않아요.
+The server has not confirmed the upload. Refresh to check.	서버가 업로드를 아직 확인하지 않았어요. 새로 고쳐서 확인하세요.
+The server is full. Try again when someone leaves.	서버가 가득 찼어요. 누가 나가면 다시 시도하세요.
+The server refused that nickname. Choose another nickname.	서버가 그 닉네임을 거부했어요. 다른 닉네임을 선택하세요.
+The server refused the connection. Ask its administrator about the error below.	서버가 연결을 거부했어요. 아래 오류를 서버 관리자에게 물어보세요.
+The server refused this request.	서버가 이 요청을 거부했어요.
+The server refused your picture change. {reason}	서버가 사진 변경을 거부했어요. {reason}
+The server rejected this identity	서버가 이 신원을 거부함
+The server returned an invalid name.	서버가 잘못된 이름을 보냈어요.
+Theme	테마
+There are no changes to save.	저장할 변경 사항이 없어요.
+Things	사물
+This affects every server. You cannot undo it.	모든 서버에 적용돼요. 되돌릴 수 없어요.
+This can change your own access. Make sure another administrator can restore it.	내 접근 권한이 바뀔 수 있어요. 다른 관리자가 되돌릴 수 있는지 확인하세요.
+This can turn message history on or off and change how long messages are kept.	메시지 기록이 켜지거나 꺼질 수 있고 보관 기간도 바뀔 수 있어요.
+This can’t be undone.	되돌릴 수 없어요.
+This changes their permissions on the server.	서버에서 이 사람의 권한이 바뀌어요.
+This changes who can connect. Check the password before saving.	연결할 수 있는 사람이 바뀌어요. 저장하기 전에 비밀번호를 확인하세요.
+This changes your permissions on the server.	서버에서 내 권한이 바뀌어요.
+This channel	이 채널
+This channel changed. Cancel and select it again.	채널이 바뀌었어요. 취소하고 다시 선택하세요.
+This channel doesn’t allow uploads.	이 채널에는 업로드할 수 없어요.
+This channel is full.	이 채널은 가득 찼어요.
+This channel may not allow uploads.	이 채널에는 업로드하지 못할 수도 있어요.
+This chat	이 채팅
+this chat	이 채팅
+This connection only    Tab  Filter	이 연결만    Tab  필터
+This destination is offline.	받는 사람이 오프라인이에요.
+This evening · 18:00	오늘 저녁 · 18:00
+This forgets the bookmark, visit history and saved identity for this address.	이 주소의 북마크, 방문 기록, 저장된 신원이 삭제돼요.
+This identity is already in your list.	이미 목록에 있는 신원이에요.
+This is {channel_title}	여기는 {channel_title}
+this list	이 목록
+This may already have arrived.	이미 도착했을 수 있어요.
+This mode disconnects people after showing the host message.	이 방식은 서버 공지를 보여 준 뒤 연결을 끊어요.
+This name is in use.	이미 쓰고 있는 이름이에요.
+This only clears the warning here.	여기 있는 경고만 지워요.
+This permanently deletes the private key. Without a backup you will lose access to your server groups, permissions and local conversations.	개인 키가 영구 삭제돼요. 백업이 없으면 서버 그룹, 권한, 로컬 대화를 더 이상 쓸 수 없어요.
+This person is no longer available on that server.	이 사람은 더 이상 그 서버에 없어요.
+This person moved.	이 사람은 다른 채널로 옮겼어요.
+This server	이 서버
+this server	이 서버
+This server sent something Bloody TS does not understand yet, so the connection was closed.	Bloody TS가 아직 이해하지 못하는 데이터를 서버가 보내서 연결을 닫았어요.
+This server’s identity has changed. It may have been reinstalled, or someone may be intercepting the connection.	이 서버의 신원이 바뀌었어요. 서버를 다시 설치했거나 누군가 연결을 가로채고 있을 수 있어요.
+This session   Tab  Filter   Enter  Person   Ctrl+Enter  Channel	이번 세션   Tab  필터   Enter  사람   Ctrl+Enter  채널
+This session and up to {days} days back	이번 세션과 지난 {days}일까지
+This session only	이번 세션만
+This site will see your IP address.	이 사이트에 내 IP 주소가 노출돼요.
+This text will be deleted.	이 글은 삭제돼요.
+Time unknown	시간을 알 수 없음
+To	받는 사람
+To keep your server permissions on another computer, include your private keys and protect the backup with a password.	다른 컴퓨터에서도 서버 권한을 쓰려면 개인 키를 포함하고 백업을 비밀번호로 보호하세요.
+To {name}	받는 사람: {name}
+Today	오늘
+Today {stamp}	오늘 {stamp}
+Tomorrow	내일
+Tomorrow · 09:00	내일 · 09:00
+Too many messages	메시지가 너무 많음
+Top matches	가장 비슷한 결과
+Topic	주제
+tracks wav	트랙 녹음 wav
+Traffic in	받은 데이터
+Traffic out	보낸 데이터
+Transfers	전송
+Transfers · {len}	전송 · {len}
+Trust new identity and connect	새 신원을 신뢰하고 연결
+Try again	다시 시도
+Try another name or a shorter search.	다른 이름이나 더 짧은 검색어를 써 보세요.
+Try another name or filter.	다른 이름이나 필터를 써 보세요.
+Try another word or fewer filters.	다른 단어를 쓰거나 필터를 줄여 보세요.
+Try searching after a few messages.	메시지가 몇 개 쌓인 뒤에 검색해 보세요.
+ts.example.com or ts3server://…	ts.example.com 또는 ts3server://…
+TS3 default	TS3 기본값
+Turn off	끄기
+Turn off Channel Commander	채널 커맨더 끄기
+Turn off history and delete it?	기록을 끄고 삭제할까요?
+Turn off in other apps · Space	다른 앱에서 끄기 · 스페이스
+Turn off voice activation first.	먼저 음성 감지를 끄세요.
+Turn on	켜기
+Turn on ({chord_label})	켜기({chord_label})
+Turn on sound first.	먼저 소리를 켜세요.
+Turn on sound to listen.	들으려면 소리를 켜세요.
+Turn on sound to preview.	미리 들으려면 소리를 켜세요.
+Turn on the mic to play to the channel.	채널에 재생하려면 마이크를 켜세요.
+Turn sound on to hear yourself.	내 목소리를 들으려면 소리를 켜세요.
+Turn your mic on to play to the channel. Previews work without it.	채널에 재생하려면 마이크를 켜세요. 미리 듣기는 마이크 없이도 돼요.
+Turn your sound on to use the soundboard.	사운드보드를 쓰려면 소리를 켜세요.
+Type a message first.	먼저 메시지를 입력하세요.
+Type a name and press Enter.	이름을 입력하고 Enter를 누르세요.
+Type a new password	새 비밀번호 입력
+Type a reply first.	먼저 답장을 입력하세요.
+Type or click the field.	입력하거나 입력란을 클릭하세요.
+Type or paste a WAV path	WAV 경로 입력 또는 붙여넣기
+Typing is held. Press Esc to continue.	입력이 보류됐어요. 계속하려면 Esc를 누르세요.
+Unassigned	지정 안 됨
+Unassigned input	받는 곳 없는 글
+Unassigned keys work only in Bloody TS.	지정하지 않은 키는 Bloody TS에서만 작동해요.
+Unavailable	쓸 수 없음
+Unavailable · in-app alerts only	쓸 수 없음 · 앱 안에서만 알림
+Unbind	지정 해제
+Unblock	차단 해제
+Unblock this person before sending a message.	메시지를 보내려면 먼저 이 사람의 차단을 해제하세요.
+Uncommitted input	확정되지 않은 입력
+Unconfirmed. Copy lost on close.	확인되지 않았어요. 닫으면 사본이 사라져요.
+Undo	실행 취소
+Undo old key · {binding}	이전 키로 되돌리기 · {binding}
+Unexpected file response.	파일 응답이 예상과 달라요.
+Unfollow	팔로우 취소
+Unfollowed channels hide names and counts.	팔로우하지 않는 채널은 이름과 인원이 보이지 않아요.
+Ungroup servers	서버 묶음 해제
+Unknown	알 수 없음
+Unknown date · Type YYYY-MM-DD or {yesterday}	알 수 없는 날짜 · YYYY-MM-DD 또는 ‘{yesterday}’ 입력
+Unknown person	알 수 없는 사람
+Unknown sender	알 수 없는 발신자
+Unknown server	알 수 없는 서버
+Unlimited	무제한
+Unlock	잠금 해제
+Unmute voice for me	나에게만 음소거 해제
+Unmute {server_title_for}	{server_title_for} 음소거 해제
+Unofficial   ·   Voice off	비공식   ·   음성 꺼짐
+Unofficial client for TeamSpeak servers	TeamSpeak 서버용 비공식 클라이언트
+Unofficial Linux client for TeamSpeak 3. No affiliation with TeamSpeak.	Linux용 비공식 TeamSpeak 3 클라이언트예요. TeamSpeak와는 관련이 없어요.
+Unread	읽지 않음
+Unsent	보내지 않음
+Unsent draft	보내지 않은 초안
+Unsent text and copies will be lost.	보내지 않은 글과 사본이 사라져요.
+Unsent text will be lost.	보내지 않은 글이 사라져요.
+Unsent text, including offline mail, will be lost.	오프라인 메시지를 포함해 보내지 않은 글이 사라져요.
+Unset	설정 안 됨
+Unstable	불안정
+Unsupported operation	지원하지 않는 작업
+Until I turn it off	내가 끌 때까지
+Until removed	해제할 때까지
+Until tomorrow	내일까지
+Until turned off	끌 때까지
+Until {stamp}	{stamp}까지
+Up Down	위 아래
+Updating your picture	사진 바꾸는 중
+Upload first, then send	먼저 업로드한 뒤 보내기
+Upload first, then send · Enter	먼저 업로드한 뒤 보내기 · Enter
+Upload in progress	업로드 중
+Upload unconfirmed.	업로드를 확인하지 못했어요.
+Use a function key or a free Ctrl or Alt shortcut.	기능 키나 비어 있는 Ctrl 또는 Alt 단축키를 쓰세요.
+Use a nickname of 3 to 30 characters.	닉네임은 3~30자로 쓰세요.
+Use a shorter server name.	더 짧은 서버 이름을 쓰세요.
+Use a shorter value without extra lines.	줄 바꿈 없이 더 짧게 쓰세요.
+Use a single file or folder name.	파일이나 폴더 이름을 하나만 쓰세요.
+Use a single line up to 128 bytes.	128바이트 이내로 한 줄만 쓰세요.
+Use a single line.	한 줄만 쓰세요.
+Use a whole number or leave the limit empty.	정수를 쓰거나 제한을 비워 두세요.
+Use backup’s history settings	백업의 기록 설정 사용
+Use bloody-ts control status, watch, show, hide, mic, sound, volume, ptt, away, dnd, join, connect, disconnect or quit.	사용법: bloody-ts control status, watch, show, hide, mic, sound, volume, ptt, away, dnd, join, connect, disconnect 또는 quit.
+Use bloody-ts omarchy install or remove.	사용법: bloody-ts omarchy install 또는 remove.
+Use current	현재 설정 사용
+Use HH:MM or a future YYYY-MM-DD HH:MM.	HH:MM 또는 앞으로 올 YYYY-MM-DD HH:MM 형식으로 쓰세요.
+Use in games and other apps	게임과 다른 앱에서 사용
+Use in offline message	오프라인 메시지에 사용
+Use in other apps	다른 앱에서 사용
+Use in other apps · Space	다른 앱에서 사용 · 스페이스
+Use key	키 사용
+Use one line up to {count} characters.	{count}자 이내로 한 줄만 쓰세요.
+Use picture	사진 사용
+Use privilege key	권한 키 사용
+Use server setting	서버 설정 사용
+Use {key} in games and other apps too?	게임과 다른 앱에서도 {key} 키를 쓸까요?
+Use {key} in other apps?	다른 앱에서 {key} 키를 쓸까요?
+Used by a whisper list or sound.	귓속말 목록이나 소리에서 쓰고 있어요.
+Used by sound · {name}	소리에서 사용 중 · {name}
+Used by the desktop talk shortcut.	데스크톱 말하기 단축키로 쓰고 있어요.
+Used by whisper · {name}	귓속말에서 사용 중 · {name}
+# A shortcut is already in use
+Used by {name}.	{name}에서 쓰고 있어요.
+Used often	자주 씀
+Valid for	유효 기간
+Value	값
+version licences	버전 라이선스
+View chat	채팅 보기
+View poke	콕 찌르기 보기
+View reminders	미리 알림 보기
+Viewing {name}	{name} 보는 중
+# Settings page for microphone and playback
+Voice	음성
+Voice activation	음성 감지
+Voice activation stays on in other windows.	음성 감지는 다른 창에서도 계속 작동해요.
+Voice in {name}	음성은 {name}에
+Voice in {owner}	음성은 {owner}에
+Voice loss · in	음성 손실 · 수신
+Voice lost	음성이 끊어짐
+Voice off	음성 꺼짐
+Voice profile	음성 프로필
+Voice settings	음성 설정
+Volume	음량
+Volume for you	나에게 들리는 음량
+Wait	기다리기
+Wait a moment before reacting again.	잠시 기다렸다가 다시 반응하세요.
+Wait before speaking…	아직 말하지 마세요…
+Wait for confirmation.	확인될 때까지 기다리세요.
+Wait for the current transfer.	지금 전송이 끝날 때까지 기다리세요.
+Wait for the previous request, then refresh.	이전 요청이 끝나면 새로 고치세요.
+Wait for the previous selection to finish.	이전 선택이 끝날 때까지 기다리세요.
+Wait for the server and try again.	서버 응답을 기다렸다가 다시 시도하세요.
+Wait for the server.	서버 응답을 기다리세요.
+Waiting for desktop approval…	데스크톱 승인을 기다리는 중…
+Waiting for the server…	서버를 기다리는 중…
+Waiting for your last session to end…	지난 세션이 끝나기를 기다리는 중…
+# Previous nickname
+Was {name}	이전 이름: {name}
+Welcome message	환영 메시지
+Welcome to Bloody TS	Bloody TS에 오신 것을 환영해요
+What happened?	무슨 일이 있었나요?
+When voice moves here, switch devices, levels, talk mode, shortcuts and sounds.	음성이 여기로 옮겨지면 장치, 레벨, 말하기 방식, 단축키, 소리도 바꿔요.
+When you switch away · {chord_label}	다른 창으로 바꿀 때 · {chord_label}
+# Settings heading or page name. Use a noun, not an activity in progress.
+Whisper (heading)	귓속말
+# Badge when a person is whispering to you.
+Whisper	귓속말 중
+Whisper from {recipient_name}	{recipient_name} 님의 귓속말
+Whisper keys · known servers only	귓속말 키 · 등록된 서버만
+Whisper · {sending}	귓속말 · {sending}
+Whispering	귓속말 중
+Whispering to {name}	{name}에게 귓속말 중
+Whispering to {name} · {detail}	{name}에게 귓속말 중 · {detail}
+Who may whisper to you	나에게 귓속말할 수 있는 사람
+Whole number	정수
+# Shortcut group for app windows.
+Windows	창
+Without keys, your server permissions won’t move.	키를 포함하지 않으면 서버 권한은 옮겨지지 않아요.
+Word	단어
+Working	처리 중
+Working on {name}	{name} 처리 중
+Working · {done} of {total}	처리 중 · {done}/{total}
+Write a local draft	로컬 초안 쓰기
+Write a message	메시지 입력
+Yes	예
+Yesterday	어제
+# Label next to your name
+You	나
+You are already connected to this server with this identity.	이 신원으로 이미 이 서버에 연결되어 있어요.
+You are away.	자리 비움 상태예요.
+You are back.	자리 비움을 해제했어요.
+You are banned from this server. Contact its administrator.	이 서버에서 밴됐어요. 서버 관리자에게 문의하세요.
+You are in	지금 있는 곳:
+You are in {room} on {host}.	{host}의 {room}에 있어요.
+You are muted.	음소거 상태예요.
+You can review and remember each password at sign-in.	로그인할 때 비밀번호를 하나씩 확인하고 기억할 수 있어요.
+You can write again in this chat.	이 채팅에 다시 쓸 수 있어요.
+You don’t have permission to do this.	이 작업을 할 권한이 없어요.
+You don’t have permission to make this change.	이렇게 바꿀 권한이 없어요.
+You don’t have permission to read offline messages.	오프라인 메시지를 읽을 권한이 없어요.
+You don’t have permission to send offline messages.	오프라인 메시지를 보낼 권한이 없어요.
+You don’t have permission to view this list.	이 목록을 볼 권한이 없어요.
+You have reminders waiting.	기다리는 미리 알림이 있어요.
+You listen here	여기서 듣고 있음
+You may need another administrator to restore your access.	접근 권한을 되찾으려면 다른 관리자의 도움이 필요할 수 있어요.
+You talk in	말하는 곳:
+You talk in {room}	{room}에서 말해요
+You talk in {room} on {host}.	{host}의 {room}에서 말해요.
+You were moved	다른 채널로 옮겨졌어요
+You whisper to	귓속말 상대:
+Your account cannot change settings on this server.	이 계정으로는 이 서버의 설정을 바꿀 수 없어요.
+your channel	내 채널
+Your contacts	내 연락처
+Your data	내 데이터
+Your desktop reduces motion.	데스크톱 설정에서 움직임을 줄이고 있어요.
+Your effective permissions here and where they come from.	여기서 실제로 적용되는 내 권한과 그 출처예요.
+Your identity level is too low. Retry to raise it or ask the server administrator for help.	신원 레벨이 너무 낮아요. 다시 시도해서 레벨을 올리거나 서버 관리자에게 도움을 요청하세요.
+Your local draft is kept until you close the app. Nothing is sent. Back or Esc returns here.	로컬 초안은 앱을 닫을 때까지 남아요. 아무것도 전송되지 않아요. ‘뒤로’나 Esc를 누르면 여기로 돌아와요.
+Your microphone is off.	마이크가 꺼져 있어요.
+Your microphone works	마이크가 잘 작동해요
+Your name for them	내가 부르는 이름
+Your previous keys stay in the profile folder.	이전 키는 프로필 폴더에 남아요.
+Your saved messages will stay on this computer.	저장한 메시지는 이 컴퓨터에 남아요.
+Your servers	내 서버
+Your whisper lists	내 귓속말 목록
+You’re all caught up	모두 확인했어요
+You’re here with {count} other people. Say hello. @other	여기에 다른 사람이 {count}명 있어요. 인사해 보세요.
+You’re here with {first} and {second}. Say hello.	{first} 님과 {second} 님이 여기 있어요. 인사해 보세요.
+You’re here with {name}. Say hello.	{name} 님이 여기 있어요. 인사해 보세요.
+You’re in this channel.	이 채널에 있어요.
+You’re the first one here. Invite a friend.	가장 먼저 왔어요. 친구를 초대하세요.
+Zoom	확대/축소
+{caption} · {config} · {hint} · Ctrl+C to copy	{caption} · {config} · {hint} · Ctrl+C로 복사
+{channel_title} visible again · {stamp}	{channel_title} 다시 표시됨 · {stamp}
+{codec}, quality {value}	{codec}, 품질 {value}
+{count_label} new   Ctrl+J	새 메시지 {count_label}   Ctrl+J
+{count} bookmarks @other	북마크 {count}개
+{count} days @other	{count}일
+{count} drafts @other	초안 {count}개
+{count} found	{count}개 찾음
+{count} held items @other	보관 항목 {count}개
+{count} identities @other	신원 {count}개
+{count} messages @other	메시지 {count}개
+{count} new	새 항목 {count}개
+{count} of 16 selected	16명 중 {count}명 선택됨
+{count} people @other	{count}명
+{count} results @other	결과 {count}개
+{count} selected	{count}개 선택됨
+{count} selected · Right-click for actions	{count}개 선택됨 · 오른쪽 클릭으로 작업 보기
+{count} servers @other	서버 {count}개
+{count} unread messages @other	읽지 않은 메시지 {count}개
+{day} {month}	{month} {day}일
+{done} of {total}	{done}/{total}
+{error} · Only in Bloody TS	{error} · Bloody TS에서만
+{filter} · Choose a date or type YYYY-MM-DD	{filter} · 날짜를 선택하거나 YYYY-MM-DD 입력
+{flag} · Draft	{flag} · 초안
+{found} · All servers · {coverage}	{found} · 모든 서버 · {coverage}
+{group} in subchannels will hear you.	하위 채널의 {group}에게 내 목소리가 들려요.
+{group} in the parent channel will hear you.	상위 채널의 {group}에게 내 목소리가 들려요.
+{group} in this channel family will hear you.	이 채널과 하위 채널의 {group}에게 내 목소리가 들려요.
+{group} in this channel will hear you.	이 채널의 {group}에게 내 목소리가 들려요.
+{group} on this server will hear you.	이 서버의 {group}에게 내 목소리가 들려요.
+{hours} h {minutes} min	{hours}시간 {minutes}분
+{key} works in Bloody TS only.	{key} 키는 Bloody TS에서만 작동해요.
+{label} · By name	{label} · 이름순
+{label} · Private	{label} · 개인
+{lead} {room}. You also hear {hear}.	{lead} {room}. {hear}도 들려요.
+{len} more  ·  Next ›	{len}명 더  ·  다음 ›
+{len} quiet · Next ends {stamp}	알림 꺼짐 {len}개 · 다음 종료 {stamp}
+{link_host} will see your IP	{link_host}에 내 IP가 노출돼요
+{mark} Draft	{mark} 초안
+{name} (channel group)	{name}(채널 그룹)
+{name} (server group)	{name}(서버 그룹)
+{name} (you)	{name}(나)
+{name} can come back unless you ban them.	밴하지 않으면 {name} 님이 다시 들어올 수 있어요.
+{name} is typing…	{name} 님이 입력 중…
+{name} is typing…  ·  Bloody TS	{name} 님이 입력 중…  ·  Bloody TS
+{name} poked you	{name} 님이 콕 찔렀어요
+{name} will be disconnected and cannot return until someone removes the ban.	{name} 님은 연결이 끊기고, 누군가 밴을 풀 때까지 다시 들어올 수 없어요.
+{name} will see your message at once.	{name} 님에게 메시지가 바로 보여요.
+{name} · {count} online	{name} · {count}명 온라인
+{n} B/s	{n} B/s
+{n} dB	{n} dB
+{n} kB/s	{n} kB/s
+{n} min	{n}분
+{n} ms	{n} ms
+{n} px	{n} px
+{n} s collected	{n}초 수집됨
+{n}%	{n}%
+{people}  ·  Bloody TS	{people}  ·  Bloody TS
+{place} on {server}	{server}의 {place}
+{prefix}Files to {channel_title}	{prefix}{channel_title}에 보낼 파일
+{reason} · Stayed in {name}	{reason} · {name}에 그대로 있음
+{state} · {done} of {total}	{state} · {done}/{total}
+{summary}. TS3 files stay unchanged.	{summary}. TS3 파일은 바뀌지 않아요.
+{tip}  ·  Only Bloody TS users see reactions	{tip}  ·  반응은 Bloody TS 사용자에게만 보여요
+{title} · Assigned	{title} · 지정됨
+{title} · Unavailable	{title} · 쓸 수 없음
+{title} · You	{title} · 나
+{verb} {chord_label} to join or leave	들어가기/나가기용 {chord_label} {verb}
+← → Tabs   ↑ ↓ Move   Enter Open   Tab Actions	← → 탭   ↑ ↓ 이동   Enter 열기   Tab 작업
+↑ ↓  Choose    Enter  Apply    Esc  Cancel	↑ ↓  선택    Enter  적용    Esc  취소
+↑ ↓  Select     Enter  Open message	↑ ↓  선택     Enter  메시지 열기
+✓ Remove password	✓ 비밀번호 삭제

@@ -1,0 +1,103 @@
+namespace sonora
+// Held locally, never in the map read by send_chat. Both sides of the
+// conversation include the server fingerprint. A reconnect grants no send.
+priv fn offline_key(a: App) -> str {
+    let uid = past_uid(a)
+    if uid.is_empty() || a.chat.uid.is_empty() {return ""}
+    "offline/${a.chat.uid}/$uid"
+}
+priv fn offline_words(a: App) -> str {
+    let key = offline_key(a)
+    if !key.is_empty() {
+        for v in a.input.held {if v.key == key {return v.body.clone()}}
+    }
+    ""
+}
+priv fn store_offline(mut a: App,value: str) -> bool {
+    let key = offline_key(a)
+    if key.is_empty() {return false}
+    let pos = a.input.held.len()
+    let bytes = a.input.bytes
+    for i in 0..pos {
+        if a.input.held[i].key == key {pos = i;bytes -= a.input.held[i].body.len();break}
+    }
+    if bytes+value.len() > 262144 || pos >= 128 {return false}
+    a.input.sequence += 1
+    a.input.bytes = bytes+value.len()
+    a.input.tail_id = 0
+    if value.is_empty() {let _ = a.input.held.try_remove(pos)}
+    else if pos < a.input.held.len() {a.input.held[pos].body = value.clone()}
+    else {
+        let name = channel_title(a)
+        a.input.held.push(Item {kind:"Unassigned input",id:a.input.sequence,key,title:phrase(a.lang,"Offline draft · {name}",["name",name.clone()]),audience:name,body:value.clone()})
+    }
+    a.chat.status = ""
+    true
+}
+priv fn offline_action(a: App,p: Plan,i: i32) -> Area {
+    let s = sizes(a)
+    let b = p.compose
+    let row = s.button
+    let copy = least(98,b.w/4)
+    let mail = least(218,b.w-copy-s.gap)
+    let x = b.x+if i == 0 {0} else {copy+s.gap}
+    area(x,b.y-row-s.gap,if i == 0 {copy} else {mail},row)
+}
+priv fn draw_offline(mut c: Canvas,a: App,p: Plan) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    let box = p.compose
+    let edit = a.editor.owner.starts_with("offline/") && a.focused
+    let text = offline_words(a)
+    fill(mut c,box,s.card_radius,if edit {c.theme.accent} else {c.theme.raised})
+    fill(mut c,inset(box,s.focus),s.radius,c.theme.raised)
+    server_editor(mut c,box,a.editor,text,edit,a.chat.preedit,phrase(c.lang,"Local draft · {channel_title}",["channel_title","${channel_title(a)}"]))
+    if !text.is_empty() {ui_button(mut c,offline_action(a,p,0),tr(c.lang,"Copy all"),"",false)}
+    ui_button(mut c,offline_action(a,p,1),if text.is_empty() {tr(c.lang,"Leave offline message")} else {tr(c.lang,"Use in offline message")},"",false)
+    let note = if !a.editor.error.is_empty() {a.editor.error.clone()} else if !a.library.error.is_empty() {a.library.error.clone()}
+        else if a.chat.status == "Copy failed." {a.chat.status.clone()}
+        else if text.len() > 1024 {tr(c.lang,"Offline messages fit 1024 bytes. Shorten this draft first.")} else {tr(c.lang,"Local draft only · Nothing sent")}
+    ui_text(mut c,area(box.x,box.y+box.h,box.w,s.line),note,s.small,false,c.theme.dim,false)
+}
+priv fn offline_click(mut a: App,p: Plan,x: i32,y: i32) -> bool needs {Native} {
+    if offline_key(a).is_empty() {return false}
+    let words = offline_words(a)
+    if offline_action(a,p,0).has(x,y) {
+        if !words.is_empty() {copy_message(mut a,words)}
+    } else if offline_action(a,p,1).has(x,y) {
+        if words.len() <= 1024 && a.chat.preedit.is_empty() {offline_mail(mut a)}
+    } else {return false}
+    true
+}
+struct DraftSummary {held: u64 = 0,count: u64 = 0, names: str = ""}
+priv fn count_draft(mut d: DraftSummary,name: str) {
+    d.count += 1
+    if d.count > 3 {return}
+    if !d.names.is_empty() {d.names.push(", ")}
+    if name.is_empty() {d.names.push("Unassigned")}
+    else if name.starts_with("[") && (name.find("] ") ?? 0) == 9 {d.names.push(name[11..name.len()])}
+    else {d.names.push(name)}
+}
+priv fn count_drafts(mut d: DraftSummary,a: App) {
+    for k in a.chat.drafts.keys_view() {count_draft(mut d,if k == server_scope(a.chat) {"Server chat"} else {a.chat.labels.get(k) ?? "Unavailable"})}
+    for k in a.d.drafts.keys_view() {count_draft(mut d,k)}
+    for v in a.input.held {
+        if v.key.starts_with("offline/") || (v.key.starts_with("recovered/") && !v.audience.is_empty()) {count_draft(mut d,v.audience)}
+        else {d.held += 1}
+    }
+}
+priv fn draft_summary(a: App) -> str {
+    let d = a.deck.other_drafts.clone()
+    count_drafts(mut d,a)
+    if d.count == 0 && d.held == 0 {
+        if uploading(a) {return tr(a.lang,"Upload in progress")}
+        if unsent_mail(a) {return tr(a.lang,"Offline message")}
+        return tr(a.lang,"Check pending messages and local copies.")
+    }
+    let line = counted(a.lang,d.count,"{count} draft","{count} drafts")
+    if d.held > 0 {line.push(" · ");line.push(counted(a.lang,d.held,"{count} held item","{count} held items"))}
+    if !a.privacy && d.count > 0 {
+        line.push(" · ${d.names}")
+        if d.count > 3 {line.push(" +${d.count-3}")}
+    }
+    line
+}

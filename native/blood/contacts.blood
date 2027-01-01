@@ -1,0 +1,136 @@
+namespace sonora
+
+priv const FRIEND_PERSON: u64 = 32
+priv const BLOCK_PERSON: u64 = 33
+priv const CONTACTS: u64 = 34
+@derive(std.Json) struct Contact { uid: str, name: str, state: str, alias: str = "", note: str = "" }
+priv fn valid_contact(p: Contact) -> bool {
+    canonical_uid(p.uid) && valid(p.name) && (p.state == "friend" || p.state == "blocked" || p.state == "neutral") &&
+    (p.alias.is_empty() || (p.alias.len() <= 64 && valid(p.alias))) && (p.note.is_empty() || valid(p.note))
+}
+
+priv fn contacts_path(a: App) -> str {
+    let dir = profile_folder(a)
+    if !std.path.is_abs_in(std.path.host_flavor(),dir) {return ""}
+    "$dir/contacts.json"
+}
+// A person key is the server pin, a colon and the identity. TeamSpeak 6
+// servers use a 44-character identity where TeamSpeak 3 uses 28.
+priv fn person_key(uid: str) -> bool {uid.len() == 93 || uid.len() == 109}
+priv fn canonical_uid(uid: str) -> bool {
+    if uid.len() != 28 && uid.len() != 44 {return false}
+    let bytes = std.enc.base64_decode_vec(uid,.Standard) ?? {return false}
+    (bytes.len() == 20 || bytes.len() == 32) && std.enc.base64_str(bytes,.Standard) == uid
+}
+priv fn read_contacts(path: str) -> Option<Vec<Contact>> needs {std.sys.Fs} {
+    if path.is_empty() || !(std.sys.Fs.exists(path) ?? true) {return .Some([])}
+    let data = std.sys.Fs.read_regular_bounded(path,524288) ?? {return .None}
+    let list = std.json.decode_bytes<Vec<Contact>>(data) ?? {return .None}
+    if list.len() > 256 {return .None}
+    let seen = Set.new<str>()
+    for p in list {
+        if !valid_contact(p) ||
+            !seen.insert(p.uid.clone()) {return .None}
+    }
+    .Some(list)
+}
+priv fn save_contacts(path: str,list: Vec<Contact>) -> bool needs {std.sys.Fs} {
+    if path.is_empty() {return false}
+    let dir = std.path.parent(path) ?? {return false}
+    try {
+        std.sys.Fs.make_dir_all(dir)?
+        let temp = "$path.next"
+        std.sys.Fs.write(temp,std.bytes.of_str(std.json.encode(list)))?
+        std.sys.Fs.rename(temp,path)?
+        true
+    } catch {std.sys.IoError {..} => false}
+}
+priv fn load_contacts(mut a: App) needs {std.sys.Fs} {
+    a.chat.contacts = read_contacts(contacts_path(a)) ?? {
+        a.chat.contacts_damaged = true
+        a.home.error = "Could not read contacts.json. Saved blocks are unavailable."
+        return
+    }
+}
+priv fn persist_contacts(mut a: App) needs {std.sys.Fs} {
+    a.chat.contacts_due = false
+    if !save_contacts(contacts_path(a),a.chat.contacts) {
+        a.home.error = "Could not save contacts. Changes apply only until you quit."
+        if !at_start(a) {a.chat.status = a.home.error.clone()}
+    }
+}
+
+// Storage follows the raw TS3 UID across servers. Only full scoped UIDs
+// from this app's authenticated roster are accepted at the UI boundary.
+priv fn relationship(h: Chat,uid: str) -> str {
+    if !h.teamspeak || h.contacts.is_empty() || !person_key(uid) || uid.byte(64) != 58 {return ""}
+    for p in h.contacts {if uid[65..uid.len()] == p.uid {return p.state.clone()}}
+    ""
+}
+priv fn blocked_people(h: Chat) -> Vec<str> {
+    let list: Vec<str> = []
+    for p in h.contacts {
+        if p.state == "blocked" {list.push("${h.pin}:${p.uid}")}
+    }
+    list
+}
+
+// Recount only the existing unread tail. Hiding a post must not consume
+// someone else's unread messages or expose old posts as new on unblock.
+priv fn filter_history(mut h: Chat) {
+    h.earlier = Earlier {}
+    let remaining = h.unread.clone()
+    let unread = Map.new<str,u64>()
+    let mentions = Map.new<str,u64>()
+    let latest = Map.new<str,u64>()
+    for n in 0..h.posts.len() {
+        let i = post_slot(h,h.posts.len()-1-n)
+        if h.posts[i].own {continue}
+        let key = h.posts[i].scope.clone()
+        let left = remaining.get(key) ?? 0
+        let counted = !h.posts[i].hidden && !h.posts[i].mention_read && left != 0
+        h.posts[i].hidden = relationship(h,h.posts[i].sender) == "blocked"
+        if !counted {continue}
+        remaining.insert(key.clone(),left-1)
+        if h.posts[i].hidden {continue}
+        if !latest.contains(key) {latest.insert(key.clone(),h.posts[i].number)}
+        if h.posts[i].mention {mentions.insert(key.clone(),(mentions.get(key) ?? 0)+1)}
+        let count = unread.get(key) ?? 0
+        unread.insert(key,count+1)
+    }
+    h.latest = latest
+    h.unread = unread
+    h.mentions = mentions
+}
+priv fn change_contact(mut a: App,slot: u64) {
+    if a.chat.contacts_damaged {a.home.error = "Repair contacts.json before editing contacts.";return}
+    let t: view ServerTools = a.home.tools
+    if !current_tools(a,t) || t.uid == a.chat.uid || !person_key(t.uid) || !t.uid.starts_with("${a.chat.pin}:") ||
+        !canonical_uid(t.uid[65..t.uid.len()]) {a.home.error = "Person no longer available.";return}
+    let pos = a.d.people.get("1/${t.uid}") ?? {return}
+    let raw = t.uid[65..t.uid.len()].clone()
+    let kind = if slot == BLOCK_PERSON {"blocked"} else {"friend"}
+    let i = contact_index(a.chat,raw)
+    if i < a.chat.contacts.len() {
+        let state = if a.chat.contacts[i].state == kind {"neutral"} else {kind.clone()}
+        if state == "neutral" && a.chat.contacts[i].alias.is_empty() && a.chat.contacts[i].note.is_empty() {
+            let _ = a.chat.contacts.try_remove(i)
+        } else {a.chat.contacts[i].state = state}
+    } else {
+        if i >= 256 {a.home.error = "Remove a contact first. Limit 256.";return}
+        a.chat.contacts.push(Contact {uid:raw,name:a.d.entries[pos].row.name.clone(),state:kind})
+    }
+    contacts_changed(mut a)
+}
+priv fn apply_blocks(mut h: Chat) {
+    if relationship(h,h.poke_uid) == "blocked" {h.poke = "";h.poke_uid = ""}
+    filter_history(mut h)
+}
+priv fn contacts_changed(mut a: App) {
+    a.home.revision += 1
+    a.shown_start.valid = false
+    apply_blocks(mut a.chat)
+    a.chat.status = "Contacts updated."
+    a.chat.contacts_due = true
+    audio_command(mut a.audio,"levels",true)
+}

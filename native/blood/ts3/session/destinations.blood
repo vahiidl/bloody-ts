@@ -1,0 +1,32 @@
+namespace ts3session
+
+pub fn take_whisper_failure(mut s: Session) -> bool {
+    std.mem.replace(mut s.active.whisper_failed,false)
+}
+
+// Use the same scoped UID and roster incarnation as private actions.
+pub fn whisper_peer(s: Session,uid: str,ticket: u64) -> Option<u16> {
+    if !ready(s) || ticket == 0 {return .None}
+    let id = 0u16
+    for p in s.active.peers {
+        if p.hidden || scoped(s.active,p.uid) != uid {continue}
+        if p.uid == s.active.uid || id != 0 || p.ticket != ticket {return .None}
+        id = p.id
+    }
+    if id == 0 {return .None}
+    .Some(id)
+}
+pub fn whisper_channel(s: Session,id: u64,name: str) -> bool {
+    let i = room_index(s.active,id)
+    ready(s) && id != 0 && i < s.active.rooms.len() && s.active.rooms[i].name == name
+}
+
+pub fn whisper_group(s: Session,server: bool,id: u64,name: str) -> bool {
+    if !ready(s) || id == 0 {return false}
+    if server {
+        for g in s.active.policy.server {if g.key == id {return g.title == name}}
+    } else {
+        for g in s.active.policy.channel {if g.key == id {return g.title == name}}
+    }
+    false
+}

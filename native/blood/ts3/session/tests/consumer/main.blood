@@ -1,0 +1,27 @@
+namespace sessioncheck
+
+// External consumer of only the public SDK. This binary checks that the public
+// path builds a clientinit carrying the published version signature. No packet,
+// server connection or real login.
+pub fn main() -> u8 {
+    let s = ts3session.new()
+    let line = r#"{"op":"connect","session":7,"name":"Local","address":"localhost"}"#
+    if !ts3session.helper(mut s,line) || ts3session.generation(s) != 7 { return 1 }
+    let id = ts3session.Identity {
+        pin:"0000000000000000000000000000000000000000000000000000000000000000",
+        uid:"AAAAAAAAAAAAAAAAAAAAAAAAAAA=",key_offset:0
+    }
+    // Secure out of order or for a different connection must never latch.
+    if ts3session.secure(mut s,7) || ts3session.secure(mut s,8) { return 2 }
+    if ts3session.awaiting_clientinit(mut s,8,id) != .Stale { return 3 }
+    if ts3session.take_clientinit(mut s,7) is .Some(_) { return 4 }
+    // The driver observes AwaitingClientInit and asks the SDK for a login.
+    if ts3session.awaiting_clientinit(mut s,7,id) != .Queued { return 5 }
+    if ts3session.ready(s) || ts3session.generation(s) != 7 { return 6 }
+    let .Some(bytes) = ts3session.take_clientinit(mut s,7) else { return 7 }
+    let init = std.bytes.to_str(bytes) ?? { return 8 }
+    if !init.contains("client_version=3.?.?\\s[Build:\\s5680278000] client_platform=Linux") { return 9 }
+    if !init.contains("client_version_sign=Hjd+N58Gv3ENhoKmGYy2bNRBsNNgm5kpiaQWxOj5HN2DXttG6REjymSwJtpJ8muC2gSwRuZi0R+8Laan5ts5CQ==") { return 10 }
+    if ts3session.take_event(mut s) is .Some(_) { return 11 }
+    0
+}

@@ -1,0 +1,63 @@
+namespace voice
+
+priv struct Board {
+    pcm: Vec<i16> = [], pos: u64 = 0, next: u64 = 0,
+    pin: str = "", ticket: u64 = 0, volume: u8 = 0
+}
+pub fn playing(v: Session) -> bool {!v.call.board.pcm.is_empty()}
+// The person who plays a sound hears it too. This copy follows the speaker's
+// clock, so its last frames finish after the channel received the end.
+priv struct Pad { pcm: Vec<i16> = [], pos: u64 = 0 }
+priv fn pad_frame(mut v: Session) -> Option<[i32;960]> {
+    if v.call.pad.pcm.is_empty() {return .None}
+    let out = [0i32;960]
+    let share = v.output_gain.to_i32()
+    for i in 0..samples {
+        let at = v.call.pad.pos+i
+        if at >= v.call.pad.pcm.len() {break}
+        out[i] = v.call.pad.pcm[at].to_i32()*share/(100*v.streams.to_i32())
+    }
+    v.call.pad.pos += samples
+    if v.call.pad.pos >= v.call.pad.pcm.len() {v.call.pad = Pad {}}
+    .Some(out)
+}
+pub fn cancel_sound(mut v: Session) {
+    if playing(v) && v.call.board.pos < v.call.board.pcm.len() {v.call.pad = Pad {}}
+    if playing(v) {v.call.board = Board {};v.interrupted = true}
+}
+priv fn pad_allowed(v: Session,s: ts3session.Session,pin: str,ticket: u64) -> bool {
+    active(v) && current(v,s) && microphone(v) && playback(v) && v.focused && !v.testing && !v.held &&
+        v.call.route.targets.is_empty() && ts3session.may_broadcast(s,pin,ticket)
+}
+pub fn start_sound(mut v: Session,mut c: wire.Connection,s: ts3session.Session,pin: str,ticket: u64,id: u8,path: str,volume: u8,now: u64) -> str
+    needs {Audio,Opus,wire.Native,std.os.Libc} {
+    if !pad_allowed(v,s,pin,ticket) || volume > 100 || id < 1 || id > 4 {return "Turn on mic and sound. Stop testing or whispering."}
+    let pcm = if id < 4 {clips.effect(id)} else {clips.read_pad(path) ?? {return "Can’t play this file. Try a short, uncompressed WAV."}}
+    // A clip replaces capture. No microphone is opened by a pad click.
+    silence(mut v)
+    end_burst(mut v.call,mut c)
+    v.interrupted = false
+    let heard = pcm.clone()
+    for x in mut heard {x = (x.to_i32()*volume.to_i32()/100).to_i16()}
+    v.call.pad = Pad {pcm:heard}
+    v.call.board = Board {pcm,pin:pin.clone(),ticket,volume,next:now+20000000}
+    ""
+}
+priv fn board_tick(mut v: Session,mut c: wire.Connection,s: ts3session.Session,now: u64) -> bool needs {Opus,wire.Native,std.os.Libc} {
+    if !pad_allowed(v,s,v.call.board.pin,v.call.board.ticket) || v.call.board.pos >= v.call.board.pcm.len() ||
+       now > v.call.board.next+200000000 {
+        cancel_sound(mut v)
+        end_burst(mut v.call,mut c)
+        return true
+    }
+    if now < v.call.board.next {return true}
+    let pcm = [0i16;960]
+    for j in 0..samples {
+        let i = v.call.board.pos+j
+        if i >= v.call.board.pcm.len() {break}
+        pcm[j] = (v.call.board.pcm[i].to_i32()*v.call.board.volume.to_i32()/100).to_i16()
+    }
+    v.call.board.pos += samples
+    v.call.board.next = std.num.max(v.call.board.next+20000000,now+10000000)
+    transmit_audio(mut v,mut c,pcm)
+}

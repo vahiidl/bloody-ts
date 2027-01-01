@@ -1,0 +1,15 @@
+namespace wire
+
+test "reserve login verbs and allow repeated chat content" {
+    let c = Connection {core:Core {status:.Secure}}
+    let denied = ["clientinit","clientinit client_nickname=test","CLIENTINIT x",
+        " clientinit x","clientinit\tx","clientinit|x","clientinitiv","clientek ek=x",
+        "initivexpand","initivexpand2","login"]
+    for cmd in denied { assert !send(mut c,cmd) }
+    assert c.core.outbox.is_empty()
+    let message = "sendtextmessage targetmode=3 msg=clientinit\\sclientek\\slogin"
+    assert send(mut c,message) && send(mut c,message)
+    let Connection {core} = move c
+    assert core.outbox.len() == 2
+    for cmd in core.outbox { assert cmd.to_str()? == message }
+}

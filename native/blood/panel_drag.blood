@@ -1,0 +1,122 @@
+namespace sonora
+priv fn adjustable(a: App) -> bool {
+    a.manager && a.chat.teamspeak && a.focused && !a.privacy && a.extra.menu.owner.is_empty() &&
+    a.width >= NARROW && !has_poke(a) && !a.discard &&
+    (a.guard.mode.is_empty() || a.guard.mode == "voice" || a.guard.mode == "appearance" ||
+     a.guard.mode == "keys" || a.guard.mode == "person" || a.guard.mode == "channel" || a.guard.mode == "files" || (a.guard.mode == "find" &&
+      (a.finder.messages.page == "saved" || a.finder.messages.page == "privacy")))
+}
+priv fn border(a: App,i: i32) -> Area {
+    if i == 2 {
+        let overlay = a.guard.mode == "person" || a.guard.mode == "channel"
+        if !overlay && (!a.guard.mode.is_empty() || at_start(a) || !beside_details(a) ||
+            (!person_panel(a) && !show_channel(a))) {return area(0,0,0,0)}
+    }
+    area(if i == 1 {side_width(a)-6} else {person_box(a).x-6},0,12,a.height)
+}
+priv fn panel_edges(mut c: Canvas,a: App) {
+    if !adjustable(a) || c.ui.layer.w > 0 {return}
+    for i in [1i32,2] {
+        let b = border(a,i)
+        c.ui.items.push(b)
+        if b.has(c.ui.x,c.ui.y) || a.extra.split == i {
+            c.ui.resize = true;c.ui.tip = ""
+            let f = sizes(a).frame
+            rect(mut c,b.x+5,f,2,b.h-2*f,if a.extra.split == i {c.theme.accent} else {c.theme.control})
+        }
+    }
+    if a.extra.drop.w > 0 {
+        row_focus(mut c,a.extra.drop)
+        let s = sizes(a)
+        let b = area(c.ui.x+8,c.ui.y+6,s.avatar,s.avatar)
+        fill(mut c,b,s.avatar/2,c.theme.accent)
+        icon(mut c,"person",b.x+(b.w-16)/2,b.y+(b.h-16)/2,c.theme.on_accent)
+    }
+}
+priv fn panel_drag(mut a: App,ev: [u64]) -> bool {
+    let kind = ev[0]&0xffffffff
+    if a.extra.split != 0 {
+        if !adjustable(a) || (lost_surface(kind) && kind != 0x20d) || border(a,a.extra.split).w == 0 {
+            a.extra.split = 0;a.save_size = true;return false
+        }
+        // FRAME_READY, helper traffic and other non-pointer events do
+        // not release a grab, even if they arrive between two motions.
+        if kind != 0x400 && kind != 0x402 {return kind == 0x20d || kind == 0x401}
+        if ev[2] != a.extra.pointer || (kind == 0x402 && ev[3]&255 != 1) {return true}
+        if kind == 0x402 {a.save_size = true;a.extra.split = 0;return true}
+        let at = coord((ev[3]>>32).to_u32())-a.extra.grip
+        let s = sizes(a)
+        let beside = !at_start(a) && a.guard.mode.is_empty() && beside_details(a) && (show_channel(a) || person_panel(a))
+        let min = if a.compact {200i32} else {216}
+        let max = if a.compact {360i32} else {400}
+        if a.extra.split == 1 {
+            let room = a.width-s.rail-if beside {s.details+s.frame+split_minimum(a)} else {360}
+            a.extra.side = std.num.clamp(at-s.rail,min,most(min,least(max,room)))
+        } else {
+            let room = a.width-side_width(a)-if beside {s.frame+split_minimum(a)} else {0}
+            a.extra.details = std.num.clamp(a.width-at-if beside {s.frame} else {0},min,most(min,least(max,room)))
+        }
+        return true
+    }
+    if kind != 0x401 || ev[3]&255 != 1 || !adjustable(a) {return false}
+    let x = coord((ev[3]>>32).to_u32())
+    let y = coord((ev[4]&0xffffffff).to_u32())
+    let i = if border(a,1).has(x,y) {1i32} else if border(a,2).has(x,y) {2} else {return false}
+    if (ev[3]>>16)&255 == 2 {
+        if i == 1 {a.extra.side = 0} else {a.extra.details = 0}
+        a.save_size = true
+    } else {
+        a.extra.pointer = ev[2];a.extra.split = i
+        a.extra.grip = x-border(a,i).x-6
+    }
+    true
+}
+priv fn roster_at(a: App,x: i32,y: i32) -> u64 {
+    if !menu_ready(a) || !a.chat.connected || at_start(a) || !plan(a).tree || y < tree_top(a) ||
+        x < rail_width(a) || x >= plan(a).width {return NO_SLOT}
+    for j in 0..painted_rows(a) {
+        if chat_start(a)+j < live_rows(a) && chat_row(a,j).has(x,y) {return chat_start(a)+j}
+    }
+    NO_SLOT
+}
+priv fn drag_member(mut a: App,mut g: Gesture,ev: [u64],t: u64) -> bool {
+    let .Some(shown) = g.from else {return false}
+    let motion = ev[0]&0xffffffff == 0x400
+    if g.uid.is_empty() || ev[2] != g.event[2] || ev[3]&255 != 1 || !a.focused || a.privacy ||
+       (!motion && ev[0]&0xffffffff != 0x402) || g.page != gesture_page(a) ||
+       !background_only(shown.clone(),target(a)) {return false}
+    let x = coord((ev[3]>>32).to_u32())
+    let y = coord((ev[4]&0xffffffff).to_u32())
+    let pos = roster_at(a,x,y)
+    if ev[0]&0xffffffff == 0x400 {g.room = 0}
+    a.extra.drop = area(0,0,0,0)
+    if pos == NO_SLOT || skip_row(a,pos) {return true}
+    let idx = a.d.roster_rows[pos]
+    let rid = a.d.entries[idx].rid
+    if !a.d.entries[idx].row.uid.is_empty() || rid == 0 {return true}
+    let i = a.d.people.get("1/${g.uid}") ?? {return false}
+    if g.ticket != a.d.entries[i].ticket || a.d.entries[i].rid == rid {return false}
+    if ev[0]&0xffffffff == 0x400 {
+        a.extra.drop = chat_row(a,pos-chat_start(a))
+        g.room = rid
+        g.destination = a.extra.drop
+        g.room_epoch = a.chat.room_epochs.get("${rid}") ?? 0
+        return true
+    }
+    if g.room != rid || g.destination != chat_row(a,pos-chat_start(a)) ||
+       g.room_epoch != (a.chat.room_epochs.get("${rid}") ?? 0) {return false}
+    if g.uid == a.chat.uid {
+        choose(mut a,pos)
+        request_join(mut a.chat,rid,t)
+    } else if g.ticket != 0 && !a.chat.denied.contains("move/${g.uid}") {
+        // Use the ordinary confirmation, never issue a moderation request on drop.
+        open_tools(mut a,"direct",g.uid)
+        if a.home.page != "tools" {return false}
+        tools_activate(mut a,MOVE_PERSON,t)
+        if a.home.tools.kind != "move" {return false}
+        for j in 0..a.home.tools.options.len() {
+            if a.home.tools.options[j].id == rid {choose_move(mut a,DESTINATION+j);break}
+        }
+    }
+    true
+}

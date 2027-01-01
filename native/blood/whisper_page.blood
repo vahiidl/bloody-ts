@@ -1,0 +1,173 @@
+namespace sonora
+
+priv fn whisper_indicator(a: App) -> str {
+    let v: view WhisperPanel = a.audio.whisper
+    if !v.sending.is_empty() {
+        if v.empty {return tr(a.lang,"Nobody online · mic paused")}
+        return if v.brief.is_empty() {phrase(a.lang,"Whispering to {name}",["name",v.sending.clone()])} else {phrase(a.lang,"Whispering to {name} · {detail}",["name",v.sending.clone(),"detail",v.brief.clone()])}
+    }
+    if !v.incoming.is_empty() {return phrase(a.lang,"Whisper from {recipient_name}",["recipient_name",recipient_name(a,v.incoming[0])])}
+    ""
+}
+
+priv fn target_index(list: Vec<WhisperTarget>,t: WhisperTarget) -> u64 {
+    for i in 0..list.len() {
+        if t.group != list[i].group || t.group_id != list[i].group_id || (!t.group.is_empty() && t.name != list[i].name) {continue}
+        if t.room == list[i].room && t.uid == list[i].uid && (t.room == 0 || t.name == list[i].name) {return i}
+    }
+    list.len()
+}
+priv fn whisper_home(mut p: WhisperPanel) {
+    p.groups = false
+    p.scope = 1
+    p.scope_menu = -1
+    p.alternate.clear()
+    p.previous.clear()
+    p.editing = false
+    p.field = -1
+    p.query = ""
+    p.first = 0
+    p.row = 0
+    p.policy = -1
+    p.note = ""
+    p.choices.clear()
+    p.picking = false
+}
+priv fn lists_here(a: App) -> Vec<u64> {
+    let ids = Vec.new<u64>()
+    for i in 0..a.audio.prefs.lists.len() {
+        if a.audio.prefs.lists[i].pin == a.chat.pin {ids.push(i)}
+    }
+    ids
+}
+priv fn list_name(lang:Language,l: WhisperList) -> str {
+    if l.name.is_empty() {phrase(lang,"List {number}",["number",local_digits(lang,"${l.slot+1}")])} else {l.name.clone()}
+}
+// Take a snapshot for the editor so roster changes cannot move a tick to
+// somebody else. The helper resolves all identities again at send time.
+priv fn whisper_begin(mut a: App,n: u64) {
+    let draft = WhisperList {pin:a.chat.pin.clone(),slot:0}
+    if n < a.audio.prefs.lists.len() {
+        draft = a.audio.prefs.lists[n].clone()
+        draft.name = list_name(a.lang,draft)
+    } else {
+        for slot in 0..8 {
+            draft.slot = slot
+            a.audio.whisper.slot = slot
+            if whisper_list(a) == a.audio.prefs.lists.len() {break}
+        }
+        if whisper_list(a) < a.audio.prefs.lists.len() || a.audio.prefs.lists.len() >= 24 {
+            a.audio.whisper.note = "Delete a list before adding another."
+            return
+        }
+    }
+    whisper_home(mut a.audio.whisper)
+    a.audio.whisper.slot = draft.slot
+    a.audio.whisper.editing = true
+    a.audio.whisper.field = 0
+    for room in [false,true] {
+        for t in draft.targets {if t.group.is_empty() && (t.room != 0) == room {a.audio.whisper.choices.push(t.clone())}}
+        for e in a.d.entries {
+            if e.sid != 1 || e.rid == 0 || e.row.uid.is_empty() != room {continue}
+            if !room && (e.row.uid == a.chat.uid || relationship(a.chat,e.row.uid) == "blocked") {continue}
+            if room && room_spacer(e) is .Some(_) {continue}
+            let t = WhisperTarget {uid:e.row.uid.clone(),room:if room {e.rid} else {0},name:e.row.name.clone()}
+            if target_index(draft.targets,t) == draft.targets.len() {a.audio.whisper.choices.push(move t)}
+        }
+    }
+    a.audio.whisper.alternate = group_choices(a.chat)
+    if !draft.targets.is_empty() && !draft.targets[0].group.is_empty() {
+        a.audio.whisper.scope = draft.targets[0].scope
+        a.audio.whisper.previous = std.mem.take(mut draft.targets)
+        a.audio.whisper.draft = move draft
+        switch_recipients(mut a.audio.whisper,true)
+        a.audio.whisper.row = 0
+    } else {a.audio.whisper.draft = move draft}
+}
+priv fn filtered_choices(p: WhisperPanel) -> Vec<u64> {
+    let q = std.text.ascii_lower_str(p.query.trim())
+    let ids = Vec.new<u64>()
+    for i in 0..p.choices.len() {
+        if q.is_empty() || std.text.ascii_lower_str(p.choices[i].name).contains(q) {ids.push(i)}
+    }
+    ids
+}
+priv fn whisper_save(mut a: App) {
+    let draft = a.audio.whisper.draft.clone()
+    draft.name = draft.name.trim().clone()
+    for t in draft.targets {
+        if !t.group.is_empty() && !current_group(a.chat,t) {a.audio.whisper.note = "Group changed. Choose a group again.";return}
+        if t.room == 0 {continue}
+        let i = a.d.rooms.lookup("1/${t.room}") ?? {a.audio.whisper.note = phrase(a.lang,"Remove #{name}. Channel no longer exists.",["name",t.name.clone()]);return}
+        if a.d.entries[i].row.name != t.name {a.audio.whisper.note = phrase(a.lang,"Remove #{name}. Channel renamed.",["name",t.name.clone()]);return}
+    }
+    if draft.pin != a.chat.pin || !valid(draft.name) || draft.targets.is_empty() || draft.key.code == 0 {
+        a.audio.whisper.note = "Choose a name, key and recipients."
+        return
+    }
+    let i = whisper_edit(mut a)
+    if i >= 24 {return}
+    a.audio.prefs.lists[i] = move draft
+    whisper_home(mut a.audio.whisper)
+}
+priv fn whisper_text(mut a: App,physical: u64,mods: u64,repeat: bool) needs {Native,std.Unsafe} {
+    let field = a.audio.whisper.field
+    let key = layout_key(a,physical >> 32,mods)
+    if key == "Escape" || key == "Return" || key == "Tab" || key == "Down" {
+        if !repeat {
+            a.audio.whisper.field = -1
+            if key != "Escape" {a.audio.whisper.row = field+1}
+        }
+        return
+    }
+    let value = if field == 0 {a.audio.whisper.draft.name.clone()} else {a.audio.whisper.query.clone()}
+    edit_label(mut a,mut value,physical,mods,repeat,key)
+    if field == 0 {a.audio.whisper.draft.name = move value}
+    else {a.audio.whisper.query = move value;a.audio.whisper.first = 0}
+}
+priv fn whisper_action(mut a: App,row: i32) {
+    a.audio.whisper.field = -1
+    a.audio.whisper.picking = false
+    a.audio.whisper.note = ""
+    a.audio.whisper.row = row
+    if !a.audio.whisper.editing {
+        if row == 0 {a.audio.whisper.policy = a.audio.prefs.policy.to_i32();return}
+        if row == 1 && !a.chat.connected {resume_editing(mut a);show_home(mut a);return}
+        if row == 1 {whisper_begin(mut a,a.audio.prefs.lists.len());return}
+        let ids = lists_here(a)
+        let i = ((row-2)/2).to_u64()
+        if i >= ids.len() {return}
+        if row%2 == 0 {whisper_begin(mut a,ids[i]);return}
+        let _ = a.audio.prefs.lists.try_remove(ids[i])
+        a.audio.save = true
+        whisper_home(mut a.audio.whisper)
+        return
+    }
+    if row == 1 {a.audio.whisper.picking = true;return}
+    if row == 2 && a.audio.whisper.groups {
+        a.audio.whisper.scope_menu = 0
+        for i in 0..WHISPER_SCOPES.len() {if WHISPER_SCOPES[i] == a.audio.whisper.scope {a.audio.whisper.scope_menu = i.to_i32()}}
+        return
+    }
+    if row == 0 || row == 2 {a.audio.whisper.field = row;return}
+    let ids = filtered_choices(a.audio.whisper)
+    let i = (row-3).to_u64()
+    if i == ids.len()+2 || i == ids.len()+3 {switch_recipients(mut a.audio.whisper,i == ids.len()+3);return}
+    if i == ids.len() {whisper_save(mut a);return}
+    if i > ids.len() {whisper_home(mut a.audio.whisper);return}
+    let t = a.audio.whisper.choices[ids[i]].clone()
+    if a.audio.whisper.groups {
+        t.scope = a.audio.whisper.scope
+        a.audio.whisper.draft.targets = [move t]
+        return
+    }
+    let j = target_index(a.audio.whisper.draft.targets,t)
+    if j < a.audio.whisper.draft.targets.len() {let _ = a.audio.whisper.draft.targets.try_remove(j)}
+    else if j >= 16 {a.audio.whisper.note = "Choose up to 16 recipients."}
+    else {a.audio.whisper.draft.targets.push(move t)}
+}
+
+priv fn edit_label(mut a: App,mut value: str,physical: u64,mods: u64,repeat: bool,key: str) needs {Native,std.Unsafe} {
+    let field = if a.audio.board.page {"board/${a.audio.board.rename}"} else {"list/${a.audio.whisper.field}"}
+    short_edit(mut a,mut value,field,physical,mods,repeat,key,80)
+}

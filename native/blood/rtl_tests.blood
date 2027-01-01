@@ -1,0 +1,194 @@
+namespace sonora
+// Direct HarfBuzz on known logical slices bypasses the bidi itemizer.
+priv fn same_ink(r: view Run,ref: view Run) -> bool {
+    if r.width != ref.width || r.glyphs != ref.glyphs || r.missing != ref.missing || r.dots.len() != ref.dots.len() {return false}
+    for i in 0..r.dots.len() {
+        let a = r.dots[i]
+        let b = ref.dots[i]
+        if a.x != b.x || a.y != b.y || a.alpha != b.alpha || a.rgb != b.rgb {return false}
+    }
+    true
+}
+priv fn complete_cells(r: view Run,text: str) -> bool {
+    let seen = Vec.filled<u8>(text.len()+1,0)
+    let legal = boundaries(text)
+    for cell in r.cells {
+        if cell.start >= cell.end || cell.end > text.len() || seen[cell.start] != 0 ||
+            legal[cell.start] == 0 || cell.end != std.text.next_grapheme(text,cell.start) {return false}
+        seen[cell.start] = 1
+    }
+    seen[text.len()] = 1
+    seen == legal
+}
+test "joining and marked glyph coverage agree with direct logical HarfBuzz runs" {
+    provide { Native,std.Unsafe } {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {library:lib}
+        defer close_fonts(c)
+        assert acquire_type(mut c,"Liberation Sans","",Type {body:32,title:58,line:34},1152,740)
+        for text in ["جِّ","جِّل","بجِّل","أَلْعَرَبِيَّةُ","مِی‌رَوَم","پِژوهش","لَا","ِجِّ","שָׁלוֹם","Café","́x"] {
+            let hebrew = text.starts_with("ש")
+            let rtl = hebrew || !(text.starts_with("C") || text.ends_with("x"))
+            for bold in [false,true] {
+                let idx = (if rtl && !hebrew {2u64} else {0u64})+if bold {1} else {0}
+                let direct = Run {track:true}
+                shape(mut direct,c.fonts[idx],text,rtl)
+                let actual = shape_full(c.fonts,text,bold,false,true)
+                assert direct.missing == 0 && actual.rtl == rtl
+                assert same_ink(actual,direct)
+                assert same_ink(shape_text(c.fonts,text,bold,false),direct)
+                assert shape_text(c.fonts,text,bold,true).width == direct.width
+                assert complete_cells(actual,text)
+            }
+        }
+    }
+}
+
+test "marked run between isolates and digits stays logical within visual spans" {
+    provide { Native,std.Unsafe } {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {}
+        defer close_fonts(c)
+        assert fonts(mut c,lib)
+        let lead = "A12"
+        lead.push(std.text.from_scalar(0x2067))
+        let word = "جِّل"
+        let digits = "۱۲"
+        let tail = std.text.from_scalar(0x2069)
+        tail.push("34B")
+        let s = "$lead$word$digits$tail"
+        let direct = Run {track:true}
+        shape_at(mut direct,c.fonts[0],lead,false,0)
+        shape_at(mut direct,c.fonts[2],digits,false,lead.len()+word.len())
+        shape_at(mut direct,c.fonts[2],word,true,lead.len())
+        shape_at(mut direct,c.fonts[0],tail,false,s.len()-tail.len())
+        let actual = shape_full(c.fonts,s,false,false,true)
+        assert !actual.rtl && actual.missing == 0 && same_ink(actual,direct)
+        assert complete_cells(actual,s)
+        assert actual.cells.len() == direct.cells.len()
+        for i in 0..actual.cells.len() {
+            let cell = actual.cells[i]
+            let ref = direct.cells[i]
+            assert cell.start == ref.start && cell.end == ref.end
+            assert cell.before == ref.before && cell.after == ref.after
+        }
+    }
+}
+test "marked graphemes keep a single cell among controls, variants, joiners and fallback" {
+    provide { Native,std.Unsafe } {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {library:lib}
+        defer close_fonts(c)
+        assert acquire_type(mut c,"Liberation Sans","",Type {body:24,title:44,line:26},1152,740)
+        for text in ["جِّ","جِّل","ِ","ِجِّ","شَی‌ء","שָׁלוֹם","Aجِّل12B","جِّ12ل","é","A💙️B","جِّ👩‍🚀️ل","漢字が葛󠄀","xّA","a‍A","a‌A","🚀️A","بَ ۴۲ אֶ"] {
+            let r = shape_full(c.fonts,text,false,false,true)
+            if text == "xّA" {assert r.missing == 0}
+            assert complete_cells(r,text)
+            assert r.width == shape_text(c.fonts,text,false,true).width
+        }
+    }
+}
+
+test "both painted RTL caret endpoints and drag directions select the exact grapheme" {
+    provide { Native,std.Unsafe } {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {library:lib}
+        defer close_fonts(c)
+        let b = Area {x:12,y:300,w:660,h:66}
+        for n in [14i32,32,64] {
+            assert acquire_type(mut c,"Liberation Sans","",Type {body:n,title:n*2,line:n+2},1152,740)
+            for s in ["جِّ","بِ","پِ","שָׁ"] {
+                let r = shape_full(c.fonts,s,false,false,true)
+                assert r.width > 0 && r.missing == 0 && r.cells.len() == 1
+                assert r.cells[0].before == r.width && r.cells[0].after == 0
+                composer_text(mut c,b,Editor {},s,true,"","")
+                let begin = c.caret_x
+                composer_text(mut c,b,Editor {caret:s.len(),anchor:s.len()},s,true,"","")
+                let end = c.caret_x
+                let y = c.caret_y+c.caret_h/2
+                assert begin > end
+                for direction in [true,false] {
+                    let e = Editor {}
+                    pointer_edit(mut e,c,if direction {begin} else {end},y,false)
+                    assert e.anchor == (if direction {0u64} else {s.len()})
+                    pointer_edit(mut e,c,if direction {end} else {begin},y,true)
+                    assert e.caret == (if direction {s.len()} else {0u64})
+                    assert e.anchor == (if direction {0u64} else {s.len()})
+                }
+                c.hits = []
+                let _ = positions(mut c,r,0,20,110,600,0,s.len(),s.len(),boundaries(s),-1)
+                assert c.hits.len() == 2 && c.ranges.len() == 1 && c.ranges[0].w == r.width
+                c.ranges = []
+            }
+        }
+    }
+}
+
+test "marked reflow, bidi affinity and transient preedit preserve committed boundaries" {
+    provide {Native,std.Unsafe} {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {library:lib}
+        defer close_fonts(c)
+        assert acquire_type(mut c,"Liberation Sans","",Type {body:32,title:58,line:34},1152,740)
+        let word = "جِّل"
+        let s = "A${word}B"
+        let b = Area {x:12,y:80,w:540,h:66}
+        composer_text(mut c,b,Editor {caret:1,anchor:1},"AB",true,word,"")
+        let rtl = shape_full(c.fonts,word,false,false,true)
+        let lead = shape_text(c.fonts,"A",false,true).width
+        assert c.caret_x == b.x+14+lead
+        let actual = shape_full(c.fonts,s,false,false,true)
+        assert complete_cells(actual,s)
+        let x = b.x+14+lead
+        let y = c.caret_y+8
+        for direction in [false,true] {
+            let e = Editor {}
+            composer_text(mut c,b,e,s,true,"","")
+            pointer_edit(mut e,c,if direction {x} else {x+rtl.width},y,false)
+            pointer_edit(mut e,c,if direction {x+rtl.width} else {x},y,true)
+            assert std.num.min(e.anchor,e.caret) == 1 && std.num.max(e.anchor,e.caret) == 1+word.len()
+            composer_text(mut c,b,e,s,true,"","")
+            assert c.caret_x == e.affinity
+        }
+        let draft = "جِّلبِسمِی‌رَوَم"
+        let mask = boundaries(draft)
+        let range = lines(c.fonts,draft,40)
+        assert range.len() > 1
+        let bytes = ""
+        for part in range {
+            assert mask[part.start] == 1 && mask[part.end] == 1
+            let row = draft[part.start..part.end].clone()
+            let r = shape_full(c.fonts,row,false,false,true)
+            assert r.rtl && complete_cells(r,row)
+            let direct = Run {}
+            shape(mut direct,c.fonts[2],row,true)
+            assert same_ink(r,direct)
+            bytes.push(row)
+        }
+        assert bytes == draft
+        let e = Editor {caret:s.len(),anchor:1}
+        composer_text(mut c,b,e,s,true,"","")
+        let hits = c.hits.clone()
+        let old_x = c.caret_x
+        let old_y = c.caret_y
+        let old_h = c.caret_h
+        let previous = suspend_display(mut c)
+        let small = Area {x:12,y:80,w:72,h:66}
+        composer_text(mut c,small,e,s,true,"بِ","")
+        assert c.hits != hits
+        let a = App {d:Directory {},editor:e}
+        rollback_display(mut a,mut c,move previous)
+        assert c.hits == hits && c.caret_x == old_x && c.caret_y == old_y && c.caret_h == old_h
+        assert a.editor.caret == s.len() && a.editor.anchor == 1
+    }
+}

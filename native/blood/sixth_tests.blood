@@ -1,0 +1,97 @@
+namespace sonora
+test "a verified reconnect restores only plain unsent room text" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        let old = chat_scope(a.chat)
+        save_edit(mut a.chat,old,"still typing")
+        offline(mut a.chat,"Disconnected.")
+        assert a.chat.drafts.contains(old)
+        review_archive(mut a)
+        assert unavailable_edit(a) && held_box(a).w <= 480 && a.guard.count == 1
+        resume_editing(mut a)
+        begin_session(mut a.chat,2,2)
+        let e = server_welcome(a,TEST_PIN)
+        assert receive(mut a.chat,mut a.d,e)?
+        assert a.chat.kind == "room" && chat_scope(a.chat) != old
+        assert (a.chat.drafts.get(chat_scope(a.chat)) ?? "") == "still typing"
+        assert a.chat.pending.kind.is_empty() && !a.chat.drafts.contains(old)
+        offline(mut a.chat,"Disconnected.")
+        begin_session(mut a.chat,3,3)
+        let other = server_welcome(a,TEST_PIN)
+        other.r#self = "$TEST_PIN:BBBBBBBBBBBBBBBBBBBBBBBBBBB="
+        assert receive(mut a.chat,mut a.d,other)?
+        assert !a.chat.drafts.contains(chat_scope(a.chat))
+    }
+}
+test "one cancel or either rail shortcut exits login without an error" {
+    assert endpoint_key("localhost:009987") == endpoint_key("127.0.0.1")
+    assert endpoint_key("[::1]:0009990") == "[::1]:9990"
+    for slot in [HOME,RAIL_ADD,SLOT_CONNECT] {
+        let a = server_app()
+        begin_session(mut a.chat,1,1)
+        show_servers(mut a)
+        activate_server(mut a,slot,2)
+        assert !a.chat.connecting && a.chat.connect_error.is_empty() && a.home.error.is_empty()
+        assert a.home.page == if slot == RAIL_ADD {"add"} else {""}
+    }
+}
+test "moving voice keeps dock targets fixed and marks the different sender" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        a.deck.badges.push(Badge {address:"second",online:true,retry:false,unread:false,mentions:0,retained:false})
+        for compact in [false,true] {
+            a.compact = compact
+            let leave = link_area(a)
+            let board = voice_button(a,-1)
+            let top = rail_bottom(a)
+            assert sender_height(a) == 0
+            a.deck.listening = "second"
+            a.deck.speaker_name = "On another server"
+            assert sender_height(a) == if compact {26} else {34}
+            assert link_area(a) == leave && board == voice_button(a,-1) && top == rail_bottom(a)
+            let first = record_stop_area(a)
+            assert first.y+first.h <= leave.y && dock_click(mut a,first.x+64,first.y+2,false,11)
+            assert a.deck.target == "second"
+            a.deck.speaker_name = a.chat.name.clone()
+            assert sender_height(a) == 0
+            a.deck.listening = ""
+        }
+    }
+}
+test "local mix follows the listener without transferring capture" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        a.silent = true
+        a.deck.listening = "second"
+        a.person = "Kai"
+        a.person_session = a.chat.session
+        assert !can_mix(a)
+        a.speaker = Speaker {passive:true,playing:true}
+        assert can_mix(a)
+        let menu = ContextMenu {}
+        person_commands(mut menu,a,a.d.entries[a.d.people.get("1/Kai") ?? {assert false;return}])
+        let controls = 0i32
+        for opt in menu.options {if opt.action == "volume" || opt.action == "mute" {controls += 1}}
+        assert controls == 2
+        let peer = "${a.chat.pin}:local"
+        store_level(mut a.audio,PeerLevel {uid:peer.clone(),muted:true})
+        let helper = Helper {}
+        apply_visible_levels(a,mut helper)
+        assert !helper.bytes.is_empty() && listener_request(a,true).levels[0].muted
+        assert !voice_live(a) && !a.deck.take_voice
+    }
+}
+
+test "the selected saved port alias opens the existing visit" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        let i = a.chat.saved.len()
+        a.chat.saved.push(Saved {address:"ts.example.net:009987",name:"Riley"})
+        show_home(mut a)
+        choose_server(mut a,i,3)
+        assert !at_start(a) && a.deck.target.is_empty() && a.chat.connected
+        a.deck.badges.push(Badge {address:"127.0.0.1",online:true,retry:false,unread:false,mentions:0,retained:false})
+        assert existing_visit(a,"localhost:009987","") == "127.0.0.1"
+        assert existing_visit(a,"localhost:009987","other") == "localhost:009987"
+    }
+}

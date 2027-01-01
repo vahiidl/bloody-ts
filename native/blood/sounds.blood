@@ -1,0 +1,138 @@
+namespace sonora
+
+// Each cue has two short, overlapping pulses. Integer phase and a rounded
+// waveform keep the whole synthesis path independent of files and codecs.
+priv const ARRIVE: u64 = 0
+priv const LEAVE: u64 = 1
+priv const MOVED: u64 = 2
+priv const MIC_ON: u64 = 3
+priv const MIC_OFF: u64 = 4
+priv const SOUND_OFF: u64 = 5
+priv const CONNECTED: u64 = 6
+priv const LOST: u64 = 7
+priv const PRIVATE: u64 = 8
+priv const POKED: u64 = 9
+priv const CUE_COUNT: u64 = 10
+
+priv fn cue_name(id: u64) -> str {
+    let labels = ["Channel join","Channel leave","You were moved","Mic on","Mic off","Sound off","Connected","Connection lost","Private message","Poke"]
+    labels[id].clone()
+}
+
+priv fn pulse(i: i32,hz: i32) -> i32 {
+    if i < 0 || i >= 4320 {return 0}
+    let phase = i*hz%48000
+    let x = phase%24000/12
+    let wave = x*(2000-x)/100
+    let env = if i < 240 {i*17} else {4319-i}
+    let sample = wave*env/4080
+    if phase < 24000 {sample} else {-sample}
+}
+
+priv fn cue_pcm(id: u64,volume: u8) -> Vec<i16> {cue_set(id,volume,0)}
+priv fn cue_set(id: u64,volume: u8,bank: u8) -> Vec<i16> {
+    let first = [488i32,710,555,634,848,414,392,433,828,992]
+    let last = [710i32,488,744,848,634,307,594,291,1035,992]
+    let delay = [52i32,52,84,31,31,28,73,88,45,95]
+    let out = Vec.new<i16>()
+    let pitch = if bank == 1 {72i32} else if bank == 2 {135} else {100}
+    let offset = delay[id]*if bank == 1 {60} else if bank == 2 {33} else {48}
+    for i in 0i32..4320+offset {
+        let v = pulse(i,first[id]*pitch/100)+pulse(i-offset,last[id]*pitch/100)
+        out.push((v*volume.to_i32()/100).to_i16())
+    }
+    out
+}
+
+// The SDL voice stream belongs to the helper. This short-lived stream
+// cannot pause, replace or drain it, even on a failed device open.
+priv extern service Chime {
+    fn io_bytes(@ptr d:[u8],n:u64) -> u64 = "SDL_IOFromConstMem";
+    fn wav(src:u64,close:bool,@ptr mut spec:[i32],mut data:u64,mut size:u32) -> bool = "SDL_LoadWAV_IO";
+    fn convert(@ptr spec:[i32],data:u64,size:i32,@ptr dest:[i32],mut out:u64,mut length:i32) -> bool = "SDL_ConvertAudioSamples";
+    fn init(flags: u32) -> bool = "SDL_InitSubSystem";
+    fn quit(flags: u32) = "SDL_QuitSubSystem";
+    fn inputs(mut count: i32) -> u64 = "SDL_GetAudioRecordingDevices";
+    fn capture_pcm(stream: u64,@ptr mut pcm: [i16],bytes: i32) -> i32 = "SDL_GetAudioStreamData";
+    fn queued(stream: u64) -> i32 = "SDL_GetAudioStreamQueued";
+    fn clear(stream: u64) -> bool = "SDL_ClearAudioStream";
+    fn outputs(mut count: i32) -> u64 = "SDL_GetAudioPlaybackDevices";
+    fn free(p: u64) = "SDL_free";
+    fn name(id: u32) -> u64 = "SDL_GetAudioDeviceName";
+    fn open(id: u32,@ptr spec: [i32],callback: u64,data: u64) -> u64 = "SDL_OpenAudioDeviceStream";
+    fn put(stream: u64,@ptr samples: [i16],bytes: i32) -> bool = "SDL_PutAudioStreamData";
+    fn flush(stream: u64) -> bool = "SDL_FlushAudioStream";
+    fn resume(stream: u64) -> bool = "SDL_ResumeAudioStreamDevice";
+    fn destroy(stream: u64) = "SDL_DestroyAudioStream";
+}
+
+priv struct Player {
+    audition: bool = false, bank: u8 = 0, initialized: bool = false, output: str = "", stream: u64 = 0, close_at: u64 = 0
+}
+
+priv fn output_id(name: str) -> u32 needs {Chime,std.Unsafe} {
+    let count = 0i32
+    let ids = Chime.outputs(mut count)
+    if ids == 0 {return 0}
+    defer Chime.free(ids)
+    for i in 0i32..count {
+        let id = std.ffi.Ptr.from_raw<u32>(ids+i.to_u64()*4).read()
+        if name.is_empty() {return 0xffffffff}
+        let p = Chime.name(id)
+        if p == 0 {continue}
+        let j = 0u64
+        while j < name.len() && byte_at(p+j) == name.byte(j) {j += 1}
+        if j == name.len() && byte_at(p+j) == 0 {return id}
+    }
+    0
+}
+
+priv fn close_player(mut p: Player) needs {Chime} {
+    if p.stream != 0 {Chime.destroy(p.stream)}
+    if p.initialized {Chime.quit(0x10)}
+    p = Player {}
+}
+
+priv fn playback(mut p: Player,name: str,id: u64,volume: u8,t: u64) -> bool needs {Chime,std.Unsafe} {
+    play_samples(mut p,name,id,volume,t,[])
+}
+priv fn play_samples(mut p:Player,name:str,id:u64,volume:u8,t:u64,move samples:Vec<i16>) -> bool needs {Chime,std.Unsafe} {
+    let bank = p.bank
+    if p.stream != 0 && (p.output != name || t >= p.close_at) {close_player(mut p)}
+    if p.stream == 0 {
+        if !p.initialized {p.initialized = Chime.init(0x10)}
+        if !p.initialized {return false}
+        let device = output_id(name)
+        if device == 0 {return false}
+        p.stream = Chime.open(device,[0x8010i32,1,48000],0,0)
+        if p.stream == 0 {return false}
+        p.output = name.clone()
+    }
+    let pcm = if samples.is_empty() {cue_set(id,volume,bank)} else {move samples}
+    if !Chime.put(p.stream,pcm,pcm.len().to_i32()*2) || !Chime.flush(p.stream) || !Chime.resume(p.stream) {return false}
+    let queued = most(0,Chime.queued(p.stream)).to_u64()/2
+    p.close_at = t+std.num.max(400000000u64,100000000+std.num.max(pcm.len(),queued)*1000000000/48000)
+    true
+}
+
+// SDL waits for the audio device thread during stream destruction. Hand
+// off only an expired stream. The event loop retains the SDL subsystem
+// until this job is joined before the next cue or application shutdown.
+priv fn destroy_cue(move stream: u64) -> i32 needs {Changes} {
+    Changes.destroy_cue(stream)
+    0
+}
+priv fn retire_cue(mut p: Player) -> Option<std.sys.Thread<i32>> needs {Chime,Changes,std.sys.Threads} {
+    let stream = p.stream
+    p.stream = 0
+    match std.sys.Thread.spawn(stream,std.sys.Thread.Options {},destroy_cue) {
+        .Ok(thread) => .Some(move thread),
+        .Err(_) => {Chime.destroy(stream);.None}
+    }
+}
+priv fn finish_cue(move cleanup: Option<std.sys.Thread<i32>>) {
+    match cleanup {
+        .Some(thread) => {let _ = std.sys.Thread.join(move thread)},
+        .None => {}
+    }
+}

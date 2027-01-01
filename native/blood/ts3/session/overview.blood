@@ -1,0 +1,72 @@
+namespace ts3session
+
+// Native permoverview columns and PermissionType numbering are described
+// in tsproto-structs Messages.toml and Enums.toml. Repeated p is expected.
+priv fn overview(k: str) -> bool {k == "person_overview" || k == "room_overview"}
+priv fn source_name(p: Policy,kind: u64,id: u64,role: u64) -> str {
+    if kind == 0 {
+        for g in p.server {if g.key == id {return "Server group · ${g.title}"}}
+        return "Server group $id"
+    }
+    if kind == 3 {
+        for g in p.channel {if g.key == role {return "Channel group · ${g.title}"}}
+        return "Channel group $role"
+    }
+    if kind == 1 {"Person"} else if kind == 2 {"Channel"} else {"Person in this channel"}
+}
+priv fn overview_data(mut a: Active,cmd: Command) {
+    let v = std.mem.replace(mut a.admin,AdminState {})
+    let db = positive(cmd.rows[0],"cldbid") ?? 0
+    let room = positive(cmd.rows[0],"cid") ?? 0
+    for r in cmd.rows {
+        if db != v.database || room != v.room || (positive(r,"cldbid") ?? db) != db || (positive(r,"cid") ?? room) != room {
+            v.error = "The reply is for a different person or channel."
+            break
+        }
+        let key = positive(r,"p") ?? 0
+        if key == 0 && r.fields.contains("cid") && !r.fields.contains("t") {continue}
+        let kind = number(r,"t") ?? 9
+        let value = get(r,"v")
+        let id = positive(r,"id1") ?? 0
+        let role = number(r,"id2") ?? 0
+        if kind > 4 || !signed_rule(value) || key == 0 || v.records.len() >= 8192 {
+            v.error = "Incomplete permission overview."
+            break
+        }
+        v.records.push(AdminItem {key,related:kind,title:a.policy.names.get(key) ?? "Permission $key",note:value,
+            actor:source_name(a.policy,kind,id,role),selected:get(r,"s") == "1",disabled:get(r,"n") == "1"})
+    }
+    a.admin = move v
+}
+// Compute one winner per permission. Negated server assignments prefer
+// the lowest negated value. Direct client rules precede channel overrides.
+// Skip excludes the two channel tiers, never the channel-client tier.
+priv fn effective_rules(rows: Vec<AdminItem>) -> Vec<AdminItem> {
+    let result: Vec<AdminItem> = []
+    let index = Map.new<u64,u64>()
+    let skip = Set.new<u64>()
+    let skip_groups = false
+    for tier in 0..5 {
+        for r in rows {
+            if r.related != tier {continue}
+            if (tier == 2 || tier == 3) && skip.contains(r.key) {continue}
+            if tier == 3 && skip_groups {continue}
+            if tier < 2 && r.selected {let _ = skip.insert(r.key)}
+            if index.lookup(r.key) is .Some(i) {
+                let old: view AdminItem = result[i]
+                if tier == 0 {
+                    let before = std.num.parse_i64(old.note) ?? 0
+                    let next = std.num.parse_i64(r.note) ?? 0
+                    if old.disabled && (!r.disabled || next >= before) {continue}
+                    if !old.disabled && !r.disabled && next <= before {continue}
+                }
+                result[i] = r.clone()
+            } else {
+                index.insert(r.key,result.len())
+                result.push(r.clone())
+            }
+            if tier < 2 && r.title == "b_client_skip_channelgroup_permissions" {skip_groups = r.note == "1"}
+        }
+    }
+    result
+}

@@ -1,0 +1,137 @@
+namespace wire
+
+priv const EPOCH: u64 = 1356998400
+// Public compressed verification point, ts3protocol §3.2.2.4. Never supplied by a peer.
+priv const ROOT_HEX: str = "cd0de2aed46345509a7e3cfd8f68b3dc7555b29dccec73cd18750f993812408a"
+
+priv fn word(d: [u8], i: u64) -> u64 {
+    d[i].to_u64()*16777216 + d[i+1].to_u64()*65536 + d[i+2].to_u64()*256 + d[i+3].to_u64()
+}
+priv fn issuer_end(d: [u8], at: u64) -> Option<u64> {
+    if at > d.len() { return .None }
+    let end = std.bytes.find_byte(d,at,d.len(),0)
+    if end == d.len() { return .None }
+    .Some(end+1)
+}
+priv fn block_end(d: [u8], at: u64, kind: u8) -> Option<u64> {
+    if kind == 0 { return issuer_end(d,at+4) }
+    if kind == 2 { return issuer_end(d,at+5) }
+    if kind == 32 { return .Some(at) }
+    if kind != 8 || at+2 > d.len() { return .None }
+    let p = at+2
+    for _ in 0..d[at+1].to_u64() {
+        if p+3 > d.len() { return .None }
+        let size = d[p].to_u64()
+        let end = p+1+size
+        if size < 3 || end > d.len() { return .None }
+        let typ = d[p+2]
+        let valid = match typ {
+            0 => issuer_end(d,p+3) == .Some(end),
+            1 | 3 => size == 6,
+            2 | 4 => size == 10,
+            _ => false
+        }
+        if !valid { return .None }
+        p = end
+    }
+    .Some(p)
+}
+
+priv fn chain(d: [u8], now: u64) -> Option<Vec<u8>> needs { Native } {
+    if d.len() < 85 || d[0] != 1 { return .None }
+    let parent = std.enc.hex_decode_vec(ROOT_HEX) ?? { return .None }
+    let at = 1u64
+    let before = 0u64
+    let after = std.u64.MAX
+    let server = false
+    for _ in 0..8 {
+        if at+42 > d.len() || d[at] != 0 { return .None }
+        let kind = d[at+33]
+        if server != (kind == 32) { return .None }
+        let start = word(d,at+34)+EPOCH
+        let end = word(d,at+38)+EPOCH
+        if start < before || end > after || start > now || end <= now { return .None }
+        before = start
+        after = end
+        let next = block_end(d,at+42,kind)?
+        let hash = [0u8;64]
+        let delta = [0u8;32]
+        let sum = [0u8;32]
+        // libsodium applies the Ed25519 scalar clamp in multiply and base.
+        if !Native.hash(d[at+1..next],mut hash) ||
+           !Native.multiply(hash[0..32],d[at+1..at+33],mut delta) ||
+           !Native.add(parent,delta,mut sum) { return .None }
+        parent = sum[..].to_vec()
+        if kind == 32 {
+            if next != d.len() { return .None }
+            return .Some(move parent)
+        }
+        server = kind == 2 || kind == 8
+        at = next
+    }
+    .None
+}
+
+priv struct Keys {
+    iv: std.bytes.Bytes = std.bytes.Bytes.new(), mac: std.bytes.Bytes = std.bytes.Bytes.new()
+}
+
+priv fn exchange(mut keys: Keys, id: Identity, alpha: [u8], beta: [u8], server: [u8]) -> Option<str> needs { Native } {
+    if alpha.len() != 10 || beta.len() != 54 { return .None }
+    let secret = [0u8;32]
+    let shared = [0u8;32]
+    defer Native.wipe(mut secret)
+    defer Native.wipe(mut shared)
+    Native.random(mut secret)
+    let ek = [0u8;32]
+    if !Native.base(secret,mut ek) || !Native.multiply(secret,server,mut shared) { return .None }
+    keys.iv.resize(64,0)
+    if !Native.hash(shared,mut keys.iv.slice_mut(0,64)) { return .None }
+    let entropy = bytes(alpha)
+    entropy.push_bytes(beta)
+    let iv = keys.iv.slice_mut(0,64)
+    for i in 0..64 { iv[i] = iv[i] ^ entropy.view_of()[i] }
+    let hash = [0u8;20]
+    defer Native.wipe(mut hash)
+    if !Native.hash(keys.iv,mut hash) { return .None }
+    keys.mac = bytes(hash[0..8])
+    let msg = bytes(ek)
+    msg.push_bytes(beta)
+    let sig = [0u8;72]
+    let n = Native.sign(id.secret,msg,mut sig)
+    if n <= 0 { return .None }
+    .Some("clientek ek=${field64(ek)} proof=${field64(sig[..n.to_u64()])}")
+}
+
+// Trust on first use. The caller has no fingerprint yet, so record the key
+// that signs this handshake. Every later connection must present that key.
+pub const FIRST_USE: str = "first-use"
+priv const CHANGED: str = "changed"
+priv fn authorize(mut keys: Keys, mut pin: str, id: Identity, alpha: [u8], cmd: [u8], now: u64) -> Option<str> needs { Native } {
+    let line = std.bytes.to_str(cmd) ?? { return .None }
+    let parts = line.split(" ")
+    if parts.len() < 6 || parts.len() > 8 || parts[0] != "initivexpand2" { return .None }
+    let fields = Map.new<str,str>()
+    for i in 1..parts.len() {
+        let s = parts[i]
+        if s == "tvd" && !fields.contains("tvd") { fields.insert("tvd",""); continue }
+        let pos = std.bytes.find_byte(s,0,s.len(),61)
+        if pos == 0 || pos == s.len() || fields.contains(s[..pos]) { return .None }
+        let field = s[..pos]
+        if field != "l" && field != "beta" && field != "omega" && field != "ot" && field != "proof" && field != "tvd" && field != "time" { return .None }
+        fields.insert(s[..pos].clone(),s[pos+1..].clone())
+    }
+    if (fields.get("ot") ?? "") != "1" { return .None }
+    let der = decode(fields.get("omega") ?? { return .None })?
+    let actual = pin_of(der)
+    if actual.len() != 64 { return .None }
+    if pin == FIRST_USE { pin = actual }
+    else if pin != actual { pin = CHANGED; return .None }
+    let point = public_point(der)?
+    let license = decode(fields.get("l") ?? { return .None })?
+    let sig = decode(fields.get("proof") ?? { return .None })?
+    if !Native.verify(point,license,sig) { return .None }
+    let server = chain(license,now)?
+    let beta = decode(fields.get("beta") ?? { return .None })?
+    exchange(mut keys,id,alpha,beta,server)
+}

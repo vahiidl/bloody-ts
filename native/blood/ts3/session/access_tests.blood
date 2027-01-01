@@ -1,0 +1,33 @@
+namespace ts3session
+
+test "channel predecessors resolve per parent and survive move, edit and delete" {
+    let s = new()
+    synthetic(mut s,1)
+    receive(mut s,1,INIT,100)
+    receive(mut s,1,"channellist cid=3 channel_name=C channel_order=4|cid=8 cpid=3 channel_name=Child channel_order=0|cid=4 channel_name=A channel_order=0|cid=2 channel_name=B channel_order=3 channel_flag_password=1",100)
+    receive(mut s,1,"channellistfinished",100)
+    receive(mut s,1,ENTER,100)
+    let first = std.json.decode<Welcome>(next_event(mut s))?
+    assert first.rooms[0].id == 4 && first.rooms[1].id == 3 && first.rooms[2].id == 2 && first.rooms[2].locked
+    assert first.rooms[3].parent == 3
+    receive(mut s,1,"notifychannelmoved cid=2 cpid=0 order=0",100)
+    let moved = std.json.decode<Roster>(next_event(mut s))?
+    assert moved.rooms[0].id == 2 && moved.rooms[1].id == 4 && moved.rooms[2].id == 3
+    receive(mut s,1,"notifychanneledited cid=2 channel_flag_password=0",100)
+    let unlocked = std.json.decode<Roster>(next_event(mut s))?
+    assert !unlocked.rooms[0].locked
+    receive(mut s,1,"notifychanneldeleted cid=2",100)
+    let gone = std.json.decode<Roster>(next_event(mut s))?
+    assert gone.rooms[0].id == 4 && gone.rooms[1].id == 3
+}
+test "password fields accept canonical digests only and escape channel values" {
+    let s = new()
+    online(mut s,1)
+    let value = std.enc.base64_str([255u8;20],.Standard)
+    let q = JOIN.replace("}",",\"password\":\"$value\",\"remember\":true}")
+    assert helper(mut s,q)
+    assert transmit(mut s,1) == "clientmove clid=42 cid=7 cpw=${escape(value)} return_code=20"
+    receive(mut s,1,"error id=781 return_code=20",100)
+    assert next_event(mut s).contains("781") && ready(s)
+    assert !helper(mut s,q.replace(value,"not a digest"))
+}

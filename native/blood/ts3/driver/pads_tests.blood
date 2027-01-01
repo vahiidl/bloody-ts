@@ -1,0 +1,20 @@
+namespace ts3
+
+test "soundboard commands require bounded volume, identity, ticket and local WAV" {
+    let q = VoiceRequest {op:"voice",session:1,room:7,action:"board",on:true,clip:1,board_id:1,
+        pin:"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",ticket:8}
+    assert valid_pad(q)
+    q.volume = 101
+    assert !valid_pad(q)
+    q.volume = 30
+    q.ticket = 0
+    assert !valid_pad(q)
+    q.ticket = 8
+    q.clip = 4
+    q.path = "file:///test.wav"
+    assert !valid_pad(q)
+    q.path = "/Music/clip.wav"
+    assert valid_pad(q)
+    q.clip = 2
+    assert !valid_pad(q)
+}

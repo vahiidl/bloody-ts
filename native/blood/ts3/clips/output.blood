@@ -1,0 +1,74 @@
+namespace clips
+
+@derive(Copy,Eq,std.Json) pub struct Tone {
+    pub even: bool = false, pub preset: u8 = 0,
+    pub bass: i32 = 0, pub warm: i32 = 0, pub mid: i32 = 0,
+    pub presence: i32 = 0, pub high: i32 = 0
+}
+
+pub fn bands(t: Tone) -> [i32;5] {
+    match t.preset {
+        1 => [-5,-2,2,4,0],
+        2 => [-9,-5,-1,0,0],
+        3 => [-7,-3,0,-1,-5],
+        4 => [std.num.clamp(t.bass,-9,9),std.num.clamp(t.warm,-9,9),std.num.clamp(t.mid,-9,9),std.num.clamp(t.presence,-9,9),std.num.clamp(t.high,-9,9)],
+        _ => [0,0,0,0,0]
+    }
+}
+
+// One state per output stream. The four parallel low passes telescope to
+// unity at equal gains, so Flat needs no bypass or filter reset on entry.
+pub struct Output {
+    low: [[f64;4];2] = [[0.0;4];2], gain: [f64;5] = [1.0;5],
+    reduction: f64 = 1.0
+}
+pub fn process(mut o: Output,t: Tone,mut sum: [i32],streams: u64) {
+    let channels = sum.len()/960
+    let db = bands(t)
+    let change = [0.0f64;5]
+    for b in 0..5 {
+        let target = std.f64.pow(10.0,std.num.clamp(db[b],-9,9).to_f64()/20.0)
+        change[b] = (target-o.gain[b])/960.0
+    }
+    // 1 - exp(-2 pi f / 48000), crossovers at 190, 600, 1800 and 5500 Hz.
+    let rate = [0.02456f64,0.07553,0.20992,0.51322]
+    let peaks = [1.0f64;20]
+    for i in 0..960 {
+        for b in 0..5 {o.gain[b] += change[b]}
+        for c in 0..channels {
+            let at = i*channels+c
+            let x = sum[at].to_f64()
+            let y = o.gain[4]*x
+            for b in 0..4 {
+                o.low[c][b] += rate[b]*(x-o.low[c][b])
+                y += (o.gain[b]-o.gain[b+1])*o.low[c][b]
+            }
+            sum[at] = y.to_i32()
+            let peak = if y < 0.0 {-y} else {y}
+            if peak > peaks[i/48] {peaks[i/48] = peak}
+        }
+    }
+    // Keep silent streams out of subnormal arithmetic.
+    for c in 0..channels {
+        for b in 0..4 {if o.low[c][b] > -0.000001 && o.low[c][b] < 0.000001 {o.low[c][b] = 0.0}}
+    }
+    // Look ahead inside the frame already decoded. Ramp down *before*
+    // the next 1 ms peak, link both ears, recover over about 100 ms.
+    let ceiling = (26000/streams).to_i32()
+    for block in 0..20 {
+        let safe = ceiling.to_f64()/peaks[block]
+        if safe < o.reduction {o.reduction = safe}
+        let end = o.reduction+0.01*(1.0-o.reduction)
+        if safe < end {end = safe}
+        if block < 19 && end*peaks[block+1] > ceiling.to_f64() {end = ceiling.to_f64()/peaks[block+1]}
+        let delta = (end-o.reduction)/48.0
+        for j in 0..48 {
+            o.reduction += delta
+            for c in 0..channels {
+                let at = (block*48+j)*channels+c
+                sum[at] = std.num.clamp((sum[at].to_f64()*o.reduction).to_i32(),-ceiling,ceiling)
+            }
+        }
+        o.reduction = end
+    }
+}

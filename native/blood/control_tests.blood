@@ -1,0 +1,58 @@
+namespace sonora
+test "bar status includes channel and speakers but no chat, keys or passwords" {
+    let a = voice_site(TEST_PIN,11)
+    a.chat.outbound = "secret-outgoing"
+    a.chat.poke = "private-poke"
+    a.chat.saved = [Saved {address:"127.0.0.1:9987",name:"Riley",alias:"<b>Studio</b>",bookmark:true,visited:10},
+        Saved {address:"example.invalid",name:"Riley",alias:"Lobby",bookmark:true,visited:20}]
+    a.d.rooms.insert("1/2",1)
+    a.d.entries[0].row.talking = true
+    a.audio.mic = true
+    let snapshot = bar_snapshot(a,[])
+    assert !snapshot.contains("secret") && !snapshot.contains(TEST_PIN) && !snapshot.contains("private-poke")
+    let data = std.json.decode<BarStatus>(snapshot)?
+    assert data.connected && data.talking && data.people.len() == 1 && data.people[0].me
+    assert !data.desktopMic && !data.micWarning
+    a.audio.background = true
+    a.audio.warning = true
+    let live = std.json.decode<BarStatus>(bar_snapshot(a,[]))?
+    assert live.desktopMic && live.micWarning
+    assert data.channel == "Team" && data.bookmarks[0].name == "Lobby" && data.bookmarks[1].name == "<b>Studio</b>"
+    a.privacy = true
+    let hidden = std.json.decode<BarStatus>(bar_snapshot(a,[]))?
+    assert hidden.people.is_empty() && hidden.bookmarks.is_empty() && hidden.server.is_empty() && hidden.channel.is_empty()
+}
+test "control actions use the voice owner and keep push to talk order" {
+    let a = voice_site(TEST_PIN,11)
+    let b = voice_site("b".repeat(64),12)
+    a.deck.listening = b.chat.address.clone()
+    a.silent = true
+    a.audio.room = 2
+    a.audio.session = 12
+    a.audio.want_mic = true
+    let list:Vec<Background> = [Background {state:b,helper:Helper {},ready:SendReadiness {}}]
+    assert control_action(mut a,mut list,"ptt","down",1) && a.audio.held
+    assert control_action(mut a,mut list,"ptt","down",1) && !a.audio.held && a.audio.tail_at == 0
+    assert control_action(mut a,mut list,"ptt","down",1) && a.audio.held
+    assert control_action(mut a,mut list,"ptt","up",2) && !a.audio.held && a.audio.tail_at == 0
+    assert control_action(mut a,mut list,"mic","off",3) && !a.audio.want_mic
+    assert control_action(mut a,mut list,"sound","off",4) && !a.audio.prefs.sound
+    assert control_action(mut a,mut list,"volume","75",5) && a.audio.prefs.output_gain == 75
+    assert control_action(mut a,mut list,"dnd","on",6) && a.alerts.prefs.dnd
+    assert control_action(mut a,mut list,"away","on",7)
+    assert list[0].state.chat.pending.target == "away" && a.chat.pending.kind.is_empty()
+}
+test "only a managed Omarchy plugin offers keep running and defaults to exit" {
+    for compact in [true,false] {
+        let a = voice_window(compact,1280,800)
+        assert !appearance_order(a).contains(11)
+        a.bar.available = true
+        assert appearance_order(a).contains(11) && !appearance_order(a).contains(12)
+        a.bar.installed = true
+        assert appearance_order(a).contains(12) && !saved_interface(a).keep_bar
+        let box = appearance_control(a,12)
+        assert box.y+box.h < a.height
+        appearance_choose(mut a,12)
+        assert saved_interface(a).keep_bar
+    }
+}

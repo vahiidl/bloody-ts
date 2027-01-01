@@ -1,0 +1,2097 @@
+# English source, tab, translation. Keep every {placeholder}.
+@name	Suomi
+    Search	    Haku
+  ·  TS3 default	  ·  TS3-oletus
+ · Cancelling…	 · Peruutetaan…
+ · Checking…	 · Tarkistetaan…
+ · Connecting	 · Yhdistetään
+ · Listening	 · Kuuntelet
+ · Mic here	 · Mikki on täällä
+ · Not listening	 · Et kuuntele
+ · Offline	 · Offline
+ · Queued	 · Jonossa
+ · Server muted	 · Palvelin mykistetty
+ · Text kept	 · Teksti tallessa
++ Add sound	+ Lisää ääni
++10 min · {time}	+10 min · {time}
+1 day	1 päivä
+1 for yes, 0 for no	1 = kyllä, 0 = ei
+1 hour	1 tunti
+1 hour later	1 tunti myöhemmin
+1 min	1 min
+10 min	10 min
+10 min later	10 min myöhemmin
+15 minutes	15 minuuttia
+18:00 has passed. Choose another time.	Kello on jo yli 18:00. Valitse toinen aika.
+3 to 30 characters	3–30 merkkiä
+3D sound	3D-ääni
+8 hours	8 tuntia
+8 KiB limit	Enintään 8 KiB
+# Unread badge for more than 99 messages
+99+	99+
+<1 min	<1 min
+<1 ms	<1 ms
+A privilege key can grant a group on this server. Most keys work once.	Oikeusavain voi antaa sinulle ryhmän tällä palvelimella. Useimmat avaimet toimivat kerran.
+A server address is required	Anna palvelimen osoite
+A time alone sets the next occurrence.	Pelkkä kellonaika tarkoittaa seuraavaa kertaa, kun kello on sen verran.
+A transfer is in progress.	Siirto on käynnissä.
+About	Tietoja
+Absolute path	Täysi polku
+Accent	Korostusväri
+Accepted later	Hyväksytty myöhemmin
+Access	Pääsy
+Across the entire server	Koko palvelimella
+Action accepted.	Toiminto hyväksyttiin.
+Action not confirmed.	Toimintoa ei ole vahvistettu.
+Action refused.	Toiminto evättiin.
+Action unavailable	Toiminto ei ole käytettävissä
+Active	Aktiivinen
+Add	Lisää
+Add bookmark	Lisää kirjanmerkki
+Add contact or note	Lisää yhteystieto tai muistiinpano
+Add emoji	Lisää emoji
+Add friend	Lisää kaveri
+Add list	Lisää lista
+Add people from their menu on a server.	Lisää ihmisiä heidän valikostaan palvelimella.
+Add server	Lisää palvelin
+Add sound	Lisää ääni
+Add WAV…	Lisää WAV…
+Add words	Lisää sanoja
+Add {name} to {title}?	Lisätäänkö {name} ryhmään {title}?
+Adjust speech volume automatically.	Säädä puheen voimakkuus automaattisesti.
+After	Jälkeen
+Alert output unavailable.	Ilmoitusäänet eivät ole käytettävissä.
+Alert settings full. Reset another channel first.	Ilmoitusasetukset ovat täynnä. Palauta ensin toisen kanavan asetukset.
+alerts quiet keywords desktop channel do not disturb	ilmoitukset hiljainen avainsanat työpöytä kanava älä häiritse
+All	Kaikki
+All channels	Kaikki kanavat
+All except blocked	Kaikki paitsi estetyt
+All off	Kaikki pois
+all servers	kaikki palvelimet
+All shortcuts	Kaikki pikanäppäimet
+All {number} messages	Kaikki {number} viestiä
+All {total} {ascii_lower_str}	Kaikki {total} {ascii_lower_str}
+Allow	Salli
+Allow in desktop dialog…	Salli työpöydän ikkunassa…
+Allow request…	Salli pyyntö…
+Allow to talk…	Anna puhua…
+Allow whispers	Salli kuiskaukset
+Allow {name} to talk in {name2}.	Anna käyttäjän {name} puhua kanavalla {name2}.
+Already in Hyprland settings	On jo Hyprlandin asetuksissa
+Already in Transfers. Resume or remove it there.	On jo siirroissa. Jatka tai poista se sieltä.
+Also on	Myös palvelimella
+Always show pictures	Näytä kuvat aina
+An invitation includes the password. Share it only with your guests.	Kutsu sisältää salasanan. Jaa se vain vieraillesi.
+Answer last whisper	Vastaa viimeiseen kuiskaukseen
+App	Sovellus
+Appearance	Ulkoasu
+Applause	Aplodit
+April	huhtikuuta
+as {name}	nimellä {name}
+Ask a moderator for permission to talk in {name}.	Pyydä moderaattorilta puhelupa kanavalle {name}.
+Ask first. Others can see you record.	Kysy ensin. Muut näkevät, että tallennat.
+Ask to talk	Pyydä puhelupaa
+Ask to talk?	Pyydetäänkö puhelupaa?
+Assign	Määritä
+Assign a key to Talk in your desktop shortcut settings.	Määritä Puhu-toiminnolle näppäin työpöydän pikanäppäinasetuksissa.
+Assign {title} to {name} in {name2}?	Annetaanko käyttäjälle {name} ryhmä {title} kanavalla {name2}?
+At least 10 characters	Vähintään 10 merkkiä
+At the top	Ylimpänä
+Attempt {number} · {reason}	Yritys {number} · {reason}
+Audio error · F4	Äänivirhe · F4
+Audio unavailable	Ääni ei ole käytettävissä
+August	elokuuta
+Automatic	Automaattinen
+Automatic ({device})	Automaattinen ({device})
+# Presence status
+Away	Poissa
+Away message	Poissaoloviesti
+B	B
+# Return to previous view
+Back	Takaisin
+Back to chat	Takaisin chattiin
+Back to files	Takaisin tiedostoihin
+Back to Inbox	Takaisin saapuneisiin
+Back to reply	Takaisin vastaukseen
+Back to results	Takaisin tuloksiin
+Back to review	Takaisin tarkistukseen
+Back to servers	Takaisin palvelimiin
+Back to Sounds	Takaisin ääniin
+Back to speakers  ‹	Takaisin puhujiin  ‹
+Background noise	Taustamelu
+Backup	Varmuuskopio
+Backup file	Varmuuskopiotiedosto
+Backup password	Varmuuskopion salasana
+Backup saved.	Varmuuskopio tallennettu.
+Backups include bookmarks, folders, settings, profiles and contacts. Messages, saved passwords and media files stay on this computer.	Varmuuskopio sisältää kirjanmerkit, kansiot, asetukset, profiilit ja yhteystiedot. Viestit, tallennetut salasanat ja mediatiedostot pysyvät tällä tietokoneella.
+Balance voices before per-person volume.	Tasaa äänet ennen henkilökohtaista voimakkuutta.
+Ban	Bännää
+Ban accepted.	Bänni hyväksyttiin.
+Ban lifted.	Bänni poistettu.
+Ban until removed	Bänni, kunnes se poistetaan
+Ban {name}?	Bännätäänkö {name}?
+Banned from the server	Bännätty palvelimelta
+Banner image URL	Bannerikuvan URL
+Banner link	Bannerin linkki
+Banner unavailable	Banneri ei ole käytettävissä
+Bans	Bännit
+Bans and complaints	Bännit ja valitukset
+Before	Ennen
+Behind	Takana
+Below	Alla
+Bind	Aseta
+Bind {key} in Hyprland · {command}	Määritä {key} Hyprlandissa · {command}
+# Local contact action
+Block	Estä
+Blocked	Estetty
+Bloody TS and Blood use the MIT licence. The licences folder includes the Blood runtime notices, Unicode licence and tsdeclarations notice.	Bloody TS ja Blood käyttävät MIT-lisenssiä. Lisenssikansiossa ovat myös Blood-ajonaikaisen ympäristön, Unicoden ja tsdeclarationsin lisenssit.
+Bloody TS needs a text font. Install Liberation Sans or Noto Sans and reopen the app.	Bloody TS tarvitsee tekstifontin. Asenna Liberation Sans tai Noto Sans ja avaa sovellus uudelleen.
+Bloody TS {release_version}	Bloody TS {release_version}
+Bloody TS · Channel message	Bloody TS · Kanavaviesti
+Bloody TS · Mention	Bloody TS · Maininta
+Bloody TS · MIC LIVE	Bloody TS · MIKKI PÄÄLLÄ
+Bloody TS · MIC LIVE · Under 10 s left	Bloody TS · MIKKI PÄÄLLÄ · Alle 10 s jäljellä
+Bloody TS · Poke	Bloody TS · Tökkäys
+Bloody TS · Private message	Bloody TS · Yksityisviesti
+Bloody TS · Reminder	Bloody TS · Muistutus
+Bloody TS · Server message	Bloody TS · Palvelinviesti
+Bloody TS · Voice	Bloody TS · Puhe
+# A saved server
+Bookmark	Kirjanmerkki
+Bookmarks	Kirjanmerkit
+Bookmarks changed. Review them again.	Kirjanmerkit muuttuivat. Tarkista ne uudelleen.
+Bookmarks without a matching imported identity use Bloody TS Default.	Kirjanmerkit, joille ei löydy tuotua identiteettiä, käyttävät Bloody TS -oletusta.
+Bright	Kirkas
+Browse	Selaa
+Browse public servers	Selaa julkisia palvelimia
+Bubbles	Kuplat
+Busy. Wait for confirmation.	Varattu. Odota vahvistusta.
+Button image URL	Painikkeen kuvan URL
+Button link	Painikkeen linkki
+Button tooltip	Painikkeen vihje
+# Administrator who set a ban
+By {name}	Antaja: {name}
+Cancel	Peruuta
+Cancel and switch servers to review.	Peruuta ja vaihda palvelinta, niin voit tarkistaa.
+Cancel file	Peruuta tiedosto
+Cancel to keep uploading.	Jatka lähettämistä painamalla Peruuta.
+Cancel · Esc	Peruuta · Esc
+Cancelled	Peruutettu
+Cancelled. Original kept.	Peruutettu. Alkuperäinen säilyi.
+Cannot create Downloads. Choose a different folder.	Kansiota Downloads ei voi luoda. Valitse toinen kansio.
+Cannot open the folder.	Kansiota ei voi avata.
+Cannot paste picture. Choose a PNG or JPEG up to 16 MB.	Kuvaa ei voi liittää. Valitse enintään 16 Mt:n PNG tai JPEG.
+Cannot read directory	Hakemistoa ei voi lukea
+Cannot read partial file.	Keskeneräistä tiedostoa ei voi lukea.
+Cannot read this backup.	Varmuuskopiota ei voi lukea.
+Cannot read this file. Check its permissions.	Tiedostoa ei voi lukea. Tarkista sen käyttöoikeudet.
+Cannot read this picture.	Kuvaa ei voi lukea.
+Cannot restore. Check the file, private keys option and folder permissions.	Palautus ei onnistu. Tarkista tiedosto, yksityisten avainten valinta ja kansion käyttöoikeudet.
+Cannot resume this file.	Tiedoston siirtoa ei voi jatkaa.
+Cannot run the identity helper.	Identiteettien apuohjelmaa ei voi suorittaa.
+Cannot show this picture. Use a PNG or JPEG up to 16 MB.	Kuvaa ei voi näyttää. Käytä enintään 16 Mt:n PNG- tai JPEG-kuvaa.
+Cannot start bloody-ts-helper. Reinstall Bloody TS.	Ohjelmaa bloody-ts-helper ei voi käynnistää. Asenna Bloody TS uudelleen.
+Cannot start bloody-ts-transport.	Ohjelmaa bloody-ts-transport ei voi käynnistää.
+Cannot start the picture upload.	Kuvan lähetystä ei voi aloittaa.
+Cannot start the transfer helper.	Siirtojen apuohjelmaa ei voi käynnistää.
+Can’t access message storage. Check permissions and disk space.	Viestivarastoon ei pääse. Tarkista käyttöoikeudet ja levytila.
+Can’t read this sound. Choose a short WAV file.	Ääntä ei voi lukea. Valitse lyhyt WAV-tiedosto.
+Can’t save chat preferences.	Chatin asetuksia ei voi tallentaa.
+Can’t stay on top here.	Ikkuna ei voi pysyä päällimmäisenä tässä.
+Can’t tell repeated messages apart.	Toistuvia viestejä ei voi erottaa toisistaan.
+Change	Vaihda
+Change group	Vaihda ryhmää
+Change nickname	Vaihda nimimerkki
+Change reminder	Muuta muistutusta
+Change the audio shortcut for {name} first.	Vaihda ensin äänipikanäppäin: {name}.
+Change time	Muuta aikaa
+Change time or remove reminder	Muuta aikaa tai poista muistutus
+Changing channel or server stops recording.	Kanavan tai palvelimen vaihto lopettaa tallennuksen.
+Channel	Kanava
+Channel #{id}	Kanava #{id}
+Channel access denied	Pääsy kanavalle evätty
+Channel alerts	Kanavan ilmoitukset
+Channel Commander	Channel Commander
+Channel Commander off.	Channel Commander pois päältä.
+Channel Commander on.	Channel Commander päällä.
+Channel Commanders	Channel Commanderit
+Channel created.	Kanava luotu.
+Channel creator group	Kanavan luojan ryhmä
+Channel deleted.	Kanava poistettu.
+Channel details	Kanavan tiedot
+Channel family	Kanavaperhe
+Channel files	Kanavan tiedostot
+Channel full	Kanava on täynnä
+Channel group	Kanavaryhmä
+Channel group changed.	Kanavaryhmä vaihdettu.
+Channel groups	Kanavaryhmät
+Channel join	Joku liittyy kanavalle
+Channel kick accepted.	Henkilö potkittiin kanavalta.
+Channel leave	Joku poistuu kanavalta
+Channel moved.	Kanava siirretty.
+Channel name	Kanavan nimi
+Channel password	Kanavan salasana
+Channel password required	Kanava vaatii salasanan
+Channel playback unavailable.	Kanavalle ei voi soittaa ääniä.
+Channel saved.	Kanava tallennettu.
+Channel unavailable	Kanava ei ole käytettävissä
+Channel {related}	Kanava {related}
+Channel {room} · {server}	Kanava {room} · {server}
+Channel · {channel}	Kanava · {channel}
+Channel · {name}	Kanava · {name}
+Channels	Kanavat
+Channels changed. Refresh first.	Kanavat muuttuivat. Päivitä ensin.
+Channels {count}	Kanavat {count}
+Channels, people and servers	Kanavat, ihmiset ja palvelimet
+Chat	Chat
+Chat and privacy	Chat ja yksityisyys
+Chat drafts will stay.	Chatin luonnokset säilyvät.
+Chat preferences changed for this run only.	Chatin asetukset ovat voimassa vain, kunnes sovellus suljetaan.
+Chat {count_label}	Chat {count_label}
+Chat · {target}	Chat · {target}
+Check access and the input device.	Tarkista käyttöoikeus ja syöttölaite.
+Check audio devices	Tarkista äänilaitteet
+Check mic access and the selected device.	Tarkista mikin käyttöoikeus ja valittu laite.
+Check pending messages and local copies.	Tarkista odottavat viestit ja paikalliset kopiot.
+Check speakers	Testaa kaiuttimet
+Check the channel password and try again.	Tarkista kanavan salasana ja yritä uudelleen.
+Check the destination and draft before replying.	Tarkista vastaanottaja ja luonnos ennen kuin vastaat.
+Check the invitation link.	Tarkista kutsulinkki.
+Check the password and backup file. Decryption requires libsodium.	Tarkista salasana ja varmuuskopio. Salauksen purku vaatii libsodiumin.
+Check the server address or invitation.	Tarkista palvelimen osoite tai kutsu.
+Check the server password and try again.	Tarkista palvelimen salasana ja yritä uudelleen.
+Check this group’s permissions. New members may gain or lose access.	Tarkista ryhmän oikeudet. Uudet jäsenet voivat saada tai menettää pääsyn.
+Check your destination and draft before adding emoji.	Tarkista vastaanottaja ja luonnos ennen kuin lisäät emojin.
+Check your microphone	Testaa mikki
+Check your name and note.	Tarkista nimi ja muistiinpano.
+Check your playback device.	Tarkista toistolaite.
+Check your server address.	Tarkista palvelimen osoite.
+Check your settings and identities before exporting.	Tarkista asetukset ja identiteetit ennen vientiä.
+Checking desktop shortcuts…	Tarkistetaan työpöydän pikanäppäimiä…
+Checking microphone	Tarkistetaan mikkiä
+Checking upload…	Tarkistetaan lähetystä…
+Choose	Valitse
+Choose a channel	Valitse kanava
+Choose a different name.	Valitse toinen nimi.
+Choose a duration or use × to end quiet mode.	Valitse kesto tai lopeta hiljainen tila painikkeella ×.
+Choose a fixed channel in Shortcuts.	Valitse kiinteä kanava pikanäppäinasetuksissa.
+Choose a folder with WAV files or drop it here.	Valitse WAV-tiedostojen kansio tai pudota se tähän.
+Choose a free function key or Ctrl or Alt shortcut.	Valitse vapaa toimintonäppäin tai Ctrl- tai Alt-yhdistelmä.
+Choose a free shortcut.	Valitse vapaa pikanäppäin.
+Choose a group	Valitse ryhmä
+Choose a group for {room}	Valitse ryhmä kanavalle {room}
+Choose a local file or enter its full path.	Valitse paikallinen tiedosto tai anna sen täysi polku.
+Choose a local WAV file.	Valitse paikallinen WAV-tiedosto.
+Choose a name, key and recipients.	Valitse nimi, näppäin ja vastaanottajat.
+Choose a new file in a writable folder.	Valitse uusi tiedosto kansiosta, johon voi kirjoittaa.
+Choose a new name in this folder.	Valitse uusi nimi tässä kansiossa.
+Choose a person	Valitse henkilö
+Choose a picture up to 8 MB.	Valitse enintään 8 Mt:n kuva.
+Choose a PNG or JPEG within the size limits.	Valitse kokorajoihin sopiva PNG tai JPEG.
+Choose a recipient	Valitse vastaanottaja
+Choose a regular file.	Valitse tavallinen tiedosto.
+Choose a server group	Valitse palvelinryhmä
+Choose a shortcut in your Server groups.	Valitse pikanäppäin palvelinryhmistä.
+Choose a shortcut with Shift free to move back.	Valitse pikanäppäin, jossa Shift on vapaana taaksepäin siirtymiseen.
+Choose a valid filename.	Valitse kelvollinen tiedostonimi.
+Choose an available channel.	Valitse käytettävissä oleva kanava.
+Choose an available identity.	Valitse käytettävissä oleva identiteetti.
+Choose an earlier After date or a later Before date.	Valitse Jälkeen-kenttään aiempi tai Ennen-kenttään myöhempi päivä.
+Choose another picture	Valitse toinen kuva
+Choose file	Valitse tiedosto
+Choose file to send	Valitse lähetettävä tiedosto
+Choose how long {name} must stay off the server.	Valitse, kuinka kauan {name} pysyy poissa palvelimelta.
+Choose local files to share.	Valitse jaettavat paikalliset tiedostot.
+Choose location	Valitse sijainti
+Choose picture	Valitse kuva
+Choose Remind me on a message.	Valitse viestin kohdalla Muistuta minua.
+Choose Save message in a message’s menu.	Valitse viestin valikosta Tallenna viesti.
+Choose Save to keep the name or Esc to discard.	Tallenna säilyttää nimen, Esc hylkää sen.
+Choose Send file to share a file here.	Jaa tiedosto täällä valitsemalla Lähetä tiedosto.
+Choose Set to keep the time or Esc to discard.	Aseta säilyttää ajan, Esc hylkää sen.
+Choose sound folder	Valitse äänikansio
+Choose sound · {clip}	Valitse ääni · {clip}
+Choose up to 16 recipients.	Valitse enintään 16 vastaanottajaa.
+Choose WAV sound	Valitse WAV-ääni
+Choose what to import…	Valitse, mitä tuodaan…
+Choose who hears you when you hold a list’s shortcut.	Valitse, kuka kuulee sinut, kun pidät listan pikanäppäintä pohjassa.
+Choose who will hear you.	Valitse, kuka kuulee sinut.
+Choose your current channel	Valitse nykyinen kanavasi
+Classic	Klassinen
+Clean up my voice	Selkeytä ääntäni
+Clear all	Tyhjennä kaikki
+Clear all filters	Tyhjennä kaikki suodattimet
+Clear dates	Tyhjennä päivät
+Clear search	Tyhjennä haku
+Clear selection	Poista valinta
+Clear the new password before removing the old one.	Tyhjennä uusi salasana ennen kuin poistat vanhan.
+Clear voices	Selkeät äänet
+Click a sound or press its key. Everyone here hears it, including you.	Klikkaa ääntä tai paina sen näppäintä. Kaikki täällä kuulevat sen, myös sinä.
+Click the field.	Klikkaa kenttää.
+Click the map or use arrow keys to position this voice.	Sijoita ääni klikkaamalla karttaa tai nuolinäppäimillä.
+Click to stop · {joined}	Lopeta klikkaamalla · {joined}
+Client identity	Client-identiteetti
+clips pads	klipit äänipainikkeet
+Close	Sulje
+Close Bloody TS?	Suljetaanko Bloody TS?
+Close chat	Sulje chat
+Close folder	Sulje kansio
+Close search	Sulje haku
+Close settings	Sulje asetukset
+Close · Esc	Sulje · Esc
+Closed	Suljettu
+Closing stops the upload.	Sulkeminen keskeyttää lähetyksen.
+Closing stops uploads and discards unsent text.	Sulkeminen keskeyttää lähetykset ja hylkää lähettämättömän tekstin.
+Collapse	Tiivistä
+Collapse channel	Tiivistä kanava
+Collecting	Kerätään
+Colour	Väri
+Compact	Tiivis
+Complaint removed.	Valitus poistettu.
+Complaint sent.	Valitus lähetetty.
+Complaints	Valitukset
+Confirm discard	Vahvista hylkäys
+Connect	Yhdistä
+Connect and move voice to	Yhdistä ja siirrä puhe palvelimelle
+Connect to a server to see its channels and people.	Yhdistä palvelimeen, niin näet sen kanavat ja ihmiset.
+Connect to choose a channel.	Yhdistä, niin voit valita kanavan.
+Connect to test relay	Yhdistä testivälittäjään
+Connect to use keys in other apps.	Yhdistä, niin näppäimet toimivat muissa sovelluksissa.
+Connect when Bloody TS starts	Yhdistä, kun Bloody TS käynnistyy
+Connected	Yhdistetty
+Connected as {name}	Yhdistetty nimellä {name}
+Connected to test relay	Yhdistetty testivälittäjään
+Connected · {name}	Yhdistetty · {name}
+Connecting	Yhdistetään
+Connecting to test relay…	Yhdistetään testivälittäjään…
+Connecting to {address}…	Yhdistetään: {address}…
+Connection cancelled.	Yhdistäminen peruttiin.
+Connection lost	Yhteys katkesi
+Connection lost · Drafts kept	Yhteys katkesi · Luonnokset tallessa
+Connection lost · Drafts kept in Review	Yhteys katkesi · Luonnokset tarkistuksessa
+Connection quality	Yhteyden laatu
+Connection timed out.	Yhteys aikakatkaistiin.
+Connection timeout	Yhteyden aikakatkaisu
+Connection to the server lost	Yhteys palvelimeen katkesi
+Contact	Yhteystieto
+Contact actions	Yhteystiedon toiminnot
+Contact changed. Open it again.	Yhteystieto muuttui. Avaa se uudelleen.
+Contact options	Yhteystiedon asetukset
+Contacts	Yhteystiedot
+Contacts and notes stay on this computer.	Yhteystiedot ja muistiinpanot pysyvät tällä tietokoneella.
+Contacts for this identity	Tämän identiteetin yhteystiedot
+Contacts updated.	Yhteystiedot päivitetty.
+Context	Konteksti
+Copied	Kopioitu
+Copied message.	Viesti kopioitu.
+Copied. No personal data included.	Kopioitu. Ei sisällä henkilötietoja.
+Copies the group permissions without adding members.	Kopioi ryhmän oikeudet lisäämättä jäseniä.
+Copy	Kopioi
+Copy address	Kopioi osoite
+Copy all	Kopioi kaikki
+Copy binding · Ctrl+C	Kopioi näppäinmääritys · Ctrl+C
+Copy bottom message   Ctrl+C	Kopioi alin viesti   Ctrl+C
+Copy channel link	Kopioi kanavan linkki
+Copy current	Kopioi nykyinen
+Copy details	Kopioi tiedot
+Copy details for a bug report	Kopioi tiedot vikailmoitusta varten
+Copy failed	Kopiointi epäonnistui
+Copy full ID	Kopioi koko ID
+Copy group	Kopioi ryhmä
+Copy invite link	Kopioi kutsulinkki
+Copy kept in {chord_label} until you close.	Kopio säilyy sulkemiseen asti: {chord_label}.
+Copy key	Kopioi avain
+Copy link	Kopioi linkki
+Copy text	Kopioi teksti
+Could not connect	Yhdistäminen ei onnistunut
+Could not copy. Refresh the list.	Kopiointi ei onnistunut. Päivitä luettelo.
+Could not disconnect. Try again.	Yhteyden katkaisu ei onnistunut. Yritä uudelleen.
+Could not load a PNG or JPEG up to 2 MB.	Kuvaa ei voitu ladata. Käytä enintään 2 Mt:n PNG- tai JPEG-kuvaa.
+Could not load contacts. Saved blocks are unavailable.	Yhteystietoja ei voitu ladata. Tallennetut estot eivät ole käytettävissä.
+Could not open link. Copy it instead.	Linkkiä ei voitu avata. Kopioi se sen sijaan.
+Could not open {folder}	Kansiota ei voitu avata: {folder}
+Could not prepare this picture.	Kuvan valmistelu ei onnistunut.
+Could not read voice profiles.	Ääniprofiileja ei voitu lukea.
+Could not save alerts.	Ilmoituksia ei voitu tallentaa.
+Could not save appearance.	Ulkoasua ei voitu tallentaa.
+Could not save contacts. Changes apply only until you quit.	Yhteystietoja ei voitu tallentaa. Muutokset ovat voimassa vain lopettamiseen asti.
+Could not save reminders. Check local storage.	Muistutuksia ei voitu tallentaa. Tarkista paikallinen tallennustila.
+Could not save servers or identities.	Palvelimia tai identiteettejä ei voitu tallentaa.
+Could not save shortcuts.	Pikanäppäimiä ei voitu tallentaa.
+Could not save the password privately.	Salasanaa ei voitu tallentaa turvallisesti.
+Could not save voice profiles.	Ääniprofiileja ei voitu tallentaa.
+Could not save voice settings.	Ääniasetuksia ei voitu tallentaa.
+Could not save your identity list.	Identiteettiluetteloa ei voitu tallentaa.
+Could not send the request.	Pyyntöä ei voitu lähettää.
+Could not update Hyprland · Check your config	Hyprlandia ei voitu päivittää · Tarkista määritykset
+Couldn’t read messages on this computer	Tämän tietokoneen viestejä ei voitu lukea
+Country	Maa
+Create	Luo
+Create a backup	Luo varmuuskopio
+Create a list	Luo lista
+Create a one-use key granting {name}?	Luodaanko kertakäyttöinen avain, joka antaa ryhmän {name}?
+Create a single-use key for a group	Luo kertakäyttöinen avain ryhmään
+Create channel	Luo kanava
+Create folder	Luo kansio
+Create group	Luo ryhmä
+Create sub-channel…	Luo alikanava…
+Creating	Luodaan
+Ctrl+R   Reconnect	Ctrl+R   Yhdistä uudelleen
+current channel	nykyinen kanava
+Current channel	Nykyinen kanava
+Custom	Mukautettu
+Cut	Leikkaa
+Cyan	Syaani
+Dark	Tumma
+December	joulukuuta
+# Standard interface size
+Default	Oletus
+Default already has a bookmark for {name}.	Oletuksella on jo kirjanmerkki: {name}.
+Default groups	Oletusryhmät
+Delete	Poista
+Delete a list before adding another.	Poista jokin lista ennen uuden lisäämistä.
+Delete channel	Poista kanava
+Delete channel?	Poistetaanko kanava?
+Delete everything	Poista kaikki
+Delete everything kept	Poista kaikki tallennettu
+Delete group	Poista ryhmä
+Delete history older than 7 days?	Poistetaanko yli 7 päivää vanha historia?
+Delete history, saves and reminders?	Poistetaanko historia, tallennetut viestit ja muistutukset?
+Delete identity	Poista identiteetti
+Delete {current}?	Poistetaanko {current}?
+Delete {name} from this channel?	Poistetaanko {name} tältä kanavalta?
+Delete {name}? The server will refuse if someone is still in the channel.	Poistetaanko {name}? Palvelin ei salli poistoa, jos kanavalla on vielä joku.
+Delete “{title}” from this server?	Poistetaanko ”{title}” tältä palvelimelta?
+Deleted	Poistettu
+Deleting a group cannot be undone. You or other members may lose access to this server.	Ryhmän poistoa ei voi kumota. Sinä tai muut jäsenet voitte menettää pääsyn palvelimelle.
+Delivery unconfirmed. Check the original message.	Perillemenoa ei ole vahvistettu. Tarkista alkuperäinen viesti.
+Delivery unknown	Perillemeno epävarma
+Delivery unknown. Check before retrying.	Perillemeno epävarma. Tarkista ennen uutta yritystä.
+Denoise	Kohinanpoisto
+Describe what happened.	Kerro, mitä tapahtui.
+Description	Kuvaus
+Desktop	Työpöytä
+Desktop alerts	Työpöytäilmoitukset
+Desktop alerts appear when the window is in the background.	Työpöytäilmoitukset näkyvät, kun ikkuna on taustalla.
+Desktop did not assign this key	Työpöytä ei määrittänyt tätä näppäintä
+Desktop microphone live	Työpöytämikki päällä
+Desktop permission refused	Työpöytä eväsi luvan
+Desktop shortcut request failed	Työpöydän pikanäppäinpyyntö epäonnistui
+Desktop shortcut service unavailable	Työpöydän pikanäppäinpalvelu ei ole käytettävissä
+Desktop shortcuts unsupported	Työpöytä ei tue pikanäppäimiä
+Destination unavailable.	Vastaanottaja ei ole tavoitettavissa.
+Destination unavailable. Draft kept.	Vastaanottaja ei ole tavoitettavissa. Luonnos säilyi.
+Destination unknown · Copy to use this text	Vastaanottaja tuntematon · Kopioi, jos haluat käyttää tekstiä
+Destination · {name}	Vastaanottaja · {name}
+Details include version, platform, interface size and protocol.	Tiedoissa ovat versio, alusta, käyttöliittymän koko ja protokolla.
+Details requested.	Tiedot pyydetty.
+Devices	Laitteet
+Dialog and disconnect	Ikkuna ja yhteyden katkaisu
+Direct	Yksityinen
+Direct   /   {recipient}	Yksityinen   /   {recipient}
+Direct unavailable	Yksityinen chat ei ole käytettävissä
+Discard	Hylkää
+Discard all	Hylkää kaikki
+Discard all held text?	Hylätäänkö kaikki odottava teksti?
+Discard and close	Hylkää ja sulje
+Discard changes?	Hylätäänkö muutokset?
+Discard copy?	Hylätäänkö kopio?
+Discard draft?	Hylätäänkö luonnos?
+Discard everything and close?	Hylätäänkö kaikki ja suljetaan?
+Discard held text?	Hylätäänkö odottava teksti?
+Discard message?	Hylätäänkö viesti?
+Discard text?	Hylätäänkö teksti?
+Disconnect	Katkaise yhteys
+Disconnect all servers and finish your drafts before restoring.	Katkaise yhteys kaikkiin palvelimiin ja viimeistele luonnokset ennen palautusta.
+Disconnect before removing this server.	Katkaise yhteys ennen kuin poistat palvelimen.
+Disconnect from {name} before switching bookmarks.	Katkaise yhteys ennen kirjanmerkin vaihtoa: {name}.
+Disconnected	Yhteys katkaistu
+Disconnected · Drafts kept here	Yhteys katkaistu · Luonnokset tallessa täällä
+Disconnected. Delivery unknown.	Yhteys katkaistu. Perillemeno epävarma.
+Disconnected. Draft kept.	Yhteys katkaistu. Luonnos säilyi.
+Disconnected. Drafts are in Review.	Yhteys katkaistu. Luonnokset ovat tarkistuksessa.
+Disconnecting	Katkaistaan yhteyttä
+Dismiss	Sulje
+Dismiss all	Sulje kaikki
+Display name	Näyttönimi
+Do not disturb	Älä häiritse
+Do not disturb is on.	Älä häiritse on päällä.
+Do not disturb silences sounds and desktop alerts.	Älä häiritse hiljentää äänet ja työpöytäilmoitukset.
+Do not disturb until {stamp}	Älä häiritse {stamp} asti
+Done	Valmis
+# Group action result. The first number counts successes.
+Done · {done} of {total}	Valmis · {done}/{total}
+Double knock	Kaksoiskoputus
+Down	Alas
+Download	Lataa
+Downloading {name}	Ladataan: {name}
+Downloads resume where they stopped. Uploads restart.	Lataukset jatkuvat siitä, mihin jäivät. Lähetykset alkavat alusta.
+Draft	Luonnos
+Draft storage full	Luonnostila on täynnä
+Draft storage full. Edit rejected.	Luonnostila on täynnä. Muokkaus hylättiin.
+Draft · {position} of {count} · {address}	Luonnos · {position}/{count} · {address}
+Drafts and handled copies will be lost.	Luonnokset ja käsitellyt kopiot menetetään.
+Drafts stay on this device.	Luonnokset pysyvät tällä laitteella.
+Drag to move · Scroll to zoom	Siirrä vetämällä · Zoomaa vierittämällä
+Drop a picture here or paste with Ctrl+V.	Pudota kuva tähän tai liitä painamalla Ctrl+V.
+Due · {date}	Ajankohta · {date}
+Each identity has its own contacts and messages. Keep exported keys private.	Jokaisella identiteetillä on omat yhteystiedot ja viestit. Pidä viedyt avaimet yksityisinä.
+Each person receives a private message.	Jokainen saa yksityisviestin.
+Earlier chat. Esc opens Channels.	Aiempi chat. Esc avaa kanavat.
+Earlier messages	Aiemmat viestit
+Earlier {origin}	Aiempi {origin}
+Earlier {origin} #{number}	Aiempi {origin} #{number}
+Earlier {origin} · Channel	Aiempi {origin} · Kanava
+Earlier {origin} · Server	Aiempi {origin} · Palvelin
+Edit	Muokkaa
+Edit bookmark	Muokkaa kirjanmerkkiä
+Edit channel	Muokkaa kanavaa
+Edit contact and note	Muokkaa yhteystietoa ja muistiinpanoa
+Edit contact…	Muokkaa yhteystietoa…
+Edit direct rules	Muokkaa suoria sääntöjä
+Edit filename	Muokkaa tiedostonimeä
+Edit folder…	Muokkaa kansiota…
+Edit message	Muokkaa viestiä
+Edit refused. Maximum 8192 bytes.	Muokkaus hylättiin. Enintään 8192 tavua.
+Edit {server_title}	Muokkaa: {server_title}
+Emoji does not fit in the draft.	Emoji ei mahdu luonnokseen.
+Emoji usage could not be saved.	Emojien käyttöä ei voitu tallentaa.
+Empty rooms	Tyhjät kanavat
+Enable microphone	Avaa mikki
+Enable sound	Ota äänet käyttöön
+Ends {visit_time}, {stamp}	Päättyy {visit_time} klo {stamp}
+Enter   Review original	Enter   Tarkista alkuperäinen
+Enter   Send	Enter   Lähetä
+Enter   Send    Shift+Enter   New line	Enter   Lähetä    Shift+Enter   Uusi rivi
+Enter   Send    Shift+Enter   New line    Ctrl+U   Review	Enter   Lähetä    Shift+Enter   Uusi rivi    Ctrl+U   Tarkista
+Enter a backup password of at least 10 characters.	Anna varmuuskopiolle vähintään 10 merkin salasana.
+Enter a channel name up to 40 bytes.	Anna enintään 40 tavun kanavanimi.
+Enter a description up to 128 bytes.	Anna enintään 128 tavun kuvaus.
+Enter a display name up to 64 bytes.	Anna enintään 64 tavun näyttönimi.
+Enter a file name without slashes.	Anna tiedostonimi ilman kauttaviivoja.
+Enter a folder name.	Anna kansion nimi.
+Enter a full path	Anna täysi polku
+Enter a full path ending in .wav.	Anna täysi polku, jonka lopussa on .wav.
+Enter a group name up to 30 bytes.	Anna enintään 30 tavun ryhmänimi.
+Enter a message.	Kirjoita viesti.
+Enter a password up to 64 bytes.	Anna enintään 64 tavun salasana.
+Enter a password.	Anna salasana.
+Enter a server address, such as ts.example.com or 192.0.2.1:9987.	Anna palvelimen osoite, esimerkiksi ts.example.com tai 192.0.2.1:9987.
+Enter a server name up to 64 bytes.	Anna enintään 64 tavun palvelinnimi.
+Enter a server name.	Anna palvelimen nimi.
+Enter a short identity name.	Anna identiteetille lyhyt nimi.
+Enter a short profile name.	Anna profiilille lyhyt nimi.
+Enter a subject up to 128 bytes and a message up to 1024 bytes.	Anna enintään 128 tavun aihe ja enintään 1024 tavun viesti.
+Enter a valid value.	Anna kelvollinen arvo.
+Enter a whole number from 1 to 65535.	Anna kokonaisluku väliltä 1–65535.
+Enter a whole number from −2147483648 to 2147483647.	Anna kokonaisluku väliltä −2147483648…2147483647.
+Enter a whole number.	Anna kokonaisluku.
+Enter again	Anna uudelleen
+Enter chats   Ctrl+Enter details	Enter chattaa   Ctrl+Enter tiedot
+Enter opens   Ctrl+Enter joins	Enter avaa   Ctrl+Enter liittyy
+Enter opens conversation	Enter avaa keskustelun
+Enter opens message	Enter avaa viestin
+Enter opens server	Enter avaa palvelimen
+Enter searches messages	Enter hakee viesteistä
+Enter sends files	Enter lähettää tiedostot
+Enter shows person	Enter näyttää henkilön
+Enter the full path to a file.	Anna tiedoston täysi polku.
+Enter the full path, including a filename.	Anna täysi polku tiedostonimineen.
+Enter the original password	Anna alkuperäinen salasana
+Enter to change a shortcut	Vaihda pikanäppäin painamalla Enter
+Enter valid text.	Anna kelvollinen teksti.
+Entire server	Koko palvelin
+Equaliser	Taajuuskorjain
+Esc to leave chat input · Hold {key} in this window	Esc poistuu chatista · Pidä {key} pohjassa tässä ikkunassa
+Esc to show again	Esc näyttää uudelleen
+Esc to stop · Mic off	Esc lopettaa · Mikki pois
+Esc to type	Esc palaa kirjoittamaan
+Even out loud and quiet	Tasaa kovat ja hiljaiset kohdat
+Even out voices	Tasaa äänet
+Everyone	Kaikki
+Everyone here can read your message.	Kaikki täällä voivat lukea viestisi.
+Everyone in this channel can read this	Kaikki tällä kanavalla voivat lukea tämän
+Everyone on this server	Kaikki tällä palvelimella
+Everyone on this server can read this	Kaikki tällä palvelimella voivat lukea tämän
+Everything	Kaikki
+Expand	Laajenna
+Expand channel	Laajenna kanava
+Experimental · Reduce speaker feedback.	Kokeellinen · Vähennä kaiuttimien kiertoa.
+Expiry unknown	Päättymisaika tuntematon
+Explore offline sample	Tutki offline-esimerkkiä
+Explore rooms and write a local draft. Nothing is sent. Back or Esc returns here.	Tutki kanavia ja kirjoita paikallinen luonnos. Mitään ei lähetetä. Takaisin tai Esc palaa tänne.
+Explore TeamSpeak test servers.	Tutustu TeamSpeakin testipalvelimiin.
+Export	Vie
+Export backup	Vie varmuuskopio
+Export identity	Vie identiteetti
+export restore	vie palauta
+Exported. Keep the file private.	Viety. Pidä tiedosto yksityisenä.
+Extra text not held. {keys}	Ylimääräinen teksti ei säilynyt. {keys}
+F1 on a person · Volume and mute	F1 henkilön kohdalla · Voimakkuus ja mykistys
+Faces	Kasvot
+Failed	Epäonnistui
+Family limit	Raja alikanavineen
+Favorites	Suosikit
+February	helmikuuta
+Fewer options	Vähemmän vaihtoehtoja
+File not found. Check the full path.	Tiedostoa ei löytynyt. Tarkista täysi polku.
+File picker unavailable. Type or paste a path.	Tiedostonvalitsin ei ole käytettävissä. Kirjoita tai liitä polku.
+File picker unavailable. Use built-in sounds.	Tiedostonvalitsin ei ole käytettävissä. Käytä valmiita ääniä.
+File removed	Tiedosto poistettu
+File transfers	Tiedostonsiirrot
+File unavailable.	Tiedosto ei ole käytettävissä.
+Filename	Tiedostonimi
+Files in {title}	Tiedostot: {title}
+Files removed	Tiedostot poistettu
+Files unavailable	Tiedostot eivät ole käytettävissä
+Fill in readable passwords at the next sign-in	Täytä luettavat salasanat seuraavalla kirjautumisella
+Filter by person	Suodata henkilön mukaan
+Filter servers	Suodata palvelimia
+Find	Etsi
+Find a setting	Etsi asetus
+Find an emoji	Etsi emoji
+Find by name or address	Etsi nimellä tai osoitteella
+Find by name or ID	Etsi nimellä tai ID:llä
+Find in saved messages	Etsi tallennetuista viesteistä
+Find people and channels	Etsi ihmisiä ja kanavia
+Find someone	Etsi joku
+Finish the current action and choose a bookmark again.	Viimeistele nykyinen toiminto ja valitse kirjanmerkki uudelleen.
+Finish typing first	Kirjoita ensin loppuun
+Finish your drafts and disconnect before changing identity.	Viimeistele luonnokset ja katkaise yhteys ennen identiteetin vaihtoa.
+Finish your drafts and disconnect first.	Viimeistele luonnokset ja katkaise yhteys ensin.
+Finish your drafts before changing identity.	Viimeistele luonnokset ennen identiteetin vaihtoa.
+Flat	Tasainen
+Folder	Kansio
+Folder created.	Kansio luotu.
+Folder name	Kansion nimi
+Follow	Seuraa
+Food	Ruoka
+For	Kesto
+For Arabic text, install Noto Sans Arabic and reopen the app.	Arabiankielinen teksti vaatii Noto Sans Arabic -fontin. Asenna se ja avaa sovellus uudelleen.
+For example, Headset	Esimerkiksi Headset
+Forget	Unohda
+Forget contact…	Unohda yhteystieto…
+Forget this contact? This also removes the local name, note and any block.	Unohdetaanko yhteystieto? Samalla poistuvat paikallinen nimi, muistiinpano ja mahdollinen esto.
+Formatting exceeds 1024 bytes. Shorten to send.	Muotoilu ylittää 1024 tavua. Lyhennä, niin voit lähettää.
+Found {bookmarks} and {identities}	Löytyi {bookmarks} ja {identities}
+Found {count} items @one	Löytyi {count} kohde
+Found {count} items @other	Löytyi {count} kohdetta
+Found {items}	Löytyi {items}
+Friday rehearsal	Perjantain treenit
+Friend	Kaveri
+Friends	Kaverit
+Friends only	Vain kaverit
+From	Lähettäjä
+From a person	Henkilöltä
+From TeamSpeak 3	TeamSpeak 3:sta
+# Who filed a complaint
+From {name}	Lähettäjä: {name}
+From {name} · {date}, {time}	Lähettäjä: {name} · {date}, {time}
+From {sender_label}	Lähettäjä: {sender_label}
+Front	Edessä
+Full path	Täysi polku
+GB	Gt
+Give a reason	Anna syy
+Give permission to talk?	Annetaanko puhelupa?
+Global key	Yleinen näppäin
+Go to message	Siirry viestiin
+Go to original message	Siirry alkuperäiseen viestiin
+Go to servers	Siirry palvelimiin
+Good	Hyvä
+Group changed. Choose a group again.	Ryhmä muuttui. Valitse ryhmä uudelleen.
+Group copied.	Ryhmä kopioitu.
+Group created.	Ryhmä luotu.
+Group deleted.	Ryhmä poistettu.
+Group name	Ryhmän nimi
+Group renamed.	Ryhmä nimetty uudelleen.
+Group shortcut assigned	Ryhmän pikanäppäin määritetty
+Group shortcut removed	Ryhmän pikanäppäin poistettu
+Group whisper	Ryhmäkuiskaus
+Groups	Ryhmät
+Groups and permissions	Ryhmät ja oikeudet
+Groups for {name}	Käyttäjän {name} ryhmät
+Guest password	Vierassalasana
+Guest password created.	Vierassalasana luotu.
+Guest password removed.	Vierassalasana poistettu.
+Guest passwords	Vierassalasanat
+Guest passwords are no longer available.	Vierassalasanat eivät ole enää käytettävissä.
+Handle	Käsittele
+Handle this to clear the warning.	Varoitus poistuu, kun käsittelet tämän.
+Handle this to write again.	Käsittele tämä, niin voit taas kirjoittaa.
+Handled copies are deleted on close.	Käsitellyt kopiot poistetaan suljettaessa.
+Handled locally	Käsitelty paikallisesti
+Has	Sisältää
+Has link	Sisältää linkin
+Hear myself	Kuuntele itseäni
+Hear · {server_title_for}	Kuuntele · {server_title_for}
+Held text	Odottava teksti
+Held text full. Extra text not kept.	Odottavan tekstin tila on täynnä. Ylimääräinen teksti ei säilynyt.
+Held text full. Extra text not kept. {keys}	Odottavan tekstin tila on täynnä. Ylimääräinen teksti ei säilynyt. {keys}
+Held text {count}	Odottava teksti {count}
+Held text · {keys}	Odottava teksti · {keys}
+Held {keys}	Odottaa {keys}
+Held · {held}	Tauolla · {held}
+Held. Esc to continue.	Teksti odottaa. Jatka painamalla Esc.
+HH:MM or YYYY-MM-DD HH:MM	HH:MM tai YYYY-MM-DD HH:MM
+Hidden	Piilotettu
+Hide banner	Piilota banneri
+Hide now	Piilota nyt
+Hide private details	Piilota yksityiset tiedot
+History is off. Only messages from this session are available.	Historia on pois päältä. Vain tämän istunnon viestit ovat käytettävissä.
+history messages typing reactions hide	historia viestit kirjoittaa reaktiot piilota
+History unavailable. Install SQLite 3 and restart.	Historia ei ole käytettävissä. Asenna SQLite 3 ja käynnistä uudelleen.
+History · {history}    Saved · {saved}    Reminders · {reminders}	Historia · {history}    Tallennetut · {saved}    Muistutukset · {reminders}
+Hold a key while you speak	Pidä näppäintä pohjassa, kun puhut
+Hold to mute	Mykistä pitämällä pohjassa
+Hold {binding}	Pidä {binding}
+Hold {key} to talk from other windows.	Pidä {key} pohjassa, niin voit puhua muista ikkunoista.
+Hold {key} to talk · All windows	Puhu pitämällä {key} pohjassa · Kaikki ikkunat
+Hold {key} to talk · Focused window only	Puhu pitämällä {key} pohjassa · Vain aktiivinen ikkuna
+# Server list
+Home	Koti
+Host message	Isännän viesti
+How you talk	Miten puhut
+ID · {id}	ID · {id}
+Identities	Identiteetit
+# TeamSpeak identity
+Identity	Identiteetti
+Identity list full.	Identiteettiluettelo on täynnä.
+Identity name	Identiteetin nimi
+Identity operation timed out. Check the file before retrying.	Identiteetin käsittely aikakatkaistiin. Tarkista tiedosto ennen uutta yritystä.
+Identity options	Identiteetin asetukset
+Identity unavailable	Identiteetti ei ole käytettävissä
+Identity unavailable. Edit this bookmark.	Identiteetti ei ole käytettävissä. Muokkaa kirjanmerkkiä.
+Idle	Toimettomana
+Import	Tuo
+Import folder	Tuo kansio
+Import from TeamSpeak 3	Tuo TeamSpeak 3:sta
+Import identity	Tuo identiteetti
+Import WAV folder	Tuo WAV-kansio
+Imported {count} items from TeamSpeak 3. @one	TeamSpeak 3:sta tuotiin {count} kohde.
+Imported {count} items from TeamSpeak 3. @other	TeamSpeak 3:sta tuotiin {count} kohdetta.
+Imported · {done}    Skipped · {skipped} (duplicates or unavailable)	Tuotu · {done}    Ohitettu · {skipped} (kaksoiskappaleita tai ei saatavilla)
+In	Kanavalla
+In 1 hour	1 tunnin päästä
+In 10 minutes	10 minuutin päästä
+In a conversation	Keskustelussa
+In a dialog	Ikkunassa
+In chat, hold the list key to whisper.	Kuiskaa chatissa pitämällä listan näppäintä pohjassa.
+In other apps	Muissa sovelluksissa
+In server chat	Palvelinchatissa
+In your channel	Kanavallasi
+In {room}	Kanavalla {room}
+in {room}	kanavalla {room}
+In-app alerts only	Vain sovelluksen sisäiset ilmoitukset
+Inbox	Saapuneet
+Inbox · {due} due	Saapuneet · {due} odottaa
+Include my sent voice	Ota mukaan lähettämäni puhe
+Include private keys	Ota mukaan yksityiset avaimet
+Incorrect password. Try again or ask an administrator for the password.	Väärä salasana. Yritä uudelleen tai pyydä salasana ylläpitäjältä.
+Input during focus change. Copy to use it.	Kirjoitettu ikkunan vaihtuessa. Kopioi, jos haluat käyttää tekstiä.
+Input too large. Draft unchanged.	Teksti on liian pitkä. Luonnos ei muuttunut.
+Inside	Sisällä
+Install libsodium to protect private keys.	Asenna libsodium yksityisten avainten suojaamiseksi.
+Interface settings	Käyttöliittymän asetukset
+Interface size	Käyttöliittymän koko
+Invalid backup.	Virheellinen varmuuskopio.
+Invalid directory	Virheellinen hakemisto
+Invalid measurements	Virheelliset mittaukset
+Invalid message	Virheellinen viesti
+Invalid or duplicate identity	Virheellinen tai jo lisätty identiteetti
+Invalid or duplicate server	Virheellinen tai jo lisätty palvelin
+Invalid page	Virheellinen sivu
+Invalid session	Virheellinen istunto
+Invitation copied. Share it privately.	Kutsu kopioitu. Jaa se yksityisesti.
+Invitation queued · Waiting: {count}	Kutsu jonossa · Odottaa: {count}
+Invitation {invite_index} of {invite_total}	Kutsu {invite_index}/{invite_total}
+It may still have arrived.	Se on silti voinut mennä perille.
+I’ll meet you in the lobby.	Nähdään aulassa.
+January	tammikuuta
+# Enter a voice channel
+Join	Liity
+Join a channel to share files.	Liity kanavalle, niin voit jakaa tiedostoja.
+Join a server to add friends from their menus.	Yhdistä palvelimeen, niin voit lisätä kavereita heidän valikostaan.
+Join a server to make a whisper list.	Yhdistä palvelimeen, niin voit tehdä kuiskauslistan.
+Join a TeamSpeak 3 server.	Yhdistä TeamSpeak 3 -palvelimeen.
+Join a voice channel to play sounds.	Liity puhekanavalle, niin voit soittaa ääniä.
+Join before sending	Liity ennen lähettämistä
+Join channel	Liity kanavalle
+Join fixed channel	Liity kiinteälle kanavalle
+Join next channel	Liity seuraavalle kanavalle
+Join not confirmed.	Liittymistä ei ole vahvistettu.
+Join or leave chosen group	Liity valittuun ryhmään tai poistu siitä
+Join previous channel	Liity edelliselle kanavalle
+Join the original channel first.	Liity ensin alkuperäiselle kanavalle.
+Join this channel first.	Liity ensin tälle kanavalle.
+Join to send	Liity, niin voit lähettää
+Join to send · To	Liity, niin voit lähettää · Kohde
+Join {channel_title} to read and write here	Liity kanavalle {channel_title}, niin voit lukea ja kirjoittaa täällä
+Join {title}	Liity: {title}
+Is	On
+Joined	Kanavalla
+Joined the server	Liittyi palvelimelle
+Joined   {joined}	Liitytty   {joined}
+Joined room	Liityit kanavalle
+Joined room unavailable	Kanavasi ei ole käytettävissä
+Joining	Liitytään
+Joins	Liittymiset
+July	heinäkuuta
+June	kesäkuuta
+KB	kt
+Keep	Säilytä
+Keep 7 days	Säilytä 7 päivää
+Keep current password	Säilytä nykyinen salasana
+Keep editing	Jatka muokkausta
+Keep hidden	Pidä piilossa
+Keep in bookmarks	Säilytä kirjanmerkeissä
+Keep leaves the original in Review.	Säilytä jättää alkuperäisen tarkistukseen.
+Keep listening here	Jatka kuuntelua täällä
+Keep messages after closing	Säilytä viestit sulkemisen jälkeen
+Keep running in the bar when closed	Jätä palkkiin käyntiin suljettaessa
+Keep the mic open after release	Pidä mikki auki vapautuksen jälkeen
+Keep them for	Säilytysaika
+Keep your current choices for saving messages and how long to keep them.	Säilytä nykyiset valintasi viestien tallennuksesta ja säilytysajasta.
+Keep your password safe. It can’t be recovered.	Pidä salasana tallessa. Sitä ei voi palauttaa.
+Kept in {origin}	Tallessa: {origin}
+Kept on {title} until deleted.	Tallessa palvelimella {title}, kunnes poistetaan.
+# Keyboard binding
+Key	Näppäin
+Key already in use	Näppäin on jo käytössä
+Key copied. Share it privately.	Avain kopioitu. Jaa se yksityisesti.
+Key created.	Avain luotu.
+Key or side button…	Näppäin tai sivupainike…
+Key removed.	Avain poistettu.
+keyboard keys bindings hotkeys	näppäimistö näppäimet määritykset pikanäppäimet
+Keys	Näppäimet
+Keys work only in Bloody TS.	Näppäimet toimivat vain Bloody TS:ssä.
+Keywords	Avainsanat
+Kick	Potki
+Kick from channel…	Potki kanavalta…
+Kick from server…	Potki palvelimelta…
+Kick selection ({count})	Potki valitut ({count})
+Kick {name} from channel?	Potkitaanko {name} kanavalta?
+Kick {name} from server?	Potkitaanko {name} palvelimelta?
+Kicked from channel	Potkittu kanavalta
+Kicked from server	Potkittu palvelimelta
+Kicks	Potkut
+Kind	Tyyppi
+Language	Kieli
+language theme size text compact motion window font	kieli teema koko teksti tiivis liike ikkuna fontti
+Last joined	Viimeksi liitytty
+Last messages	Viimeisimmät viestit
+Last minute	Viime minuutti
+Last visit	Viime käynti
+Last week	Viime viikko
+Late press ignored. Press Enter again.	Myöhäinen painallus ohitettiin. Paina Enter uudelleen.
+Latest	Uusimmat
+Latest   Ctrl+J	Uusimmat   Ctrl+J
+Latest message	Uusin viesti
+Leave offline message	Jätä offline-viesti
+Leave unchanged	Jätä ennalleen
+Leave {voice_host}	Poistu: {voice_host}
+Leaves	Poistumiset
+Left	Vasen
+Left the server	Poistui palvelimelta
+Left {voice_host}	Poistuit: {voice_host}
+Less bass	Vähemmän bassoa
+Let others see when I’m typing	Näytä muille, kun kirjoitan
+Lift ban	Poista bänni
+Lift the ban on {title}?	Poistetaanko bänni: {title}?
+Light	Vaalea
+Limit	Raja
+Limit 8192 bytes	Enintään 8192 tavua
+Limit reached. Reset another person first.	Raja täynnä. Palauta ensin toisen henkilön asetukset.
+Lines {range}	Rivit {range}
+Link	Linkki
+Links	Linkit
+Links must start with https:// or http://.	Linkin alussa pitää olla https:// tai http://.
+List changed. Choose the entry again.	Luettelo muuttui. Valitse kohta uudelleen.
+List name	Listan nimi
+List name and shortcut	Listan nimi ja pikanäppäin
+List storage full. Clear a list first.	Listojen tila on täynnä. Tyhjennä ensin jokin lista.
+List {number}	Lista {number}
+Listen only · Moderated channel	Vain kuuntelu · Moderoitu kanava
+Listen to {name}	Kuuntele: {name}
+Listeners	Kuuntelijat
+# Settings heading or page name. Use a noun, not an activity in progress.
+Listening (heading)	Kuuntelu
+# Current listening status in the voice dock.
+Listening	Kuuntelet
+Listening to {name}	Kuuntelet: {name}
+lists recipients	listat vastaanottajat
+Loading	Ladataan
+Loading banner	Ladataan banneria
+Loading files	Ladataan tiedostoja
+Loading picture	Ladataan kuvaa
+Local chat	Paikallinen chat
+Local draft	Paikallinen luonnos
+Local draft only	Vain paikallinen luonnos
+Local draft only · Nothing sent	Vain paikallinen luonnos · Mitään ei lähetetty
+Local draft · {channel_title}	Paikallinen luonnos · {channel_title}
+Local only	Vain paikallinen
+Local relay	Paikallinen välittäjä
+Local test · Mic off	Paikallinen testi · Mikki pois
+Local tests only.	Vain paikallisia testejä.
+Local time · {reminder_label}	Paikallinen aika · {reminder_label}
+Lock	Lukitse
+Login nickname	Nimimerkki kirjautuessa
+Louder	Kovemmalle
+Lowering the limit may prevent people from reconnecting.	Rajan laskeminen voi estää ihmisiä yhdistämästä uudelleen.
+Manage	Hallitse
+March	maaliskuuta
+Mark all read	Merkitse kaikki luetuiksi
+Mark as read	Merkitse luetuksi
+Mark handled	Merkitse käsitellyksi
+Mark handled?	Merkitäänkö käsitellyksi?
+Mark mentions read	Merkitse maininnat luetuiksi
+Mark this conversation read	Merkitse keskustelu luetuksi
+Mark unread from here	Merkitse lukemattomaksi tästä alkaen
+Marked as read.	Merkitty luetuksi.
+Maximum people	Henkilöraja
+May	toukokuuta
+MB	Mt
+Measuring	Mitataan
+Measuring voice…	Mitataan ääntä…
+Mentions	Maininnat
+Mentions includes private messages and pokes.	Mainintoihin kuuluvat yksityisviestit ja tökkäykset.
+Menu	Valikko
+Message	Viesti
+Message actions	Viestin toiminnot
+Message deleted.	Viesti poistettu.
+Message history	Viestihistoria
+Message history unavailable	Viestihistoria ei ole käytettävissä
+Message on {name}	Viesti palvelimella {name}
+Message previews	Viestien esikatselut
+Message privately	Lähetä yksityisviesti
+Message saved on this computer.	Viesti tallennettu tälle tietokoneelle.
+Message selected…	Viesti valituille…
+Message selection ({count})	Viesti valituille ({count})
+Message spacing	Viestien väli
+Message text · {size} px	Viestin teksti · {size} px
+Message unavailable.	Viesti ei ole käytettävissä.
+Message {recipient_label}	Kirjoita: {recipient_label}
+Message {recipient_label} privately	Kirjoita yksityisesti: {recipient_label}
+Messages	Viestit
+Mic	Mikki
+Mic closed · Press again	Mikki sulkeutui · Paina uudelleen
+Mic closed. Press again to talk.	Mikki sulkeutui. Paina uudelleen, niin voit puhua.
+Mic closes in under 10 seconds. Release and press again.	Mikki sulkeutuu alle 10 sekunnissa. Vapauta ja paina uudelleen.
+Mic live	Mikki päällä
+Mic live · Desktop	Mikki päällä · Työpöytä
+Mic live · Release to stop	Mikki päällä · Lopeta vapauttamalla
+Mic live · Under 10 s	Mikki päällä · Alle 10 s
+Mic live · Under 10 s left · Release and press again	Mikki päällä · Alle 10 s jäljellä · Vapauta ja paina uudelleen
+Mic live · Voice activation stays on in the background	Mikki päällä · Ääniaktivointi toimii taustalla
+Mic may resume · {chord_label} to mute	Mikki voi avautua uudelleen · Mykistä: {chord_label}
+Mic off	Mikki pois
+Mic off · F2 mic  F3 sound  F4 settings	Mikki pois · F2 mikki  F3 ääni  F4 asetukset
+Mic off · F2 microphone   F3 sound   F4 voice settings	Mikki pois · F2 mikrofoni   F3 ääni   F4 ääniasetukset
+Mic on	Mikki päällä
+Mic paused	Mikki tauolla
+Mic · {owner}	Mikki · {owner}
+Microphone	Mikrofoni
+Microphone check paused	Mikkitesti tauolla
+Microphone level	Mikin taso
+microphone mic speakers device volume noise echo input output push to talk activation release key	mikrofoni mikki kaiuttimet laite voimakkuus kohina kaiku tulo lähtö push-to-talk aktivointi vapautus näppäin
+Microphone unavailable	Mikrofoni ei ole käytettävissä
+More	Lisää
+More actions	Lisää toimintoja
+More details	Lisätietoja
+More options	Lisää vaihtoehtoja
+Move	Siirrä
+Move accepted.	Siirto hyväksyttiin.
+Move between areas	Siirry alueiden välillä
+Move channel	Siirrä kanavaa
+Move down	Siirrä alas
+Move selected…	Siirrä valitut…
+Move selection ({count})	Siirrä valitut ({count})
+Move server down	Siirrä palvelinta alas
+Move server up	Siirrä palvelinta ylös
+Move the files from {name} or return there first.	Siirrä tiedostot ensin pois tai palaa sinne: {name}.
+Move to channel…	Siirrä kanavalle…
+Move to {name}	Siirrä: {name}
+Move up	Siirrä ylös
+Move {count} files to {channel_title} @one	Siirrä {count} tiedosto kanavalle {channel_title}
+Move {count} files to {channel_title} @other	Siirrä {count} tiedostoa kanavalle {channel_title}
+Move {name}	Siirrä {name}
+Moved from {name}	Siirtyi kanavalta {name}
+Moves	Siirrot
+Moves your voice	Siirtää puheesi
+Moves your voice to {title}	Siirtää puheesi: {title}
+Moving a band switches to Custom.	Kaistan siirtäminen vaihtaa mukautettuun.
+Mute all servers	Mykistä kaikki palvelimet
+Mute microphone	Mykistä mikki
+Mute sound	Mykistä äänet
+Mute this server	Mykistä tämä palvelin
+Mute voice for me	Mykistä ääni minulta
+Muted while held · {held}	Mykistetty pohjassa pidettäessä · {held}
+My groups…	Omat ryhmät…
+My picture	Oma kuva
+My profile	Oma profiili
+# Display name
+Name	Nimi
+Name limit is 64 bytes.	Nimen enimmäispituus on 64 tavua.
+Name shown here	Täällä näkyvä nimi
+Names	Nimet
+Names, addresses, IDs and chat are hidden.	Nimet, osoitteet, ID:t ja chat on piilotettu.
+Nature	Luonto
+# Permission flag
+Negate	Negaatio
+Neutral	Neutraali
+New	Uusi
+New connection. Chat unverified.	Uusi yhteys. Chattia ei ole vahvistettu.
+New folder	Uusi kansio
+New group	Uusi ryhmä
+New guest password	Uusi vierassalasana
+New identity	Uusi identiteetti
+New mentions will appear here.	Uudet maininnat näkyvät täällä.
+New message	Uusi viesti
+New messages will appear here.	Uudet viestit näkyvät täällä.
+New name	Uusi nimi
+New password	Uusi salasana
+New profile name	Uusi profiilin nimi
+New server folder…	Uusi palvelinkansio…
+Newer	Uudemmat
+Next	Seuraava
+Next day	Seuraava päivä
+Next page	Seuraava sivu
+Next results	Seuraavat tulokset
+Next sounds	Seuraavat äänet
+Nickname	Nimimerkki
+Nickname changed.	Nimimerkki vaihdettu.
+Nickname taken · Connected as {name}	Nimimerkki varattu · Yhdistetty nimellä {name}
+Night	Yö
+No	Ei
+No active guest passwords.	Ei voimassa olevia vierassalasanoja.
+No activity yet	Ei vielä tapahtumia
+No alerts	Ei ilmoituksia
+No available targets.	Ei käytettävissä olevia kohteita.
+No channels found	Kanavia ei löytynyt
+No complaints.	Ei valituksia.
+No days between these dates	Näiden päivien välissä ei ole päiviä
+No emoji found	Emojia ei löytynyt
+No expiry	Ei päättymisaikaa
+No files yet	Ei vielä tiedostoja
+No groups available.	Ryhmiä ei ole käytettävissä.
+No incoming speech yet	Ei vielä saapuvaa puhetta
+No key	Ei näppäintä
+No longer connected	Ei enää yhteydessä
+No matches	Ei tuloksia
+No matches this session	Ei tuloksia tässä istunnossa
+No matches this session. Message history is off.	Ei tuloksia tässä istunnossa. Viestihistoria on pois päältä.
+No matches. Try another name or address.	Ei tuloksia. Kokeile toista nimeä tai osoitetta.
+No matching activity	Ei sopivia tapahtumia
+No matching assignments. Turn off Set only to see all permissions.	Ei sopivia määrityksiä. Näet kaikki oikeudet, kun otat Vain asetetut pois päältä.
+No matching channels, people or servers	Ei sopivia kanavia, ihmisiä tai palvelimia
+No matching contacts.	Ei sopivia yhteystietoja.
+No matching permissions.	Ei sopivia oikeuksia.
+No matching servers	Ei sopivia palvelimia
+No matching settings	Ei sopivia asetuksia
+No messages found	Viestejä ei löytynyt
+No messages yet	Ei vielä viestejä
+No names or addresses	Ei nimiä tai osoitteita
+No offline messages.	Ei offline-viestejä.
+No other channels available.	Muita kanavia ei ole käytettävissä.
+No other people or saved contacts.	Ei muita ihmisiä tai tallennettuja yhteystietoja.
+No people found	Ketään ei löytynyt
+No readable passwords found. Encrypted passwords stay behind.	Luettavia salasanoja ei löytynyt. Salattuja salasanoja ei tuoda.
+No recent speech	Ei puhetta hetkeen
+No reminders	Ei muistutuksia
+No results	Ei tuloksia
+No saved messages	Ei tallennettuja viestejä
+No saved servers	Ei tallennettuja palvelimia
+No server storage available.	Palvelimen tallennustila ei ole käytettävissä.
+No supported items found. Close TeamSpeak 3 and try again.	Tuettuja kohteita ei löytynyt. Sulje TeamSpeak 3 ja yritä uudelleen.
+No topic	Ei aihetta
+No transfers yet.	Ei vielä siirtoja.
+No unread mentions	Ei lukemattomia mainintoja
+No unsent text remains.	Lähettämätöntä tekstiä ei ole jäljellä.
+No unused keys to show.	Ei käyttämättömiä avaimia.
+No upload permission reported.	Palvelin ei ole kertonut, saatko lähettää tiedostoja.
+No visible rooms	Ei näkyviä kanavia
+No whisper lists	Ei kuiskauslistoja
+Nobody	Ei kukaan
+Nobody is banned.	Ketään ei ole bännätty.
+Nobody is in {name} now	Kanavalla {name} ei ole nyt ketään
+Nobody online · mic paused	Ketään ei ole paikalla · mikki tauolla
+None	Ei mitään
+None found	Mitään ei löytynyt
+Not available	Ei käytettävissä
+Not confirmed	Ei vahvistettu
+Not connected	Ei yhdistetty
+Not followed	Ei seurattu
+Not followed · Follow channel	Ei seurattu · Seuraa kanavaa
+Not sent	Ei lähetetty
+Not sent   ·   {failure_reason}	Ei lähetetty   ·   {failure_reason}
+Not sent. Copy to use this text.	Ei lähetetty. Kopioi, jos haluat käyttää tekstiä.
+Not testing	Ei testata
+Not visible	Ei näkyvissä
+Not visible · {title}	Ei näkyvissä · {title}
+Note	Muistiinpano
+Notifications	Ilmoitukset
+November	marraskuuta
+October	lokakuuta
+Off	Pois
+Off by default. Stored only on this computer.	Oletuksena pois päältä. Tallennetaan vain tälle tietokoneelle.
+Off · Keep Bloody TS in front to talk.	Pois · Pidä Bloody TS etualalla, kun puhut.
+# Connection state
+Offline	Offline
+Offline directory	Offline-hakemisto
+Offline directory   ·   Local draft only	Offline-hakemisto   ·   Vain paikallinen luonnos
+Offline draft	Offline-luonnos
+Offline draft · {name}	Offline-luonnos · {name}
+Offline message	Offline-viesti
+Offline message sent.	Offline-viesti lähetetty.
+Offline messages	Offline-viestit
+Offline messages fit 1024 bytes. Shorten this draft first.	Offline-viestiin mahtuu 1024 tavua. Lyhennä ensin tätä luonnosta.
+Offline or not visible	Offline tai ei näkyvissä
+Offline sample	Offline-esimerkki
+Offline · {title}	Offline · {title}
+Older	Vanhemmat
+Older messages. Join to see new ones.	Vanhempia viestejä. Liity, niin näet uudet.
+Omarchy bar	Omarchy-palkki
+Omarchy bar unavailable	Omarchy-palkki ei ole käytettävissä
+On	Päällä
+On server	Palvelimella
+On this server · {real}	Tällä palvelimella · {real}
+One file per person instead of one for all.	Oma tiedosto jokaiselle yhden yhteisen sijaan.
+One WAV per speaker in a .tracks folder.	Jokaiselle puhujalle oma WAV .tracks-kansioon.
+Online	Online
+Online elsewhere	Online muualla
+Online on	Online palvelimella
+Only Bloody TS users see reactions	Vain Bloody TS:n käyttäjät näkevät reaktiot
+Only Bloody TS users see reactions and channel typing.	Vain Bloody TS:n käyttäjät näkevät reaktiot ja kanavan kirjoitusilmoitukset.
+Only events seen while connected appear here.	Täällä näkyy vain se, mitä tapahtuu yhteyden aikana.
+Only followed channels show people	Vain seuratut kanavat näyttävät ihmiset
+Only one login per address. Saving turns off startup for {server} ({name}).	Vain yksi kirjautuminen osoitetta kohti. Tallennus poistaa automaattisen yhdistämisen käytöstä: {server} ({name}).
+Only when your microphone transmits.	Vain kun mikrofonisi lähettää.
+Only you	Vain sinä
+Only you hear the test.	Vain sinä kuulet testin.
+Only you see this name and note. They follow this TeamSpeak ID.	Vain sinä näet tämän nimen ja muistiinpanon. Ne seuraavat tätä TeamSpeak-ID:tä.
+Only you see this.	Vain sinä näet tämän.
+Only you · {pad_label}	Vain sinä · {pad_label}
+# Switch to an already connected server or open an item
+Open	Avaa
+Open a private draft · Ctrl+Enter	Avaa yksityinen luonnos · Ctrl+Enter
+Open at	Avautumiskohta
+Open channel files	Avaa kanavan tiedostot
+Open chat	Avaa chat
+Open Client identity to create your first key before including keys.	Avaa Client-identiteetti ja luo ensimmäinen avaimesi ennen kuin otat avaimet mukaan.
+Open draft	Avaa luonnos
+Open folder	Avaa kansio
+Open licences	Avaa lisenssit
+Open link	Avaa linkki
+Open menu	Avaa valikko
+Open picture	Avaa kuva
+Open sample	Avaa esimerkki
+Open server	Avaa palvelin
+Open someone’s menu and choose Add friend.	Avaa jonkun valikko ja valitse Lisää kaveri.
+Open the original chat first.	Avaa ensin alkuperäinen chat.
+Open this address?	Avataanko tämä osoite?
+Open this identity first.	Avaa ensin tämä identiteetti.
+Opened	Avattu
+Opened the licences folder.	Lisenssikansio avattu.
+Opened · {date}	Avattu · {date}
+Opens when you speak	Avautuu, kun puhut
+Optional	Valinnainen
+Or start here	Tai aloita tästä
+Or type a name, such as :joy:	Tai kirjoita nimi, esimerkiksi :joy:
+Orange	Oranssi
+Organize servers	Järjestä palvelimet
+Original chat unavailable. Copy the draft to keep it.	Alkuperäinen chat ei ole käytettävissä. Kopioi luonnos, jos haluat säilyttää sen.
+Original message unavailable.	Alkuperäinen viesti ei ole käytettävissä.
+Original unavailable. Showing the kept copy.	Alkuperäinen ei ole käytettävissä. Näytetään tallennettu kopio.
+Original unavailable. Showing the kept excerpt.	Alkuperäinen ei ole käytettävissä. Näytetään tallennettu ote.
+Other	Muu
+Other contacts	Muut yhteystiedot
+Out	Ulostulo
+Outgoing voice loss is not available.	Lähtevän puheen hävikkiä ei voi näyttää.
+Outgoing voice loss not available. Incoming loss uses gaps in server voice packet IDs.	Lähtevän puheen hävikkiä ei voi näyttää. Saapuva hävikki lasketaan palvelimen puhepakettien ID-numeroiden aukoista.
+Over 1024 bytes. Shorten to send.	Yli 1024 tavua. Lyhennä, niin voit lähettää.
+Overdue	Myöhässä
+Overdue · {date}	Myöhässä · {date}
+Overview	Yleiskatsaus
+P to preview · Enter to turn a sound on or off	P esikuuntelee · Enter kytkee äänen päälle tai pois
+P to preview · Space to choose a sound	P esikuuntelee · Välilyönti valitsee äänen
+Parent channel	Yläkanava
+Parent folder	Yläkansio
+Participant {count}	Osallistuja {count}
+Password	Salasana
+Paste	Liitä
+Paste exceeds 8192 bytes.	Liitettävä teksti ylittää 8192 tavua.
+Pause	Tauko
+Pause or resume recording	Keskeytä tallennus tai jatka sitä
+Paused	Tauolla
+Paused while muted	Tauolla mykistyksen ajan
+Pending	Odottaa
+Pending server confirmation	Odottaa palvelimen vahvistusta
+People	Ihmiset
+People  {count}	Ihmiset  {count}
+People and channels	Ihmiset ja kanavat
+People and mail	Ihmiset ja posti
+People in your channel can hear you.	Kanavallasi olevat kuulevat sinut.
+People watching will see names and messages.	Katsojat näkevät nimet ja viestit.
+Permanent	Pysyvä
+Permanent · Stays until deleted	Pysyvä · Säilyy, kunnes poistetaan
+Permission denied	Ei oikeutta
+Permission removed.	Oikeus poistettu.
+Permission saved.	Oikeus tallennettu.
+Permission to talk granted.	Puhelupa annettu.
+Permissions	Oikeudet
+Permissions in this person’s channel at the time of lookup.	Oikeudet tämän henkilön kanavalla hakuhetkellä.
+Person	Henkilö
+Person details	Henkilön tiedot
+Person no longer available.	Henkilö ei ole enää tavoitettavissa.
+Person volume	Henkilön voimakkuus
+Picture file	Kuvatiedosto
+Picture preview	Kuvan esikatselu
+Picture removed.	Kuva poistettu.
+Picture updated.	Kuva päivitetty.
+Picture was removed	Kuva on poistettu
+Ping	Ping
+Ping good	Hyvä ping
+Ping poor	Huono ping
+Ping unavailable	Ping ei ole saatavilla
+Ping unstable	Epävakaa ping
+Ping variation	Pingin vaihtelu
+Ping {latency}	Ping {latency}
+Pink	Pinkki
+Games and sports	Pelit ja urheilu
+Play	Soita
+Play to {room}	Soita kanavalle {room}
+Play {name} to {room}	Soita {name} kanavalle {room}
+Playing	Soi
+Playing {name}	Soi: {name}
+Playing {name} · You hear it too	Soi: {name} · Kuulet sen myös itse
+Playing · {name}	Soi · {name}
+Please wait for the current transfer and try again.	Odota nykyisen siirron valmistumista ja yritä uudelleen.
+Please wait…	Odota…
+PNG or JPEG · Max 8 MB and 4096×4096	PNG tai JPEG · Enintään 8 Mt ja 4096×4096
+# Send an attention request
+Poke	Tökkää
+Poke sent to {name}	Tökkäsit: {name}
+Poke {name}	Tökkää: {name}
+Poor	Huono
+Preset	Esiasetus
+Press a key	Paina näppäintä
+Press a key combination. Esc cancels.	Paina näppäinyhdistelmää. Esc peruuttaa.
+Press a key. Backspace clears it.	Paina näppäintä. Askelpalautin tyhjentää sen.
+Press again	Paina taas
+Press Enter again.	Paina Enter uudelleen.
+Press Enter to save or Esc to discard.	Enter tallentaa, Esc hylkää.
+Press Enter to save the name.	Tallenna nimi painamalla Enter.
+Press keys	Paina näppäimiä
+Preview	Esikatselu
+Preview hidden	Esikatselu piilotettu
+Preview locally	Esikuuntele paikallisesti
+Preview sound	Esikuuntele ääni
+Preview {name} · Only you	Esikuuntele {name} · Vain sinä
+Preview · Only you	Esikuuntelu · Vain sinä
+Preview · Only you hear {pad_label}	Esikuuntelu · Vain sinä kuulet: {pad_label}
+Preview · Voice in {name}	Esikuuntelu · Puhe kanavalla {name}
+Previous chat	Edellinen chat
+Previous page	Edellinen sivu
+Previous results	Edelliset tulokset
+Previous sounds	Edelliset äänet
+Priority speaker for me	Priorisoi puhuja minulle
+Privacy	Yksityisyys
+Private	Yksityinen
+Private details hidden	Yksityiset tiedot piilotettu
+Private draft · {name} · {address}	Yksityinen luonnos · {name} · {address}
+Private message	Yksityisviesti
+Private messages	Yksityisviestit
+Private test build	Yksityinen testiversio
+Private to	Yksityisesti
+Private · Ctrl+Enter	Yksityinen · Ctrl+Enter
+Private · Not visible	Yksityinen · Ei näkyvissä
+Private · Offline	Yksityinen · Offline
+Private · Only the two of you can read this	Yksityinen · Vain te kaksi voitte lukea tämän
+Privilege key	Oikeusavain
+Privilege key accepted.	Oikeusavain hyväksyttiin.
+Privilege keys	Oikeusavaimet
+# User profile
+Profile	Profiili
+Programs you run can read these files.	Käyttämäsi ohjelmat voivat lukea näitä tiedostoja.
+Public servers	Julkiset palvelimet
+Purple	Violetti
+Push to talk	Push-to-talk
+Push to talk works in other apps. Click to change.	Push-to-talk toimii muissa sovelluksissa. Muuta klikkaamalla.
+Push to talk works only in Bloody TS. Click for settings.	Push-to-talk toimii vain Bloody TS:ssä. Avaa asetukset klikkaamalla.
+Push to talk works only while Bloody TS is in front.	Push-to-talk toimii vain, kun Bloody TS on etualalla.
+Put back	Palauta
+Quality must be between 0 and 10.	Laadun pitää olla välillä 0–10.
+Quality {value}	Laatu {value}
+Quality · 0 to 10	Laatu · 0–10
+Queued	Jonossa
+Quiet channel	Hiljennä kanava
+Quiet now · {len}	Hiljennetty nyt · {len}
+Quiet private chat	Hiljennä yksityinen chat
+Quiet server	Hiljennä palvelin
+Quiet stops alerts. Voice and unread counts stay on.	Hiljennys estää ilmoitukset. Puhe ja lukemattomien laskurit toimivat edelleen.
+Quiet until turned off	Hiljennetty, kunnes otetaan pois päältä
+# Mute notifications until a local time
+Quiet until {stamp}	Hiljennetty {stamp} asti
+Quit	Lopeta
+Quote does not fit in the draft.	Lainaus ei mahdu luonnokseen.
+# TeamSpeak identity security level and number of attempts
+Raising identity level · {level} of {goal} · Attempts {attempts}	Nostetaan identiteetin tasoa · {level}/{goal} · Yrityksiä {attempts}
+React	Reagoi
+React with emoji	Reagoi emojilla
+React · :{name}:	Reagoi · :{name}:
+Reaction limit reached. Remove a reaction first.	Reaktioiden raja on täynnä. Poista ensin jokin reaktio.
+Reactions	Reaktiot
+Reactions and typing	Reaktiot ja kirjoittaminen
+Read mentions	Luetut maininnat
+Read only. Esc opens Channels.	Vain luku. Esc avaa kanavat.
+Ready for another round?	Otetaanko vielä yksi erä?
+Reason	Syy
+Reason (optional)	Syy (valinnainen)
+Reason · {len} / 80 bytes	Syy · {len} / 80 tavua
+Reassign & delete	Siirrä ja poista
+Reassign {count} to {name} before deleting this identity.	Siirrä kirjanmerkit ({count}) identiteetille {name} ennen tämän identiteetin poistamista.
+Recent	Viimeisimmät
+Recent activity	Viimeisimmät tapahtumat
+Recent activity · {server}	Viimeisimmät tapahtumat · {server}
+Recent and suggested	Viimeisimmät ja ehdotetut
+Recipient ID · {uid}	Vastaanottajan ID · {uid}
+Reconnect	Yhdistä uudelleen
+Reconnect stopped.	Uudelleenyhdistäminen lopetettu.
+Reconnect stopped. Drafts kept.	Uudelleenyhdistäminen lopetettu. Luonnokset säilyivät.
+Reconnect to continue browsing files.	Yhdistä uudelleen, niin voit jatkaa tiedostojen selaamista.
+Reconnect to open this inbox.	Yhdistä uudelleen, niin voit avata nämä saapuneet viestit.
+Reconnect to the original server or copy the draft.	Yhdistä uudelleen alkuperäiseen palvelimeen tai kopioi luonnos.
+Reconnect to {voice_host}	Yhdistä uudelleen: {voice_host}
+Reconnected	Yhdistetty uudelleen
+Reconnected · Microphone off	Yhdistetty uudelleen · Mikrofoni pois
+Reconnected. Previous channel unavailable.	Yhdistetty uudelleen. Edellinen kanava ei ole käytettävissä.
+Reconnecting in {seconds} s	Yhdistetään uudelleen {seconds} s kuluttua
+Reconnecting · Attempt {number}	Yhdistetään uudelleen · Yritys {number}
+Record conversation…	Tallenna keskustelu…
+Record · {recording_server}	Tallenna · {recording_server}
+# Settings heading or page name. Use a noun, not an activity in progress.
+Recording (heading)	Tallennus
+# Live status on a person who is recording.
+Recording	Tallentaa
+Recording controls · {recording_server}	Tallennuksen ohjaimet · {recording_server}
+Recording · Stop	Tallennetaan · Lopeta
+Recording · {state}	Tallennetaan · {state}
+Recovered draft · {name}	Palautettu luonnos · {name}
+Redo	Tee uudelleen
+Reduce background noise	Vähennä taustamelua
+Reduce echo	Vähennä kaikua
+Reduce motion	Vähennä liikettä
+Refresh	Päivitä
+Refresh the list to copy this key.	Päivitä luettelo, niin voit kopioida avaimen.
+Registering with Hyprland…	Rekisteröidään Hyprlandiin…
+Rejected	Hylätty
+# Time the microphone stays on after key-up
+Release delay	Vapautusviive
+Release the talk key first.	Vapauta ensin puhenäppäin.
+Release to return to your usual talk mode.	Vapauta, niin palaat tavalliseen puhetilaasi.
+Release to stop	Vapauta
+Release {chord_label}	Vapauta {chord_label}
+Release {chord_label} to stop	Lopeta vapauttamalla {chord_label}
+Reload settings	Lataa asetukset uudelleen
+Remember on this computer	Muista tällä tietokoneella
+Remind me	Muistuta minua
+Reminder cleared	Muistutus poistettu
+Reminder set · Inbox	Muistutus asetettu · Saapuneet
+Reminder · {author} · {place}	Muistutus · {author} · {place}
+Reminders	Muistutukset
+Remove	Poista
+Remove #{name}. Channel no longer exists.	Poista #{name}. Kanavaa ei enää ole.
+Remove #{name}. Channel renamed.	Poista #{name}. Kanava on nimetty uudelleen.
+Remove a contact first. Limit 256.	Poista ensin jokin yhteystieto. Enintään 256.
+Remove a shortcut or sound first.	Poista ensin jokin pikanäppäin tai ääni.
+Remove an older handled copy first.	Poista ensin vanhempi käsitelty kopio.
+Remove finished transfers first.	Poista ensin valmiit siirrot.
+Remove friend	Poista kavereista
+Remove from folder	Poista kansiosta
+Remove from list	Poista listalta
+Remove from saved	Poista tallennetuista
+Remove guest password?	Poistetaanko vierassalasana?
+Remove my priority	Poista priorisointini
+Remove password	Poista salasana
+Remove permission	Poista oikeus
+Remove picture	Poista kuva
+Remove quote	Poista lainaus
+Remove server?	Poistetaanko palvelin?
+Remove server…	Poista palvelin…
+Remove these people from this server?	Poistetaanko nämä ihmiset palvelimelta?
+Remove this key for {name}?	Poistetaanko tämä avain: {name}?
+Remove {actor}’s complaint about {title}?	Poistetaanko käyttäjän {actor} valitus käyttäjästä {title}?
+Remove {label}	Poista {label}
+Remove {name} from {name2}.	Potki {name} kanavalta {name2}.
+Remove {name} from {title}?	Poistetaanko {name} ryhmästä {title}?
+Rename	Nimeä uudelleen
+Rename group	Nimeä ryhmä uudelleen
+Rename identity	Nimeä identiteetti uudelleen
+Rename server	Nimeä palvelin uudelleen
+Rename sound · Enter to save	Nimeä ääni uudelleen · Enter tallentaa
+Rename {name}	Nimeä uudelleen: {name}
+Renamed	Nimetty uudelleen
+Repair the contacts file before editing contacts.	Korjaa yhteystietotiedosto ennen yhteystietojen muokkaamista.
+Replace	Korvaa
+Replace the existing local file?	Korvataanko nykyinen paikallinen tiedosto?
+Reply	Vastaa
+Replying to {colon}	Vastaat: {colon}
+Report {name}	Ilmianna {name}
+Request	Pyydä
+Request limit reached.	Pyyntöjen raja on täynnä.
+Request rejected.	Pyyntö hylättiin.
+Request sent.	Pyyntö lähetetty.
+Requested	Pyydetty
+Required	Pakollinen
+Resend is off.	Uudelleenlähetys on pois päältä.
+Resend original	Lähetä alkuperäinen uudelleen
+Resending may create a duplicate.	Uudelleenlähetys voi luoda kaksoiskappaleen.
+Reserved key. Press another key or Esc.	Varattu näppäin. Paina toista näppäintä tai Esc.
+Reset	Palauta
+Resolve delivery before editing.	Selvitä perillemeno ennen muokkausta.
+Resolve this chat’s previous message first.	Selvitä ensin tämän chatin edellinen viesti.
+Restore	Palauta
+Restore and close	Palauta ja sulje
+Restore backup	Palauta varmuuskopio
+Restore defaults	Palauta oletukset
+Restore private keys	Palauta yksityiset avaimet
+Restore the identities file before editing identities.	Palauta identiteettitiedosto ennen identiteettien muokkaamista.
+Restored	Palautettu
+Restored the key for {name}.	Avain palautettu: {name}.
+Restoring replaces settings and closes Bloody TS. Only open a file you trust.	Palautus korvaa asetukset ja sulkee Bloody TS:n. Avaa vain tiedosto, johon luotat.
+Results	Tulokset
+Resume	Jatka
+Resume offline sample	Jatka offline-esimerkkiä
+Resume sample	Jatka esimerkkiä
+Resume the sample and clear its drafts before connecting.	Jatka esimerkkiä ja tyhjennä sen luonnokset ennen yhdistämistä.
+Retry	Uudelleen
+Retry audio	Yritä ääntä uudelleen
+Retry picture	Yritä kuvaa uudelleen
+Retry · Space	Uudelleen · Välilyönti
+Return from away	Palaa paikalle
+Returning to channel…	Palataan kanavalle…
+Review	Tarkista
+Review invitation	Tarkista kutsu
+Review messages to free space.	Vapauta tilaa tarkistamalla viestit.
+Review resend	Tarkista uudelleenlähetys
+Review unsent messages	Tarkista lähettämättömät viestit
+Review · {delivery_title}	Tarkista · {delivery_title}
+Right	Oikea
+Roster unavailable	Henkilöluettelo ei ole käytettävissä
+Same as system	Sama kuin järjestelmä
+# Keep changes
+Save	Tallenna
+Save a bookmark in Bloody TS to connect here.	Tallenna kirjanmerkki Bloody TS:ssä, niin voit yhdistää täältä.
+Save as	Tallenna nimellä
+Save bookmark	Tallenna kirjanmerkki
+Save keywords	Tallenna avainsanat
+Save message	Tallenna viesti
+Save permission	Tallenna oikeus
+Save recording	Tallenna nauhoitus
+Save to	Tallennuspaikka
+Saved	Tallennettu
+Saved messages	Tallennetut viestit
+Saved messages do not expire.	Tallennetut viestit eivät vanhene.
+Saved to {path}	Tallennettu: {path}
+Saved until you remove them	Tallessa, kunnes poistat ne
+Saved · {amount}	Tallennettu · {amount}
+Saved · {label}	Tallennettu · {label}
+Scroll  ·  Line {start1} of {len}	Vieritä  ·  Rivi {start1}/{len}
+Scroll · {start1} of {len}	Vieritä · {start1}/{len}
+Search	Haku
+Search channels, people, messages and servers	Etsi kanavia, ihmisiä, viestejä ja palvelimia
+Search limit is 64 characters.	Haun enimmäispituus on 64 merkkiä.
+Search people and channels	Etsi ihmisiä ja kanavia
+Search permissions	Etsi oikeuksia
+Search · {chord_label}	Haku · {chord_label}
+Searching	Haetaan
+Searching messages	Haetaan viestejä
+See the licences folder beside the app.	Katso sovelluksen vieressä olevaa lisenssikansiota.
+Select	Valitse
+Select all	Valitse kaikki
+Select another person.	Valitse toinen henkilö.
+Selected channels	Valitut kanavat
+Selected · {name}	Valittu · {name}
+Selecting a channel here only changes its alerts.	Kanavan valinta tässä muuttaa vain sen ilmoituksia.
+Selection changed. Choose the target again.	Valinta muuttui. Valitse kohde uudelleen.
+Selection changed. Open the menu again.	Valinta muuttui. Avaa valikko uudelleen.
+Selection no longer available.	Valinta ei ole enää käytettävissä.
+Semi-perm.	Puolipysyvä
+Semi-permanent	Puolipysyvä
+Semi-permanent · Until server restart	Puolipysyvä · Palvelimen uudelleenkäynnistykseen asti
+Send	Lähetä
+Send a complaint to the server administrators.	Lähetä valitus palvelimen ylläpitäjille.
+Send a private message below.	Lähetä yksityisviesti alla.
+Send complaint	Lähetä valitus
+Send file	Lähetä tiedosto
+Send file to {channel_title}	Lähetä tiedosto kanavalle {channel_title}
+Send file to {title} · {path}	Lähetä tiedosto: {title} · {path}
+Send files · Enter	Lähetä tiedostot · Enter
+Send message	Lähetä viesti
+Send or cancel files before adding more.	Lähetä tai peruuta tiedostot ennen kuin lisäät uusia.
+Send text only	Lähetä vain teksti
+Sending as {name} · {voice_host}	Lähetät nimellä {name} · {voice_host}
+Sending {name}	Lähetetään: {name}
+Sent messages cannot be recalled.	Lähetettyjä viestejä ei voi perua.
+Sent {file}.	Lähetetty: {file}.
+Separate tracks	Erilliset raidat
+Separate with commas · Enter saves · Esc cancels	Erota pilkuilla · Enter tallentaa · Esc peruuttaa
+September	syyskuuta
+Server	Palvelin
+Server  Draft	Palvelin  Luonnos
+Server  {count_label}	Palvelin  {count_label}
+Server accepted	Palvelin hyväksyi
+Server address	Palvelimen osoite
+Server address not found	Palvelimen osoitetta ei löytynyt
+Server address or invite link	Palvelimen osoite tai kutsulinkki
+Server alerts	Palvelimen ilmoitukset
+Server changed. Open the bookmark again.	Palvelin muuttui. Avaa kirjanmerkki uudelleen.
+Server chat	Palvelinchat
+Server default	Palvelimen oletus
+Server details	Palvelimen tiedot
+Server folder	Palvelinkansio
+Server group	Palvelinryhmä
+Server group added.	Palvelinryhmä lisätty.
+Server group changed.	Palvelinryhmä vaihdettu.
+Server group removed.	Palvelinryhmä poistettu.
+Server groups	Palvelinryhmät
+Server invitation	Palvelinkutsu
+Server kick accepted.	Henkilö potkittiin palvelimelta.
+Server list full. Remove a server first.	Palvelinluettelo on täynnä. Poista ensin jokin palvelin.
+Server name	Palvelimen nimi
+Server not found. Check the address and spelling.	Palvelinta ei löytynyt. Tarkista osoite ja kirjoitusasu.
+Server options	Palvelimen vaihtoehdot
+Server password	Palvelimen salasana
+Server removed · Ctrl+Z to undo	Palvelin poistettu · Ctrl+Z kumoaa
+Server settings	Palvelimen asetukset
+Server settings saved.	Palvelimen asetukset tallennettu.
+Server stopped	Palvelin pysäytettiin
+Server volume	Palvelimen voimakkuus
+Server volume · Double-click to reset	Palvelimen voimakkuus · Palauta kaksoisklikkaamalla
+Server welcome	Palvelimen tervehdys
+Server · {server}	Palvelin · {server}
+Servers	Palvelimet
+Servers {number}	Palvelimet {number}
+Session	Istunto
+Session limit reached.	Istuntojen raja on täynnä.
+Session timed out	Istunto aikakatkaistiin
+# Apply the value
+Set	Aseta
+Set away	Merkitse poissa olevaksi
+Set away message	Aseta poissaoloviesti
+Set key	Aseta näppäin
+Set only	Vain asetetut
+Set talk power above 0 to moderate.	Moderoi asettamalla Talk Power yli nollan (0).
+Settings	Asetukset
+Settings could not be saved	Asetuksia ei voitu tallentaa
+Settings folder unavailable.	Asetuskansio ei ole käytettävissä.
+Shift+Up/Down	Shift+Ylös/Alas
+Shift+↑ ↓	Shift+↑ ↓
+Shortcut already in use.	Pikanäppäin on jo käytössä.
+Shortcut changed · Left your config alone	Pikanäppäin vaihdettu · Omiin määrityksiisi ei koskettu
+Shortcut was edited · Check Hyprland settings	Pikanäppäintä on muokattu · Tarkista Hyprlandin asetukset
+Shortcuts	Pikanäppäimet
+Shorten the message to 1024 bytes.	Lyhennä viesti 1024 tavuun.
+Shorten the reason to 80 bytes.	Lyhennä syy 80 tavuun.
+Shorten the topic or description.	Lyhennä aihetta tai kuvausta.
+Show details	Näytä tiedot
+Show host message	Näytä isännän viesti
+Show less	Näytä vähemmän
+Show more	Näytä enemmän
+Show on click only	Näytä vain klikattaessa
+Show once	Näytä kerran
+Show picture	Näytä kuva
+Show preview	Näytä esikatselu
+Show private details?	Näytetäänkö yksityiset tiedot?
+Show server banner	Näytä palvelimen banneri
+Show typing notices	Näytä, kun joku kirjoittaa
+Side buttons are available for Push to talk.	Sivupainikkeita voi käyttää push-to-talkiin.
+Signs	Merkit
+# Permission flag
+Skip	Ohita
+Skip interface animations.	Ohita käyttöliittymän animaatiot.
+Skip · Negate	Ohita · Negaatio
+Small voice window	Pieni puheikkuna
+Small voice window off	Pieni puheikkuna pois päältä
+Small voice window on when you switch apps	Pieni puheikkuna esiin, kun vaihdat sovellusta
+Snooze 1 hour	Torkuta 1 tunti
+Snooze 10 min	Torkuta 10 min
+Snooze or mark done	Torkuta tai merkitse valmiiksi
+So your last word is not cut off.	Viimeinen sanasi ei katkea kesken.
+Soft	Pehmeä
+Soften fans, keyboards and street noise.	Vaimenna tuulettimet, näppäimistöt ja kadun melu.
+Softer	Hiljemmalle
+Some data couldn’t be read	Osaa tiedoista ei voitu lukea
+Some emoji are missing. Install Noto Color Emoji and reopen the app.	Osa emojeista puuttuu. Asenna Noto Color Emoji ja avaa sovellus uudelleen.
+Some may already have arrived.	Osa on voinut jo mennä perille.
+Some TeamSpeak 3 data couldn’t be read. Close TeamSpeak 3 and try again. Locked or unsupported items stay behind.	Osaa TeamSpeak 3:n tiedoista ei voitu lukea. Sulje TeamSpeak 3 ja yritä uudelleen. Lukittuja tai tuettomia kohteita ei tuoda.
+# Playback
+Sound	Ääni
+Sound is off · {chord_label} to enable	Ääni on pois päältä · Ota käyttöön: {chord_label}
+Sound louder	Ääni kovemmalle
+Sound name	Äänen nimi
+Sound off	Ääni pois
+Sound options	Äänen asetukset
+Sound removed · Ctrl+Z to undo	Ääni poistettu · Ctrl+Z kumoaa
+Sound restored.	Ääni palautettu.
+Sound set	Äänisarja
+sound set cues background noise comfort volume	äänisarja merkkiäänet taustamelu kohina voimakkuus
+Sound softer	Ääni hiljemmalle
+Sound unavailable · Using the built-in cue	Ääni ei ole käytettävissä · Käytetään valmista merkkiääntä
+Sound · {level}%	Ääni · {level} %
+# Audio clips
+Soundboard	Äänipaneeli
+Soundboard settings	Äänipaneelin asetukset
+Soundboard · Open {listener_title} to play	Äänipaneeli · Soita avaamalla {listener_title}
+Sounds	Äänet
+Sounds · {count} · Choose a sound to preview it.	Äänet · {count} · Esikuuntele valitsemalla ääni.
+Space to retry · Enter to change key	Välilyönti yrittää uudelleen · Enter vaihtaa näppäimen
+Space to use this channel · Enter to change key	Välilyönti käyttää tätä kanavaa · Enter vaihtaa näppäimen
+Speak above this level to open the mic.	Mikki avautuu, kun puhut tätä tasoa kovempaa.
+Speak to check your level.	Testaa taso puhumalla.
+Speak to check your level. Only you see this meter.	Testaa taso puhumalla. Vain sinä näet mittarin.
+Speakers	Kaiuttimet
+Speaking	Puhumassa
+Start Bloody TS	Käynnistä Bloody TS
+Start channel	Aloituskanava
+Start in	Aloituspaikka
+Start recording	Aloita tallennus
+Starting recording…	Aloitetaan tallennusta…
+Stop	Lopeta
+Stop channel playback before previewing.	Lopeta toisto kanavalle ennen esikuuntelua.
+Stop listening to {name}	Lopeta kuuntelu: {name}
+Stop preview	Lopeta esikuuntelu
+Stop reconnecting	Lopeta uudelleenyhdistäminen
+Stop recording	Lopeta tallennus
+Stop test	Lopeta testi
+Stopping recording…	Lopetetaan tallennusta…
+Subchannels	Alikanavat
+Subject	Aihe
+Switch talk mode	Vaihda puhetila
+Switch voice	Siirrä puhe
+Switch voice from {source}?	Siirretäänkö puhe pois: {source}?
+System	Järjestelmä
+Tab   Message	Tab   Viesti
+Tab changes the filter	Tab vaihtaa suodatinta
+# Voice action
+Talk	Puhu
+Talk here · {name}	Puhu täällä · {name}
+Talk here · {server_title_for}	Puhu täällä · {server_title_for}
+Talk power	Talk Power
+Talk power must be between 0 and 75.	Talk Power -arvon pitää olla välillä 0–75.
+Talk power · 0 to 75	Talk Power · 0–75
+Talk with friends on any TeamSpeak 3 server.	Puhu kavereiden kanssa millä tahansa TeamSpeak 3 -palvelimella.
+# Settings heading or page name. Use a noun, not an activity in progress.
+Talking (heading)	Puhe
+# Active speaker status in the dock, Find and the desktop bar.
+Talking	Puhuu
+Talking in {channel}	Puhuu kanavalla {channel}
+Talking with you	Puhuu kanssasi
+Target unavailable or busy.	Kohde ei ole käytettävissä tai on varattu.
+Teal	Sinivihreä
+TeamSpeak can’t send pictures in private chats. Send one in a channel.	TeamSpeak ei voi lähettää kuvia yksityisissä chateissa. Lähetä kuva kanavalla.
+TeamSpeak connections are unavailable in this build.	TeamSpeak-yhteydet eivät ole käytettävissä tässä versiossa.
+TeamSpeak error {code}	TeamSpeak-virhe {code}
+TeamSpeak identity	TeamSpeak-identiteetti
+TeamSpeak identity file	TeamSpeak-identiteettitiedosto
+TeamSpeak is unavailable. Local tests only. Voice is off.	TeamSpeak ei ole käytettävissä. Vain paikallisia testejä. Puhe on pois päältä.
+TeamSpeak only shows messages sent while you’re here.	TeamSpeak näyttää vain viestit, jotka lähetetään täällä ollessasi.
+TeamSpeak sends no earlier messages.	TeamSpeak ei lähetä aiempia viestejä.
+TeamSpeak test servers	TeamSpeakin testipalvelimet
+TeamSpeak unavailable.	TeamSpeak ei ole käytettävissä.
+TeamSpeak’s short name service is not answering. Try again in a few minutes, or use the full server address.	TeamSpeakin lyhytnimipalvelu ei vastaa. Yritä uudelleen muutaman minuutin päästä tai käytä palvelimen koko osoitetta.
+Tell them why	Kerro syy
+Temporary	Väliaikainen
+Temporary · Disappears when empty	Väliaikainen · Katoaa, kun tyhjenee
+Test	Testaa
+Test relay	Testivälittäjä
+Test relay   ·   Local messages only	Testivälittäjä   ·   Vain paikallisia viestejä
+Test relay   ·   Only clients on this computer receive messages.	Testivälittäjä   ·   Vain tämän tietokoneen clientit saavat viestit.
+Test relay   ·   Voice off	Testivälittäjä   ·   Puhe pois päältä
+Test relay  {address}	Testivälittäjä  {address}
+Test sound	Testaa ääni
+Test your audio locally.	Testaa ääni paikallisesti.
+Testing locally	Testataan paikallisesti
+Testing locally · Mic off on server	Testataan paikallisesti · Mikki pois palvelimella
+Text and copies here will be lost.	Täällä oleva teksti ja kopiot menetetään.
+Text kept here will be lost.	Täällä säilytetty teksti menetetään.
+Text on other servers will be lost.	Muiden palvelinten teksti menetetään.
+Text size	Tekstin koko
+That address is too long.	Osoite on liian pitkä.
+That file does not exist.	Tiedostoa ei ole.
+That nickname is in use. Choose another nickname.	Nimimerkki on käytössä. Valitse toinen.
+The channel list changed. Open the menu again.	Kanavaluettelo muuttui. Avaa valikko uudelleen.
+The connection changed. Cancel and try again.	Yhteys muuttui. Peruuta ja yritä uudelleen.
+The connection changed. Reopen this page from the server.	Yhteys muuttui. Avaa tämä sivu uudelleen palvelimelta.
+The destination or draft changed. Emoji not inserted.	Vastaanottaja tai luonnos muuttui. Emojia ei lisätty.
+The file changed. Download it again.	Tiedosto muuttui. Lataa se uudelleen.
+The file size changed. Download it again.	Tiedoston koko muuttui. Lataa se uudelleen.
+The file transfer stopped unexpectedly.	Tiedostonsiirto pysähtyi yllättäen.
+The invitation will stop working.	Kutsu lakkaa toimimasta.
+The newer draft stays unchanged.	Uudempi luonnos pysyy ennallaan.
+The server cannot find that path.	Palvelin ei löydä polkua.
+The server controls who can read and send files.	Palvelin päättää, kuka voi lukea ja lähettää tiedostoja.
+The server did not answer. Check the address and port, then try again.	Palvelin ei vastannut. Tarkista osoite ja portti ja yritä uudelleen.
+The server does not allow this file operation.	Palvelin ei salli tätä tiedostotoimintoa.
+The server has not confirmed the upload. Refresh to check.	Palvelin ei ole vahvistanut lähetystä. Tarkista päivittämällä.
+The server is full. Try again when someone leaves.	Palvelin on täynnä. Yritä uudelleen, kun joku poistuu.
+The server refused that nickname. Choose another nickname.	Palvelin hylkäsi nimimerkin. Valitse toinen.
+The server refused the connection. Ask its administrator about the error below.	Palvelin hylkäsi yhteyden. Kysy alla olevasta virheestä palvelimen ylläpitäjältä.
+The server refused this request.	Palvelin hylkäsi pyynnön.
+The server refused your picture change. {reason}	Palvelin hylkäsi kuvan vaihdon. {reason}
+The server rejected this identity	Palvelin hylkäsi tämän identiteetin
+The server returned an invalid name.	Palvelin palautti virheellisen nimen.
+Theme	Teema
+There are no changes to save.	Ei tallennettavia muutoksia.
+Things	Esineet
+This affects every server. You cannot undo it.	Tämä vaikuttaa kaikkiin palvelimiin. Sitä ei voi kumota.
+This can change your own access. Make sure another administrator can restore it.	Tämä voi muuttaa omia oikeuksiasi. Varmista, että toinen ylläpitäjä voi palauttaa ne.
+This can turn message history on or off and change how long messages are kept.	Tämä voi kytkeä viestihistorian päälle tai pois ja muuttaa viestien säilytysaikaa.
+This can’t be undone.	Tätä ei voi kumota.
+This changes their permissions on the server.	Tämä muuttaa henkilön oikeuksia palvelimella.
+This changes who can connect. Check the password before saving.	Tämä muuttaa sitä, kuka voi yhdistää. Tarkista salasana ennen tallennusta.
+This changes your permissions on the server.	Tämä muuttaa oikeuksiasi palvelimella.
+This channel	Tämä kanava
+This channel changed. Cancel and select it again.	Kanava muuttui. Peruuta ja valitse se uudelleen.
+This channel doesn’t allow uploads.	Kanava ei salli tiedostojen lähettämistä.
+This channel is full.	Kanava on täynnä.
+This channel may not allow uploads.	Kanava ei ehkä salli tiedostojen lähettämistä.
+This chat	Tämä chat
+this chat	tämä chat
+This connection only    Tab  Filter	Vain tämä yhteys    Tab  Suodatin
+This destination is offline.	Vastaanottaja on offline.
+This evening · 18:00	Tänä iltana · 18:00
+This forgets the bookmark, visit history and saved identity for this address.	Tämä unohtaa osoitteen kirjanmerkin, käyntihistorian ja tallennetun identiteetin.
+This identity is already in your list.	Identiteetti on jo luettelossasi.
+This is {channel_title}	Tämä on {channel_title}
+this list	tämä lista
+This may already have arrived.	Tämä on voinut jo mennä perille.
+This mode disconnects people after showing the host message.	Tämä tila katkaisee ihmisten yhteyden, kun isännän viesti on näytetty.
+This name is in use.	Nimi on käytössä.
+This only clears the warning here.	Tämä poistaa vain täällä näkyvän varoituksen.
+This permanently deletes the private key. Without a backup you will lose access to your server groups, permissions and local conversations.	Tämä poistaa yksityisen avaimen pysyvästi. Ilman varmuuskopiota menetät palvelinryhmäsi, oikeutesi ja paikalliset keskustelusi.
+This person is no longer available on that server.	Henkilö ei ole enää tavoitettavissa palvelimella.
+This person moved.	Henkilö vaihtoi kanavaa.
+This server	Tämä palvelin
+this server	tämä palvelin
+This server sent something Bloody TS does not understand yet, so the connection was closed.	Palvelin lähetti jotain, mitä Bloody TS ei vielä ymmärrä, joten yhteys suljettiin.
+This server’s identity has changed. It may have been reinstalled, or someone may be intercepting the connection.	Palvelimen identiteetti on muuttunut. Se on voitu asentaa uudelleen, tai joku voi yrittää kaapata yhteyden.
+This session   Tab  Filter   Enter  Person   Ctrl+Enter  Channel	Tämä istunto   Tab  Suodatin   Enter  Henkilö   Ctrl+Enter  Kanava
+This session and up to {days} days back	Tämä istunto ja enintään {days} päivää taaksepäin
+This session only	Vain tämä istunto
+This site will see your IP address.	Sivusto näkee IP-osoitteesi.
+This text will be deleted.	Teksti poistetaan.
+Time unknown	Aika tuntematon
+To	Vastaanottaja
+To keep your server permissions on another computer, include your private keys and protect the backup with a password.	Jos haluat säilyttää palvelinoikeutesi toisella tietokoneella, ota mukaan yksityiset avaimesi ja suojaa varmuuskopio salasanalla.
+To {name}	Vastaanottaja: {name}
+Today	Tänään
+Today {stamp}	Tänään {stamp}
+Tomorrow	Huomenna
+Tomorrow · 09:00	Huomenna · 09:00
+Too many messages	Liikaa viestejä
+Top matches	Parhaat osumat
+Topic	Aihe
+tracks wav	raidat wav
+Traffic in	Saapuva liikenne
+Traffic out	Lähtevä liikenne
+Transfers	Siirrot
+Transfers · {len}	Siirrot · {len}
+Trust new identity and connect	Luota uuteen identiteettiin ja yhdistä
+Try again	Yritä uudelleen
+Try another name or a shorter search.	Kokeile toista nimeä tai lyhyempää hakua.
+Try another name or filter.	Kokeile toista nimeä tai suodatinta.
+Try another word or fewer filters.	Kokeile toista sanaa tai vähennä suodattimia.
+Try searching after a few messages.	Kokeile hakua, kun viestejä on kertynyt muutama.
+ts.example.com or ts3server://…	ts.example.com tai ts3server://…
+TS3 default	TS3-oletus
+Turn off	Poista käytöstä
+Turn off Channel Commander	Poista Channel Commander käytöstä
+Turn off history and delete it?	Poistetaanko historia käytöstä ja tyhjennetäänkö se?
+Turn off in other apps · Space	Poista käytöstä muissa sovelluksissa · Välilyönti
+Turn off voice activation first.	Poista ensin ääniaktivointi käytöstä.
+Turn on	Ota käyttöön
+Turn on ({chord_label})	Ota käyttöön ({chord_label})
+Turn on sound first.	Ota ensin äänet käyttöön.
+Turn on sound to listen.	Ota äänet käyttöön, niin voit kuunnella.
+Turn on sound to preview.	Ota äänet käyttöön, niin voit esikuunnella.
+Turn on the mic to play to the channel.	Avaa mikki, niin voit soittaa kanavalle.
+Turn sound on to hear yourself.	Ota äänet käyttöön, niin kuulet itsesi.
+Turn your mic on to play to the channel. Previews work without it.	Avaa mikki, niin voit soittaa kanavalle. Esikuuntelu toimii ilman sitä.
+Turn your sound on to use the soundboard.	Ota äänet käyttöön, niin voit käyttää äänipaneelia.
+Type a message first.	Kirjoita ensin viesti.
+Type a name and press Enter.	Kirjoita nimi ja paina Enter.
+Type a new password	Kirjoita uusi salasana
+Type a reply first.	Kirjoita ensin vastaus.
+Type or click the field.	Kirjoita tai klikkaa kenttää.
+Type or paste a WAV path	Kirjoita tai liitä WAV-polku
+Typing is held. Press Esc to continue.	Kirjoitus on pysäytetty. Jatka painamalla Esc.
+Unassigned	Ei määritetty
+Unassigned input	Teksti ilman vastaanottajaa
+Unassigned keys work only in Bloody TS.	Määrittämättömät näppäimet toimivat vain Bloody TS:ssä.
+Unavailable	Ei käytettävissä
+Unavailable · in-app alerts only	Ei käytettävissä · vain sovelluksen sisäiset ilmoitukset
+Unbind	Poista
+Unblock	Poista esto
+Unblock this person before sending a message.	Poista henkilön esto ennen viestin lähettämistä.
+Uncommitted input	Vahvistamaton teksti
+Unconfirmed. Copy lost on close.	Ei vahvistettu. Kopio menetetään suljettaessa.
+Undo	Kumoa
+Undo old key · {binding}	Kumoa vanha näppäin · {binding}
+Unexpected file response.	Odottamaton tiedostovastaus.
+Unfollow	Lopeta seuraaminen
+Unfollowed channels hide names and counts.	Kanavat, joita et seuraa, piilottavat nimet ja määrät.
+Ungroup servers	Pura palvelinkansio
+Unknown	Tuntematon
+Unknown date · Type YYYY-MM-DD or {yesterday}	Tuntematon päivä · Kirjoita YYYY-MM-DD tai {yesterday}
+Unknown person	Tuntematon henkilö
+Unknown sender	Tuntematon lähettäjä
+Unknown server	Tuntematon palvelin
+Unlimited	Rajaton
+Unlock	Avaa lukitus
+Unmute voice for me	Poista mykistys minulta
+Unmute {server_title_for}	Poista mykistys: {server_title_for}
+Unofficial   ·   Voice off	Epävirallinen   ·   Puhe pois päältä
+Unofficial client for TeamSpeak servers	Epävirallinen client TeamSpeak-palvelimille
+Unofficial Linux client for TeamSpeak 3. No affiliation with TeamSpeak.	Epävirallinen Linux-client TeamSpeak 3:lle. Ei yhteyttä TeamSpeakiin.
+Unread	Lukematon
+Unsent	Lähettämättä
+Unsent draft	Lähettämätön luonnos
+Unsent text and copies will be lost.	Lähettämätön teksti ja kopiot menetetään.
+Unsent text will be lost.	Lähettämätön teksti menetetään.
+Unsent text, including offline mail, will be lost.	Lähettämätön teksti, myös offline-viestit, menetetään.
+Unset	Ei asetettu
+Unstable	Epävakaa
+Unsupported operation	Toimintoa ei tueta
+Until I turn it off	Kunnes poistan käytöstä
+Until removed	Kunnes poistetaan
+Until tomorrow	Huomiseen asti
+Until turned off	Kunnes poistetaan käytöstä
+Until {stamp}	{stamp} asti
+Up Down	Ylös Alas
+Updating your picture	Päivitetään kuvaasi
+Upload first, then send	Lataa ensin palvelimelle, lähetä sitten
+Upload first, then send · Enter	Lataa ensin palvelimelle, lähetä sitten · Enter
+Upload in progress	Lähetys käynnissä
+Upload unconfirmed.	Lähetystä ei ole vahvistettu.
+Use a function key or a free Ctrl or Alt shortcut.	Käytä toimintonäppäintä tai vapaata Ctrl- tai Alt-yhdistelmää.
+Use a nickname of 3 to 30 characters.	Käytä 3–30 merkin nimimerkkiä.
+Use a shorter server name.	Käytä lyhyempää palvelimen nimeä.
+Use a shorter value without extra lines.	Käytä lyhyempää arvoa ilman ylimääräisiä rivejä.
+Use a single file or folder name.	Käytä yhtä tiedoston tai kansion nimeä.
+Use a single line up to 128 bytes.	Käytä yhtä enintään 128 tavun riviä.
+Use a single line.	Käytä yhtä riviä.
+Use a whole number or leave the limit empty.	Käytä kokonaislukua tai jätä raja tyhjäksi.
+Use backup’s history settings	Käytä varmuuskopion historia-asetuksia
+Use bloody-ts control status, watch, show, hide, mic, sound, volume, ptt, away, dnd, join, connect, disconnect or quit.	Käytä: bloody-ts control status, watch, show, hide, mic, sound, volume, ptt, away, dnd, join, connect, disconnect tai quit.
+Use bloody-ts omarchy install or remove.	Käytä: bloody-ts omarchy install tai remove.
+Use current	Käytä nykyistä
+Use HH:MM or a future YYYY-MM-DD HH:MM.	Käytä muotoa HH:MM tai tulevaa aikaa YYYY-MM-DD HH:MM.
+Use in games and other apps	Käytä peleissä ja muissa sovelluksissa
+Use in offline message	Käytä offline-viestissä
+Use in other apps	Käytä muissa sovelluksissa
+Use in other apps · Space	Käytä muissa sovelluksissa · Välilyönti
+Use key	Käytä avain
+Use one line up to {count} characters.	Käytä yhtä riviä, enintään {count} merkkiä.
+Use picture	Käytä kuvaa
+Use privilege key	Käytä oikeusavain
+Use server setting	Käytä palvelimen asetusta
+Use {key} in games and other apps too?	Käytetäänkö {key} myös peleissä ja muissa sovelluksissa?
+Use {key} in other apps?	Käytetäänkö {key} muissa sovelluksissa?
+Used by a whisper list or sound.	Kuiskauslistan tai äänen käytössä.
+Used by sound · {name}	Äänen käytössä · {name}
+Used by the desktop talk shortcut.	Työpöydän puhenäppäimen käytössä.
+Used by whisper · {name}	Kuiskauksen käytössä · {name}
+# A shortcut is already in use
+Used by {name}.	Jo käytössä: {name}.
+Used often	Usein käytetyt
+Valid for	Voimassa
+Value	Arvo
+version licences	versio lisenssit
+View chat	Näytä chat
+View poke	Näytä tökkäys
+View reminders	Näytä muistutukset
+Viewing {name}	Katselet: {name}
+# Settings page for microphone and playback
+Voice	Puhe
+Voice activation	Ääniaktivointi
+Voice activation stays on in other windows.	Ääniaktivointi pysyy päällä muissa ikkunoissa.
+Voice in {name}	Puhe kanavalla {name}
+Voice in {owner}	Puhe: {owner}
+Voice loss · in	Puheen hävikki · sisään
+Voice lost	Puhetta hävinnyt
+Voice off	Puhe pois päältä
+Voice profile	Ääniprofiili
+Voice settings	Ääniasetukset
+Volume	Voimakkuus
+Volume for you	Voimakkuus sinulle
+Wait	Odota
+Wait a moment before reacting again.	Odota hetki ennen kuin reagoit uudelleen.
+Wait before speaking…	Odota ennen kuin puhut…
+Wait for confirmation.	Odota vahvistusta.
+Wait for the current transfer.	Odota nykyisen siirron valmistumista.
+Wait for the previous request, then refresh.	Odota edellisen pyynnön valmistumista ja päivitä sitten.
+Wait for the previous selection to finish.	Odota edellisen valinnan valmistumista.
+Wait for the server and try again.	Odota palvelinta ja yritä uudelleen.
+Wait for the server.	Odota palvelinta.
+Waiting for desktop approval…	Odotetaan työpöydän hyväksyntää…
+Waiting for the server…	Odotetaan palvelinta…
+Waiting for your last session to end…	Odotetaan edellisen istunnon päättymistä…
+# Previous nickname
+Was {name}	Entinen nimi: {name}
+Welcome message	Tervetuloviesti
+Welcome to Bloody TS	Tervetuloa Bloody TS:ään
+What happened?	Mitä tapahtui?
+When voice moves here, switch devices, levels, talk mode, shortcuts and sounds.	Kun puhe siirtyy tänne, vaihda laitteet, tasot, puhetila, pikanäppäimet ja äänet.
+When you switch away · {chord_label}	Kun vaihdat pois · {chord_label}
+# Settings heading or page name. Use a noun, not an activity in progress.
+Whisper (heading)	Kuiskaus
+# Badge when a person is whispering to you.
+Whisper	Kuiskaa
+Whisper from {recipient_name}	Kuiskaus: {recipient_name}
+Whisper keys · known servers only	Kuiskausnäppäimet · vain tunnetut palvelimet
+Whisper · {sending}	Kuiskaus · {sending}
+Whispering	Kuiskaat
+Whispering to {name}	Kuiskaat: {name}
+Whispering to {name} · {detail}	Kuiskaat: {name} · {detail}
+Who may whisper to you	Kuka saa kuiskata sinulle
+Whole number	Kokonaisluku
+# Shortcut group for app windows.
+Windows	Ikkunat
+Without keys, your server permissions won’t move.	Ilman avaimia palvelinoikeutesi eivät siirry.
+Word	Sana
+Working	Käsitellään
+Working on {name}	Käsitellään: {name}
+Working · {done} of {total}	Käsitellään · {done}/{total}
+Write a local draft	Kirjoita paikallinen luonnos
+Write a message	Kirjoita viesti
+Yes	Kyllä
+Yesterday	Eilen
+# Label next to your name
+You	Sinä
+You are already connected to this server with this identity.	Olet jo yhteydessä tähän palvelimeen tällä identiteetillä.
+You are away.	Olet poissa.
+You are back.	Olet taas paikalla.
+You are banned from this server. Contact its administrator.	Sinut on bännätty tältä palvelimelta. Ota yhteyttä sen ylläpitäjään.
+You are in	Olet kanavalla
+You are in {room} on {host}.	Olet kanavalla {room} palvelimella {host}.
+You are muted.	Mikkisi on mykistetty.
+You can review and remember each password at sign-in.	Voit tarkistaa ja tallentaa jokaisen salasanan kirjautuessasi.
+You can write again in this chat.	Voit taas kirjoittaa tähän chattiin.
+You don’t have permission to do this.	Sinulla ei ole oikeutta tehdä tätä.
+You don’t have permission to make this change.	Sinulla ei ole oikeutta tehdä tätä muutosta.
+You don’t have permission to read offline messages.	Sinulla ei ole oikeutta lukea offline-viestejä.
+You don’t have permission to send offline messages.	Sinulla ei ole oikeutta lähettää offline-viestejä.
+You don’t have permission to view this list.	Sinulla ei ole oikeutta nähdä tätä luetteloa.
+You have reminders waiting.	Sinulla on odottavia muistutuksia.
+You listen here	Kuuntelet täällä
+You may need another administrator to restore your access.	Saatat tarvita toisen ylläpitäjän palauttamaan pääsysi.
+You talk in	Puhut kanavalla
+You talk in {room}	Puhut kanavalla {room}
+You talk in {room} on {host}.	Puhut kanavalla {room} palvelimella {host}.
+You were moved	Sinut siirrettiin
+You whisper to	Kuiskaat
+Your account cannot change settings on this server.	Tilisi ei voi muuttaa tämän palvelimen asetuksia.
+your channel	kanavasi
+Your contacts	Yhteystietosi
+Your data	Omat tiedot
+Your desktop reduces motion.	Työpöytäsi vähentää liikettä.
+Your effective permissions here and where they come from.	Voimassa olevat oikeutesi täällä ja mistä ne tulevat.
+Your identity level is too low. Retry to raise it or ask the server administrator for help.	Identiteettisi taso on liian matala. Nosta sitä yrittämällä uudelleen tai pyydä apua palvelimen ylläpitäjältä.
+Your local draft is kept until you close the app. Nothing is sent. Back or Esc returns here.	Paikallinen luonnoksesi säilyy, kunnes suljet sovelluksen. Mitään ei lähetetä. Takaisin tai Esc palaa tänne.
+Your microphone is off.	Mikrofonisi on pois päältä.
+Your microphone works	Mikrofonisi toimii
+Your name for them	Antamasi nimi
+Your previous keys stay in the profile folder.	Aiemmat avaimesi säilyvät profiilikansiossa.
+Your saved messages will stay on this computer.	Tallennetut viestisi pysyvät tällä tietokoneella.
+Your servers	Palvelimesi
+Your whisper lists	Kuiskauslistasi
+You’re all caught up	Olet ajan tasalla
+You’re here with {count} other people. Say hello. @one	Täällä on sinun lisäksesi {count} muu. Sano moi.
+You’re here with {count} other people. Say hello. @other	Täällä on sinun lisäksesi {count} muuta. Sano moi.
+You’re here with {first} and {second}. Say hello.	Täällä ovat myös {first} ja {second}. Sano moi.
+You’re here with {name}. Say hello.	Täällä on myös {name}. Sano moi.
+You’re in this channel.	Olet tällä kanavalla.
+You’re the first one here. Invite a friend.	Olet täällä ensimmäisenä. Kutsu kaveri.
+Zoom	Zoomaus
+{caption} · {config} · {hint} · Ctrl+C to copy	{caption} · {config} · {hint} · Ctrl+C kopioi
+{channel_title} visible again · {stamp}	{channel_title} taas näkyvissä · {stamp}
+{codec}, quality {value}	{codec}, laatu {value}
+{count_label} new   Ctrl+J	{count_label} uutta   Ctrl+J
+{count} bookmarks @one	{count} kirjanmerkki
+{count} bookmarks @other	{count} kirjanmerkkiä
+{count} days @one	{count} päivä
+{count} days @other	{count} päivää
+{count} drafts @one	{count} luonnos
+{count} drafts @other	{count} luonnosta
+{count} found	{count} löytyi
+{count} held items @one	{count} odottava teksti
+{count} held items @other	{count} odottavaa tekstiä
+{count} identities @one	{count} identiteetti
+{count} identities @other	{count} identiteettiä
+{count} messages @one	{count} viesti
+{count} messages @other	{count} viestiä
+{count} new	{count} uutta
+{count} of 16 selected	{count}/16 valittu
+{count} people @one	{count} henkilö
+{count} people @other	{count} henkilöä
+{count} results @one	{count} tulos
+{count} results @other	{count} tulosta
+{count} selected	{count} valittu
+{count} selected · Right-click for actions	{count} valittu · Toiminnot hiiren oikealla painikkeella
+{count} servers @one	{count} palvelin
+{count} servers @other	{count} palvelinta
+{count} unread messages @one	{count} lukematon viesti
+{count} unread messages @other	{count} lukematonta viestiä
+{day} {month}	{day}. {month}
+{done} of {total}	{done}/{total}
+{error} · Only in Bloody TS	{error} · Vain Bloody TS:ssä
+{filter} · Choose a date or type YYYY-MM-DD	{filter} · Valitse päivä tai kirjoita YYYY-MM-DD
+{flag} · Draft	{flag} · Luonnos
+{found} · All servers · {coverage}	{found} · Kaikki palvelimet · {coverage}
+{group} in subchannels will hear you.	Sinut kuulevat alikanavilla: {group}.
+{group} in the parent channel will hear you.	Sinut kuulevat yläkanavalla: {group}.
+{group} in this channel family will hear you.	Sinut kuulevat tässä kanavaperheessä: {group}.
+{group} in this channel will hear you.	Sinut kuulevat tällä kanavalla: {group}.
+{group} on this server will hear you.	Sinut kuulevat tällä palvelimella: {group}.
+{hours} h {minutes} min	{hours} h {minutes} min
+{key} works in Bloody TS only.	{key} toimii vain Bloody TS:ssä.
+{label} · By name	{label} · Nimen mukaan
+{label} · Private	{label} · Yksityinen
+{lead} {room}. You also hear {hear}.	{lead} {room}. Kuulet myös: {hear}.
+{len} more  ·  Next ›	{len} lisää  ·  Seuraava ›
+{len} quiet · Next ends {stamp}	{len} hiljennetty · Seuraava päättyy {stamp}
+{link_host} will see your IP	{link_host} näkee IP-osoitteesi
+{mark} Draft	{mark} Luonnos
+{name} (channel group)	{name} (kanavaryhmä)
+{name} (server group)	{name} (palvelinryhmä)
+{name} (you)	{name} (sinä)
+{name} can come back unless you ban them.	{name} voi palata, ellet anna bänniä.
+{name} is typing…	{name} kirjoittaa…
+{name} is typing…  ·  Bloody TS	{name} kirjoittaa…  ·  Bloody TS
+{name} poked you	{name} tökkäsi sinua
+{name} will be disconnected and cannot return until someone removes the ban.	{name} menettää yhteyden eikä voi palata ennen kuin joku poistaa bännin.
+{name} will see your message at once.	{name} näkee viestisi heti.
+{name} · {count} online	{name} · {count} online
+{n} B/s	{n} t/s
+{n} dB	{n} dB
+{n} kB/s	{n} kt/s
+{n} min	{n} min
+{n} ms	{n} ms
+{n} px	{n} px
+{n} s collected	{n} s kerätty
+{n}%	{n} %
+{people}  ·  Bloody TS	{people}  ·  Bloody TS
+{place} on {server}	{place}, {server}
+{prefix}Files to {channel_title}	{prefix}Tiedostot kanavalle {channel_title}
+{reason} · Stayed in {name}	{reason} · Pysyit kanavalla {name}
+{state} · {done} of {total}	{state} · {done}/{total}
+{summary}. TS3 files stay unchanged.	{summary}. TS3-tiedostot pysyvät ennallaan.
+{tip}  ·  Only Bloody TS users see reactions	{tip}  ·  Vain Bloody TS:n käyttäjät näkevät reaktiot
+{title} · Assigned	{title} · Määritetty
+{title} · Unavailable	{title} · Ei käytettävissä
+{title} · You	{title} · Sinä
+{verb} {chord_label} to join or leave	{verb} {chord_label} ryhmään liittymiseen ja siitä poistumiseen
+← → Tabs   ↑ ↓ Move   Enter Open   Tab Actions	← → Välilehdet   ↑ ↓ Siirry   Enter Avaa   Tab Toiminnot
+↑ ↓  Choose    Enter  Apply    Esc  Cancel	↑ ↓  Valitse    Enter  Käytä    Esc  Peruuta
+↑ ↓  Select     Enter  Open message	↑ ↓  Valitse     Enter  Avaa viesti
+✓ Remove password	✓ Poista salasana

@@ -1,0 +1,64 @@
+namespace sonora
+
+// Only login refusal 521 means an identity may still be attached. Keep
+// the form busy but leave no helper running during the five second wait.
+struct LastSession {
+    until: u64 = 0, due: u64 = 0,
+    address: str = "", pin: str = "", name: str = ""
+}
+
+priv const LAST_SESSION: str = "Waiting for your last session to end…"
+
+priv fn wait_last(mut h: Chat,limit: u64,t: u64) -> bool {
+    if !h.teamspeak || h.connected || h.connecting || h.error_number != "521" {return false}
+    let until = if limit == 0 {t+120000000000} else {limit}
+    if t >= until {return false}
+    h.last = LastSession {until,due:std.num.min(until,t+5000000000),
+        address:h.address.clone(),pin:h.pin.clone(),name:h.name.clone()}
+    h.connecting = true
+    h.status = LAST_SESSION.clone()
+    h.notice = ""
+    h.connect_error = ""
+    true
+}
+
+// Expiry also applies to the final in-flight login. A manual retry gets
+// a new deadline. Connection cancellation always destroys the old one.
+priv fn service_last(mut h: Chat,t: u64) -> bool {
+    if h.last.until == 0 {return false}
+    if t >= h.last.until {
+        let reason = readable_error(mut h,"TeamSpeak error 521")
+        offline(mut h,reason)
+        h.notice = reason
+        return true
+    }
+    if h.last.due == 0 || t < h.last.due {return false}
+    if h.address != h.last.address || h.name != h.last.name || h.pin != h.last.pin ||
+       known_pin(h,h.address) != h.last.pin {
+        offline(mut h,"Connection cancelled.")
+        return true
+    }
+    h.last.due = 0
+    h.connecting = false
+    connect_next(mut h,t)
+    if h.connecting {h.status = LAST_SESSION.clone()}
+    else {h.last = LastSession {}}
+    true
+}
+
+priv fn alternate_login(mut h:Chat,time:u64) -> bool {
+    if !h.teamspeak || h.connected || h.connecting || h.error_number != "513" || h.fallback_login == h.session {return false}
+    if h.requested_name.is_empty() {h.requested_name = h.name.clone()}
+    let stem = h.name.trim().clone()
+    while stem.len() > 60 || std.text.char_count(stem) > 26 {stem = stem[..stem.floor_char_boundary(stem.len()-1)].clone()}
+    h.name = "$stem ${100+time%900}"
+    connect_next(mut h,time)
+    h.fallback_login = h.session
+    h.connecting
+}
+test "busy nicknames retry once on a new login generation" {
+    let h = Chat {teamspeak:true,session:1,address:"127.0.0.1:9987",name:"Robin",error_number:"513"}
+    assert alternate_login(mut h,42) && h.name == "Robin 142"
+    ended(mut h,"TeamSpeak error 513")
+    assert !alternate_login(mut h,43)
+}

@@ -1,0 +1,90 @@
+namespace sonora
+// SDL groups clicks by distance and time. Adjacent rows can fall inside
+// that radius. Only the same double-click action may extend the series.
+struct ClickSeries {
+    id: str = "", box: Area = area(0,0,0,0), source: u64 = 0, count: u64 = 1, pending: bool = false
+}
+priv fn click_series(a: App,c: Canvas,x: i32,y: i32) -> ClickSeries {
+    // Double-pressing mute must never turn capture back on.
+    if a.guard.mode.is_empty() && voice_controls(a) && voice_button(a,0).has(x,y) {
+        return ClickSeries {box:voice_button(a,0),id:"mic/${a.chat.session}"}
+    }
+    if c.ui.slider.has(x,y) {
+        return ClickSeries {box:c.ui.slider,id:"slider/${a.guard.mode}/${a.extra.page}/${a.person}/${a.guard.menu.uid}/${a.audio.peer}"}
+    }
+    if c.bounds.has(x,y) && (!a.editor.owner.is_empty() || !c.ui.short.is_empty()) {
+        return ClickSeries {box:c.bounds,id:"text/${history_key(a)}/${c.ui.short}/${a.guard.mode}"}
+    }
+    if !a.guard.mode.is_empty() || at_start(a) || !a.manager {return ClickSeries {}}
+    if a.chat.teamspeak {
+        for row in a.messages.rows {
+            if row.box.has(x,y) {return ClickSeries {box:row.box,id:"post/${chat_scope(a.chat)}/${row.number}/${row.base}"}}
+        }
+    }
+    if y < tree_top(a) || !plan(a).tree || x >= plan(a).width {return ClickSeries {}}
+    for k in 0..painted_rows(a) {
+        let b = chat_row(a,k)
+        if !b.has(x,y) {continue}
+        let i = chat_start(a)+k
+        if i >= live_rows(a) {break}
+        let e: view Entry = a.d.entries[a.d.roster_rows[i]]
+        if branch(e) && channel_disclosure(a,b,e).has(x,y) {break}
+        return ClickSeries {box:b,id:"row/${row_scope(a,i)}/${e.ticket}"}
+    }
+    ClickSeries {}
+}
+priv fn count_click(mut last: ClickSeries,a: App,c: Canvas,mut ev: Vec<u64>) {
+    let next = click_series(a,c,coord((ev[3]>>32).to_u32()),coord((ev[4]&0xffffffff).to_u32()))
+    next.source = ev[2]
+    let count = (ev[3]>>16)&255
+    if count > 1 && !next.id.is_empty() && next.id == last.id && !last.pending &&
+       next.source == last.source && next.box == last.box {next.count = if next.id.starts_with("mic/") {2u64} else {std.num.min(last.count+1,3u64)}}
+    // Keep the original veto on potentially destructive second activations.
+    if !a.privacy && !a.discard && !a.guard.armed && !a.guard.resend && !a.guard.handling &&
+       (a.guard.mode.is_empty() || a.guard.mode == "voice" || a.guard.mode == "appearance" ||
+        a.guard.mode == "keys" || a.guard.mode == "find" || a.guard.mode == "chat_emoji" ||
+        a.guard.mode == "channel" || a.guard.mode == "person" || a.guard.mode == "menu" ||
+        (a.guard.mode == "files" && a.files.form.is_empty()) ||
+        !next.id.is_empty()) {
+        ev[3] = (ev[3]&0xffffffffff00ffff) | (next.count<<16)
+    }
+    last = move next
+}
+
+// A panel can expose a different action under a stationary pointer. Use
+// published geometry and SDL's clock, independent of multi-click settings.
+// Include the connection ticket so a rapid relogin cannot inherit a press.
+priv fn pointer_row(a: App,i: u64) -> str {
+    let entry: view Entry = a.d.entries[a.d.roster_rows[i]]
+    if entry.row.uid.is_empty() {return row_scope(a,i)}
+    "${entry.ticket}/${row_scope(a,i)}"
+}
+struct UnderPointer {
+    x: i32 = -1, y: i32 = -1, since: u64 = 0, box: Area = area(0,0,0,0),
+    layer: Area = area(0,0,0,0), panel: bool = false, mode: str = "", action: str = ""
+}
+priv fn still_at(p: UnderPointer,x: i32,y: i32) -> bool {
+    p.x >= 0 && p.y >= 0 && x >= p.x-2 && x <= p.x+2 && y >= p.y-2 && y <= p.y+2
+}
+priv fn remember_pointer(mut p: UnderPointer,a: App,u: Ui,t: u64) {
+    if u.x < 0 || u.y < 0 {p = UnderPointer {};return}
+    let b = control_at(u,u.x,u.y)
+    let panel = person_panel(a) || show_channel(a)
+    let action = ""
+    if a.guard.mode.is_empty() && a.manager && a.chat.teamspeak && !at_start(a) {
+        if u.x >= rail_width(a) && u.x < plan(a).width && u.y >= tree_top(a) {
+            let i = roster_at(a,u.x,u.y)
+            if i != NO_SLOT {action = pointer_row(a,i)}
+        }
+        for h in a.messages.hits {if h.box.has(u.x,u.y) {action = "post/${h.number}/${h.name}";break}}
+    }
+    if !still_at(p,u.x,u.y) {p.since = 0;p.x = u.x;p.y = u.y}
+    else if b.w > 0 && (b.w != 9 || b.h != 9) &&
+       (p.box != b || p.layer != u.layer || p.mode != a.guard.mode || p.action != action ||
+        (p.panel != panel && b == person_toggle(a,plan(a)))) {p.since = t}
+    p.box = b;p.layer = u.layer;p.panel = panel;p.mode = a.guard.mode.clone();p.action = move action
+}
+priv fn moved_under_pointer(p: UnderPointer,ev: [u64]) -> bool {
+    if p.since == 0 || ev[0]&0xffffffff != 0x401 || ev[1] >= p.since+300000000 {return false}
+    still_at(p,coord((ev[3]>>32).to_u32()),coord((ev[4]&0xffffffff).to_u32()))
+}

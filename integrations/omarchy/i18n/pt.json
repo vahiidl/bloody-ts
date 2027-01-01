@@ -1,0 +1,25 @@
+{
+  "start": "Iniciar o Bloody TS",
+  "offline": "Sem ligação",
+  "online": "Ligado",
+  "desktopMic": "Micro aberto pelo ambiente de trabalho",
+  "micWarning": "O micro fecha em menos de 10 segundos. Larga e prime outra vez.",
+  "micClosed": "Micro fechado. Prime outra vez para falares.",
+  "micOff": "Micro deslig.",
+  "soundOff": "Som silenciado",
+  "mic": "Micro",
+  "sound": "Som",
+  "talking": "A falar",
+  "away": "Ausente",
+  "back": "Voltar",
+  "volume": "Volume",
+  "open": "Abrir",
+  "leave": "Desligar",
+  "recent": "Marcadores",
+  "empty": "Guarda um marcador no Bloody TS para te ligares aqui.",
+  "unread": {
+    "one": "%1 mensagem não lida",
+    "many": "%1 de mensagens não lidas",
+    "other": "%1 mensagens não lidas"
+  }
+}

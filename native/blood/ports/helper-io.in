@@ -1,0 +1,23 @@
+namespace ts3helper
+priv extern service Signals { fn install(sig:i32,action:u64) -> u64 = "signal"; }
+priv fn prepare_pipes() -> bool {true}
+priv fn async_pipes(output:bool) -> bool needs {wire.Native} {wire.Native.async_io(output)}
+priv fn pipe_read(mut buf:[u8]) -> i64 needs {wire.Native} {wire.Native.pipe_in(mut buf)}
+priv fn stop_read(mut buf:[u8]) -> i64 needs {wire.Native} {
+    let n = pipe_read(mut buf)
+    if n == -3 {0} else {n}
+}
+priv fn pipe_write(data:[u8]) -> i64 needs {wire.Native} {wire.Native.pipe_out(data)}
+priv fn pipe_line(line:str) -> bool needs {wire.Native} {
+    let data = std.bytes.of_str("$line\n")
+    let at = 0u64
+    while at < data.len() {
+        let n = pipe_write(data[at..data.len()])
+        if n <= 0 {return false}
+        at += n.to_u64()
+    }
+    true
+}
+priv fn wait_reader() -> bool needs {wire.Native} {wire.Native.pause_io();true}
+priv fn wait_writer() -> bool needs {wire.Native} {wire.Native.pause_io();true}
+priv fn name_reply(address:std.sys.SocketAddr,name:str) -> Option<str> {.None}

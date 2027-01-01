@@ -1,0 +1,273 @@
+namespace voice
+
+// Single-thread helper API. One voice Session belongs to one connection.
+// Keep the network and device owners together until stop and shutdown.
+priv struct Duplex {
+    echo: Echo = Echo {},
+    board: Board = Board {}, pad: Pad = Pad {},
+    file: Wave = Wave {},
+    permissions: Permissions = Permissions {}, route_lost: bool = false,
+    route: Route = Route {},
+    room: ts3session.AudioRoom = ts3session.AudioRoom {},
+    mixer: Mixer = Mixer {},
+    enc: u64 = 0, deadline: u64 = 0, transmitting: bool = false,
+    announced: Vec<Talking> = [], hardware: u8 = 255, local_uid: str = ""
+}
+
+pub struct Talking { pub client: u16, pub active: bool, pub uid: str }
+
+priv fn speaking(d: Duplex, event: Talking) -> bool {
+    if event.client == d.room.client { return d.transmitting }
+    for s in d.mixer.speakers {
+        if s.id == event.client && s.uid == event.uid && s.talking { return true }
+    }
+    false
+}
+
+priv fn announced(d: Duplex, id: u16) -> bool {
+    for old in d.announced { if old.client == id { return true } }
+    false
+}
+
+// Compute differences on demand. A slow reader cannot build up events.
+// Freeze the scoped identity on start so an ID reuse cannot relabel a stop.
+pub fn take_talking(mut v: Session) -> Option<Talking> {
+    for i in 0..v.call.announced.len() {
+        if !speaking(v.call,v.call.announced[i]) {
+            let old = v.call.announced.try_remove(i)?
+            old.active = false
+            return .Some(move old)
+        }
+    }
+    let me = v.call.room.client
+    if v.call.transmitting && !announced(v.call,me) {
+        v.call.announced.push(Talking {client:me,active:true,uid:v.call.local_uid.clone()})
+        return .Some(Talking {client:me,active:true,uid:v.call.local_uid.clone()})
+    }
+    for s in v.call.mixer.speakers {
+        if s.talking && !announced(v.call,s.id) {
+            v.call.announced.push(Talking {client:s.id,active:true,uid:s.uid.clone()})
+            return .Some(Talking {client:s.id,active:true,uid:s.uid.clone()})
+        }
+    }
+    .None
+}
+
+priv fn prune(mut mixer: Mixer, s: ts3session.Session) needs { Opus } {
+    let i = 0u64
+    while i < mixer.speakers.len() {
+        let id = mixer.speakers[i].id
+        let whisper = mixer.speakers[i].whisper
+        if ts3session.speaker_priority(s,id,whisper,mixer.speakers[i].uid) is .Some(priority) {
+            mixer.speakers[i].priority = priority || mixer.priority.contains(mixer.speakers[i].uid)
+            i += 1
+        } else {
+            Opus.free_decoder(mixer.speakers[i].handle)
+            let _ = mixer.speakers.try_remove(i)
+        }
+    }
+}
+
+priv fn emit(mut c: wire.Connection, r: Route, codec: u8, data: [u8]) -> bool needs { wire.Native, std.os.Libc } {
+    if !r.targets.is_empty() {
+        let t: view Target = r.targets[0]
+        if !t.group.is_empty() {
+            let payload = group_whisper(wire.voice_id(c,true),codec,group_code(t),t.scope,t.group_id,data) ?? {return false}
+            return wire.send_voice(mut c,0x21,payload)
+        }
+        let payload = whisper(wire.voice_id(c,true),codec,r.rooms,r.peers,data) ?? {return false}
+        return wire.send_voice(mut c,1,payload)
+    }
+    let packet = channel(wire.voice_id(c,false),codec,data) ?? { return false }
+    wire.send_voice(mut c,0,packet)
+}
+
+priv fn end_burst(mut d: Duplex, mut c: wire.Connection) needs { wire.Native, std.os.Libc, Opus } {
+    if d.transmitting { let _ = emit(mut c,d.route,d.room.codec,[0u8]) }
+    d.route = Route {}
+    d.transmitting = false
+    if d.enc != 0 { Opus.free_encoder(d.enc); d.enc = 0 }
+}
+
+priv fn release_call(mut d: Duplex) needs { Opus } {
+    if d.enc != 0 { Opus.free_encoder(d.enc) }
+    reset(mut d.mixer)
+    d = Duplex {}
+}
+
+// "voice" cannot match the numeric return_code of any chat or move.
+priv fn advertise(mut v: Session, mut c: wire.Connection) -> bool {
+    let mic = if v.input != 0 && !v.mic_muted { 1u8 } else { 0u8 }
+    let sound = if v.speaker.handle != 0 { 1u8 } else { 0u8 }
+    let state = mic + 2*sound
+    if state == v.call.hardware { return true }
+    let command = "clientupdate client_input_hardware=$mic client_output_hardware=$sound client_input_muted=${1-mic} client_output_muted=${1-sound} return_code=voice"
+    if !wire.send(mut c,command) { return false }
+    v.call.hardware = state
+    true
+}
+
+pub fn stop(mut v: Session, mut c: wire.Connection) needs { Audio, Opus, wire.Native, std.os.Libc } {
+    end_call(mut v,mut c,true)
+}
+
+// A room change tears down the old media route, not the user's hardware
+// selection. Publish the new state on its first tick, after setup and focus.
+pub fn changing_room(mut v: Session, mut c: wire.Connection) needs { Audio, Opus, wire.Native, std.os.Libc } {
+    end_call(mut v,mut c,false)
+}
+
+priv fn end_call(mut v: Session, mut c: wire.Connection, announce: bool) needs { Audio, Opus, wire.Native, std.os.Libc } {
+    let _ = finish_recording(mut v)
+    disconnect(mut v)
+    if v.call.room.room != 0 {
+        end_burst(mut v.call,mut c)
+        if announce {let _ = advertise(mut v,mut c)}
+    }
+    wire.listen(mut c,.Off)
+    release_call(mut v.call)
+}
+
+// Reuse start for a device change. Zero input means listen-only. Start
+// always requires a fresh focus and unmute before any capture is possible.
+pub fn start(mut v: Session, mut c: wire.Connection, s: ts3session.Session, input: u32, output: u32) -> bool
+    needs { Audio, Opus, wire.Native, std.os.Libc, std.Unsafe } {
+    stop(mut v,mut c)
+    let room = ts3session.audio_room(s) ?? { return false }
+    if wire.state(c) != .Secure || (room.codec != opus_voice && room.codec != opus_music) { return false }
+    let secure = encrypted(room.mode,room.unencrypted) ?? { return false }
+    if !select_devices(mut v,input,output) { return false }
+    v.call.room = room
+    v.call.local_uid = ts3session.speaker_uid(s,room.client,false) ?? ""
+    wire.listen(mut c,if secure { .Encrypted } else { .Clear })
+    true
+}
+
+priv fn send_frame(mut v: Session, mut c: wire.Connection,now: u64) -> bool needs { Audio, Opus, wire.Native, std.os.Libc } {
+    if v.interrupted { end_burst(mut v.call,mut c); v.interrupted = false }
+    if !automatic(mut v) { return false }
+    let pcm = [0i16;960]
+    match capture(mut v,mut pcm) {
+        .Empty | .Gated => { return true },
+        .Frame => {},
+        _ => { return false }
+    }
+    if v.echo_on && !v.testing && !v.mic_muted {
+        let age = v.mic.ready.to_u64()*1000000000/96000
+        echo_capture(mut v.call.echo,mut pcm,if age < now {now-age} else {0},v.mic.clears)
+    }
+    capture_level(mut v,mut pcm,now)
+    // Local monitoring never reaches the activation gate or encoder.
+    if v.testing || v.mic_muted {
+        if v.testing { v.local = pcm; v.pending = true }
+        return true
+    }
+    if v.call.route.targets.is_empty() && v.activation {
+        if !audible(mut v.tail,v.level,v.threshold) {
+            // Keep the soft onset just before the threshold crossing. Silence,
+            // mode changes and whisper setup clear it along with the gate.
+            v.onset = .Some(pcm)
+            end_burst(mut v.call,mut c)
+            return true
+        }
+        if std.mem.take(mut v.onset) is .Some(previous) {
+            if !transmit_audio(mut v,mut c,previous) {return false}
+        }
+    }
+    transmit_audio(mut v,mut c,pcm)
+}
+
+priv fn transmit_audio(mut v: Session,mut c: wire.Connection,pcm: [i16;960]) -> bool needs {Opus,wire.Native,std.os.Libc} {
+    if v.call.enc == 0 { v.call.enc = encoder(v.call.room.codec) }
+    let limit = if v.call.route.targets.is_empty() {484i32} else if !v.call.route.targets[0].group.is_empty() {474} else {482-8*v.call.route.rooms.len().to_i32()-2*v.call.route.peers.len().to_i32()}
+    let data = compress_limit(v.call.enc,pcm,limit) ?? { return false }
+    if !emit(mut c,v.call.route,v.call.room.codec,data) { return false }
+    if v.call.file.open && v.call.file.include_mic && !v.call.file.paused {
+        if !v.call.file.pending {v.call.file.mic = pcm;v.call.file.pending = true}
+        else if v.call.file.waiting.len() < 8 {v.call.file.waiting.push(pcm)}
+        else {v.call.file.failed = true}
+    }
+    v.call.transmitting = true
+    true
+}
+
+priv fn advance(mut v: Session, mut c: wire.Connection, s: ts3session.Session, now: u64) -> bool
+    needs { Audio, Opus, wire.Native, std.os.Libc } {
+    let room = ts3session.audio_room(s) ?? { return false }
+    if room != v.call.room || wire.state(c) != .Secure { return false }
+    pump_devices(mut v)
+    if !v.call.route.targets.is_empty() && !still_valid(s,v.call.route) {
+        v.call.route_lost = empty_whisper(mut v)
+    }
+    if !active(v) || !advertise(mut v,mut c) {return false}
+    if playing(v) {
+        if !board_tick(mut v,mut c,s,now) {return false}
+    } else if !send_frame(mut v,mut c,now) {return false}
+    if v.call.deadline == 0 || (now >= v.call.deadline && now-v.call.deadline >= 120000000) {
+        reset(mut v.call.mixer)
+        v.call.deadline = now
+    }
+    let output = v.speaker.handle != 0
+    if output && v.speaker.stereo != !v.call.mixer.places.is_empty() {
+        if !switch_layout(mut v.speaker) {return false}
+        if v.echo_on {v.call.echo = Echo {clears:v.mic.clears}}
+    }
+    let queued = if output {Audio.queued(v.speaker.handle)/if v.speaker.stereo {2} else {1}} else {0}
+    v.call.mixer.preroll = preroll_steps(v.speaker.refill,queued)
+    prune(mut v.call.mixer,s)
+    while wire.take_voice(mut c) is .Some(packet) {
+        if decode(packet.kind,packet.payload) is .Some(f) {
+            if f.sender == room.client || (!f.whisper && f.codec != room.codec) { continue }
+            let known = false
+            for speaker in v.call.mixer.speakers {
+                if speaker.id == f.sender && speaker.whisper == f.whisper {known = true; break}
+            }
+            // prune and permissions revoke old streams before this batch.
+            if known {enqueue(mut v.call.mixer,move f,"");continue}
+            let uid = ts3session.speaker_uid(s,f.sender,f.whisper) ?? ""
+            if !uid.is_empty() && (!f.whisper || permits(v.call.permissions,uid)) {
+                let n = v.call.mixer.speakers.len()
+                let priority = (ts3session.speaker_priority(s,f.sender,f.whisper,uid) ?? false) || v.call.mixer.priority.contains(uid)
+                enqueue(mut v.call.mixer,move f,uid)
+                if v.call.mixer.speakers.len() > n {v.call.mixer.speakers[n].priority = priority}
+            }
+        }
+    }
+    // Only one clock drives the mixer. Waiting for both a 20 ms timer
+    // and device demand loses time on every non-aligned device period.
+    if (output && queued < v.speaker.refill) || (!output && now >= v.call.deadline) {
+        v.call.deadline = if output {now+20000000} else {v.call.deadline+20000000}
+        let pcm = [0i16;960]
+        v.call.mixer.split = v.call.file.tracks && !v.call.file.paused && v.server_gain > 0 && v.output_gain > 0
+        if v.call.mixer.split {
+            for speaker in mut v.call.mixer.speakers {
+                if speaker.name.is_empty() {speaker.name = ts3session.speaker_name(s,speaker.id,speaker.uid)}
+            }
+        }
+        // A recording already receives our own sound with the microphone.
+        let clean = [0i16;960]
+        let pad = pad_frame(mut v)
+        let outcome = output_frame(mut v,mut clean,mut pcm,pad)
+        if v.echo_on && !v.testing && !v.mic_muted {
+            if outcome == .Frame {echo_render(mut v.call.echo,pcm,now+v.speaker.ready.to_u64()*1000000000/96000)}
+            else {v.call.echo = Echo {clears:v.mic.clears}}
+        }
+        if outcome == .Failed { return false }
+        if v.call.file.open {
+            if outcome != .Frame || v.testing {clean = [0i16;960];v.call.mixer.parts.clear()}
+            for part in mut v.call.mixer.parts {server_level(mut part.pcm,v.server_gain,v.output_gain,v.streams)}
+            let parts = std.mem.take(mut v.call.mixer.parts)
+            append_wave(mut v,clean,move parts)
+        }
+    }
+    true
+}
+
+// Call after wire.tick and command processing, about every 5 ms. On false
+// clear talking indicators and ask for fresh room/device selection.
+pub fn tick(mut v: Session, mut c: wire.Connection, s: ts3session.Session, now: u64) -> bool
+    needs { Audio, Opus, wire.Native, std.os.Libc } {
+    if advance(mut v,mut c,s,now) { return true }
+    stop(mut v,mut c)
+    false
+}

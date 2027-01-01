@@ -1,0 +1,6 @@
+namespace voice
+priv fn create_wave(path:str) -> i32 {-1}
+priv fn close_wave(raw:i32,size:u64) -> bool {false}
+priv fn track_directory(path:str) -> bool {false}
+priv fn write_track(raw:i32,offset:u64,bytes:[u8]) -> bool {false}
+priv fn write_mix(raw:i32,bytes:[u8]) -> bool {false}

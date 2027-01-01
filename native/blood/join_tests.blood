@@ -1,0 +1,99 @@
+namespace sonora
+test "published Find accepts a standalone IME commit without granting edit intent to the previous chat" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        input_frame(mut a.input,a.chat.session,1000000)
+        find_query(mut a,"")
+        a.editor.active = true
+        a.finder.focus_time = 5000000
+        deliver_text(mut a,"日",false,false,6000000,9000000)
+        assert a.finder.query == "日" && a.input.held.is_empty() && a.input.foreign_key
+        deliver_text(mut a,"old",false,false,4000000,9000000)
+        assert a.finder.query == "日" && a.input.held.len() == 1
+        find_close(mut a)
+        assert a.chat.drafts.is_empty()
+    }
+}
+test "offline and return controls survive background changes but never a changed conversation" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        let uid = "$TEST_PIN:BBBBBBBBBBBBBBBBBBBBBBBBBBA="
+        let key = scope_key(a.chat,"direct",uid)
+        a.chat.threads.push(Thread {uid,key:key.clone(),owner:a.chat.uid.clone(),name:"Rae",online:false})
+        destination(mut a.chat,"past",key)
+        assert store_offline(mut a,"one local draft")
+        a.jump = SearchJump {scope:key.clone(),session:a.chat.session,origin:server_scope(a.chat),expires:1000}
+        let p = plan(a)
+        for b in [thread_area(a,p,0),offline_action(a,p,0),offline_action(a,p,1),origin_box(a,p),search_back_box(a,p)] {
+            let c = Canvas {}
+            c.ui.items.push(b)
+            let g = Gesture {}
+            let ev = center_event(b)
+            assert press_action(mut g,a,c,ev) && !g.action.is_empty()
+            ev[0] = 0x402
+            a.chat.roster += 1
+            a.copy_post += 1
+            assert release_matches(g,a,c.ui,ev)
+            a.chat.target = "other"
+            assert !release_matches(g,a,c.ui,ev)
+            a.chat.target = key.clone()
+        }
+        a.published_rows = visible_rows(a)
+        let row = thread_area(a,p,0)
+        let ui = Ui {}
+        ui.items.push(row)
+        assert fixed_down(a,ui,center_event(row),true)
+        assert !fixed_down(a,ui,center_event(row),false)
+        a.published_rows.mail = true
+        assert !fixed_down(a,ui,center_event(row),true)
+        a.published_rows.mail = false
+        a.published_rows.threads[0] = "someone else"
+        assert !fixed_down(a,ui,center_event(row),true)
+        open_library(mut a,"search")
+        let c = Canvas {}
+        c.ui.layer = area(a.width-300,0,300,a.height)
+        let g = Gesture {}
+        let ev = center_event(thread_area(a,p,0))
+        assert press_action(mut g,a,c,ev) && g.outside && g.action.is_empty()
+        ev[0] = 0x402
+        a.chat.roster += 1
+        assert release_matches(g,a,c.ui,ev)
+        a.chat.threads[0].key = "different"
+        assert release_matches(g,a,c.ui,ev) && g.action.is_empty()
+    }
+}
+test "a waiting startup identity parks without spinning or blocking the next login" {
+    provide {Unicode,Native} {
+        let a = server_app()
+        let pipe = Helper {}
+        let ready = SendReadiness {}
+        let others: Vec<Background> = []
+        a.chat.saved = [Saved {address:"one.invalid",name:"One",pin:TEST_PIN,startup:true},
+            Saved {address:"alias.invalid",name:"Alias",pin:TEST_PIN,startup:true},
+            Saved {address:"two.invalid",name:"Two",startup:true}]
+        show_home(mut a)
+        connect_at_launch(mut a,mut pipe,mut ready,mut others,3)
+        assert a.chat.address == "one.invalid" && others.len() == 1
+        ended(mut others[0].state.chat,"TeamSpeak error 521")
+        assert wait_last(mut others[0].state.chat,0,10)
+        assert background_wait(mut others,-1,10) == 5000 && background_wait(mut others,-1,5000000010) == 0
+        assert a.chat.connecting && !a.audio.want_mic
+    }
+}
+test "Find selection accepts an unkeyed commit only in the newly presented private chat" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        input_frame(mut a.input,a.chat.session,1000000)
+        find_query(mut a,"cafe")
+        a.editor.active = true
+        a.finder.focus_time = 5000000
+        find_accept(mut a,0,false,6)
+        assert a.chat.kind == "direct" && a.chat.target == "Mae"
+        let _ = bind_editor(mut a)
+        a.editor.shown_since = 10000000
+        deliver_text(mut a,"声",false,false,15000000,18000000)
+        assert composer_words(a.chat) == "声" && a.input.held.is_empty()
+        deliver_text(mut a,"old",false,false,9000000,18000000)
+        assert composer_words(a.chat) == "声" && a.input.held.len() == 1 && a.chat.outbound.is_empty()
+    }
+}

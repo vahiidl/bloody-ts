@@ -1,0 +1,493 @@
+namespace sonora
+test "Review badges follow the entire opaque suffix and never a bracketed name" {
+    provide { Native,std.Unsafe } {
+        let c = Canvas {}
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        assert fonts(mut c,lib)
+        defer close_fonts(c)
+        let h = Chat {session:8,connection:2}
+        let uid = "/maya/7/名字/"
+        let key = "direct/7/$uid"
+        let name = "[FFFFFFFF] مایا [ABCD]"
+        let title = actor(1,uid,name)
+        h.origins.insert(key.clone(),1)
+        h.labels.insert(key.clone(),title.clone())
+        let v = draft_item(h,key,"old")
+        assert v.identity.code == "[${badge(1,uid)}]"
+        assert v.identity.code != "[${badge(1,"名字")}]"
+        h.labels.insert(key.clone(),"replacement")
+        let old = audience_rows(c.lang,c.fonts,h,v,822)
+        assert old.tag == "Earlier 1  /  ${v.identity.code}" && old.name == name
+        h.session = 7
+        assert audience_rows(c.lang,c.fonts,h,v,822).tag.starts_with("Offline")
+        h.live.insert(key.clone(),actor(1,uid,"new name"))
+        assert audience_rows(c.lang,c.fonts,h,v,822).name == name
+        let p = Outgoing {scope:key,session:7,kind:"direct",target:uid,audience:title,body:"same",id:2}
+        assert audience_rows(c.lang,c.fonts,h,pending_item(h,p,"Pending"),822).name == name
+        p.target = "maya"
+        assert pending_item(h,p,"Pending").identity.code.is_empty()
+        assert review_identity(h,"direct/7/").code.is_empty()
+        assert review_identity(h,"direct/bad/x").code.is_empty()
+        assert review_identity(h,"direct/7/test-2").code == "[EDB7A0D2]"
+        assert review_identity(h,"direct/7/test-3").code == "[5B304709]"
+    }
+}
+
+test "Review keeps room tags, complete namesakes and a body line in the smallest bands" {
+    provide { Native,std.Unsafe } {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {library:lib}
+        defer close_fonts(c)
+        let a = App {d:Directory {},width:320,height:400}
+        for family in ["DejaVu Sans","monospace","serif","Noto Sans"] {
+            for size in [14i32,24,32] {
+                assert acquire_type(mut c,family,"",Type {body:size,title:size*2,line:size+2},320,400)
+                a.metrics = effective_type(c)
+                for uid in ["test-2","test-3"] {
+                    let k = "direct/7/$uid"
+                    a.chat.labels.insert(k.clone(),actor(1,uid,"Maya"))
+                    a.chat.live.insert(k.clone(),actor(1,uid,"Maya"))
+                    let row = audience_rows(c.lang,c.fonts,a.chat,draft_item(a.chat,k,"old"),270)
+                    assert row.name == "Maya" && row.tag.ends_with("[${badge(1,uid)}]")
+                    assert review_width(c.fonts,row.tag) <= 270
+                    if size == 32 {assert row.rows == 2}
+                }
+                let room = "room/7/3/8"
+                a.chat.origins.insert(room.clone(),1)
+                a.chat.room_numbers.insert(room.clone(),9999)
+                a.chat.labels.insert(room.clone(),"[00000000] A very long room which must overflow even in the smallest serif style with a final é")
+                let row = audience_rows(c.lang,c.fonts,a.chat,draft_item(a.chat,room,"old"),270)
+                assert row.tag.ends_with("1 #9999") && row.name.ends_with("é") && (row.prefix.starts_with("[") || row.name.starts_with("["))
+                assert review_width(c.fonts,row.name) <= 270
+            }
+        }
+        for height in [360i32,400,401,480,740,8192] {
+            a.height = height
+            for line in [20i32,39,40,44,80,256] {
+                if line > height/9 {continue}
+                a.metrics.line = line
+                for state in ["Draft","Rejected","Delivery unknown"] {
+                    a.guard.item.kind = state.clone()
+                    for rows in [1i32,2] {
+                        let p = review_layout(a,rows)
+                        assert p.step == line && p.visible >= 1 && p.audience >= 20
+                        assert p.body >= 50+rows*p.audience+4
+                        assert p.body+p.visible.to_i32()*line <= height-if unresolved(a.guard.item) {213i32} else {157}
+                    }
+                }
+            }
+        }
+    }
+}
+
+test "Review reflow retains the byte across clamping, failed paints and hidden scrolling" {
+    provide { Native,std.Unsafe,Unicode } {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {width:320,height:400}
+        assert fonts(mut c,lib)
+        defer close_fonts(c)
+        let body = "é مرحبا xy 改行 words wrap here and there\n\nNext\n"
+        let narrow = lines(c.fonts,body,55)
+        let wide = lines(c.fonts,body,820)
+        let a = App {d:Directory {},width:320,height:400}
+        a.guard = Guard {mode:"review",item:Item {kind:"Rejected",body:body.clone()}}
+        let saved = ReviewPage {valid:true,byte:narrow[2].start,top:2,limit:narrow.len()-1}
+        c.review_page = saved
+        let initial = suspend_display(mut c)
+        let _ = accept_display(mut a,c,initial,false)
+        let broad = review_page(a.guard,wide,10)
+        assert broad.top == 0 && broad.byte == saved.byte
+        a.guard.page = broad; a.guard.offset = 0
+        assert review_page(a.guard,narrow,1).top == 2
+        a.guard.page = saved; a.guard.offset = 2
+        let published = reading(a)
+        let d = suspend_display(mut c)
+        review_scroll(mut a,true)
+        let intent = reading(a)
+        c.review_page = review_page(a.guard,narrow,1)
+        assert c.review_page.byte == narrow[3].start
+        rollback_display(mut a,mut c,move d)
+        restore_reading(mut a,published)
+        assert a.guard.offset == 2 && c.review_page.byte == saved.byte
+        restore_reading(mut a,intent)
+        a.guard.resend = true
+        disarm(mut a)
+        assert a.guard.cancelled && a.guard.offset == 2
+        restore_reading(mut a,intent)
+        guard_key(mut a,"Down",false)
+        assert a.guard.offset == 2
+        guard_key(mut a,"Up",false)
+        assert a.guard.offset == 2
+        process_event(mut a,[0x403u64,0,0,0xbf80000000000000,0,0])
+        assert a.guard.offset == 2
+        guard_key(mut a,"Return",false)
+        let prior = suspend_display(mut c)
+        c.review_page = broad
+        rollback_display(mut a,mut c,move prior)
+        restore_reading(mut a,published)
+        assert !a.guard.cancelled && review_page(a.guard,narrow,1).byte == saved.byte
+        a.guard.offset = narrow.len()-1
+        assert review_page(a.guard,narrow,1).byte == body.len()
+    }
+}
+
+test "Review visits reset even on singleton Next, archive and failure but keep receipt identity" {
+    provide { Native,Unicode } {
+        let d = Directory {}
+        let h = connected(mut d)?
+        edit_chat(mut h,"a draft",false)
+        let a = App {manager:true,d,chat:h}
+        review_next(mut a)
+        a.guard.offset = 3
+        let old = reading(a)
+        review_next(mut a)
+        restore_reading(mut a,old)
+        assert a.guard.offset == 0 && !a.guard.page.valid && a.review_visit == old.visit+1
+        review_archive(mut a)
+        assert a.review_visit == old.visit+2 && a.guard.offset == 0
+        send_chat(mut a.chat,0,false)
+        a.chat.outbound = ""
+        fail_request(mut a.chat,"lost",true)
+        review_failure(mut a)
+        assert a.review_visit == old.visit+3 && a.guard.offset == 0
+        let v = a.guard.item.clone()
+        a.guard.page = ReviewPage {valid:true,byte:2,top:1,limit:3}
+        a.guard.offset = 1
+        assert receive(mut a.chat,mut a.d,Notice {event:"sent",session:7,id:v.id,at:1})?
+        refresh_review(mut a)
+        assert a.guard.item.kind == "Server accepted" && a.guard.item.audience == v.audience
+        assert a.review_visit == old.visit+3 && a.guard.page.byte == 2 && a.guard.offset == 1
+        assert a.chat.outbound.is_empty()
+    }
+}
+
+test "Review guards old Back and Keep coordinates on denied and queued sidebar changes" {
+    provide { Native,std.Unsafe,Unicode } {
+        let a = App {d:Directory {},width:320,height:400}
+        a.guard = Guard {mode:"review",item:Item {kind:"Draft",body:"protected"}}
+        assert review_area(a,3).has(249,346)
+        a.width = 720
+        assert retry_button(a,0).has(304,346)
+        for width in [719i32,720,1279,1280,1279,720,719] {
+            a.width = width
+            for x in [249i32,304,310,336] {
+                for denied in [true,false] {
+                    let g = Gate {skipped:denied,clicks:if denied {0i32} else {1}}
+                    if !blocked_press(mut g,0x401,"",false) {review_click(mut a,x,346)}
+                    assert a.guard.mode == "review" && !a.guard.armed && a.guard.item.body == "protected"
+                    assert g.clicks == 0 && a.chat.outbound.is_empty()
+                }
+            }
+        }
+        assert review_area(a,2).has(249,346) && review_area(a,3).has(304,346)
+    }
+}
+
+test "Review shows a complete code, name and body even below the requested window minimum" {
+    provide { Native,std.Unsafe } {
+        let c = Canvas {width:320,height:360}
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        c.library = lib
+        defer close_fonts(c)
+        let a = App {d:Directory {},width:320,height:360,manager:true}
+        let key = "direct/7/test-2"
+        a.chat.live.insert(key.clone(),actor(1,"test-2","Maya"))
+        let item = Outgoing {scope:key,session:7,kind:"direct",target:"test-2",id:9,
+            audience:actor(1,"test-2","Maya"),body:"jig\nsecond\nlast"}
+        a.guard = Guard {mode:"review",item:pending_item(a.chat,item,"Delivery unknown"),handling:true}
+        for family in ["DejaVu Sans","monospace","serif","Noto Sans"] {
+            for height in [360i32,400] {
+                c.height = height
+                a.height = height
+                assert acquire_type(mut c,family,"",Type {body:32,title:59,line:34},320,height)
+                a.metrics = effective_type(c)
+                let row = audience_rows(c.lang,c.fonts,a.chat,a.guard.item,270)
+                let p = review_layout(a,row.rows)
+                assert row.rows == 2 && row.tag.ends_with("[EDB7A0D2]") && row.name == "Maya"
+                assert p.visible >= 1 && p.body+p.step <= height-213
+                c.pixels = Vec.filled<u32>((320*height).to_u64(),c.theme.canvas)
+                ui_begin(mut c.ui)
+                review_screen(mut c,a)
+                assert c.review_page.valid && c.review_page.top == 0 && c.review_page.limit == 2
+                for y in [50i32,50+p.audience,p.body] {
+                    let count = 0u64
+                    let end = y+if y == p.body {p.step} else {p.audience}
+                    for i in y.to_u64()..end.to_u64() {
+                        for x in 0..320 {
+                            if c.pixels[i*320+x] != c.theme.canvas {
+                                // The scrollbar occupies only the right gutter.
+                                if !c.ui.bars.is_empty() && c.ui.bars[0].thumb.has(x.to_i32(),i.to_i32()) {continue}
+                                assert x >= 25 && x < 295
+                                count += 1
+                            }
+                        }
+                    }
+                    assert count > 100
+                }
+                assert c.missing == 0
+            }
+        }
+    }
+}
+
+test "Review keeps the original audience and byte when a late receipt cancels Handle" {
+    provide { Native,Unicode } {
+        let d = Directory {}
+        let h = connected(mut d)?
+        destination(mut h,"direct","b")
+        edit_chat(mut h,"jig\noriginal",false)
+        send_chat(mut h,0,false)
+        h.outbound = ""
+        let a = App {manager:true,d,chat:h}
+        review_next(mut a)
+        assert a.guard.item.kind == "Pending"
+        let visit = a.review_visit
+        a.guard.page = ReviewPage {valid:true,byte:4,top:1,limit:1}
+        a.guard.offset = 1
+        fail_request(mut a.chat,"lost",true)
+        refresh_review(mut a)
+        assert a.guard.item.kind == "Delivery unknown" && a.guard.page.byte == 4
+        let box = guard_area(a,2)
+        review_click(mut a,box.x+1,box.y+1)
+        assert a.guard.handling
+        let key = chat_scope(a.chat)
+        a.chat.live.insert(key,actor(1,"b","Changed"))
+        assert receive(mut a.chat,mut a.d,Notice {event:"sent",session:7,id:1,at:1})?
+        refresh_review(mut a)
+        assert a.guard.cancelled && !a.guard.handling && a.guard.item.kind == "Server accepted"
+        assert a.guard.item.audience == actor(1,"b","Bob") && a.guard.item.body == "jig\noriginal"
+        assert a.guard.item.identity.code == "[${badge(1,"b")}]" && a.review_visit == visit
+        assert a.guard.page.byte == 4 && a.guard.offset == 1 && a.chat.outbound.is_empty()
+    }
+}
+
+test "Review never splits an oversized cluster or loses bytes in a long word" {
+    provide { Native,std.Unsafe } {
+        let c = Canvas {width:320,height:400}
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        assert fonts(mut c,lib)
+        defer close_fonts(c)
+        let cluster = "é"
+        let text = cluster.clone()
+        for i in 0..80 {text.push("abcdef")}
+        let parts = lines(c.fonts,text,1)
+        assert parts[0].start == 0 && parts[0].end == cluster.len()
+        let wrapped_rows = lines(c.fonts,text,270)
+        assert wrapped_rows.len() > 2
+        let at = 0u64
+        for line in wrapped_rows {
+            assert line.start == at && line.end > at
+            at = line.end
+        }
+        assert at == text.len()
+        c.pixels = Vec.filled<u32>(320*400,c.theme.canvas)
+        review_text(mut c,Area {x:25,y:50,w:4,h:20},cluster,false,c.theme.ink)
+        let count = 0u64
+        for i in 0..c.pixels.len() {
+            if c.pixels[i] != c.theme.canvas {
+                assert i%320 >= 25 && i%320 < 29 && i/320 >= 50 && i/320 < 70
+                count += 1
+            }
+        }
+        assert count > 0
+    }
+}
+
+test "Review keys distinguish identical rooms independently of directory order and retired epochs" {
+    provide { Native,std.Unsafe,Unicode } {
+        let c = Canvas {width:320,height:400}
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        assert fonts(mut c,lib)
+        defer close_fonts(c)
+        let h = Chat {session:7,connection:1,kind:"room",target:"1"}
+        for k in ["room/7/9/2","room/7/9/1","room/7/8/1"] {
+            h.labels.insert(k.clone(),"same")
+            h.drafts.insert(k.clone(),"same body")
+            if k != "room/7/8/1" {h.live.insert(k.clone(),"same")}
+        }
+        archived(mut h)
+        let old = draft_item(h,"room/7/8/1","same body")
+        assert audience_rows(c.lang,c.fonts,h,old,270).tag == "Earlier 1 #1"
+        for id in ["1","2","18446744073709551615"] {
+            let key = "room/7/9/$id"
+            h.live.insert(key.clone(),"same")
+            let item = draft_item(h,key,"same body")
+            let row = audience_rows(c.lang,c.fonts,h,item,270)
+            assert row.tag == "Channel #$id" || row.tag == "#$id"
+            let _ = h.live.remove(key)
+            h.live.insert(key.clone(),"renamed")
+            assert audience_rows(c.lang,c.fonts,h,item,270).tag == row.tag
+            let wrong = Outgoing {scope:key,session:6,target:id.clone(),kind:"room"}
+            assert audience_rows(c.lang,c.fonts,h,pending_item(h,wrong,"Pending"),270).tag == "Room unavailable"
+        }
+        for key in ["room/7/9/","room/7/9/01","room/7/b/1","room/7/9/1/x","room/7/9/0","room/7/9/18446744073709551616"] {
+            h.live.insert(key.clone(),"same")
+            assert audience_rows(c.lang,c.fonts,h,draft_item(h,key,"body"),270).tag == "Room unavailable"
+        }
+        let d = load(r#"[{"id":2,"name":"Night Shift","rooms":[{"id":1,"name":"Lounge"}]},{"id":1,"name":"Night Shift","rooms":[{"id":1,"name":"Lounge"}]}]"#)?
+        let a = App {d}
+        for key in ["r/1/1","r/2/1","x/1/1","r/1/2"] {a.d.drafts.insert(key.clone(),"same")}
+        for n in 0..4 {
+            review_next(mut a)
+            let v: view Item = a.guard.item
+            if v.key == "r/1/1" || v.key == "r/2/1" {
+                assert v.identity.rid == 1
+                assert v.identity.code == if v.key == "r/1/1" {"[${badge(1,"")}]"} else {"[${badge(2,"")}]"}
+            } else {assert v.identity.rid == 0 && v.identity.code.is_empty()}
+        }
+    }
+}
+
+test "Review abbreviations keep both ends and the full mixed paragraph direction" {
+    provide { Native,std.Unsafe } {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {library:lib}
+        defer close_fonts(c)
+        let h = Chat {}
+        let k = "room/7/1/37"
+        h.live.insert(k.clone(),"replacement")
+        for family in ["DejaVu Sans","monospace","serif","Noto Sans"] {
+            assert acquire_type(mut c,family,"",Type {body:32,title:59,line:34},320,400)
+            for name in ["Red team planning private project Lounge","Blue team planning private project Lounge","[FFFFFFFF] مایا [ABCD] é","مایا 藍 shared middle words here [ABCD] é"] {
+                h.labels.insert(k.clone(),name.clone())
+                let v = draft_item(h,k,"same")
+                let row = audience_rows(c.lang,c.fonts,h,v,270)
+                let full = shape_text(c.fonts,name,true,true)
+                assert v.audience == name && row.tag == "#37"
+                for part in [row.prefix.clone(),row.name.clone()] {
+                    if part.is_empty() {continue}
+                    let r = shape_text(c.fonts,part,true,false)
+                    assert r.rtl == full.rtl && r.missing == 0
+                }
+                if name.ends_with("Lounge") {
+                    assert row.name.ends_with("Lounge")
+                    assert row.prefix.starts_with(if name.starts_with("Red") {"Red"} else {"Blu"})
+                } else {assert row.name.ends_with("é")}
+            }
+            for w in [669i32,426] {
+                for px in [64i32,72] {
+                    assert acquire_type(mut c,family,"",Type {body:px,title:px*2,line:px+2},w+50,1100)
+                    let v = Item {kind:"Local draft",identity:ReviewIdentity {rid:1,code:"[B40711A8]",server:"Night Shift",room:"Lounge"}}
+                    let row = audience_rows(c.lang,c.fonts,h,v,w)
+                    assert row.tag == "[B40711A8]" && row.server.starts_with("Nig") && row.room_tag == "R1" && row.name == "Lounge"
+                }
+            }
+        }
+    }
+}
+
+test "Review and Discard distinguish namesakes and omitted middle even after reordering" {
+    provide { Native,std.Unsafe } {
+        let c = Canvas {width:320,height:400}
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        c.library = lib
+        defer close_fonts(c)
+        let a = App {manager:true,d:Directory {},width:320,height:400}
+        let one = "room/7/1/1"
+        let two = "room/7/1/2"
+        let name = "Planning for the new team Red in the shared project Lounge"
+        let other = "Planning for the new team Sky in the shared project Lounge"
+        for family in ["DejaVu Sans","monospace","serif","Noto Sans"] {
+            assert acquire_type(mut c,family,"",Type {body:32,title:59,line:34},320,400)
+            a.metrics = effective_type(c)
+            for armed in [false,true] {
+                let first: Vec<u32> = []
+                for i in 0..4 {
+                    let key = if i == 0 || i == 3 {"room/7/1/1"} else {"room/7/1/2"}
+                    let label = if i == 2 {other.clone()} else {name.clone()}
+                    a.chat.live = Map.new<str,str>()
+                    if i == 3 {a.chat.live.insert(two.clone(),name.clone())}
+                    a.chat.live.insert(key.clone(),label.clone())
+                    if i != 3 {a.chat.live.insert(if key == one {two.clone()} else {one.clone()},name.clone())}
+                    a.chat.labels.insert(key.clone(),label)
+                    a.guard = Guard {mode:"review",armed,item:draft_item(a.chat,key,"same")}
+                    c.pixels = Vec.filled<u32>(128000,c.theme.canvas)
+                    review_screen(mut c,a)
+                    if first.is_empty() {first = c.pixels.clone(); continue}
+                    let changed = 0u64
+                    for i in 0..128000 {
+                        if first[i] != c.pixels[i] {
+                            assert i/320 >= 50 && i/320 < (50+a.metrics.line).to_u64()
+                            changed += 1
+                        }
+                    }
+                    assert (changed > 0) == (key == two)
+                }
+            }
+        }
+    }
+}
+
+test "Review reserves the measured warning ink across confirmation, failure and disabled resend" {
+    provide { Native,std.Unsafe,Unicode } {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {library:lib}
+        defer close_fonts(c)
+        let d = Directory {}
+        let h = connected(mut d)?
+        let body = ""
+        for n in 0..15 {body.push("jiggy yyyy\n")}
+        edit_chat(mut h,body,false)
+        send_chat(mut h,0,false)
+        h.outbound = ""
+        fail_request(mut h,"refused",false)
+        let a = App {d,chat:h,manager:true,focused:true,width:1440}
+        review_failure(mut a)
+        for size in [32i32,64,96,128] {
+            assert acquire_type(mut c,"DejaVu Sans","",Type {body:size,title:size*26/14,line:size+2},1440,1800)
+            a.metrics = effective_type(c)
+            a.height = 267+a.metrics.line*9
+            c.width = a.width; c.height = a.height
+            a.guard.page = ReviewPage {valid:true,byte:11,top:1,limit:10}
+            a.guard.offset = 1
+            for online in [true,false] {
+                a.chat.connected = online
+                let rows = audience_rows(c.lang,c.fonts,a.chat,a.guard.item,1086).rows
+                let p = review_body_layout(mut c,a,rows)
+                let end = p.body+p.visible.to_i32()*p.step
+                assert p.visible >= 1
+                assert end+4 <= a.height-178+ink_box(shape_text(c.fonts,"Reason: refused",true,false)).y
+                if !online {assert end+4 <= a.height-151+ink_box(shape_text(c.fonts,"Disconnected.",false,false)).y}
+                c.pixels = Vec.filled<u32>((c.width*c.height).to_u64(),c.theme.canvas)
+                let top = review_content(mut c,a,329,1086,"Review")
+                assert top == end+4
+                let expected = c.pixels.clone()
+                for state in [0i32,1,2] {
+                    if state == 2 && !online {continue}
+                    a.guard.armed = state == 1
+                    a.guard.resend = state == 2
+                    review_screen(mut c,a)
+                    assert c.review_page.byte == 11 && c.review_page.top == 1
+                    assert c.review_page.limit == 16-p.visible
+                    let changed = 0u64
+                    for y in (end-p.step).to_u64()..top.to_u64() {
+                        for x in 329..1415 {
+                            let i = y*1440+x
+                            if c.pixels[i] != expected[i] {changed += 1}
+                        }
+                    }
+                    assert changed == 0
+                }
+                a.guard.armed = false; a.guard.resend = false
+            }
+        }
+    }
+}

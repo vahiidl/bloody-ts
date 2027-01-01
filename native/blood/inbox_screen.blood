@@ -1,0 +1,187 @@
+namespace sonora
+priv fn inbox_control(a: App,p: Plan) -> Area {
+    let b = find_control(a,p)
+    let s = sizes(a)
+    area(b.x+b.w+if a.compact {0} else {s.gap},b.y,s.icon_button,b.h)
+}
+priv fn quiet_badge(mut c: Canvas,b: Area,n: u64) needs {Native,std.Unsafe} {
+    fill(mut c,b,b.h/2,c.theme.dim)
+    ui_text(mut c,b,badge_count(c.lang,n),density(c.ui.compact).small,true,c.theme.canvas,true)
+}
+priv fn inbox_button(mut c: Canvas,a: App,p: Plan) needs {Native,std.Unsafe} {
+    bell_button(mut c,a,inbox_control(a,p),false)
+}
+priv fn bell_button(mut c: Canvas,a: App,b: Area,focus: bool) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    let due = alarm_count(a)
+    let urgent = a.deck.inbox.tagged+inbox_tagged(a,a.chat)
+    let total = a.deck.inbox.total+inbox_count(a,a.chat)+due
+    ui_icon(mut c,b,"bell",if due > 0 {phrase(c.lang,"Inbox · {due} due",["due","$due"])} else {tr(c.lang,"Inbox")},"",focus)
+    if total > 0 {
+        let w = if urgent > 9 {s.badge_wide} else {s.badge}
+        let badge = area(b.x+b.w-w+s.tight,b.y-s.tight,w,s.badge)
+        if urgent > 0 {mention_badge(mut c,badge,urgent)} else {fill(mut c,area(badge.x+w/2,badge.y+s.tight,s.gap,s.gap),s.tight,c.theme.ink)}
+    }
+}
+priv fn inbox_layout(a: App) -> FindLayout {
+    let s = sizes(a)
+    let w = least(a.width-2*s.inset,s.inbox_width)
+    let row = 3*most(s.line,a.metrics.line)+2*s.tight
+    let head = s.header+s.small_button+s.block
+    let foot = s.group+s.pad+s.tight
+    let cap = most(1,least(7,(a.height-head-foot-2*s.inset)/row))
+    let count = least(cap,a.deck.inbox.rows.len().to_i32())
+    let h = head+foot+least(cap,most(1,most(count,a.deck.inbox.room)))*row
+    h = least(a.height-2*s.inset,most(h,head+prompt_height(s)+s.block))
+    let top = std.num.clamp(a.deck.inbox.top,0,most(0,a.deck.inbox.rows.len().to_i32()-count))
+    FindLayout {compact:a.compact,box:area((a.width-w)/2,(a.height-h)/2,w,h),head,row,count,start:top.to_u64()}
+}
+priv fn inbox_move(mut a: App,n: i32,wheel: bool) {
+    let l = inbox_layout(a)
+    if l.count == 0 {return}
+    a.deck.inbox.focus = 0
+    if wheel {
+        let top = std.num.clamp(a.deck.inbox.top+n,0,a.deck.inbox.rows.len().to_i32()-l.count)
+        a.deck.inbox.top = top
+        a.deck.inbox.selected = std.num.clamp(a.deck.inbox.selected,top,top+l.count-1)
+    } else {a.deck.inbox.selected += n}
+    inbox_reveal(mut a)
+    a.finder.revision += 1
+}
+priv fn inbox_command(mut a: App,cmd: str,index: u64) needs {Native} {
+    if cmd == "close" {find_close(mut a);return}
+    if cmd == "mentions" || cmd == "unread" || cmd == "reminders" {
+        a.deck.inbox.reminders = cmd == "reminders"
+        a.deck.inbox.mentions = cmd == "mentions"
+        a.deck.inbox.selected = 0
+        a.deck.inbox.top = 0
+        a.deck.inbox.focus = 0
+        a.deck.inbox.anchor = ""
+        a.finder.pending = true
+        return
+    }
+    if index >= a.deck.inbox.rows.len() {return}
+    a.deck.inbox.selected = index.to_i32()
+    inbox_anchor(mut a.deck.inbox)
+    if a.deck.inbox.reminders {alarm_command(mut a,cmd,index);return}
+    if cmd == "open" {
+        let r = a.deck.inbox.rows[index].clone()
+        find_close(mut a)
+        if r.address != a.chat.address || r.profile != a.chat.profile {
+            open_connection(mut a,r.address,"")
+            a.deck.target_identity = .Some(r.profile.clone())
+        }
+        a.deck.inbox.jump = .Some(move r)
+    } else {a.deck.inbox.action = cmd.clone()}
+}
+priv fn inbox_key(mut a: App,key: str,shift: bool,repeat: bool) needs {Native} {
+    if key == "Escape" || key == "Inbox" {if !repeat {find_close(mut a)};return}
+    if key == "Left" || key == "Right" {
+        let tab = if a.deck.inbox.reminders {2u64} else if a.deck.inbox.mentions {1} else {0}
+        inbox_command(mut a,INBOX_TABS[(tab+if key == "Left" {2} else {1})%3],0)
+        return
+    }
+    if a.deck.inbox.rows.is_empty() {
+        if key == "Return" && !repeat && find_ready(a) {
+            inbox_command(mut a,if !a.deck.inbox.reminders && alarm_count(a) > 0 {"reminders"} else {"close"},0)
+        }
+        return
+    }
+    if key == "Tab" {a.deck.inbox.focus = (a.deck.inbox.focus+if shift {2} else {1})%3;return}
+    if key == "Return" && !repeat && find_ready(a) {
+        let cmd = if a.deck.inbox.reminders {ALARM_ACTIONS[a.deck.inbox.focus.to_u64()]}
+            else if a.deck.inbox.focus == 2 {"all"} else if a.deck.inbox.focus == 1 {"read"} else {"open"}
+        inbox_command(mut a,cmd,a.deck.inbox.selected.to_u64())
+        return
+    }
+    let step = if key == "Up" {-1} else if key == "Down" {1} else {page_delta(key,inbox_layout(a).count)}
+    if step != 0 {inbox_move(mut a,step,false)}
+}
+priv fn inbox_click(mut a: App,x: i32,y: i32) needs {Native} {
+    if !a.finder.messages.view.box.has(x,y) {find_close(mut a);return}
+    let hit: Option<LibraryHit> = for b in a.finder.messages.view.buttons {if b.box.has(x,y) {break .Some(b.clone())}} else {.None}
+    if hit is .Some(b) {inbox_command(mut a,b.cmd,b.index)}
+}
+priv fn inbox_row(mut c: Canvas,a: App,b: Area,i: u64) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    let t = c.theme
+    let v: view Inbox = a.deck.inbox
+    let r: view CatchUp = v.rows[i]
+    let selected = v.selected == i.to_i32()
+    let action = area(b.x+b.w-s.icon_button-s.row_pad,b.y+(b.h-s.icon_button)/2,s.icon_button,s.icon_button)
+    inbox_background(mut c,b,selected,v.focus)
+    if v.reminders {alarm_row(mut c,a,b,i);return}
+    let secondary = inbox_secondary(t)
+    let face = area(b.x+s.row_pad,b.y+(b.h-s.message)/2,s.message,s.message)
+    picture(mut c,face,r.name,false,false,t.floating,person_tint(a,r.uid,r.name))
+    if r.address == a.chat.address {draw_portrait(mut c,a,r.uid,face)}
+    let x = face.x+face.w+s.inset
+    let line = (b.h-2*s.tight)/3
+    let y = b.y+s.tight
+    let width = action.x-s.gap-x
+    let place = "${r.host}  ·  ${r.place}"
+    ui_text(mut c,area(x,y,width-64,line),place,s.small,false,secondary,false)
+    ui_text(mut c,area(x+width-60,y,60,line),if r.at == 0 {""} else {local_digits(c.lang,stamp(r.at))},s.small,false,secondary,true)
+    ui_text(mut c,area(x,y+line,width-2*s.badge_wide-s.gap,line),r.name,s.body,true,t.ink,false)
+    let mixed = !v.mentions && !r.quiet && r.tagged > 0 && r.tagged < r.count
+    let n = if mixed {r.count-r.tagged} else if v.mentions {r.tagged} else {r.count}
+    let w = if n > 9 {s.badge_wide} else {s.badge}
+    let badge = area(x+width-w,y+line+(line-s.badge)/2,w,s.badge)
+    if r.quiet {quiet_badge(mut c,badge,n)} else if v.mentions || r.scope.starts_with("direct/") || r.tagged == r.count {mention_badge(mut c,badge,n)} else {ui_badge(mut c,badge,badge_count(c.lang,n))}
+    if mixed {
+        mention_badge(mut c,area(badge.x-s.badge_wide-s.tight,badge.y,s.badge_wide,badge.h),r.tagged)
+    }
+    ui_text(mut c,area(x,y+2*line,width,line),r.body,s.body,false,t.ink,false)
+    ui_icon(mut c,action,"check",if v.mentions {tr(c.lang,"Mark mentions read")} else {tr(c.lang,"Mark this conversation read")},"",selected && v.focus == 1)
+    c.library_view.buttons.push(LibraryHit {cmd:"read",box:action,index:i})
+    c.library_view.buttons.push(LibraryHit {cmd:"open",box:b,index:i})
+}
+priv fn inbox_screen(mut c: Canvas,a: App) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    let t = c.theme
+    let v: view Inbox = a.deck.inbox
+    let l = inbox_layout(a)
+    let b = l.box
+    c.library_view = LibraryView {box:b,rows:l.count}
+    ui_dialog(mut c,b)
+    let x = b.x+s.pad
+    let end = b.x+b.w-s.pad
+    ui_text(mut c,area(x,b.y,b.w-2*s.pad,s.header),tr(c.lang,"Inbox"),s.title,true,t.ink,false)
+    let close = area(end-s.icon_button,b.y+(s.header-s.icon_button)/2,s.icon_button,s.icon_button)
+    ui_icon(mut c,close,"close",tr(c.lang,"Close · Esc"),"",false)
+    c.library_view.buttons.push(LibraryHit {box:close,cmd:"close"})
+    let y = b.y+s.header
+    let due = alarm_count(a)
+    let tab_index = if v.reminders {2u64} else if v.mentions {1} else {0}
+    let w = least(108,(end-x-148-3*s.gap)/3)
+    for i in 0..3 {
+        let tab = area(x+i.to_i32()*(w+s.gap),y,w,s.small_button)
+        if i == 2 {tab.w = least(142,end-tab.x-148)}
+        ui_button(mut c,tab,if i == 0 {tr(c.lang,"Unread")} else if i == 1 {tr(c.lang,"Mentions")} else {tr(c.lang,"Reminders")},if i == tab_index {"tab_selected"} else {"tab"},false)
+        if i == 2 && due > 0 {
+            let badge = if due > 9 {s.badge_wide} else {s.badge}
+            mention_badge(mut c,area(tab.x+tab.w-badge,tab.y-s.tight,badge,s.badge),due)
+        }
+        c.library_view.buttons.push(LibraryHit {box:tab,cmd:INBOX_TABS[i]})
+    }
+    if l.count > 0 {
+        if !v.reminders {
+            let all = area(end-142,y,142,s.small_button)
+            ui_button(mut c,all,if v.mentions {tr(c.lang,"Read mentions")} else {tr(c.lang,"Mark all read")},"neutral",v.focus == 2)
+            c.library_view.buttons.push(LibraryHit {box:all,cmd:"all"})
+        }
+        for j in 0..l.count.to_u64() {inbox_row(mut c,a,find_row(l,j),l.start+j)}
+        scrollbar(mut c,a,"inbox",b.x+b.w,find_row(l,0).y,l.count*l.row,l.count,v.rows.len().to_i32()-l.count,l.start.to_i32())
+        let foot = b.y+b.h-s.group-s.gap
+        ui_text(mut c,area(x,foot,end-x-78,s.group),tr(c.lang,"← → Tabs   ↑ ↓ Move   Enter Open   Tab Actions"),s.small,false,t.dim,false)
+        ui_text(mut c,area(end-78,foot,78,s.group),local_digits(c.lang,"${v.selected+1} / ${v.rows.len()}"),s.small,false,t.dim,true)
+    } else {
+        let body = area(x,b.y+l.head,end-x,b.h-l.head)
+        let pending = !v.reminders && due > 0
+        let title = if v.reminders {tr(c.lang,"No reminders")} else if v.mentions {tr(c.lang,"No unread mentions")} else {tr(c.lang,"You’re all caught up")}
+        let note = if v.reminders {tr(c.lang,"Choose Remind me on a message.")} else if pending {tr(c.lang,"You have reminders waiting.")}
+            else if v.mentions {tr(c.lang,"New mentions will appear here.")} else {tr(c.lang,"New messages will appear here.")}
+        page_prompt(mut c,a,body,"bell",title,note)
+        library_button(mut c,prompt_button(a,body),if pending {"reminders"} else {"close"},if pending {tr(c.lang,"View reminders")} else {tr(c.lang,"Done")},"")
+    }
+}

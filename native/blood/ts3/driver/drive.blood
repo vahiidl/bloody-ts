@@ -1,0 +1,170 @@
+namespace ts3
+
+@derive(Copy, Eq) priv enum Stage { Handshake, Submitted, Secure }
+priv struct Pump {
+    stage: Stage = .Handshake, id: u16 = 0, viewed: bool = false, permissions: bool = false,
+    held: std.bytes.Bytes = std.bytes.Bytes.new()
+}
+
+// Keep the final callback outside the wire lifetime, including on failure.
+// Draining after each input avoids starving the sink during a burst.
+priv fn events(mut s: ts3session.Session) -> Option<str> needs { Helper } {
+    while ts3session.take_event(mut s) is .Some(line) {
+        let cur = std.json.Cursor.new(line)
+        if (cur.str_or("event","") ?? "") == "disconnected" {
+            return .Some(cur.str_or("error","Session ended unexpectedly") ?? "Invalid session termination")
+        }
+        if Helper.cancelled() { return .Some("") }
+        if !Helper.event(line) { return .Some("Helper event sink unavailable") }
+    }
+    if ts3session.take_activity(mut s) is .Some(batch) && !Helper.event(batch) {
+        return .Some("Helper event sink unavailable")
+    }
+    .None
+}
+
+priv fn progress(mut p: Pump, mut s: ts3session.Session, g: u64, pin: str, mut c: wire.Connection) -> Option<str> {
+    match wire.state(c) {
+        .Failed => { return .Some(wire.error(c)) },
+        .Closed => { return .Some("Transport closed") },
+        .Handshaking => {
+            if p.stage != .Handshake { return .Some("Unexpected handshake restart") }
+        },
+        .AwaitingClientInit => {
+            if p.stage == .Submitted { return .None }
+            if p.stage != .Handshake || (pin != wire.FIRST_USE && wire.server_pin(c) != pin) {
+                return .Some("Server identity verification failed")
+            }
+            let identity = ts3session.Identity {pin:wire.server_pin(c),uid:wire.uid(c),long_uid:wire.long_uid(c),key_offset:wire.key_offset(c)}
+            match ts3session.awaiting_clientinit(mut s,g,identity) {
+                .MissingVersionSignature | .InvalidIdentity => { return .Some(reason(mut s)) },
+                .Stale => { return .Some("Unexpected login transition") },
+                .Queued => {}
+            }
+            let .Some(login) = ts3session.take_clientinit(mut s,g) else { return .Some("Login unavailable") }
+            if !wire.send_clientinit(mut c,login) || !ts3session.submitted(mut s,g) {
+                return .Some("Login submission failed")
+            }
+            p.stage = .Submitted
+        },
+        .Secure => {
+            if p.stage == .Secure { return .None }
+            if p.stage != .Submitted || !ts3session.secure(mut s,g) {
+                return .Some("Unexpected key confirmation")
+            }
+            p.stage = .Secure
+        }
+    }
+    .None
+}
+
+priv fn exchange(mut p: Pump, mut s: ts3session.Session, g: u64, mut c: wire.Connection) -> Option<str>
+    needs { Helper, std.sys.Clock } {
+    for _ in 0..32 {
+        if Helper.cancelled() { return .Some("") }
+        let .Some(command) = wire.receive(mut c) else { break }
+        ts3session.receive(mut s,g,command,std.sys.Clock.wall().ns / 1000000000)
+        if ts3session.client_id(s) is .Some(id) {
+            if p.id == 0 {
+                if !wire.set_client_id(mut c,id) { return .Some("Could not bind client ID") }
+                p.id = id
+                wire.watch(mut c,false,std.sys.Clock.now())
+            } else if p.id != id { return .Some("Conflicting client ID") }
+        }
+        if events(mut s) is .Some(error) { return .Some(error) }
+    }
+    if Helper.cancelled() { return .Some("") }
+    if !p.permissions && ts3session.ready(s) && p.held.is_empty() {
+        p.permissions = wire.send(mut c,"permissionlist return_code=guest_rights")
+    }
+    if (!p.viewed || ts3session.subscription_due(s)) && p.held.is_empty() { p.viewed = ts3session.view_all(mut s,g) }
+    if p.held.is_empty() {
+        let .Some(bytes) = ts3session.take_command(mut s) else { return .None }
+        p.held = bytes
+    }
+    if p.id == 0 { return .Some("Missing client ID") }
+    if !ts3session.channel_current(mut s,g) {
+        p.held.clear()
+        return events(mut s)
+    }
+    if wire.send(mut c,p.held) {
+        p.held.clear()
+        if !ts3session.submitted(mut s,g) { return .Some("Command submission failed") }
+    }
+    .None
+}
+
+priv fn drive(mut s: ts3session.Session, g: u64, pin: str, mut c: wire.Connection) -> str
+    needs {std.sys.Threads, Helper, Wake, wire.Native, voice.Audio, voice.Opus, std.Unsafe, std.sys.Net, std.sys.Clock, std.os.Libc } {
+    let v = voice.idle()
+    let result = connected_loop(mut s,g,pin,mut c,mut v)
+    voice.stop(mut v,mut c)
+    voice.shutdown(move v)
+    result
+}
+
+@derive(std.Json) priv struct Latency {event: str = "latency",session: u64,id: u64}
+priv fn connected_loop(mut s: ts3session.Session, g: u64, pin: str, mut c: wire.Connection, mut v: voice.Session) -> str
+    needs {std.sys.Threads, Helper, Wake, wire.Native, voice.Audio, voice.Opus, std.Unsafe, std.sys.Net, std.sys.Clock, std.os.Libc } {
+    let a = Controls {}
+    let p = Pump {}
+    let history = QualityHistory {session:g}
+    loop {
+        if Helper.cancelled() { return "" }
+        ts3session.tick(mut s,g,std.sys.Clock.now())
+        if ts3session.generation(s) != g { return reason(mut s) }
+        if events(mut s) is .Some(error) { return error }
+        if Helper.request() is .Some(frame) {
+            let .Some(h) = header(frame) else { return "Invalid helper request" }
+            if h.session == g && h.op == "latency" {
+                if !Helper.event(std.json.encode(Latency {session:g,id:wire.latency(c)})) {return "Helper event sink unavailable"}
+            } else if h.session == g && h.op == "voice" {
+                if voice_request(frame) {
+                    let q = std.json.decode_bytes<VoiceRequest>(frame) ?? { return "Invalid audio request" }
+                    if q.action == "quality" {
+                        wire.watch(mut c,q.on,std.sys.Clock.now())
+                        if q.on && !Helper.event(std.json.encode(history)) {return "Helper event sink unavailable"}
+                    } else {
+                        if q.action == "setup" || q.action == "listen" || q.action == "park" {wire.watch(mut c,false,0)}
+                        adjust(mut v,mut c,s,mut a,q,std.sys.Clock.now())
+                    }
+                }
+            } else if h.session == g {
+                if h.op == "join" {
+                    // A pending or rejected move must not leave the old
+                    // microphone live while the UI waits for its receipt.
+                    wire.watch(mut c,false,0)
+                    finish_file(mut v,mut a,"")
+                    voice.changing_room(mut v,mut c)
+                    a = Controls {rec:std.mem.replace(mut a.rec,Recording {})}
+                }
+                if !ts3session.helper(mut s,frame) { return "Invalid helper request" }
+                if events(mut s) is .Some(error) { return error }
+                ts3session.tick(mut s,g,std.sys.Clock.now())
+                if ts3session.generation(s) != g { return reason(mut s) }
+            }
+        }
+        if Helper.cancelled() { return "" }
+        wire.tick(mut c)
+        if Helper.cancelled() { return "" }
+        if progress(mut p,mut s,g,pin,mut c) is .Some(error) { return error }
+        if p.stage == .Secure {
+            if exchange(mut p,mut s,g,mut c) is .Some(error) { return error }
+            if ts3session.take_whisper_failure(mut s) && voice.empty_whisper(mut v) {
+                a.hold = Hold {}
+                a.empty_list = true
+                a.changed = true
+            }
+            let t = std.sys.Clock.now()
+            if a.hold.background {check_resume(mut a.hold,std.sys.Clock.wall().ns)}
+            service_audio(mut v,mut c,s,mut a,t)
+            if wire.report_due(c,t) && !report_quality(mut c,mut history,t) {return "Helper event sink unavailable"}
+        }
+        if !ts3session.ready(s) && wire.wait_login(c,Wake.input_fd()) {continue}
+        if p.held.is_empty() && ts3session.can_wait(s) && a.rec.state == 0 && !a.monitor && !a.hold.down && voice.can_wait(v) {
+            if Helper.cancelled() {return ""}
+            if wire.wait_quiet(c,Wake.input_fd()) {continue}
+        }
+        std.sys.Clock.sleep(std.time.Duration {ns:5000000})
+    }
+}

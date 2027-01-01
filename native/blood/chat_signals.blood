@@ -1,0 +1,110 @@
+namespace sonora
+
+@derive(Copy,std.Json) struct SignalPrefs {reactions: bool = true, show_typing: bool = true, send_typing: bool = false}
+@derive(std.Json) struct Reaction {uid: str, author: str, name: str}
+@derive(std.Json) struct ChatSignal {
+    op: str = "signal",session: u64 = 0,id: u64 = 0,room: u64 = 0,target: str = "",ticket: u64 = 0,body: str = ""
+}
+struct ChatSignals {
+    prefs: SignalPrefs = SignalPrefs {}, save: bool = false,
+    clock: u64 = 0, next_type: u64 = 0, next_react: u64 = 0, serial: u64 = 0,
+    typing: Notice = Notice {event:"signal",session:0}, until: u64 = 0,
+    queued: ChatSignal = ChatSignal {}, pending: ChatSignal = ChatSignal {}, deadline: u64 = 0
+}
+priv fn can_signal(a: App) -> bool {
+    if !a.chat.teamspeak || !a.chat.connected || a.privacy || at_start(a) || !a.focused ||
+        a.chat.retry.room != 0 || !a.chat.pending.kind.is_empty() || !a.chat.outbound.is_empty() {return false}
+    if a.chat.kind == "room" {return a.chat.joined != 0 && a.chat.target == "${a.chat.joined}"}
+    a.chat.kind == "direct" && a.chat.target != a.chat.uid && a.d.people.contains("1/${a.chat.target}") &&
+        relationship(a.chat,a.chat.target) != "blocked"
+}
+priv fn queue_signal(mut a: App,body: str) {
+    a.signals.serial += 1
+    let q = ChatSignal {session:a.chat.session,id:a.signals.serial,body:body.clone()}
+    if a.chat.kind == "room" {q.room = a.chat.joined}
+    else {
+        let i = a.d.people.lookup("1/${a.chat.target}") ?? {return}
+        q.target = a.chat.target.clone()
+        q.ticket = a.d.entries[i].ticket
+    }
+    a.signals.queued = q
+}
+priv fn composing(mut a: App,time: u64) {
+    if !a.signals.prefs.send_typing || time < a.signals.next_type || !a.signals.queued.body.is_empty() ||
+       !eligible(a) || paused_input(a) || !can_signal(a) || a.editor.owner != owner(a) ||
+       !a.editor.owner.starts_with("chat/") || composer_words(a.chat).trim().is_empty() {return}
+    queue_signal(mut a,"t")
+    a.signals.next_type = time+3500000000
+}
+priv fn signal_output(mut a: App) -> str {
+    let q = std.mem.replace(mut a.signals.queued,ChatSignal {})
+    if !can_signal(a) || q.session != a.chat.session || (q.room == 0 && (a.chat.kind != "direct" || q.target != a.chat.target)) ||
+       (q.room != 0 && (a.chat.kind != "room" || q.room != a.chat.joined)) {return ""}
+    if q.body == "t" {
+        if !a.signals.prefs.send_typing || !eligible(a) || paused_input(a) {return ""}
+    } else {
+        if !a.signals.prefs.reactions {return ""}
+        a.signals.pending = q.clone()
+        a.signals.deadline = a.signals.clock+5000000000
+    }
+    std.json.encode(q)
+}
+priv fn signal_scope(h: Chat,uid: str,room: u64) -> str {
+    if room == 0 {scope_key(h,"direct",uid)} else {scope_key(h,"room","$room")}
+}
+priv fn valid_signaller(a: App,e: Notice) -> bool {
+    if !a.chat.connected || e.session != a.chat.session || e.uid == a.chat.uid ||
+       (e.room != 0 && e.room != a.chat.joined) || relationship(a.chat,e.uid) == "blocked" {return false}
+    let i = a.d.people.lookup("1/${e.uid}") ?? {return false}
+    a.d.entries[i].ticket == e.id
+}
+priv fn typing_label(a: App) -> str {
+    let e: view Notice = a.signals.typing
+    if a.signals.until == 0 || !a.signals.prefs.show_typing || !valid_signaller(a,e) ||
+       signal_scope(a.chat,e.uid,e.room) != chat_scope(a.chat) {return ""}
+    let name = local_name(a.chat,e.uid,e.author)
+    if e.room == 0 {phrase(a.lang,"{name} is typing…",["name",name.clone()])} else {phrase(a.lang,"{name} is typing…  ·  Bloody TS",["name",name.clone()])}
+}
+priv fn signal_tick(mut a: App,time: u64) -> bool {
+    a.signals.clock = time
+    if a.signals.queued.id != 0 && (!a.chat.connected || a.signals.queued.session != a.chat.session || !a.focused) {
+        a.signals.queued = ChatSignal {}
+    }
+    let dirty = false
+    if a.signals.until > 0 && (time >= a.signals.until || !a.signals.prefs.show_typing || !valid_signaller(a,a.signals.typing) || a.privacy) {
+        a.signals.until = 0
+        dirty = true
+    }
+    if a.signals.deadline > 0 && (time >= a.signals.deadline || a.signals.pending.session != a.chat.session || !a.chat.connected) {
+        a.signals.deadline = 0
+        a.signals.pending = ChatSignal {}
+        dirty = true
+    }
+    dirty
+}
+priv fn signal_wait(a: App,time: u64) -> i32 {
+    if a.signals.queued.id != 0 {return 8}
+    let ms = if a.signals.until != 0 {wait_ms(a.signals.until,time)} else {-1i32}
+    if a.signals.deadline == 0 {ms} else {sooner(ms,wait_ms(a.signals.deadline,time))}
+}
+priv fn receive_signal(mut a: App,e: Notice) -> bool {
+    if e.session != a.chat.session || !a.chat.connected {return false}
+    if e.event == "signal_ack" {
+        if e.id == 0 || e.id != a.signals.pending.id {return false}
+        let q = std.mem.replace(mut a.signals.pending,ChatSignal {})
+        a.signals.deadline = 0
+        if !e.error.is_empty() {a.chat.status = e.error.clone();return true}
+        let scope = signal_scope(a.chat,q.target,q.room)
+        let mine = Notice {event:"signal",session:q.session,uid:a.chat.uid.clone(),author:a.chat.name.clone(),body:q.body.clone()}
+        return apply_reaction(mut a,scope,mine)
+    }
+    if !valid_signaller(a,e) {return false}
+    if e.body == "t" {
+        if !a.signals.prefs.show_typing || a.privacy {return false}
+        a.signals.typing = e.clone()
+        a.signals.until = a.signals.clock+5000000000
+        return true
+    }
+    let scope = signal_scope(a.chat,e.uid,e.room)
+    apply_reaction(mut a,scope,e)
+}

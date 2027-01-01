@@ -1,0 +1,308 @@
+namespace sonora
+// Owned only by the UI loop. No secondary window, pixel allocation, timer
+// or extra event source while closed. SDL routes the two surfaces by ID.
+struct Mini {
+    overlay: bool = false, win: u64 = 0, id: u64 = 0, layer: VoiceLayer = VoiceLayer {}, shm: SharedWindow = SharedWindow {},
+    address: str = "", session: u64 = 0, room: u64 = 0, corner: u8 = 0,
+    w: i32 = 0,h: i32 = 0, page: u64 = 0, pages: u64 = 1, pixels: Vec<u32> = [],
+    over: Ui = Ui {}, refresh: bool = false, failed: bool = false
+}
+priv fn toggle_mini(mut a: App) {
+    a.audio.prefs.mini = !a.audio.prefs.mini
+    a.audio.save = true
+}
+priv fn close_mini(m: Mini) needs {Native,std.Unsafe} {
+    unbind_layer(m.layer)
+    drop_buffers(m.shm)
+    if m.shm.slots != 0 {Native.free_text(m.shm.slots)}
+    if m.win != 0 {Native.destroy(m.win)}
+}
+priv fn end_mini(m: Mini) needs {Native,std.Unsafe} {
+    close_mini(m)
+    free_layer(m.layer)
+}
+// wl_shm and layer-shell v1 lack a destructor. Borrow the main queue and
+// shm binding and keep one lazily bound shell until the display closes.
+priv fn mini_buffers(main: SharedWindow) -> SharedWindow needs {Native} {
+    if main.service == 0 {return SharedWindow {}}
+    let slots = Native.zero(2,24)
+    if slots == 0 {return SharedWindow {}}
+    SharedWindow {display:main.display,queue:main.queue,service:main.service,slots}
+}
+priv fn move_mini(mut m: Mini,win: u64,corner: u8) needs {Native,std.Unsafe} {
+    m.corner = corner%4
+    if m.layer.memory != 0 && ptr(m.layer.memory) != 0 {anchor_layer(m.layer,m.corner);return}
+    let b = [0i32;4]
+    if !Native.workarea(Native.monitor_for(win),mut b) {return}
+    let x = if m.corner < 2 {b[2]-m.w-16} else {16i32}
+    let y = if m.corner == 1 || m.corner == 2 {b[3]-m.h-16} else {16i32}
+    let _ = Native.position(m.win,b[0]+most(0,x),b[1]+most(0,y))
+}
+priv fn open_mini(mut m: Mini,win: u64,main: SharedWindow,x11: bool) -> bool needs {Native,std.Unsafe} {
+    if main.layers && layer_service(mut m.layer,main) {
+        m.win = layer_window(m.w,m.h)
+        if m.win != 0 {
+            m.overlay = true
+            m.shm = mini_buffers(main)
+            m.shm.alpha = true
+            if m.shm.service == 0 || !bind_layer(m.layer,m.win,m.shm,m.w,m.h,m.corner) {
+                close_mini(m)
+                m.shm = SharedWindow {}
+                m.overlay = false
+                m.win = 0
+            }
+        }
+    }
+    if m.win == 0 {
+        // X11 requests _NET_WM_STATE_ABOVE. A normal xdg toplevel
+        // has neither client-side positioning nor a keep-above request.
+        m.win = Native.window(c"Bloody TS · Voice",m.w,m.h,if x11 {0x80010010u64} else {0x80000000u64})
+        if m.win == 0 {return false}
+        m.shm = mini_buffers(main)
+        if x11 {move_mini(mut m,win,m.corner)}
+    }
+    m.id = Native.window_id(m.win).to_u64()
+    true
+}
+priv fn secondary_event(ev: [u64],main_id: u64) -> bool {
+    let k = ev[0] & 0xffffffff
+    let id = ev[2] & 0xffffffff
+    id != 0 && id != main_id && ((k >= 0x202 && k <= 0x219) || (k >= 0x300 && k <= 0x305) ||
+        (k >= 0x400 && k <= 0x403) || (k >= 0x1000 && k <= 0x1004))
+}
+priv fn same_call(m: Mini,a: App) -> bool {
+    voice_live(a) && a.chat.session == m.session && a.chat.address == m.address && a.chat.joined == m.room
+}
+priv fn mini_button(m: Mini,i: i32) -> Area {
+    let s = density(m.over.compact)
+    let w = s.voice_button
+    let y = m.h-w-s.gap
+    if i == 2 {return area(2*w+3*s.gap,y,m.w-2*w-4*s.gap,w)}
+    if i == 3 {return area(m.w-s.icon_button-s.tight,s.tight,s.icon_button,s.icon_button)}
+    if i == 4 {return area(m.w-2*s.icon_button-s.tight,s.tight,s.icon_button,s.icon_button)}
+    if i == 5 {return area(0,y-s.row-s.gap,m.w,s.row)}
+    area(s.gap+i*(w+s.gap),y,w,w)
+}
+priv fn mini_event(mut m: Mini,mut a: App,mut others: Vec<Background>,win: u64,ev: [u64]) -> bool needs {ShortcutBus} {
+    if a.focused || m.id == 0 || (ev[2] & 0xffffffff) != m.id || a.privacy || !a.audio.prefs.mini {return false}
+    let k = ev[0] & 0xffffffff
+    if k == 0x210 {toggle_mini(mut a);return true}
+    if k == 0x204 || k == 0x207 || k == 0x20b {m.refresh = true}
+    if k == 0x400 || k == 0x20d {
+        if ui_motion(mut m.over,ev) {m.refresh = true}
+        return false
+    }
+    if k == 0x403 && m.pages > 1 {
+        m.page = (m.page+if (ev[3] >> 63) != 0 {1u64} else {m.pages-1})%m.pages
+        m.refresh = true
+        return false
+    }
+    if k != 0x401 || (ev[3] & 255) != 1 || ((ev[3] >> 16) & 255) != 1 {return false}
+    let x = coord((ev[3] >> 32).to_u32())
+    let y = coord((ev[4] & 0xffffffff).to_u32())
+    let hit = for i in 0i32..6 {if mini_button(m,i).has(x,y) {break i}} else {-1i32}
+    if hit == 3 {toggle_mini(mut a);return true}
+    if hit == 4 && (m.overlay || a.x11) {
+        a.audio.prefs.corner = (m.corner+1)%4
+        a.audio.save = true
+        return true
+    }
+    if hit == 5 && m.pages > 1 {m.page = (m.page+1)%m.pages;m.refresh = true}
+    if hit == 2 {
+        // Raise inside this button event. SDL Wayland uses the source
+        // surface and seat serial to obtain an xdg_activation_v1 token.
+        let _ = ShortcutBus.restore(win)
+        let _ = ShortcutBus.raise_window(win)
+        return true
+    }
+    if hit != 0 && hit != 1 {return false}
+    if !a.deck.target.is_empty() {return false}
+    if a.deck.listening.is_empty() && same_call(m,a) {
+        voice_toggle(mut a.audio,hit)
+        return true
+    }
+    // The panel on loan belongs to this background call, never a passive listener.
+    for i in 0..others.len() {
+        if m.address != a.deck.listening || !same_call(m,others[i].state) {continue}
+        if a.audio.session != m.session || a.audio.room != m.room {return false}
+        voice_toggle(mut a.audio,hit)
+        return true
+    }
+    false
+}
+priv fn mini_people(a: App) -> Vec<u64> {
+    let people: Vec<u64> = []
+    let .Some(room) = a.d.rooms.lookup("1/${a.chat.joined}") else {return people}
+    let count = a.d.entries[room].row.count
+    let others: Vec<u64> = []
+    for i in room+1..room+1+count {
+        if i >= a.d.entries.len() || a.d.entries[i].rid != a.chat.joined {break}
+        let row: view Row = a.d.entries[i].row
+        if row.uid.is_empty() {continue}
+        // Stable partition so a quiet person never hides an active speaker.
+        if (row.uid != a.chat.uid || a.audio.mic) && (row.talking || a.audio.talking.contains(row.uid)) {people.push(i)}
+        else {others.push(i)}
+    }
+    for i in others {people.push(i)}
+    people
+}
+
+priv fn mini_content(mut c: Canvas,m: Mini,a: App,people: [u64]) needs {Native,std.Unsafe} {
+    let t = c.theme
+    let s = density(m.over.compact)
+    let v: view VoicePanel = a.audio
+    let w = m.w
+    let top = s.icon_button+2*s.tight
+    rect(mut c,0,0,w,m.h,t.side)
+    rect(mut c,0,0,w,top,t.here)
+    let room = if a.d.rooms.lookup("1/${a.chat.joined}") is .Some(i) {clean_name(a.d.entries[i].row.name)} else {tr(c.lang,"Voice")}
+    let can_move = m.overlay || a.x11
+    let edge = mini_button(m,if can_move {4} else {3}).x
+    if v.background || v.timed_out {room = tr(c.lang,desktop_status(v))}
+    icon_at(mut c,if v.background {"mic"} else {"signal"},s.gap,(top-s.large_icon)/2,s.large_icon.to_u64(),if v.warning {t.warn} else {t.live})
+    let left = s.large_icon+2*s.gap
+    ui_text(mut c,area(left,0,edge-left,top),room,s.body,true,t.ink,false)
+    if can_move {
+        let b = mini_button(m,4)
+        ui_row(mut c,b,t.here,false,false)
+        for k in 0i32..4 {
+            let x = b.x+b.w/2+if (k < 2) != c.lang.rtl {1} else {-8}
+            let y = b.y+b.h/2+if k == 1 || k == 2 {1} else {-8}
+            fill(mut c,area(x,y,7,7),2,if k == m.corner.to_i32() {t.live} else {t.dim})
+        }
+    }
+    ui_icon(mut c,mini_button(m,3),"close",tr(c.lang,"Close"),"",false)
+    let y = top+s.tight
+    let n = 0u64
+    for i in people {
+        if n/6 == m.page {
+            let e: view Entry = a.d.entries[i]
+            let r: view Row = e.row
+            let me = r.uid == a.chat.uid
+            let talking = (!me || v.mic) && (r.talking || v.talking.contains(r.uid))
+            let name = local_name(a.chat,r.uid,r.name)
+            let ink = if talking {t.live} else {t.ink}
+            let mute = if me {!v.mic} else {r.muted}
+            let deaf = if me {!v.sound} else {e.deaf}
+            let right = w-s.gap-s.icon
+            let x = s.pad+s.avatar+s.gap
+            picture(mut c,area(s.pad,y+(s.row-s.avatar)/2,s.avatar,s.avatar),name,talking,false,t.side,person_tint(a,r.uid,name))
+            ui_text(mut c,area(x,y,right-x-s.gap,s.row),if me {phrase(c.lang,"{name} (you)",["name",name.clone()])} else {name.clone()},s.body,talking,ink,false)
+            if talking || mute || deaf {
+                icon_at(mut c,if talking {"talking"} else if deaf {"sound-off"} else {"mic-off"},right,y+(s.row-s.icon)/2,s.icon.to_u64(),if talking {t.speak} else if me {t.stop} else {t.dim})
+            }
+            y += s.row
+        }
+        n += 1
+    }
+    if m.pages > 1 {
+        let b = mini_button(m,5)
+        let label = if m.page+1 == m.pages {tr(c.lang,"Back to speakers  ‹")} else {phrase(c.lang,"{len} more  ·  Next ›",["len",number_text(c.lang,people.len()-6*(m.page+1))])}
+        ui_text(mut c,b,label,s.small,true,t.dim,true)
+    }
+    rect(mut c,0,mini_button(m,0).y-s.gap,w,1,t.line)
+    ui_icon(mut c,mini_button(m,0),if v.mic {"mic"} else {"mic-off"},tr(c.lang,"Microphone"),if v.background {"live"} else if v.mic {"on"} else {"off"},false)
+    ui_icon(mut c,mini_button(m,1),if v.sound {"sound"} else {"sound-off"},tr(c.lang,"Sound"),if v.sound {"on"} else {"off"},false)
+    let open = mini_button(m,2)
+    ui_button(mut c,open,"","",false)
+    let label = shape_text(c.fonts,tr(c.lang,"Open"),false,true).width
+    let from = open.x+(open.w-label-s.gap-s.large_icon)/2
+    logo_at(mut c,area(from,open.y+(open.h-s.large_icon)/2,s.large_icon,s.large_icon),t.ink)
+    ui_text(mut c,area(from+s.large_icon+s.gap,open.y,open.x+open.w-from-s.large_icon-s.gap,open.h),tr(c.lang,"Open"),s.body,false,t.ink,false)
+}
+
+// Reuse the main typefaces, glyph cache, theme and icon atlas. Restore
+// every per-surface field before the main frame or any draft hit testing.
+priv fn paint_mini(mut m: Mini,mut c: Canvas,a: App,people: [u64]) -> bool needs {Native,std.Unsafe} {
+    let width = c.width
+    let height = c.height
+    let top = c.clip_top
+    let bottom = c.clip_bottom
+    let last = c.presented_pixels
+    let pixels = std.mem.replace(mut c.pixels,std.mem.take(mut m.pixels))
+    let state = std.mem.replace(mut c.ui,std.mem.replace(mut m.over,Ui {}))
+    let shm = std.mem.replace(mut c.shm,std.mem.replace(mut m.shm,SharedWindow {}))
+    c.width = m.w;c.height = m.h;c.clip_top = 0;c.clip_bottom = m.h;c.presented_pixels = 0
+    ui_begin(mut c.ui)
+    m.over.compact = c.ui.compact
+    mini_content(mut c,m,a,people)
+    mini_edge(mut c,m.overlay)
+    let ok = present(m.win,mut c)
+    m.shm = std.mem.replace(mut c.shm,move shm)
+    m.pixels = std.mem.replace(mut c.pixels,move pixels)
+    m.over = std.mem.replace(mut c.ui,move state)
+    c.width = width;c.height = height;c.clip_top = top;c.clip_bottom = bottom;c.presented_pixels = last
+    ok
+}
+
+priv fn display_call(mut m: Mini,mut c: Canvas,win: u64,a: App,compact: bool,corner: u8) needs {Native,std.Unsafe} {
+    let people = mini_people(a)
+    let pages = most(1,(people.len().to_i32()+5)/6).to_u64()
+    let s = density(compact)
+    let w = if compact {234i32} else {276i32}
+    let rows = most(1,least(6,people.len().to_i32()))+if pages > 1 {1} else {0}
+    let h = s.icon_button+3*s.tight+s.row*rows+s.voice_button+2*s.gap
+    if !same_call(m,a) || m.w != w || m.h != h {
+        close_mini(m)
+        m = Mini {w,h,layer:m.layer,corner:corner%4,session:a.chat.session,address:a.chat.address.clone(),room:a.chat.joined}
+        if !open_mini(mut m,win,c.shm,a.x11) {m.failed = true;return}
+        m.over.compact = compact
+        m.pixels = Vec.filled<u32>((w*h).to_u64(),0)
+    }
+    if m.failed {return}
+    if m.corner != corner%4 {move_mini(mut m,win,corner)}
+    m.pages = pages
+    m.page %= pages
+    m.refresh = false
+    if !paint_mini(mut m,mut c,a,people) {m.refresh = m.shm.busy}
+}
+
+priv fn sync_mini(mut m: Mini,mut c: Canvas,win: u64,a: App,others: [Background]) needs {Native,std.Unsafe} {
+    if a.audio.prefs.mini && !a.privacy && !a.focused {
+        if voice_live(a) {
+            display_call(mut m,mut c,win,a,a.compact,a.audio.prefs.corner)
+            return
+        }
+        for b in others {
+            if !a.deck.listening.is_empty() && a.deck.listening == b.state.chat.address && voice_live(b.state) {
+                display_call(mut m,mut c,win,b.state,a.compact,a.audio.prefs.corner)
+                return
+            }
+        }
+    }
+    if m.win != 0 || m.failed {close_mini(m);m = Mini {layer:m.layer}}
+}
+
+// The layer uses wl_shm ARGB8888. Keep the centre opaque and premultiply
+// the partial coverage at the rounded edge. Normal windows use XRGB.
+priv fn mini_edge(mut c: Canvas,alpha: bool) {
+    let edge = c.theme.border
+    let w = c.width
+    let h = c.height
+    let radius = if c.ui.compact {9i32} else {12i32}
+    let r = if alpha {radius} else {0i32}
+    for y in 0i32..h {
+        let start = (y*w).to_u64()
+        let end = start+w.to_u64()-1
+        let d = least(y,h-1-y)
+        if d == 0 {rect(mut c,0,y,w,1,edge)}
+        else {c.pixels[start] = edge;c.pixels[end] = edge}
+        if !alpha {continue}
+        for i in start..end+1 {c.pixels[i] = c.pixels[i] | 0xff000000}
+        if d >= r {continue}
+        for x in 0i32..r {
+            let dx = (r-x).to_f64()-0.5
+            let dy = (r-d).to_f64()-0.5
+            let cover = r.to_f64()+0.5-std.f64.sqrt(dx*dx+dy*dy)
+            if cover >= 2.0 {break}
+            for i in [start+x.to_u64(),end-x.to_u64()] {
+                if cover < 1.0 {
+                    let opacity = std.num.max(0.0,cover*255.0).to_u32()
+                    c.pixels[i] = (opacity<<24) | blend(0,edge,opacity)
+                } else {
+                    c.pixels[i] = 0xff000000 | blend(edge,c.pixels[i],((cover-1.0)*255.0).to_u32())
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,2125 @@
+# English source, tab, translation. Keep every {placeholder}.
+@name	Русский
+    Search	    Поиск
+  ·  TS3 default	  ·  По умолчанию для TS3
+ · Cancelling…	 · Отмена…
+ · Checking…	 · Проверка…
+ · Connecting	 · Подключение
+ · Listening	 · Вы слушаете
+ · Mic here	 · Микрофон здесь
+ · Not listening	 · Не слушаете
+ · Offline	 · Не в сети
+ · Queued	 · В очереди
+ · Server muted	 · Сервер заглушён
+ · Text kept	 · Текст сохранён
++ Add sound	+ Добавить звук
++10 min · {time}	+10 мин · {time}
+1 day	1 день
+1 for yes, 0 for no	1 = да, 0 = нет
+1 hour	1 час
+1 hour later	На 1 час позже
+1 min	1 мин
+10 min	10 мин
+10 min later	На 10 мин позже
+15 minutes	15 минут
+18:00 has passed. Choose another time.	18:00 уже прошло. Выберите другое время.
+3 to 30 characters	От 3 до 30 символов
+3D sound	3D-звук
+8 hours	8 часов
+8 KiB limit	Лимит 8 КиБ
+# Unread badge for more than 99 messages
+99+	99+
+<1 min	<1 мин
+<1 ms	<1 мс
+A privilege key can grant a group on this server. Most keys work once.	Ключ привилегий может дать вам группу на этом сервере. Большинство ключей срабатывает один раз.
+A server address is required	Введите адрес сервера
+A time alone sets the next occurrence.	Если указать только время, сработает в ближайший раз.
+A transfer is in progress.	Идёт передача файла.
+About	О программе
+Absolute path	Полный путь
+Accent	Акцент
+Accepted later	Принято позже
+Access	Доступ
+Across the entire server	На всём сервере
+Action accepted.	Сервер принял действие.
+Action not confirmed.	Действие не подтверждено.
+Action refused.	Сервер отклонил действие.
+Action unavailable	Действие недоступно
+Active	Активно
+Add	Добавить
+Add bookmark	Добавить закладку
+Add contact or note	Добавить контакт или заметку
+Add emoji	Добавить эмодзи
+Add friend	Добавить в друзья
+Add list	Добавить список
+Add people from their menu on a server.	Добавляйте людей через их меню на сервере.
+Add server	Добавить сервер
+Add sound	Добавить звук
+Add WAV…	Добавить WAV…
+Add words	Добавить слова
+Add {name} to {title}?	Добавить {name} в {title}?
+Adjust speech volume automatically.	Автоматически подстраивать громкость речи.
+After	После
+Alert output unavailable.	Нет устройства вывода для оповещений.
+Alert settings full. Reset another channel first.	Настройки оповещений заполнены. Сначала сбросьте другой канал.
+alerts quiet keywords desktop channel do not disturb	оповещения уведомления тишина ключевые слова рабочий стол канал не беспокоить
+All	Все
+All channels	Все каналы
+All except blocked	Все, кроме заблокированных
+All off	Всё выключено
+all servers	все серверы
+All shortcuts	Все сочетания клавиш
+All {number} messages	Все сообщения ({number})
+All {total} {ascii_lower_str}	Показать все: {ascii_lower_str} ({total})
+Allow	Разрешить
+Allow in desktop dialog…	Разрешить в системном окне…
+Allow request…	Разрешить запрос…
+Allow to talk…	Разрешить говорить…
+Allow whispers	Разрешить шёпот
+Allow {name} to talk in {name2}.	Разрешить говорить: {name}, канал {name2}.
+Already in Hyprland settings	Уже есть в настройках Hyprland
+Already in Transfers. Resume or remove it there.	Уже есть в «Передачах». Продолжите или удалите там.
+Also on	Также на
+Always show pictures	Всегда показывать картинки
+An invitation includes the password. Share it only with your guests.	В приглашении есть пароль. Делитесь им только со своими гостями.
+Answer last whisper	Ответить на последний шёпот
+App	Приложение
+Appearance	Внешний вид
+Applause	Аплодисменты
+April	апреля
+as {name}	как {name}
+Ask a moderator for permission to talk in {name}.	Попросите модератора разрешить вам говорить в канале {name}.
+Ask first. Others can see you record.	Сначала спросите. Другие видят, что вы записываете.
+Ask to talk	Попросить слово
+Ask to talk?	Попросить слово?
+Assign	Назначить
+Assign a key to Talk in your desktop shortcut settings.	Назначьте клавишу действию «Говорить» в системных настройках сочетаний клавиш.
+Assign {title} to {name} in {name2}?	Назначить {title} для {name} на {name2}?
+At least 10 characters	Не меньше 10 символов
+At the top	В самом верху
+Attempt {number} · {reason}	Попытка {number} · {reason}
+Audio error · F4	Ошибка звука · F4
+Audio unavailable	Звук недоступен
+August	августа
+Automatic	Автоматически
+Automatic ({device})	Автоматически ({device})
+# Presence status
+Away	Нет на месте
+Away message	Сообщение об отсутствии
+B	Б
+# Return to previous view
+Back	Назад
+Back to chat	Назад к чату
+Back to files	Назад к файлам
+Back to Inbox	Назад во «Входящие»
+Back to reply	Назад к ответу
+Back to results	Назад к результатам
+Back to review	Назад к проверке
+Back to servers	Назад к серверам
+Back to Sounds	Назад к звукам
+Back to speakers  ‹	Назад к говорящим  ‹
+Background noise	Фоновый шум
+Backup	Резервная копия
+Backup file	Файл резервной копии
+Backup password	Пароль резервной копии
+Backup saved.	Резервная копия сохранена.
+Backups include bookmarks, folders, settings, profiles and contacts. Messages, saved passwords and media files stay on this computer.	В резервную копию входят закладки, папки, настройки, профили и контакты. Сообщения, сохранённые пароли и медиафайлы остаются на этом компьютере.
+Balance voices before per-person volume.	Выравнивать голоса до настройки громкости отдельных людей.
+Ban	Забанить
+Ban accepted.	Бан выдан.
+Ban lifted.	Бан снят.
+Ban until removed	Бан до снятия
+Ban {name}?	Забанить {name}?
+Banned from the server	У вас бан на этом сервере
+Banner image URL	URL картинки баннера
+Banner link	Ссылка баннера
+Banner unavailable	Баннер недоступен
+Bans	Баны
+Bans and complaints	Баны и жалобы
+Before	До
+Behind	Сзади
+Below	Снизу
+Bind	Назначить
+Bind {key} in Hyprland · {command}	Назначить {key} в Hyprland · {command}
+# Local contact action
+Block	Заблокировать
+Blocked	Заблокированные
+Bloody TS and Blood use the MIT licence. The licences folder includes the Blood runtime notices, Unicode licence and tsdeclarations notice.	Bloody TS и Blood распространяются по лицензии MIT. В папке с лицензиями лежат уведомления среды Blood, лицензия Unicode и уведомление tsdeclarations.
+Bloody TS needs a text font. Install Liberation Sans or Noto Sans and reopen the app.	Для Bloody TS нужен текстовый шрифт. Установите Liberation Sans или Noto Sans и откройте приложение снова.
+Bloody TS {release_version}	Bloody TS {release_version}
+Bloody TS · Channel message	Bloody TS · Сообщение в канале
+Bloody TS · Mention	Bloody TS · Упоминание
+Bloody TS · MIC LIVE	Bloody TS · МИКРОФОН ВКЛЮЧЁН
+Bloody TS · MIC LIVE · Under 10 s left	Bloody TS · МИКРОФОН ВКЛЮЧЁН · Осталось меньше 10 с
+Bloody TS · Poke	Bloody TS · Толчок
+Bloody TS · Private message	Bloody TS · Личное сообщение
+Bloody TS · Reminder	Bloody TS · Напоминание
+Bloody TS · Server message	Bloody TS · Сообщение сервера
+Bloody TS · Voice	Bloody TS · Голос
+# A saved server
+Bookmark	Закладка
+Bookmarks	Закладки
+Bookmarks changed. Review them again.	Закладки изменились. Проверьте их ещё раз.
+Bookmarks without a matching imported identity use Bloody TS Default.	Закладки без подходящего импортированного идентификатора используют идентификатор Bloody TS по умолчанию.
+Bright	Яркий
+Browse	Обзор
+Browse public servers	Обзор публичных серверов
+Bubbles	Пузыри
+Busy. Wait for confirmation.	Занято. Дождитесь подтверждения.
+Button image URL	URL картинки кнопки
+Button link	Ссылка кнопки
+Button tooltip	Подсказка кнопки
+# Administrator who set a ban
+By {name}	Автор: {name}
+Cancel	Отмена
+Cancel and switch servers to review.	Отменить и сменить сервер для проверки.
+Cancel file	Отменить файл
+Cancel to keep uploading.	Нажмите «Отмена», чтобы продолжить отправку.
+Cancel · Esc	Отмена · Esc
+Cancelled	Отменено
+Cancelled. Original kept.	Отменено. Оригинал сохранён.
+Cannot create Downloads. Choose a different folder.	Не удаётся создать папку «Загрузки». Выберите другую папку.
+Cannot open the folder.	Не удаётся открыть папку.
+Cannot paste picture. Choose a PNG or JPEG up to 16 MB.	Не удаётся вставить картинку. Выберите PNG или JPEG до 16 МБ.
+Cannot read directory	Не удаётся прочитать каталог
+Cannot read partial file.	Не удаётся прочитать недокачанный файл.
+Cannot read this backup.	Не удаётся прочитать эту резервную копию.
+Cannot read this file. Check its permissions.	Не удаётся прочитать этот файл. Проверьте права доступа к нему.
+Cannot read this picture.	Не удаётся прочитать эту картинку.
+Cannot restore. Check the file, private keys option and folder permissions.	Не удаётся восстановить. Проверьте файл, параметр закрытых ключей и права доступа к папке.
+Cannot resume this file.	Не удаётся продолжить этот файл.
+Cannot run the identity helper.	Не удаётся запустить программу для работы с идентификаторами.
+Cannot show this picture. Use a PNG or JPEG up to 16 MB.	Не удаётся показать эту картинку. Используйте PNG или JPEG до 16 МБ.
+Cannot start bloody-ts-helper. Reinstall Bloody TS.	Не удаётся запустить bloody-ts-helper. Переустановите Bloody TS.
+Cannot start bloody-ts-transport.	Не удаётся запустить bloody-ts-transport.
+Cannot start the picture upload.	Не удаётся начать отправку картинки.
+Cannot start the transfer helper.	Не удаётся запустить программу передачи файлов.
+Can’t access message storage. Check permissions and disk space.	Нет доступа к хранилищу сообщений. Проверьте права и место на диске.
+Can’t read this sound. Choose a short WAV file.	Не удаётся прочитать этот звук. Выберите короткий WAV-файл.
+Can’t save chat preferences.	Не удаётся сохранить настройки чата.
+Can’t stay on top here.	Здесь окно не может оставаться поверх остальных.
+Can’t tell repeated messages apart.	Не удаётся различить повторяющиеся сообщения.
+Change	Изменить
+Change group	Сменить группу
+Change nickname	Сменить ник
+Change reminder	Изменить напоминание
+Change the audio shortcut for {name} first.	Сначала смените сочетание клавиш звука {name}.
+Change time	Изменить время
+Change time or remove reminder	Изменить время или убрать напоминание
+Changing channel or server stops recording.	Смена канала или сервера остановит запись.
+Channel	Канал
+Channel #{id}	Канал #{id}
+Channel access denied	Доступ к каналу запрещён
+Channel alerts	Оповещения канала
+Channel Commander	Channel Commander
+Channel Commander off.	Channel Commander выключен.
+Channel Commander on.	Channel Commander включён.
+Channel Commanders	Channel Commanders
+Channel created.	Канал создан.
+Channel creator group	Группа создателя канала
+Channel deleted.	Канал удалён.
+Channel details	Сведения о канале
+Channel family	Семейство каналов
+Channel files	Файлы канала
+Channel full	Канал заполнен
+Channel group	Группа канала
+Channel group changed.	Группа канала изменена.
+Channel groups	Группы канала
+Channel join	Вход в канал
+Channel kick accepted.	Исключение из канала выполнено.
+Channel leave	Выход из канала
+Channel moved.	Канал перемещён.
+Channel name	Название канала
+Channel password	Пароль канала
+Channel password required	Нужен пароль канала
+Channel playback unavailable.	Воспроизведение в канал недоступно.
+Channel saved.	Канал сохранён.
+Channel unavailable	Канал недоступен
+Channel {related}	Канал {related}
+Channel {room} · {server}	Канал {room} · {server}
+Channel · {channel}	Канал · {channel}
+Channel · {name}	Канал · {name}
+Channels	Каналы
+Channels changed. Refresh first.	Каналы изменились. Сначала обновите список.
+Channels {count}	Каналы {count}
+Channels, people and servers	Каналы, люди и серверы
+Chat	Чат
+Chat and privacy	Чат и приватность
+Chat drafts will stay.	Черновики чата останутся.
+Chat preferences changed for this run only.	Настройки чата изменены только до закрытия приложения.
+Chat {count_label}	Чат {count_label}
+Chat · {target}	Чат · {target}
+Check access and the input device.	Проверьте доступ и устройство ввода.
+Check audio devices	Проверить звуковые устройства
+Check mic access and the selected device.	Проверьте доступ к микрофону и выбранное устройство.
+Check pending messages and local copies.	Проверьте ожидающие сообщения и локальные копии.
+Check speakers	Проверить динамики
+Check the channel password and try again.	Проверьте пароль канала и попробуйте снова.
+Check the destination and draft before replying.	Перед ответом проверьте получателя и черновик.
+Check the invitation link.	Проверьте ссылку-приглашение.
+Check the password and backup file. Decryption requires libsodium.	Проверьте пароль и файл резервной копии. Для расшифровки нужен libsodium.
+Check the server address or invitation.	Проверьте адрес сервера или приглашение.
+Check the server password and try again.	Проверьте пароль сервера и попробуйте снова.
+Check this group’s permissions. New members may gain or lose access.	Проверьте права этой группы. Новые участники могут получить или потерять доступ.
+Check your destination and draft before adding emoji.	Перед добавлением эмодзи проверьте получателя и черновик.
+Check your microphone	Проверьте микрофон
+Check your name and note.	Проверьте имя и заметку.
+Check your playback device.	Проверьте устройство воспроизведения.
+Check your server address.	Проверьте адрес сервера.
+Check your settings and identities before exporting.	Перед экспортом проверьте настройки и идентификаторы.
+Checking desktop shortcuts…	Проверка системных сочетаний клавиш…
+Checking microphone	Проверка микрофона
+Checking upload…	Проверка отправки…
+Choose	Выбрать
+Choose a channel	Выберите канал
+Choose a different name.	Выберите другое имя.
+Choose a duration or use × to end quiet mode.	Выберите срок или нажмите ×, чтобы выключить тихий режим.
+Choose a fixed channel in Shortcuts.	Выберите постоянный канал в «Сочетаниях клавиш».
+Choose a folder with WAV files or drop it here.	Выберите папку с WAV-файлами или перетащите её сюда.
+Choose a free function key or Ctrl or Alt shortcut.	Выберите свободную функциональную клавишу или сочетание с Ctrl или Alt.
+Choose a free shortcut.	Выберите свободное сочетание клавиш.
+Choose a group	Выберите группу
+Choose a group for {room}	Выберите группу для {room}
+Choose a local file or enter its full path.	Выберите локальный файл или введите полный путь к нему.
+Choose a local WAV file.	Выберите локальный WAV-файл.
+Choose a name, key and recipients.	Выберите название, клавишу и получателей.
+Choose a new file in a writable folder.	Выберите новый файл в папке, доступной для записи.
+Choose a new name in this folder.	Выберите новое имя в этой папке.
+Choose a person	Выберите человека
+Choose a picture up to 8 MB.	Выберите картинку до 8 МБ.
+Choose a PNG or JPEG within the size limits.	Выберите PNG или JPEG допустимого размера.
+Choose a recipient	Выберите получателя
+Choose a regular file.	Выберите обычный файл.
+Choose a server group	Выберите группу сервера
+Choose a shortcut in your Server groups.	Выберите сочетание клавиш в «Группах сервера».
+Choose a shortcut with Shift free to move back.	Выберите сочетание без Shift: он нужен для перехода назад.
+Choose a valid filename.	Выберите допустимое имя файла.
+Choose an available channel.	Выберите доступный канал.
+Choose an available identity.	Выберите доступный идентификатор.
+Choose an earlier After date or a later Before date.	Выберите дату «После» пораньше или дату «До» попозже.
+Choose another picture	Выбрать другую картинку
+Choose file	Выбрать файл
+Choose file to send	Выбрать файл для отправки
+Choose how long {name} must stay off the server.	Выберите, на какой срок закрыть доступ к серверу: {name}.
+Choose local files to share.	Выберите локальные файлы, чтобы поделиться.
+Choose location	Выбрать место
+Choose picture	Выбрать картинку
+Choose Remind me on a message.	Выберите «Напомнить» у сообщения.
+Choose Save message in a message’s menu.	Выберите «Сохранить сообщение» в меню сообщения.
+Choose Save to keep the name or Esc to discard.	Нажмите «Сохранить», чтобы оставить имя, или Esc, чтобы не сохранять.
+Choose Send file to share a file here.	Нажмите «Отправить файл», чтобы поделиться файлом здесь.
+Choose Set to keep the time or Esc to discard.	Нажмите «Задать», чтобы оставить время, или Esc, чтобы не сохранять.
+Choose sound folder	Выбрать папку со звуками
+Choose sound · {clip}	Выберите звук · {clip}
+Choose up to 16 recipients.	Выберите до 16 получателей.
+Choose WAV sound	Выбрать WAV-звук
+Choose what to import…	Выберите, что импортировать…
+Choose who hears you when you hold a list’s shortcut.	Выберите, кто слышит вас, пока вы держите клавишу списка.
+Choose who will hear you.	Выберите, кто будет вас слышать.
+Choose your current channel	Выберите свой текущий канал
+Classic	Классический
+Clean up my voice	Очищать мой голос
+Clear all	Очистить всё
+Clear all filters	Сбросить все фильтры
+Clear dates	Сбросить даты
+Clear search	Очистить поиск
+Clear selection	Снять выделение
+Clear the new password before removing the old one.	Сотрите новый пароль, прежде чем удалять старый.
+Clear voices	Чёткие голоса
+Click a sound or press its key. Everyone here hears it, including you.	Нажмите на звук или его клавишу. Его услышат все здесь, включая вас.
+Click the field.	Нажмите на поле.
+Click the map or use arrow keys to position this voice.	Нажмите на карту или используйте стрелки, чтобы разместить этот голос.
+Click to stop · {joined}	Нажмите, чтобы остановить · {joined}
+Client identity	Идентификатор клиента
+clips pads	клипы звуки кнопки
+Close	Закрыть
+Close Bloody TS?	Закрыть Bloody TS?
+Close chat	Закрыть чат
+Close folder	Закрыть папку
+Close search	Закрыть поиск
+Close settings	Закрыть настройки
+Close · Esc	Закрыть · Esc
+Closed	Закрыто
+Closing stops the upload.	Если закрыть, отправка остановится.
+Closing stops uploads and discards unsent text.	Если закрыть, отправка остановится, а неотправленный текст пропадёт.
+Collapse	Свернуть
+Collapse channel	Свернуть канал
+Collecting	Сбор данных
+Colour	Цвет
+Compact	Компактно
+Complaint removed.	Жалоба удалена.
+Complaint sent.	Жалоба отправлена.
+Complaints	Жалобы
+Confirm discard	Подтвердить удаление
+Connect	Подключиться
+Connect and move voice to	Подключиться и перенести голос на
+Connect to a server to see its channels and people.	Подключитесь к серверу, чтобы увидеть его каналы и людей.
+Connect to choose a channel.	Подключитесь, чтобы выбрать канал.
+Connect to test relay	Подключиться к тестовому ретранслятору
+Connect to use keys in other apps.	Подключитесь, чтобы клавиши работали в других приложениях.
+Connect when Bloody TS starts	Подключаться при запуске Bloody TS
+Connected	Подключено
+Connected as {name}	Подключено как {name}
+Connected to test relay	Подключено к тестовому ретранслятору
+Connected · {name}	Подключено · {name}
+Connecting	Подключение
+Connecting to test relay…	Подключение к тестовому ретранслятору…
+Connecting to {address}…	Подключение к {address}…
+Connection cancelled.	Подключение отменено.
+Connection lost	Связь потеряна
+Connection lost · Drafts kept	Связь потеряна · Черновики сохранены
+Connection lost · Drafts kept in Review	Связь потеряна · Черновики в «Проверке»
+Connection quality	Качество связи
+Connection timed out.	Время ожидания подключения истекло.
+Connection timeout	Время ожидания истекло
+Connection to the server lost	Связь с сервером потеряна
+Contact	Контакт
+Contact actions	Действия с контактом
+Contact changed. Open it again.	Контакт изменился. Откройте его снова.
+Contact options	Параметры контакта
+Contacts	Контакты
+Contacts and notes stay on this computer.	Контакты и заметки остаются на этом компьютере.
+Contacts for this identity	Контакты этого идентификатора
+Contacts updated.	Контакты обновлены.
+Context	Контекст
+Copied	Скопировано
+Copied message.	Сообщение скопировано.
+Copied. No personal data included.	Скопировано. Без личных данных.
+Copies the group permissions without adding members.	Копирует права группы без добавления участников.
+Copy	Копировать
+Copy address	Копировать адрес
+Copy all	Копировать всё
+Copy binding · Ctrl+C	Копировать привязку · Ctrl+C
+Copy bottom message   Ctrl+C	Копировать нижнее сообщение   Ctrl+C
+Copy channel link	Копировать ссылку на канал
+Copy current	Копировать текущую
+Copy details	Копировать сведения
+Copy details for a bug report	Копировать сведения для отчёта об ошибке
+Copy failed	Не удалось скопировать
+Copy full ID	Копировать полный ID
+Copy group	Копировать группу
+Copy invite link	Копировать ссылку-приглашение
+Copy kept in {chord_label} until you close.	Копия хранится под {chord_label}, пока вы не закроете приложение.
+Copy key	Копировать ключ
+Copy link	Копировать ссылку
+Copy text	Копировать текст
+Could not connect	Не удалось подключиться
+Could not copy. Refresh the list.	Не удалось скопировать. Обновите список.
+Could not disconnect. Try again.	Не удалось отключиться. Попробуйте снова.
+Could not load a PNG or JPEG up to 2 MB.	Не удалось загрузить PNG или JPEG до 2 МБ.
+Could not load contacts. Saved blocks are unavailable.	Не удалось загрузить контакты. Сохранённые блокировки недоступны.
+Could not open link. Copy it instead.	Не удалось открыть ссылку. Скопируйте её.
+Could not open {folder}	Не удалось открыть {folder}
+Could not prepare this picture.	Не удалось подготовить эту картинку.
+Could not read voice profiles.	Не удалось прочитать голосовые профили.
+Could not save alerts.	Не удалось сохранить оповещения.
+Could not save appearance.	Не удалось сохранить внешний вид.
+Could not save contacts. Changes apply only until you quit.	Не удалось сохранить контакты. Изменения действуют только до выхода.
+Could not save reminders. Check local storage.	Не удалось сохранить напоминания. Проверьте локальное хранилище.
+Could not save servers or identities.	Не удалось сохранить серверы или идентификаторы.
+Could not save shortcuts.	Не удалось сохранить сочетания клавиш.
+Could not save the password privately.	Не удалось безопасно сохранить пароль.
+Could not save voice profiles.	Не удалось сохранить голосовые профили.
+Could not save voice settings.	Не удалось сохранить настройки голоса.
+Could not save your identity list.	Не удалось сохранить список идентификаторов.
+Could not send the request.	Не удалось отправить запрос.
+Could not update Hyprland · Check your config	Не удалось обновить Hyprland · Проверьте конфигурацию
+Couldn’t read messages on this computer	Не удалось прочитать сообщения на этом компьютере
+Country	Страна
+Create	Создать
+Create a backup	Создать резервную копию
+Create a list	Создать список
+Create a one-use key granting {name}?	Создать одноразовый ключ для группы {name}?
+Create a single-use key for a group	Создать одноразовый ключ для группы
+Create channel	Создать канал
+Create folder	Создать папку
+Create group	Создать группу
+Create sub-channel…	Создать подканал…
+Creating	Создание
+Ctrl+R   Reconnect	Ctrl+R   Переподключиться
+current channel	текущий канал
+Current channel	Текущий канал
+Custom	Своё
+Cut	Вырезать
+Cyan	Голубой
+Dark	Тёмная
+December	декабря
+# Standard interface size
+Default	По умолчанию
+Default already has a bookmark for {name}.	У идентификатора по умолчанию уже есть закладка для {name}.
+Default groups	Группы по умолчанию
+Delete	Удалить
+Delete a list before adding another.	Удалите один из списков, прежде чем добавить новый.
+Delete channel	Удалить канал
+Delete channel?	Удалить канал?
+Delete everything	Удалить всё
+Delete everything kept	Удалить всё сохранённое
+Delete group	Удалить группу
+Delete history older than 7 days?	Удалить историю старше 7 дней?
+Delete history, saves and reminders?	Удалить историю, сохранённые сообщения и напоминания?
+Delete identity	Удалить идентификатор
+Delete {current}?	Удалить {current}?
+Delete {name} from this channel?	Удалить {name} из этого канала?
+Delete {name}? The server will refuse if someone is still in the channel.	Удалить {name}? Сервер откажет, если в канале кто-то есть.
+Delete “{title}” from this server?	Удалить «{title}» с этого сервера?
+Deleted	Удалено
+Deleting a group cannot be undone. You or other members may lose access to this server.	Удаление группы нельзя отменить. Вы или другие участники можете потерять доступ к этому серверу.
+Delivery unconfirmed. Check the original message.	Доставка не подтверждена. Проверьте исходное сообщение.
+Delivery unknown	Доставка неизвестна
+Delivery unknown. Check before retrying.	Доставка неизвестна. Проверьте, прежде чем повторять.
+Denoise	Шумоподавление
+Describe what happened.	Опишите, что произошло.
+Description	Описание
+Desktop	Рабочий стол
+Desktop alerts	Системные уведомления
+Desktop alerts appear when the window is in the background.	Системные уведомления появляются, когда окно в фоне.
+Desktop did not assign this key	Система не назначила эту клавишу
+Desktop microphone live	Микрофон включён через систему
+Desktop permission refused	Система отказала в разрешении
+Desktop shortcut request failed	Не удалось запросить системное сочетание клавиш
+Desktop shortcut service unavailable	Служба системных сочетаний клавиш недоступна
+Desktop shortcuts unsupported	Системные сочетания клавиш не поддерживаются
+Destination unavailable.	Получатель недоступен.
+Destination unavailable. Draft kept.	Получатель недоступен. Черновик сохранён.
+Destination unknown · Copy to use this text	Получатель неизвестен · Скопируйте, чтобы использовать текст
+Destination · {name}	Получатель · {name}
+Details include version, platform, interface size and protocol.	В сведения входят версия, платформа, размер интерфейса и протокол.
+Details requested.	Сведения запрошены.
+Devices	Устройства
+Dialog and disconnect	Окно и отключение
+Direct	Личное
+Direct   /   {recipient}	Личное   /   {recipient}
+Direct unavailable	Личный чат недоступен
+Discard	Удалить
+Discard all	Удалить всё
+Discard all held text?	Удалить весь отложенный текст?
+Discard and close	Удалить и закрыть
+Discard changes?	Отменить изменения?
+Discard copy?	Удалить копию?
+Discard draft?	Удалить черновик?
+Discard everything and close?	Удалить всё и закрыть?
+Discard held text?	Удалить отложенный текст?
+Discard message?	Удалить сообщение?
+Discard text?	Удалить текст?
+Disconnect	Отключиться
+Disconnect all servers and finish your drafts before restoring.	Перед восстановлением отключитесь от всех серверов и закончите черновики.
+Disconnect before removing this server.	Отключитесь, прежде чем удалять этот сервер.
+Disconnect from {name} before switching bookmarks.	Отключитесь от {name}, прежде чем менять закладку.
+Disconnected	Нет подключения
+Disconnected · Drafts kept here	Нет подключения · Черновики хранятся здесь
+Disconnected. Delivery unknown.	Связь потеряна. Доставка неизвестна.
+Disconnected. Draft kept.	Связь потеряна. Черновик сохранён.
+Disconnected. Drafts are in Review.	Связь потеряна. Черновики в «Проверке».
+Disconnecting	Отключение
+Dismiss	Закрыть
+Dismiss all	Закрыть все
+Display name	Отображаемое имя
+Do not disturb	Не беспокоить
+Do not disturb is on.	Режим «Не беспокоить» включён.
+Do not disturb silences sounds and desktop alerts.	«Не беспокоить» отключает звуки и системные уведомления.
+Do not disturb until {stamp}	Не беспокоить до {stamp}
+Done	Готово
+# Group action result. The first number counts successes.
+Done · {done} of {total}	Готово · {done} из {total}
+Double knock	Двойной стук
+Down	Вниз
+Download	Скачать
+Downloading {name}	Скачивается {name}
+Downloads resume where they stopped. Uploads restart.	Скачивание продолжается с места остановки. Отправка начинается заново.
+Draft	Черновик
+Draft storage full	Хранилище черновиков заполнено
+Draft storage full. Edit rejected.	Хранилище черновиков заполнено. Правка отклонена.
+Draft · {position} of {count} · {address}	Черновик · {position} из {count} · {address}
+Drafts and handled copies will be lost.	Черновики и обработанные копии пропадут.
+Drafts stay on this device.	Черновики остаются на этом устройстве.
+Drag to move · Scroll to zoom	Тяните, чтобы двигать · Колесо меняет масштаб
+Drop a picture here or paste with Ctrl+V.	Перетащите картинку сюда или вставьте её через Ctrl+V.
+Due · {date}	Срок · {date}
+Each identity has its own contacts and messages. Keep exported keys private.	У каждого идентификатора свои контакты и сообщения. Никому не передавайте экспортированные ключи.
+Each person receives a private message.	Каждый получит личное сообщение.
+Earlier chat. Esc opens Channels.	Прежний чат. Esc открывает «Каналы».
+Earlier messages	Прежние сообщения
+Earlier {origin}	Ранее {origin}
+Earlier {origin} #{number}	Ранее {origin} #{number}
+Earlier {origin} · Channel	Ранее {origin} · Канал
+Earlier {origin} · Server	Ранее {origin} · Сервер
+Edit	Изменить
+Edit bookmark	Изменить закладку
+Edit channel	Изменить канал
+Edit contact and note	Изменить контакт и заметку
+Edit contact…	Изменить контакт…
+Edit direct rules	Изменить личные права
+Edit filename	Изменить имя файла
+Edit folder…	Изменить папку…
+Edit message	Изменить сообщение
+Edit refused. Maximum 8192 bytes.	Правка отклонена. Не больше 8192 байт.
+Edit {server_title}	Изменить {server_title}
+Emoji does not fit in the draft.	Эмодзи не помещается в черновик.
+Emoji usage could not be saved.	Не удалось сохранить частые эмодзи.
+Empty rooms	Пустые каналы
+Enable microphone	Включить микрофон
+Enable sound	Включить звук
+Ends {visit_time}, {stamp}	Конец: {visit_time}, {stamp}
+Enter   Review original	Enter   Проверить оригинал
+Enter   Send	Enter   Отправить
+Enter   Send    Shift+Enter   New line	Enter   Отправить    Shift+Enter   Новая строка
+Enter   Send    Shift+Enter   New line    Ctrl+U   Review	Enter   Отправить    Shift+Enter   Новая строка    Ctrl+U   Проверить
+Enter a backup password of at least 10 characters.	Введите пароль резервной копии не короче 10 символов.
+Enter a channel name up to 40 bytes.	Введите название канала до 40 байт.
+Enter a description up to 128 bytes.	Введите описание до 128 байт.
+Enter a display name up to 64 bytes.	Введите отображаемое имя до 64 байт.
+Enter a file name without slashes.	Введите имя файла без косых черт.
+Enter a folder name.	Введите имя папки.
+Enter a full path	Введите полный путь
+Enter a full path ending in .wav.	Введите полный путь, который заканчивается на .wav.
+Enter a group name up to 30 bytes.	Введите название группы до 30 байт.
+Enter a message.	Введите сообщение.
+Enter a password up to 64 bytes.	Введите пароль до 64 байт.
+Enter a password.	Введите пароль.
+Enter a server address, such as ts.example.com or 192.0.2.1:9987.	Введите адрес сервера, например ts.example.com или 192.0.2.1:9987.
+Enter a server name up to 64 bytes.	Введите название сервера до 64 байт.
+Enter a server name.	Введите название сервера.
+Enter a short identity name.	Введите короткое название идентификатора.
+Enter a short profile name.	Введите короткое название профиля.
+Enter a subject up to 128 bytes and a message up to 1024 bytes.	Введите тему до 128 байт и сообщение до 1024 байт.
+Enter a valid value.	Введите допустимое значение.
+Enter a whole number from 1 to 65535.	Введите целое число от 1 до 65535.
+Enter a whole number from −2147483648 to 2147483647.	Введите целое число от −2147483648 до 2147483647.
+Enter a whole number.	Введите целое число.
+Enter again	Ещё раз Enter
+Enter chats   Ctrl+Enter details	Enter: чат   Ctrl+Enter: сведения
+Enter opens   Ctrl+Enter joins	Enter: открыть   Ctrl+Enter: войти
+Enter opens conversation	Enter открывает переписку
+Enter opens message	Enter открывает сообщение
+Enter opens server	Enter открывает сервер
+Enter searches messages	Enter ищет в сообщениях
+Enter sends files	Enter отправляет файлы
+Enter shows person	Enter показывает человека
+Enter the full path to a file.	Введите полный путь к файлу.
+Enter the full path, including a filename.	Введите полный путь вместе с именем файла.
+Enter the original password	Введите исходный пароль
+Enter to change a shortcut	Enter меняет сочетание клавиш
+Enter valid text.	Введите допустимый текст.
+Entire server	Весь сервер
+Equaliser	Эквалайзер
+Esc to leave chat input · Hold {key} in this window	Esc, чтобы выйти из поля чата · Держите {key} в этом окне
+Esc to show again	Esc, чтобы показать снова
+Esc to stop · Mic off	Esc, чтобы остановить · Микрофон выключен
+Esc to type	Esc, чтобы печатать
+Even out loud and quiet	Выравнивать громкое и тихое
+Even out voices	Выравнивать голоса
+Everyone	Все
+Everyone here can read your message.	Ваше сообщение могут прочитать все здесь.
+Everyone in this channel can read this	Это могут прочитать все в этом канале
+Everyone on this server	Все на этом сервере
+Everyone on this server can read this	Это могут прочитать все на этом сервере
+Everything	Всё
+Expand	Развернуть
+Expand channel	Развернуть канал
+Experimental · Reduce speaker feedback.	Экспериментально · Уменьшает эхо от динамиков.
+Expiry unknown	Срок неизвестен
+Explore offline sample	Посмотреть офлайн-пример
+Explore rooms and write a local draft. Nothing is sent. Back or Esc returns here.	Посмотрите каналы и напишите локальный черновик. Ничего не отправляется. «Назад» или Esc вернёт вас сюда.
+Explore TeamSpeak test servers.	Посмотрите тестовые серверы TeamSpeak.
+Export	Экспорт
+Export backup	Экспорт резервной копии
+Export identity	Экспорт идентификатора
+export restore	экспорт восстановление резервная копия
+Exported. Keep the file private.	Экспортировано. Никому не передавайте этот файл.
+Extra text not held. {keys}	Лишний текст не сохранён. {keys}
+F1 on a person · Volume and mute	F1 на человеке · Громкость и заглушение
+Faces	Смайлы
+Failed	Ошибка
+Family limit	Лимит с подканалами
+Favorites	Избранное
+February	февраля
+Fewer options	Меньше параметров
+File not found. Check the full path.	Файл не найден. Проверьте полный путь.
+File picker unavailable. Type or paste a path.	Окно выбора файла недоступно. Введите или вставьте путь.
+File picker unavailable. Use built-in sounds.	Окно выбора файла недоступно. Используйте встроенные звуки.
+File removed	Файл удалён
+File transfers	Передача файлов
+File unavailable.	Файл недоступен.
+Filename	Имя файла
+Files in {title}	Файлы в {title}
+Files removed	Файлы удалены
+Files unavailable	Файлы недоступны
+Fill in readable passwords at the next sign-in	Подставить читаемые пароли при следующем входе
+Filter by person	Фильтр по человеку
+Filter servers	Фильтр серверов
+Find	Найти
+Find a setting	Найти настройку
+Find an emoji	Найти эмодзи
+Find by name or address	Поиск по названию или адресу
+Find by name or ID	Поиск по имени или ID
+Find in saved messages	Поиск в сохранённых сообщениях
+Find people and channels	Найти людей и каналы
+Find someone	Найти человека
+Finish the current action and choose a bookmark again.	Завершите текущее действие и снова выберите закладку.
+Finish typing first	Сначала допечатайте
+Finish your drafts and disconnect before changing identity.	Закончите черновики и отключитесь, прежде чем менять идентификатор.
+Finish your drafts and disconnect first.	Сначала закончите черновики и отключитесь.
+Finish your drafts before changing identity.	Закончите черновики, прежде чем менять идентификатор.
+Flat	Ровный
+Folder	Папка
+Folder created.	Папка создана.
+Folder name	Название папки
+Follow	Следить
+Food	Еда
+For	Срок
+For Arabic text, install Noto Sans Arabic and reopen the app.	Для арабского текста установите Noto Sans Arabic и откройте приложение снова.
+For example, Headset	Например, «Наушники»
+Forget	Забыть
+Forget contact…	Забыть контакт…
+Forget this contact? This also removes the local name, note and any block.	Забыть этот контакт? Локальное имя, заметка и блокировка тоже удалятся.
+Formatting exceeds 1024 bytes. Shorten to send.	С форматированием больше 1024 байт. Сократите, чтобы отправить.
+Found {bookmarks} and {identities}	Найдено: {bookmarks} и {identities}
+Found {count} items @one	Найден {count} элемент
+Found {count} items @few	Найдено {count} элемента
+Found {count} items @many	Найдено {count} элементов
+Found {count} items @other	Найдено {count} элемента
+Found {items}	Найдено: {items}
+Friday rehearsal	Репетиция в пятницу
+Friend	Друг
+Friends	Друзья
+Friends only	Только друзья
+From	От
+From a person	От человека
+From TeamSpeak 3	Из TeamSpeak 3
+# Who filed a complaint
+From {name}	От: {name}
+From {name} · {date}, {time}	От: {name} · {date}, {time}
+From {sender_label}	От: {sender_label}
+Front	Спереди
+Full path	Полный путь
+GB	ГБ
+Give a reason	Укажите причину
+Give permission to talk?	Разрешить говорить?
+Global key	Глобальная клавиша
+Go to message	К сообщению
+Go to original message	К исходному сообщению
+Go to servers	К серверам
+Good	Хорошая
+Group changed. Choose a group again.	Группа изменилась. Выберите группу снова.
+Group copied.	Группа скопирована.
+Group created.	Группа создана.
+Group deleted.	Группа удалена.
+Group name	Название группы
+Group renamed.	Группа переименована.
+Group shortcut assigned	Сочетание для группы назначено
+Group shortcut removed	Сочетание для группы удалено
+Group whisper	Шёпот группе
+Groups	Группы
+Groups and permissions	Группы и права
+Groups for {name}	Группы: {name}
+Guest password	Гостевой пароль
+Guest password created.	Гостевой пароль создан.
+Guest password removed.	Гостевой пароль удалён.
+Guest passwords	Гостевые пароли
+Guest passwords are no longer available.	Гостевые пароли больше недоступны.
+Handle	Обработать
+Handle this to clear the warning.	Обработайте это, чтобы убрать предупреждение.
+Handle this to write again.	Обработайте это, чтобы снова писать.
+Handled copies are deleted on close.	Обработанные копии удаляются при закрытии.
+Handled locally	Обработано локально
+Has	Есть
+Has link	Есть ссылка
+Hear myself	Слышать себя
+Hear · {server_title_for}	Слушать · {server_title_for}
+Held text	Отложенный текст
+Held text full. Extra text not kept.	Место для отложенного текста закончилось. Лишний текст не сохранён.
+Held text full. Extra text not kept. {keys}	Место для отложенного текста закончилось. Лишний текст не сохранён. {keys}
+Held text {count}	Отложенный текст {count}
+Held text · {keys}	Отложенный текст · {keys}
+Held {keys}	Отложено {keys}
+Held · {held}	На паузе · {held}
+Held. Esc to continue.	Отложено. Esc, чтобы продолжить.
+HH:MM or YYYY-MM-DD HH:MM	HH:MM или YYYY-MM-DD HH:MM
+Hidden	Скрыто
+Hide banner	Скрыть баннер
+Hide now	Скрыть сейчас
+Hide private details	Скрыть личные данные
+History is off. Only messages from this session are available.	История выключена. Доступны только сообщения этого сеанса.
+history messages typing reactions hide	история сообщения набор реакции скрыть
+History unavailable. Install SQLite 3 and restart.	История недоступна. Установите SQLite 3 и перезапустите приложение.
+History · {history}    Saved · {saved}    Reminders · {reminders}	История · {history}    Сохранено · {saved}    Напоминания · {reminders}
+Hold a key while you speak	Держите клавишу, пока говорите
+Hold to mute	Удерживать для отключения звука
+Hold {binding}	Держите {binding}
+Hold {key} to talk from other windows.	Держите {key}, чтобы говорить из других окон.
+Hold {key} to talk · All windows	Держите {key}, чтобы говорить · Все окна
+Hold {key} to talk · Focused window only	Держите {key}, чтобы говорить · Только активное окно
+# Server list
+Home	Главная
+Host message	Сообщение хоста
+How you talk	Как вы говорите
+ID · {id}	ID · {id}
+Identities	Идентификаторы
+# TeamSpeak identity
+Identity	Идентификатор
+Identity list full.	Список идентификаторов заполнен.
+Identity name	Название идентификатора
+Identity operation timed out. Check the file before retrying.	Время работы с идентификатором истекло. Проверьте файл, прежде чем повторять.
+Identity options	Параметры идентификатора
+Identity unavailable	Идентификатор недоступен
+Identity unavailable. Edit this bookmark.	Идентификатор недоступен. Измените эту закладку.
+Idle	Бездействие
+Import	Импорт
+Import folder	Импорт папки
+Import from TeamSpeak 3	Импорт из TeamSpeak 3
+Import identity	Импорт идентификатора
+Import WAV folder	Импорт папки WAV
+Imported {count} items from TeamSpeak 3. @one	Импортирован {count} элемент из TeamSpeak 3.
+Imported {count} items from TeamSpeak 3. @few	Импортировано {count} элемента из TeamSpeak 3.
+Imported {count} items from TeamSpeak 3. @many	Импортировано {count} элементов из TeamSpeak 3.
+Imported {count} items from TeamSpeak 3. @other	Импортировано {count} элемента из TeamSpeak 3.
+Imported · {done}    Skipped · {skipped} (duplicates or unavailable)	Импортировано · {done}    Пропущено · {skipped} (повторы или недоступно)
+In	В
+In 1 hour	Через 1 час
+In 10 minutes	Через 10 минут
+In a conversation	В переписке
+In a dialog	В диалоговом окне
+In chat, hold the list key to whisper.	В чате держите клавишу списка, чтобы шептать.
+In other apps	В других приложениях
+In server chat	В чате сервера
+In your channel	В вашем канале
+In {room}	В канале {room}
+in {room}	в канале {room}
+In-app alerts only	Только оповещения в приложении
+Inbox	Входящие
+Inbox · {due} due	Входящие · Ждут: {due}
+Include my sent voice	Включить и мой отправленный голос
+Include private keys	Включить закрытые ключи
+Incorrect password. Try again or ask an administrator for the password.	Неверный пароль. Попробуйте снова или спросите пароль у администратора.
+Input during focus change. Copy to use it.	Введено при смене окна. Скопируйте, чтобы использовать.
+Input too large. Draft unchanged.	Слишком много текста. Черновик не изменён.
+Inside	Внутри
+Install libsodium to protect private keys.	Установите libsodium, чтобы защитить закрытые ключи.
+Interface settings	Настройки интерфейса
+Interface size	Размер интерфейса
+Invalid backup.	Неверная резервная копия.
+Invalid directory	Неверный каталог
+Invalid measurements	Неверные измерения
+Invalid message	Неверное сообщение
+Invalid or duplicate identity	Неверный или повторный идентификатор
+Invalid or duplicate server	Неверный или повторный сервер
+Invalid page	Неверная страница
+Invalid session	Неверный сеанс
+Invitation copied. Share it privately.	Приглашение скопировано. Передайте его лично.
+Invitation queued · Waiting: {count}	Приглашение в очереди · Ждут: {count}
+Invitation {invite_index} of {invite_total}	Приглашение {invite_index} из {invite_total}
+It may still have arrived.	Возможно, всё же дошло.
+I’ll meet you in the lobby.	Встретимся в лобби.
+January	января
+# Enter a voice channel
+Join	Войти
+Join a channel to share files.	Войдите в канал, чтобы делиться файлами.
+Join a server to add friends from their menus.	Войдите на сервер, чтобы добавлять друзей через их меню.
+Join a server to make a whisper list.	Войдите на сервер, чтобы создать список для шёпота.
+Join a TeamSpeak 3 server.	Войдите на сервер TeamSpeak 3.
+Join a voice channel to play sounds.	Войдите в голосовой канал, чтобы включать звуки.
+Join before sending	Войдите, прежде чем отправлять
+Join channel	Войти в канал
+Join fixed channel	Войти в постоянный канал
+Join next channel	Войти в следующий канал
+Join not confirmed.	Вход не подтверждён.
+Join or leave chosen group	Войти в выбранную группу или выйти из неё
+Join previous channel	Войти в предыдущий канал
+Join the original channel first.	Сначала войдите в исходный канал.
+Join this channel first.	Сначала войдите в этот канал.
+Join to send	Войдите, чтобы отправить
+Join to send · To	Войдите, чтобы отправить · Кому
+Join {channel_title} to read and write here	Войдите в {channel_title}, чтобы читать и писать здесь
+Join {title}	Войти в {title}
+Is	Статус
+Joined	В канале
+Joined the server	Вход на сервер
+Joined   {joined}	В канале   {joined}
+Joined room	Вход в канал выполнен
+Joined room unavailable	Канал, в котором вы находитесь, недоступен
+Joining	Вход
+Joins	Входы
+July	июля
+June	июня
+KB	КБ
+Keep	Оставить
+Keep 7 days	Хранить 7 дней
+Keep current password	Оставить текущий пароль
+Keep editing	Продолжить правку
+Keep hidden	Оставить скрытым
+Keep in bookmarks	Оставить в закладках
+Keep leaves the original in Review.	«Оставить» сохраняет оригинал в «Проверке».
+Keep listening here	Продолжать слушать здесь
+Keep messages after closing	Хранить сообщения после закрытия
+Keep running in the bar when closed	После закрытия оставаться в панели
+Keep the mic open after release	Не закрывать микрофон сразу после отпускания
+Keep them for	Хранить
+Keep your current choices for saving messages and how long to keep them.	Оставить текущий выбор: сохранять ли сообщения и как долго.
+Keep your password safe. It can’t be recovered.	Берегите пароль. Восстановить его нельзя.
+Kept in {origin}	Сохранено в {origin}
+Kept on {title} until deleted.	Хранится на {title} до удаления.
+# Keyboard binding
+Key	Клавиша
+Key already in use	Клавиша уже занята
+Key copied. Share it privately.	Ключ скопирован. Передайте его лично.
+Key created.	Ключ создан.
+Key or side button…	Клавиша или боковая кнопка…
+Key removed.	Ключ удалён.
+keyboard keys bindings hotkeys	клавиатура клавиши привязки горячие клавиши
+Keys	Клавиши
+Keys work only in Bloody TS.	Клавиши работают только в Bloody TS.
+Keywords	Ключевые слова
+Kick	Выгнать
+Kick from channel…	Выгнать из канала…
+Kick from server…	Выгнать с сервера…
+Kick selection ({count})	Выгнать выбранных ({count})
+Kick {name} from channel?	Выгнать {name} из канала?
+Kick {name} from server?	Выгнать {name} с сервера?
+Kicked from channel	Исключение из канала
+Kicked from server	Исключение с сервера
+Kicks	Исключения
+Kind	Тип
+Language	Язык
+language theme size text compact motion window font	язык тема размер текст компактно анимация окно шрифт
+Last joined	Последний вход
+Last messages	Последние сообщения
+Last minute	Последняя минута
+Last visit	Последнее посещение
+Last week	Последняя неделя
+Late press ignored. Press Enter again.	Позднее нажатие не учтено. Нажмите Enter ещё раз.
+Latest	Новейшие
+Latest   Ctrl+J	Новейшие   Ctrl+J
+Latest message	Последнее сообщение
+Leave offline message	Оставить офлайн-сообщение
+Leave unchanged	Оставить без изменений
+Leave {voice_host}	Покинуть {voice_host}
+Leaves	Выходы
+Left	Слева
+Left the server	Выход с сервера
+Left {voice_host}	Отключено: {voice_host}
+Less bass	Меньше басов
+Let others see when I’m typing	Показывать другим, когда я печатаю
+Lift ban	Снять бан
+Lift the ban on {title}?	Снять бан с {title}?
+Light	Светлая
+Limit	Лимит
+Limit 8192 bytes	Лимит 8192 байта
+Limit reached. Reset another person first.	Лимит достигнут. Сначала сбросьте другого человека.
+Lines {range}	Строки {range}
+Link	Ссылка
+Links	Ссылки
+Links must start with https:// or http://.	Ссылки должны начинаться с https:// или http://.
+List changed. Choose the entry again.	Список изменился. Выберите запись снова.
+List name	Название списка
+List name and shortcut	Название и сочетание клавиш списка
+List storage full. Clear a list first.	Место для списков закончилось. Сначала очистите один из них.
+List {number}	Список {number}
+Listen only · Moderated channel	Только слушать · Модерируемый канал
+Listen to {name}	Слушать {name}
+Listeners	Слушатели
+# Settings heading or page name. Use a noun, not an activity in progress.
+Listening (heading)	Прослушивание
+# Current listening status in the voice dock.
+Listening	Слушаешь
+Listening to {name}	Вы слушаете {name}
+lists recipients	списки получатели
+Loading	Загрузка
+Loading banner	Загрузка баннера
+Loading files	Загрузка файлов
+Loading picture	Загрузка картинки
+Local chat	Локальный чат
+Local draft	Локальный черновик
+Local draft only	Только локальный черновик
+Local draft only · Nothing sent	Только локальный черновик · Ничего не отправлено
+Local draft · {channel_title}	Локальный черновик · {channel_title}
+Local only	Только локально
+Local relay	Локальный ретранслятор
+Local test · Mic off	Локальная проверка · Микрофон выключен
+Local tests only.	Только локальные проверки.
+Local time · {reminder_label}	Местное время · {reminder_label}
+Lock	Заблокировать
+Login nickname	Ник для входа
+Louder	Громче
+Lowering the limit may prevent people from reconnecting.	Если снизить лимит, люди могут не суметь подключиться снова.
+Manage	Управление
+March	марта
+Mark all read	Отметить всё прочитанным
+Mark as read	Отметить прочитанным
+Mark handled	Отметить обработанным
+Mark handled?	Отметить обработанным?
+Mark mentions read	Отметить упоминания прочитанными
+Mark this conversation read	Отметить эту переписку прочитанной
+Mark unread from here	Отметить непрочитанным отсюда
+Marked as read.	Отмечено прочитанным.
+Maximum people	Максимум людей
+May	мая
+MB	МБ
+Measuring	Измерение
+Measuring voice…	Измеряем голос…
+Mentions	Упоминания
+Mentions includes private messages and pokes.	К упоминаниям относятся личные сообщения и толчки.
+Menu	Меню
+Message	Сообщение
+Message actions	Действия с сообщением
+Message deleted.	Сообщение удалено.
+Message history	История сообщений
+Message history unavailable	История сообщений недоступна
+Message on {name}	Сообщение на {name}
+Message previews	Предпросмотр сообщений
+Message privately	Написать лично
+Message saved on this computer.	Сообщение сохранено на этом компьютере.
+Message selected…	Написать выбранным…
+Message selection ({count})	Написать выбранным ({count})
+Message spacing	Интервал между сообщениями
+Message text · {size} px	Текст сообщений · {size} px
+Message unavailable.	Сообщение недоступно.
+Message {recipient_label}	Сообщение для {recipient_label}
+Message {recipient_label} privately	Личное сообщение для {recipient_label}
+Messages	Сообщения
+Mic	Микрофон
+Mic closed · Press again	Микрофон закрыт · Нажмите снова
+Mic closed. Press again to talk.	Микрофон закрыт. Нажмите снова, чтобы говорить.
+Mic closes in under 10 seconds. Release and press again.	Микрофон закроется меньше чем через 10 секунд. Отпустите и нажмите снова.
+Mic live	Микрофон включён
+Mic live · Desktop	Микрофон включён · Система
+Mic live · Release to stop	Микрофон включён · Отпустите, чтобы закончить
+Mic live · Under 10 s	Микрофон включён · Меньше 10 с
+Mic live · Under 10 s left · Release and press again	Микрофон включён · Осталось меньше 10 с · Отпустите и нажмите снова
+Mic live · Voice activation stays on in the background	Микрофон включён · Активация голосом работает и в фоне
+Mic may resume · {chord_label} to mute	Микрофон может снова включиться · {chord_label}, чтобы отключить
+Mic off	Микр. выкл.
+Mic off · F2 mic  F3 sound  F4 settings	Микрофон выключен · F2 микрофон  F3 звук  F4 настройки
+Mic off · F2 microphone   F3 sound   F4 voice settings	Микрофон выключен · F2 микрофон   F3 звук   F4 настройки голоса
+Mic on	Микрофон включён
+Mic paused	Микр. на паузе
+Mic · {owner}	Микрофон · {owner}
+Microphone	Микрофон
+Microphone check paused	Проверка микрофона на паузе
+Microphone level	Уровень микрофона
+microphone mic speakers device volume noise echo input output push to talk activation release key	микрофон динамики устройство громкость шум эхо ввод вывод рация активация отпускание клавиша
+Microphone unavailable	Микрофон недоступен
+More	Ещё
+More actions	Ещё действия
+More details	Подробнее
+More options	Ещё параметры
+Move	Переместить
+Move accepted.	Перемещение выполнено.
+Move between areas	Переходить между частями окна
+Move channel	Переместить канал
+Move down	Переместить вниз
+Move selected…	Переместить выбранных…
+Move selection ({count})	Переместить выбранных ({count})
+Move server down	Переместить сервер вниз
+Move server up	Переместить сервер вверх
+Move the files from {name} or return there first.	Перенесите файлы из {name} или сначала вернитесь туда.
+Move to channel…	Переместить в канал…
+Move to {name}	Переместить в {name}
+Move up	Переместить вверх
+Move {count} files to {channel_title} @one	Перенести {count} файл в {channel_title}
+Move {count} files to {channel_title} @few	Перенести {count} файла в {channel_title}
+Move {count} files to {channel_title} @many	Перенести {count} файлов в {channel_title}
+Move {count} files to {channel_title} @other	Перенести {count} файла в {channel_title}
+Move {name}	Переместить {name}
+Moved from {name}	Раньше: {name}
+Moves	Перемещения
+Moves your voice	Переносит ваш голос
+Moves your voice to {title}	Переносит ваш голос на {title}
+Moving a band switches to Custom.	Сдвиг полосы включает «Своё».
+Mute all servers	Заглушить все серверы
+Mute microphone	Отключить микрофон
+Mute sound	Отключить звук
+Mute this server	Заглушить этот сервер
+Mute voice for me	Заглушить этот голос для меня
+Muted while held · {held}	Без звука, пока держите · {held}
+My groups…	Мои группы…
+My picture	Моя картинка
+My profile	Мой профиль
+# Display name
+Name	Имя
+Name limit is 64 bytes.	Имя не длиннее 64 байт.
+Name shown here	Имя, которое видно здесь
+Names	Имена
+Names, addresses, IDs and chat are hidden.	Имена, адреса, ID и чат скрыты.
+Nature	Природа
+# Permission flag
+Negate	Отрицание
+Neutral	Нейтрально
+New	Новое
+New connection. Chat unverified.	Новое подключение. Чат не проверен.
+New folder	Новая папка
+New group	Новая группа
+New guest password	Новый гостевой пароль
+New identity	Новый идентификатор
+New mentions will appear here.	Новые упоминания появятся здесь.
+New message	Новое сообщение
+New messages will appear here.	Новые сообщения появятся здесь.
+New name	Новое имя
+New password	Новый пароль
+New profile name	Новое название профиля
+New server folder…	Новая папка серверов…
+Newer	Новее
+Next	Далее
+Next day	Следующий день
+Next page	Следующая страница
+Next results	Следующие результаты
+Next sounds	Следующие звуки
+Nickname	Ник
+Nickname changed.	Ник изменён.
+Nickname taken · Connected as {name}	Ник занят · Подключено как {name}
+Night	Ночь
+No	Нет
+No active guest passwords.	Нет действующих гостевых паролей.
+No activity yet	Пока нет активности
+No alerts	Без оповещений
+No available targets.	Нет доступных получателей.
+No channels found	Каналы не найдены
+No complaints.	Жалоб нет.
+No days between these dates	Между этими датами нет ни одного дня
+No emoji found	Эмодзи не найдены
+No expiry	Бессрочно
+No files yet	Файлов пока нет
+No groups available.	Нет доступных групп.
+No incoming speech yet	Пока никто не говорил
+No key	Нет клавиши
+No longer connected	Подключения больше нет
+No matches	Ничего не найдено
+No matches this session	В этом сеансе ничего не найдено
+No matches this session. Message history is off.	В этом сеансе ничего не найдено. История сообщений выключена.
+No matches. Try another name or address.	Ничего не найдено. Попробуйте другое имя или адрес.
+No matching activity	Нет подходящей активности
+No matching assignments. Turn off Set only to see all permissions.	Нет подходящих назначений. Выключите «Только заданные», чтобы увидеть все права.
+No matching channels, people or servers	Нет подходящих каналов, людей и серверов
+No matching contacts.	Нет подходящих контактов.
+No matching permissions.	Нет подходящих прав.
+No matching servers	Нет подходящих серверов
+No matching settings	Нет подходящих настроек
+No messages found	Сообщения не найдены
+No messages yet	Сообщений пока нет
+No names or addresses	Без имён и адресов
+No offline messages.	Нет офлайн-сообщений.
+No other channels available.	Других доступных каналов нет.
+No other people or saved contacts.	Нет других людей и сохранённых контактов.
+No people found	Никто не найден
+No readable passwords found. Encrypted passwords stay behind.	Читаемых паролей не найдено. Зашифрованные пароли не переносятся.
+No recent speech	В последнее время никто не говорил
+No reminders	Напоминаний нет
+No results	Нет результатов
+No saved messages	Нет сохранённых сообщений
+No saved servers	Нет сохранённых серверов
+No server storage available.	Хранилище сервера недоступно.
+No supported items found. Close TeamSpeak 3 and try again.	Поддерживаемых элементов не найдено. Закройте TeamSpeak 3 и попробуйте снова.
+No topic	Без темы
+No transfers yet.	Передач пока нет.
+No unread mentions	Нет непрочитанных упоминаний
+No unsent text remains.	Неотправленного текста не осталось.
+No unused keys to show.	Нет неиспользованных ключей.
+No upload permission reported.	Сервер не сообщил о праве на отправку файлов.
+No visible rooms	Нет видимых каналов
+No whisper lists	Нет списков для шёпота
+Nobody	Никто
+Nobody is banned.	Никто не забанен.
+Nobody is in {name} now	В канале {name} сейчас никого нет
+Nobody online · mic paused	Никого нет в сети · микрофон на паузе
+None	Нет
+None found	Ничего не найдено
+Not available	Недоступно
+Not confirmed	Не подтверждено
+Not connected	Не подключено
+Not followed	Не отслеживается
+Not followed · Follow channel	Не отслеживается · Следить за каналом
+Not sent	Не отправлено
+Not sent   ·   {failure_reason}	Не отправлено   ·   {failure_reason}
+Not sent. Copy to use this text.	Не отправлено. Скопируйте, чтобы использовать этот текст.
+Not testing	Проверка не идёт
+Not visible	Не видно
+Not visible · {title}	Не видно · {title}
+Note	Заметка
+Notifications	Уведомления
+November	ноября
+October	октября
+Off	Выкл.
+Off by default. Stored only on this computer.	По умолчанию выключено. Хранится только на этом компьютере.
+Off · Keep Bloody TS in front to talk.	Выкл. · Чтобы говорить, держите окно Bloody TS активным.
+# Connection state
+Offline	Не в сети
+Offline directory	Офлайн-каталог
+Offline directory   ·   Local draft only	Офлайн-каталог   ·   Только локальный черновик
+Offline draft	Офлайн-черновик
+Offline draft · {name}	Офлайн-черновик · {name}
+Offline message	Офлайн-сообщение
+Offline message sent.	Офлайн-сообщение отправлено.
+Offline messages	Офлайн-сообщения
+Offline messages fit 1024 bytes. Shorten this draft first.	Офлайн-сообщение вмещает 1024 байта. Сначала сократите этот черновик.
+Offline or not visible	Не в сети или не видно
+Offline sample	Офлайн-пример
+Offline · {title}	Не в сети · {title}
+Older	Старее
+Older messages. Join to see new ones.	Старые сообщения. Войдите, чтобы увидеть новые.
+Omarchy bar	Панель Omarchy
+Omarchy bar unavailable	Панель Omarchy недоступна
+On	Вкл.
+On server	На сервере
+On this server · {real}	На этом сервере · {real}
+One file per person instead of one for all.	Отдельный файл на каждого вместо одного общего.
+One WAV per speaker in a .tracks folder.	По одному WAV на говорящего в папке .tracks.
+Online	В сети
+Online elsewhere	В сети в другом месте
+Online on	В сети на
+Only Bloody TS users see reactions	Реакции видят только пользователи Bloody TS
+Only Bloody TS users see reactions and channel typing.	Реакции и набор текста в канале видят только пользователи Bloody TS.
+Only events seen while connected appear here.	Здесь только события за время подключения.
+Only followed channels show people	Людей показывают только отслеживаемые каналы
+Only one login per address. Saving turns off startup for {server} ({name}).	Только один вход на адрес. При сохранении автоподключение выключится для {server} ({name}).
+Only when your microphone transmits.	Только когда ваш микрофон передаёт звук.
+Only you	Только вы
+Only you hear the test.	Проверку слышите только вы.
+Only you see this name and note. They follow this TeamSpeak ID.	Это имя и заметку видите только вы. Они привязаны к этому TeamSpeak ID.
+Only you see this.	Это видите только вы.
+Only you · {pad_label}	Только вы · {pad_label}
+# Switch to an already connected server or open an item
+Open	Открыть
+Open a private draft · Ctrl+Enter	Открыть личный черновик · Ctrl+Enter
+Open at	Порог включения
+Open channel files	Открыть файлы канала
+Open chat	Открыть чат
+Open Client identity to create your first key before including keys.	Откройте «Идентификатор клиента» и создайте первый ключ, прежде чем включать ключи в копию.
+Open draft	Открыть черновик
+Open folder	Открыть папку
+Open licences	Открыть лицензии
+Open link	Открыть ссылку
+Open menu	Открыть меню
+Open picture	Открыть картинку
+Open sample	Открыть пример
+Open server	Открыть сервер
+Open someone’s menu and choose Add friend.	Откройте меню человека и выберите «Добавить в друзья».
+Open the original chat first.	Сначала откройте исходный чат.
+Open this address?	Открыть этот адрес?
+Open this identity first.	Сначала откройте этот идентификатор.
+Opened	Открыто
+Opened the licences folder.	Папка с лицензиями открыта.
+Opened · {date}	Открыто · {date}
+Opens when you speak	Открывается, когда вы говорите
+Optional	Необязательно
+Or start here	Или начните здесь
+Or type a name, such as :joy:	Или введите название, например :joy:
+Orange	Оранжевый
+Organize servers	Упорядочить серверы
+Original chat unavailable. Copy the draft to keep it.	Исходный чат недоступен. Скопируйте черновик, чтобы сохранить его.
+Original message unavailable.	Исходное сообщение недоступно.
+Original unavailable. Showing the kept copy.	Оригинал недоступен. Показана сохранённая копия.
+Original unavailable. Showing the kept excerpt.	Оригинал недоступен. Показан сохранённый отрывок.
+Other	Другое
+Other contacts	Другие контакты
+Out	Выход
+Outgoing voice loss is not available.	Нет данных о потерях исходящего голоса.
+Outgoing voice loss not available. Incoming loss uses gaps in server voice packet IDs.	Нет данных о потерях исходящего голоса. Входящие потери считаются по пропускам в ID голосовых пакетов сервера.
+Over 1024 bytes. Shorten to send.	Больше 1024 байт. Сократите, чтобы отправить.
+Overdue	Просрочено
+Overdue · {date}	Просрочено · {date}
+Overview	Общее
+P to preview · Enter to turn a sound on or off	P: прослушать · Enter: включить или выключить звук
+P to preview · Space to choose a sound	P: прослушать · Пробел: выбрать звук
+Parent channel	Родительский канал
+Parent folder	Родительская папка
+Participant {count}	Участник {count}
+Password	Пароль
+Paste	Вставить
+Paste exceeds 8192 bytes.	Вставленный текст больше 8192 байт.
+Pause	Пауза
+Pause or resume recording	Приостановить или продолжить запись
+Paused	На паузе
+Paused while muted	На паузе, пока звук отключён
+Pending	Ожидает
+Pending server confirmation	Ожидает подтверждения сервера
+People	Люди
+People  {count}	Люди  {count}
+People and channels	Люди и каналы
+People and mail	Люди и почта
+People in your channel can hear you.	Люди в вашем канале слышат вас.
+People watching will see names and messages.	Зрители увидят имена и сообщения.
+Permanent	Постоянный
+Permanent · Stays until deleted	Постоянный · Остаётся до удаления
+Permission denied	Нет прав
+Permission removed.	Право удалено.
+Permission saved.	Право сохранено.
+Permission to talk granted.	Говорить разрешено.
+Permissions	Права
+Permissions in this person’s channel at the time of lookup.	Права в канале этого человека на момент запроса.
+Person	Человек
+Person details	Сведения о человеке
+Person no longer available.	Этот человек больше недоступен.
+Person volume	Громкость человека
+Picture file	Файл картинки
+Picture preview	Предпросмотр картинки
+Picture removed.	Картинка удалена.
+Picture updated.	Картинка обновлена.
+Picture was removed	Картинка была удалена
+Ping	Пинг
+Ping good	Хороший пинг
+Ping poor	Плохой пинг
+Ping unavailable	Нет данных о пинге
+Ping unstable	Нестабильный пинг
+Ping variation	Колебания пинга
+Ping {latency}	Пинг {latency}
+Pink	Розовый
+Games and sports	Игры и спорт
+Play	Воспроизвести
+Play to {room}	Воспроизвести в {room}
+Play {name} to {room}	Воспроизвести {name} в {room}
+Playing	Играет
+Playing {name}	Играет {name}
+Playing {name} · You hear it too	Играет {name} · Вы тоже это слышите
+Playing · {name}	Играет · {name}
+Please wait for the current transfer and try again.	Дождитесь конца текущей передачи и попробуйте снова.
+Please wait…	Подождите…
+PNG or JPEG · Max 8 MB and 4096×4096	PNG или JPEG · До 8 МБ и 4096×4096
+# Send an attention request
+Poke	Толкнуть
+Poke sent to {name}	Толчок отправлен: {name}
+Poke {name}	Толкнуть: {name}
+Poor	Плохая
+Preset	Пресет
+Press a key	Нажмите клавишу
+Press a key combination. Esc cancels.	Нажмите сочетание клавиш. Esc отменяет.
+Press a key. Backspace clears it.	Нажмите клавишу. Backspace стирает её.
+Press again	Нажмите снова
+Press Enter again.	Нажмите Enter ещё раз.
+Press Enter to save or Esc to discard.	Enter сохраняет, Esc отменяет правку.
+Press Enter to save the name.	Enter сохраняет имя.
+Press keys	Нажмите клавиши
+Preview	Предпросмотр
+Preview hidden	Предпросмотр скрыт
+Preview locally	Прослушать только для себя
+Preview sound	Прослушать звук
+Preview {name} · Only you	Проба: {name} · Только вы
+Preview · Only you	Проба · Только вы
+Preview · Only you hear {pad_label}	Проба · {pad_label} слышите только вы
+Preview · Voice in {name}	Предпросмотр · Голос на {name}
+Previous chat	Предыдущий чат
+Previous page	Предыдущая страница
+Previous results	Предыдущие результаты
+Previous sounds	Предыдущие звуки
+Priority speaker for me	Приоритетный голос для меня
+Privacy	Приватность
+Private	Лично
+Private details hidden	Личные данные скрыты
+Private draft · {name} · {address}	Личный черновик · {name} · {address}
+Private message	Личное сообщение
+Private messages	Личные сообщения
+Private test build	Закрытая тестовая сборка
+Private to	Лично для
+Private · Ctrl+Enter	Лично · Ctrl+Enter
+Private · Not visible	Лично · Не видно
+Private · Offline	Лично · Не в сети
+Private · Only the two of you can read this	Лично · Это можете прочитать только вы двое
+Privilege key	Ключ привилегий
+Privilege key accepted.	Ключ привилегий принят.
+Privilege keys	Ключи привилегий
+# User profile
+Profile	Профиль
+Programs you run can read these files.	Программы, которые вы запускаете, могут читать эти файлы.
+Public servers	Публичные серверы
+Purple	Фиолетовый
+Push to talk	Режим рации
+Push to talk works in other apps. Click to change.	Режим рации работает в других приложениях. Нажмите, чтобы изменить.
+Push to talk works only in Bloody TS. Click for settings.	Режим рации работает только в Bloody TS. Нажмите, чтобы открыть настройки.
+Push to talk works only while Bloody TS is in front.	Режим рации работает, только когда окно Bloody TS активно.
+Put back	Вернуть
+Quality must be between 0 and 10.	Качество должно быть от 0 до 10.
+Quality {value}	Качество {value}
+Quality · 0 to 10	Качество · от 0 до 10
+Queued	В очереди
+Quiet channel	Тишина для канала
+Quiet now · {len}	Сейчас тихо · {len}
+Quiet private chat	Тишина для личного чата
+Quiet server	Тишина для сервера
+Quiet stops alerts. Voice and unread counts stay on.	Тишина отключает только оповещения. Голос и счётчики непрочитанного остаются.
+Quiet until turned off	Тишина до выключения
+# Mute notifications until a local time
+Quiet until {stamp}	Тишина до {stamp}
+Quit	Выйти
+Quote does not fit in the draft.	Цитата не помещается в черновик.
+# TeamSpeak identity security level and number of attempts
+Raising identity level · {level} of {goal} · Attempts {attempts}	Повышаем уровень идентификатора · {level} из {goal} · Попыток: {attempts}
+React	Реакция
+React with emoji	Реакция эмодзи
+React · :{name}:	Реакция · :{name}:
+Reaction limit reached. Remove a reaction first.	Достигнут лимит реакций. Сначала уберите одну.
+Reactions	Реакции
+Reactions and typing	Реакции и набор текста
+Read mentions	Прочитать упоминания
+Read only. Esc opens Channels.	Только чтение. Esc открывает «Каналы».
+Ready for another round?	Ну что, ещё катку?
+Reason	Причина
+Reason (optional)	Причина (необязательно)
+Reason · {len} / 80 bytes	Причина · {len} / 80 байт
+Reassign & delete	Передать и удалить
+Reassign {count} to {name} before deleting this identity.	Передайте {count} в {name}, прежде чем удалять этот идентификатор.
+Recent	Недавнее
+Recent activity	Недавняя активность
+Recent activity · {server}	Недавняя активность · {server}
+Recent and suggested	Недавние и рекомендуемые
+Recipient ID · {uid}	ID получателя · {uid}
+Reconnect	Переподключиться
+Reconnect stopped.	Переподключение остановлено.
+Reconnect stopped. Drafts kept.	Переподключение остановлено. Черновики сохранены.
+Reconnect to continue browsing files.	Переподключитесь, чтобы и дальше смотреть файлы.
+Reconnect to open this inbox.	Переподключитесь, чтобы открыть эти входящие.
+Reconnect to the original server or copy the draft.	Переподключитесь к исходному серверу или скопируйте черновик.
+Reconnect to {voice_host}	Переподключиться к {voice_host}
+Reconnected	Связь восстановлена
+Reconnected · Microphone off	Связь восстановлена · Микрофон выключен
+Reconnected. Previous channel unavailable.	Связь восстановлена. Прежний канал недоступен.
+Reconnecting in {seconds} s	Переподключение через {seconds} с
+Reconnecting · Attempt {number}	Переподключение · Попытка {number}
+Record conversation…	Записать разговор…
+Record · {recording_server}	Записать · {recording_server}
+# Settings heading or page name. Use a noun, not an activity in progress.
+Recording (heading)	Запись
+# Live status on a person who is recording.
+Recording	Записывает
+Recording controls · {recording_server}	Управление записью · {recording_server}
+Recording · Stop	Запись · Остановить
+Recording · {state}	Запись · {state}
+Recovered draft · {name}	Восстановленный черновик · {name}
+Redo	Вернуть
+Reduce background noise	Уменьшать фоновый шум
+Reduce echo	Уменьшать эхо
+Reduce motion	Меньше анимации
+Refresh	Обновить
+Refresh the list to copy this key.	Обновите список, чтобы скопировать этот ключ.
+Registering with Hyprland…	Регистрация в Hyprland…
+Rejected	Отклонено
+# Time the microphone stays on after key-up
+Release delay	Задержка после отпускания
+Release the talk key first.	Сначала отпустите клавишу разговора.
+Release to return to your usual talk mode.	Отпустите, чтобы вернуться к обычному режиму разговора.
+Release to stop	Отпусти кнопку
+Release {chord_label}	Отпустите {chord_label}
+Release {chord_label} to stop	Отпустите {chord_label}, чтобы закончить
+Reload settings	Перезагрузить настройки
+Remember on this computer	Запомнить на этом компьютере
+Remind me	Напомнить
+Reminder cleared	Напоминание убрано
+Reminder set · Inbox	Напоминание задано · Входящие
+Reminder · {author} · {place}	Напоминание · {author} · {place}
+Reminders	Напоминания
+Remove	Удалить
+Remove #{name}. Channel no longer exists.	Уберите #{name}. Канала больше нет.
+Remove #{name}. Channel renamed.	Уберите #{name}. Канал переименован.
+Remove a contact first. Limit 256.	Сначала удалите один из контактов. Лимит — 256.
+Remove a shortcut or sound first.	Сначала удалите сочетание клавиш или звук.
+Remove an older handled copy first.	Сначала удалите более старую обработанную копию.
+Remove finished transfers first.	Сначала уберите завершённые передачи.
+Remove friend	Удалить из друзей
+Remove from folder	Убрать из папки
+Remove from list	Убрать из списка
+Remove from saved	Убрать из сохранённых
+Remove guest password?	Удалить гостевой пароль?
+Remove my priority	Снять мой приоритет
+Remove password	Удалить пароль
+Remove permission	Удалить право
+Remove picture	Удалить картинку
+Remove quote	Убрать цитату
+Remove server?	Удалить сервер?
+Remove server…	Удалить сервер…
+Remove these people from this server?	Выгнать этих людей с этого сервера?
+Remove this key for {name}?	Убрать эту клавишу для {name}?
+Remove {actor}’s complaint about {title}?	Удалить жалобу на {title}? (автор: {actor})
+Remove {label}	Убрать {label}
+Remove {name} from {name2}.	Исключение из {name2}: {name}.
+Remove {name} from {title}?	Убрать {name} из {title}?
+Rename	Переименовать
+Rename group	Переименовать группу
+Rename identity	Переименовать идентификатор
+Rename server	Переименовать сервер
+Rename sound · Enter to save	Переименовать звук · Enter сохраняет
+Rename {name}	Переименовать {name}
+Renamed	Переименовано
+Repair the contacts file before editing contacts.	Исправьте файл контактов, прежде чем менять контакты.
+Replace	Заменить
+Replace the existing local file?	Заменить существующий локальный файл?
+Reply	Ответить
+Replying to {colon}	Ответ для {colon}
+Report {name}	Пожаловаться: {name}
+Request	Запрос
+Request limit reached.	Достигнут лимит запросов.
+Request rejected.	Запрос отклонён.
+Request sent.	Запрос отправлен.
+Requested	Запрошено
+Required	Обязательно
+Resend is off.	Повторная отправка выключена.
+Resend original	Отправить оригинал снова
+Resending may create a duplicate.	При повторной отправке может появиться дубликат.
+Reserved key. Press another key or Esc.	Клавиша занята системой. Нажмите другую или Esc.
+Reset	Сбросить
+Resolve delivery before editing.	Разберитесь с доставкой, прежде чем править.
+Resolve this chat’s previous message first.	Сначала разберитесь с прошлым сообщением этого чата.
+Restore	Восстановить
+Restore and close	Восстановить и закрыть
+Restore backup	Восстановить из копии
+Restore defaults	Вернуть по умолчанию
+Restore private keys	Восстановить закрытые ключи
+Restore the identities file before editing identities.	Восстановите файл идентификаторов, прежде чем менять их.
+Restored	Восстановлено
+Restored the key for {name}.	Ключ для {name} восстановлен.
+Restoring replaces settings and closes Bloody TS. Only open a file you trust.	Восстановление заменит настройки и закроет Bloody TS. Открывайте только файл, которому доверяете.
+Results	Результаты
+Resume	Продолжить
+Resume offline sample	Продолжить офлайн-пример
+Resume sample	Продолжить пример
+Resume the sample and clear its drafts before connecting.	Продолжите пример и очистите его черновики, прежде чем подключаться.
+Retry	Повторить
+Retry audio	Повторить звук
+Retry picture	Повторить картинку
+Retry · Space	Повторить · Пробел
+Return from away	Снять «Нет на месте»
+Returning to channel…	Возвращаемся в канал…
+Review	Проверка
+Review invitation	Проверить приглашение
+Review messages to free space.	Проверьте сообщения, чтобы освободить место.
+Review resend	Проверить повторную отправку
+Review unsent messages	Проверить неотправленные сообщения
+Review · {delivery_title}	Проверка · {delivery_title}
+Right	Справа
+Roster unavailable	Список людей недоступен
+Same as system	Как в системе
+# Keep changes
+Save	Сохранить
+Save a bookmark in Bloody TS to connect here.	Сохраните закладку в Bloody TS, чтобы подключаться отсюда.
+Save as	Сохранить как
+Save bookmark	Сохранить закладку
+Save keywords	Сохранить ключевые слова
+Save message	Сохранить сообщение
+Save permission	Сохранить право
+Save recording	Сохранить запись
+Save to	Сохранить в
+Saved	Сохранено
+Saved messages	Сохранённые сообщения
+Saved messages do not expire.	Сохранённые сообщения хранятся бессрочно.
+Saved to {path}	Сохранено в {path}
+Saved until you remove them	Хранятся, пока вы их не удалите
+Saved · {amount}	Сохранено · {amount}
+Saved · {label}	Сохранено · {label}
+Scroll  ·  Line {start1} of {len}	Прокрутка  ·  Строка {start1} из {len}
+Scroll · {start1} of {len}	Прокрутка · {start1} из {len}
+Search	Поиск
+Search channels, people, messages and servers	Поиск каналов, людей, сообщений и серверов
+Search limit is 64 characters.	В поиске не больше 64 символов.
+Search people and channels	Поиск людей и каналов
+Search permissions	Поиск прав
+Search · {chord_label}	Поиск · {chord_label}
+Searching	Ищем
+Searching messages	Ищем в сообщениях
+See the licences folder beside the app.	Смотрите папку с лицензиями рядом с приложением.
+Select	Выбрать
+Select all	Выбрать все
+Select another person.	Выберите другого человека.
+Selected channels	Выбранные каналы
+Selected · {name}	Выбрано · {name}
+Selecting a channel here only changes its alerts.	Выбор канала здесь меняет только его оповещения.
+Selection changed. Choose the target again.	Выбор изменился. Выберите получателя снова.
+Selection changed. Open the menu again.	Выбор изменился. Откройте меню снова.
+Selection no longer available.	Выбранное больше недоступно.
+Semi-perm.	Полупост.
+Semi-permanent	Полупостоянный
+Semi-permanent · Until server restart	Полупостоянный · До перезапуска сервера
+Send	Отправить
+Send a complaint to the server administrators.	Отправить жалобу администраторам сервера.
+Send a private message below.	Отправьте личное сообщение ниже.
+Send complaint	Отправить жалобу
+Send file	Отправить файл
+Send file to {channel_title}	Отправить файл в {channel_title}
+Send file to {title} · {path}	Отправить файл в {title} · {path}
+Send files · Enter	Отправить файлы · Enter
+Send message	Отправить сообщение
+Send or cancel files before adding more.	Отправьте или отмените файлы, прежде чем добавлять новые.
+Send text only	Отправить только текст
+Sending as {name} · {voice_host}	Вы пишете как {name} · {voice_host}
+Sending {name}	Отправляется {name}
+Sent messages cannot be recalled.	Отправленные сообщения нельзя отозвать.
+Sent {file}.	Отправлено: {file}.
+Separate tracks	Отдельные дорожки
+Separate with commas · Enter saves · Esc cancels	Через запятую · Enter сохраняет · Esc отменяет
+September	сентября
+Server	Сервер
+Server  Draft	Сервер  Черновик
+Server  {count_label}	Сервер  {count_label}
+Server accepted	Сервер принял
+Server address	Адрес сервера
+Server address not found	Адрес сервера не найден
+Server address or invite link	Адрес сервера или ссылка-приглашение
+Server alerts	Оповещения сервера
+Server changed. Open the bookmark again.	Сервер изменился. Откройте закладку снова.
+Server chat	Чат сервера
+Server default	По умолчанию для сервера
+Server details	Сведения о сервере
+Server folder	Папка серверов
+Server group	Группа сервера
+Server group added.	Группа сервера добавлена.
+Server group changed.	Группа сервера изменена.
+Server group removed.	Группа сервера удалена.
+Server groups	Группы сервера
+Server invitation	Приглашение на сервер
+Server kick accepted.	Исключение с сервера выполнено.
+Server list full. Remove a server first.	Список серверов заполнен. Сначала удалите один из них.
+Server name	Название сервера
+Server not found. Check the address and spelling.	Сервер не найден. Проверьте, нет ли ошибки в адресе.
+Server options	Параметры сервера
+Server password	Пароль сервера
+Server removed · Ctrl+Z to undo	Сервер удалён · Ctrl+Z, чтобы отменить
+Server settings	Настройки сервера
+Server settings saved.	Настройки сервера сохранены.
+Server stopped	Сервер остановлен
+Server volume	Громкость сервера
+Server volume · Double-click to reset	Громкость сервера · Двойной щелчок сбрасывает
+Server welcome	Приветствие сервера
+Server · {server}	Сервер · {server}
+Servers	Серверы
+Servers {number}	Серверы {number}
+Session	Сеанс
+Session limit reached.	Достигнут лимит сеансов.
+Session timed out	Время сеанса истекло
+# Apply the value
+Set	Задать
+Set away	Отметить «Нет на месте»
+Set away message	Задать сообщение об отсутствии
+Set key	Задать клавишу
+Set only	Только заданные
+Set talk power above 0 to moderate.	Чтобы включить модерацию, задайте Talk Power больше 0.
+Settings	Настройки
+Settings could not be saved	Не удалось сохранить настройки
+Settings folder unavailable.	Папка настроек недоступна.
+Shift+Up/Down	Shift+вверх/вниз
+Shift+↑ ↓	Shift+↑ ↓
+Shortcut already in use.	Сочетание клавиш уже занято.
+Shortcut changed · Left your config alone	Сочетание изменено · Ваша конфигурация не тронута
+Shortcut was edited · Check Hyprland settings	Сочетание отредактировано · Проверьте настройки Hyprland
+Shortcuts	Сочетания клавиш
+Shorten the message to 1024 bytes.	Сократите сообщение до 1024 байт.
+Shorten the reason to 80 bytes.	Сократите причину до 80 байт.
+Shorten the topic or description.	Сократите тему или описание.
+Show details	Показать сведения
+Show host message	Показать сообщение хоста
+Show less	Показать меньше
+Show more	Показать больше
+Show on click only	Показывать только по нажатию
+Show once	Показать один раз
+Show picture	Показать картинку
+Show preview	Показать предпросмотр
+Show private details?	Показать личные данные?
+Show server banner	Показывать баннер сервера
+Show typing notices	Показывать, кто печатает
+Side buttons are available for Push to talk.	В режиме рации можно использовать боковые кнопки.
+Signs	Знаки
+# Permission flag
+Skip	Пропуск
+Skip interface animations.	Не показывать анимацию интерфейса.
+Skip · Negate	Пропуск · Отрицание
+Small voice window	Малое голосовое окно
+Small voice window off	Малое голосовое окно выключено
+Small voice window on when you switch apps	Малое голосовое окно появится при переходе в другое приложение
+Snooze 1 hour	Отложить на 1 час
+Snooze 10 min	Отложить на 10 мин
+Snooze or mark done	Отложить или отметить готовым
+So your last word is not cut off.	Чтобы последнее слово не обрезалось.
+Soft	Мягкий
+Soften fans, keyboards and street noise.	Приглушает вентиляторы, клавиатуры и уличный шум.
+Softer	Тише
+Some data couldn’t be read	Не удалось прочитать часть данных
+Some emoji are missing. Install Noto Color Emoji and reopen the app.	Не хватает некоторых эмодзи. Установите Noto Color Emoji и откройте приложение снова.
+Some may already have arrived.	Возможно, часть уже дошла.
+Some TeamSpeak 3 data couldn’t be read. Close TeamSpeak 3 and try again. Locked or unsupported items stay behind.	Не удалось прочитать часть данных TeamSpeak 3. Закройте TeamSpeak 3 и попробуйте снова. Заблокированные и неподдерживаемые элементы не переносятся.
+# Playback
+Sound	Звук
+Sound is off · {chord_label} to enable	Звук выключен · {chord_label}, чтобы включить
+Sound louder	Звук громче
+Sound name	Название звука
+Sound off	Звук выключен
+Sound options	Параметры звука
+Sound removed · Ctrl+Z to undo	Звук удалён · Ctrl+Z, чтобы отменить
+Sound restored.	Звук восстановлен.
+Sound set	Набор звуков
+sound set cues background noise comfort volume	набор звуков сигналы фоновый шум комфорт громкость
+Sound softer	Звук тише
+Sound unavailable · Using the built-in cue	Звук недоступен · Используется встроенный сигнал
+Sound · {level}%	Звук · {level} %
+# Audio clips
+Soundboard	Звуковая панель
+Soundboard settings	Настройки звуковой панели
+Soundboard · Open {listener_title} to play	Звуковая панель · Откройте {listener_title}, чтобы включать звуки
+Sounds	Звуки
+Sounds · {count} · Choose a sound to preview it.	Звуки · {count} · Выберите звук, чтобы прослушать.
+Space to retry · Enter to change key	Пробел: повторить · Enter: сменить клавишу
+Space to use this channel · Enter to change key	Пробел: использовать этот канал · Enter: сменить клавишу
+Speak above this level to open the mic.	Микрофон откроется, если говорить громче этого уровня.
+Speak to check your level.	Скажите что-нибудь, чтобы проверить уровень.
+Speak to check your level. Only you see this meter.	Скажите что-нибудь, чтобы проверить уровень. Этот индикатор видите только вы.
+Speakers	Динамики
+Speaking	Говорят
+Start Bloody TS	Запустить Bloody TS
+Start channel	Начальный канал
+Start in	Начинать в
+Start recording	Начать запись
+Starting recording…	Запись начинается…
+Stop	Остановить
+Stop channel playback before previewing.	Остановите воспроизведение в канал, прежде чем прослушивать.
+Stop listening to {name}	Не слушать {name}
+Stop preview	Остановить прослушивание
+Stop reconnecting	Остановить переподключение
+Stop recording	Остановить запись
+Stop test	Остановить проверку
+Stopping recording…	Запись останавливается…
+Subchannels	Подканалы
+Subject	Тема
+Switch talk mode	Сменить режим разговора
+Switch voice	Переключить голос
+Switch voice from {source}?	Переключить голос с {source}?
+System	Система
+Tab   Message	Tab   Сообщение
+Tab changes the filter	Tab меняет фильтр
+# Voice action
+Talk	Говорить
+Talk here · {name}	Говорить здесь · {name}
+Talk here · {server_title_for}	Говорить здесь · {server_title_for}
+Talk power	Talk Power
+Talk power must be between 0 and 75.	Talk Power должен быть от 0 до 75.
+Talk power · 0 to 75	Talk Power · от 0 до 75
+Talk with friends on any TeamSpeak 3 server.	Общайтесь с друзьями на любом сервере TeamSpeak 3.
+# Settings heading or page name. Use a noun, not an activity in progress.
+Talking (heading)	Разговор
+# Active speaker status in the dock, Find and the desktop bar.
+Talking	Говорит
+Talking in {channel}	Разговор в {channel}
+Talking with you	Говорит с вами
+Target unavailable or busy.	Получатель недоступен или занят.
+Teal	Бирюзовый
+TeamSpeak can’t send pictures in private chats. Send one in a channel.	TeamSpeak не умеет отправлять картинки в личных чатах. Отправьте её в канале.
+TeamSpeak connections are unavailable in this build.	В этой сборке нельзя подключиться к TeamSpeak.
+TeamSpeak error {code}	Ошибка TeamSpeak {code}
+TeamSpeak identity	Идентификатор TeamSpeak
+TeamSpeak identity file	Файл идентификатора TeamSpeak
+TeamSpeak is unavailable. Local tests only. Voice is off.	TeamSpeak недоступен. Только локальные проверки. Голос выключен.
+TeamSpeak only shows messages sent while you’re here.	TeamSpeak показывает только сообщения, отправленные, пока вы здесь.
+TeamSpeak sends no earlier messages.	TeamSpeak не присылает прежние сообщения.
+TeamSpeak test servers	Тестовые серверы TeamSpeak
+TeamSpeak unavailable.	TeamSpeak недоступен.
+TeamSpeak’s short name service is not answering. Try again in a few minutes, or use the full server address.	Служба коротких имён TeamSpeak не отвечает. Попробуйте через несколько минут или введите полный адрес сервера.
+Tell them why	Объясните почему
+Temporary	Временный
+Temporary · Disappears when empty	Временный · Исчезает, когда пустеет
+Test	Проверить
+Test relay	Тестовый ретранслятор
+Test relay   ·   Local messages only	Тестовый ретранслятор   ·   Только локальные сообщения
+Test relay   ·   Only clients on this computer receive messages.	Тестовый ретранслятор   ·   Сообщения получают только клиенты на этом компьютере.
+Test relay   ·   Voice off	Тестовый ретранслятор   ·   Голос выключен
+Test relay  {address}	Тестовый ретранслятор  {address}
+Test sound	Проверить звук
+Test your audio locally.	Проверьте звук локально.
+Testing locally	Локальная проверка
+Testing locally · Mic off on server	Локальная проверка · Микрофон на сервере выключен
+Text and copies here will be lost.	Текст и копии отсюда пропадут.
+Text kept here will be lost.	Сохранённый здесь текст пропадёт.
+Text on other servers will be lost.	Текст на других серверах пропадёт.
+Text size	Размер текста
+That address is too long.	Этот адрес слишком длинный.
+That file does not exist.	Такого файла нет.
+That nickname is in use. Choose another nickname.	Этот ник занят. Выберите другой.
+The channel list changed. Open the menu again.	Список каналов изменился. Откройте меню снова.
+The connection changed. Cancel and try again.	Подключение изменилось. Отмените и попробуйте снова.
+The connection changed. Reopen this page from the server.	Подключение изменилось. Откройте эту страницу снова с сервера.
+The destination or draft changed. Emoji not inserted.	Получатель или черновик изменился. Эмодзи не вставлен.
+The file changed. Download it again.	Файл изменился. Скачайте его снова.
+The file size changed. Download it again.	Размер файла изменился. Скачайте его снова.
+The file transfer stopped unexpectedly.	Передача файла неожиданно остановилась.
+The invitation will stop working.	Приглашение перестанет работать.
+The newer draft stays unchanged.	Более новый черновик останется без изменений.
+The server cannot find that path.	Сервер не находит этот путь.
+The server controls who can read and send files.	Кто может читать и отправлять файлы, решает сервер.
+The server did not answer. Check the address and port, then try again.	Сервер не ответил. Проверьте адрес и порт и попробуйте снова.
+The server does not allow this file operation.	Сервер не разрешает это действие с файлами.
+The server has not confirmed the upload. Refresh to check.	Сервер не подтвердил получение файла. Обновите, чтобы проверить.
+The server is full. Try again when someone leaves.	Сервер заполнен. Попробуйте снова, когда кто-нибудь выйдет.
+The server refused that nickname. Choose another nickname.	Сервер отклонил этот ник. Выберите другой.
+The server refused the connection. Ask its administrator about the error below.	Сервер отклонил подключение. Спросите у его администратора об ошибке ниже.
+The server refused this request.	Сервер отклонил этот запрос.
+The server refused your picture change. {reason}	Сервер отклонил смену вашей картинки. {reason}
+The server rejected this identity	Сервер отклонил этот идентификатор
+The server returned an invalid name.	Сервер вернул недопустимое имя.
+Theme	Тема
+There are no changes to save.	Нет изменений для сохранения.
+Things	Предметы
+This affects every server. You cannot undo it.	Это затронет все серверы. Отменить нельзя.
+This can change your own access. Make sure another administrator can restore it.	Это может изменить ваш собственный доступ. Убедитесь, что другой администратор сможет его вернуть.
+This can turn message history on or off and change how long messages are kept.	Это может включить или выключить историю сообщений и изменить срок их хранения.
+This can’t be undone.	Это нельзя отменить.
+This changes their permissions on the server.	Это изменит права этого человека на сервере.
+This changes who can connect. Check the password before saving.	Это изменит, кто может подключаться. Проверьте пароль перед сохранением.
+This changes your permissions on the server.	Это изменит ваши права на сервере.
+This channel	Этот канал
+This channel changed. Cancel and select it again.	Этот канал изменился. Отмените и выберите его снова.
+This channel doesn’t allow uploads.	Этот канал не разрешает отправлять файлы.
+This channel is full.	Этот канал заполнен.
+This channel may not allow uploads.	Возможно, этот канал не разрешает отправлять файлы.
+This chat	Этот чат
+this chat	этот чат
+This connection only    Tab  Filter	Только это подключение    Tab  Фильтр
+This destination is offline.	Этот получатель не в сети.
+This evening · 18:00	Сегодня вечером · 18:00
+This forgets the bookmark, visit history and saved identity for this address.	Закладка, история посещений и сохранённый идентификатор для этого адреса будут забыты.
+This identity is already in your list.	Этот идентификатор уже есть в вашем списке.
+This is {channel_title}	Это {channel_title}
+this list	этот список
+This may already have arrived.	Возможно, это уже дошло.
+This mode disconnects people after showing the host message.	В этом режиме после показа сообщения хоста связь разрывается.
+This name is in use.	Это название уже занято.
+This only clears the warning here.	Это уберёт предупреждение только здесь.
+This permanently deletes the private key. Without a backup you will lose access to your server groups, permissions and local conversations.	Закрытый ключ удалится навсегда. Без резервной копии вы потеряете доступ к своим группам сервера, правам и локальной переписке.
+This person is no longer available on that server.	Этот человек больше недоступен на том сервере.
+This person moved.	Этот человек перешёл в другое место.
+This server	Этот сервер
+this server	этот сервер
+This server sent something Bloody TS does not understand yet, so the connection was closed.	Этот сервер прислал то, чего Bloody TS пока не понимает, поэтому подключение закрыто.
+This server’s identity has changed. It may have been reinstalled, or someone may be intercepting the connection.	Идентификатор этого сервера изменился. Возможно, сервер переустановили или кто-то перехватывает подключение.
+This session   Tab  Filter   Enter  Person   Ctrl+Enter  Channel	Этот сеанс   Tab  Фильтр   Enter  Человек   Ctrl+Enter  Канал
+This session and up to {days} days back	Этот сеанс и прошлые дни (до {days})
+This session only	Только этот сеанс
+This site will see your IP address.	Этот сайт увидит ваш IP-адрес.
+This text will be deleted.	Этот текст будет удалён.
+Time unknown	Время неизвестно
+To	Кому
+To keep your server permissions on another computer, include your private keys and protect the backup with a password.	Чтобы сохранить права на серверах на другом компьютере, включите в копию закрытые ключи и защитите её паролем.
+To {name}	Кому: {name}
+Today	Сегодня
+Today {stamp}	Сегодня {stamp}
+Tomorrow	Завтра
+Tomorrow · 09:00	Завтра · 09:00
+Too many messages	Слишком много сообщений
+Top matches	Лучшие совпадения
+Topic	Тема
+tracks wav	дорожки wav
+Traffic in	Входящий трафик
+Traffic out	Исходящий трафик
+Transfers	Передачи
+Transfers · {len}	Передачи · {len}
+Trust new identity and connect	Доверять новому идентификатору и подключиться
+Try again	Ещё раз
+Try another name or a shorter search.	Попробуйте другое имя или запрос покороче.
+Try another name or filter.	Попробуйте другое имя или фильтр.
+Try another word or fewer filters.	Попробуйте другое слово или меньше фильтров.
+Try searching after a few messages.	Попробуйте поискать, когда появится несколько сообщений.
+ts.example.com or ts3server://…	ts.example.com или ts3server://…
+TS3 default	По умолчанию для TS3
+Turn off	Выключить
+Turn off Channel Commander	Выключить Channel Commander
+Turn off history and delete it?	Выключить историю и удалить её?
+Turn off in other apps · Space	Выключить в других приложениях · Пробел
+Turn off voice activation first.	Сначала выключите активацию голосом.
+Turn on	Включить
+Turn on ({chord_label})	Включить ({chord_label})
+Turn on sound first.	Сначала включите звук.
+Turn on sound to listen.	Включите звук, чтобы слушать.
+Turn on sound to preview.	Включите звук, чтобы прослушать.
+Turn on the mic to play to the channel.	Включите микрофон, чтобы играть звуки в канал.
+Turn sound on to hear yourself.	Включите звук, чтобы слышать себя.
+Turn your mic on to play to the channel. Previews work without it.	Включите микрофон, чтобы играть звуки в канал. Прослушивание работает и без него.
+Turn your sound on to use the soundboard.	Включите звук, чтобы пользоваться звуковой панелью.
+Type a message first.	Сначала напишите сообщение.
+Type a name and press Enter.	Введите имя и нажмите Enter.
+Type a new password	Введите новый пароль
+Type a reply first.	Сначала напишите ответ.
+Type or click the field.	Печатайте или нажмите на поле.
+Type or paste a WAV path	Введите или вставьте путь к WAV
+Typing is held. Press Esc to continue.	Ввод приостановлен. Нажмите Esc, чтобы продолжить.
+Unassigned	Не назначено
+Unassigned input	Текст без получателя
+Unassigned keys work only in Bloody TS.	Неназначенные клавиши работают только в Bloody TS.
+Unavailable	Недоступно
+Unavailable · in-app alerts only	Недоступно · только оповещения в приложении
+Unbind	Убрать привязку
+Unblock	Разблокировать
+Unblock this person before sending a message.	Разблокируйте этого человека, прежде чем писать ему.
+Uncommitted input	Неподтверждённый ввод
+Unconfirmed. Copy lost on close.	Не подтверждено. При закрытии копия пропадёт.
+Undo	Отменить
+Undo old key · {binding}	Отменить старую клавишу · {binding}
+Unexpected file response.	Неожиданный ответ о файле.
+Unfollow	Не следить
+Unfollowed channels hide names and counts.	Неотслеживаемые каналы скрывают имена и число людей.
+Ungroup servers	Разгруппировать серверы
+Unknown	Неизвестно
+Unknown date · Type YYYY-MM-DD or {yesterday}	Неизвестная дата · Введите YYYY-MM-DD или {yesterday}
+Unknown person	Неизвестный человек
+Unknown sender	Неизвестный отправитель
+Unknown server	Неизвестный сервер
+Unlimited	Без ограничений
+Unlock	Разблокировать
+Unmute voice for me	Включить этот голос для меня
+Unmute {server_title_for}	Включить звук: {server_title_for}
+Unofficial   ·   Voice off	Неофициально   ·   Голос выключен
+Unofficial client for TeamSpeak servers	Неофициальный клиент для серверов TeamSpeak
+Unofficial Linux client for TeamSpeak 3. No affiliation with TeamSpeak.	Неофициальный клиент TeamSpeak 3 для Linux. Не связан с TeamSpeak.
+Unread	Непрочитанное
+Unsent	Неотправленное
+Unsent draft	Неотправленный черновик
+Unsent text and copies will be lost.	Неотправленный текст и копии пропадут.
+Unsent text will be lost.	Неотправленный текст пропадёт.
+Unsent text, including offline mail, will be lost.	Неотправленный текст, включая офлайн-сообщения, пропадёт.
+Unset	Не задано
+Unstable	Нестабильная
+Unsupported operation	Действие не поддерживается
+Until I turn it off	Пока не выключу
+Until removed	До удаления
+Until tomorrow	До завтра
+Until turned off	До выключения
+Until {stamp}	До {stamp}
+Up Down	Вверх Вниз
+Updating your picture	Обновляем вашу картинку
+Upload first, then send	Сначала загрузить, затем отправить
+Upload first, then send · Enter	Сначала загрузить, затем отправить · Enter
+Upload in progress	Идёт отправка файла
+Upload unconfirmed.	Получение файла не подтверждено.
+Use a function key or a free Ctrl or Alt shortcut.	Используйте функциональную клавишу или свободное сочетание с Ctrl или Alt.
+Use a nickname of 3 to 30 characters.	Используйте ник от 3 до 30 символов.
+Use a shorter server name.	Используйте название сервера покороче.
+Use a shorter value without extra lines.	Используйте значение покороче, без лишних строк.
+Use a single file or folder name.	Используйте одно имя файла или папки.
+Use a single line up to 128 bytes.	Используйте одну строку до 128 байт.
+Use a single line.	Используйте одну строку.
+Use a whole number or leave the limit empty.	Введите целое число или оставьте лимит пустым.
+Use backup’s history settings	Использовать настройки истории из копии
+Use bloody-ts control status, watch, show, hide, mic, sound, volume, ptt, away, dnd, join, connect, disconnect or quit.	Используйте bloody-ts control с командой status, watch, show, hide, mic, sound, volume, ptt, away, dnd, join, connect, disconnect или quit.
+Use bloody-ts omarchy install or remove.	Используйте bloody-ts omarchy install или remove.
+Use current	Использовать текущий
+Use HH:MM or a future YYYY-MM-DD HH:MM.	Используйте HH:MM или будущее YYYY-MM-DD HH:MM.
+Use in games and other apps	Использовать в играх и других приложениях
+Use in offline message	Использовать в офлайн-сообщении
+Use in other apps	Использовать в других приложениях
+Use in other apps · Space	Использовать в других приложениях · Пробел
+Use key	Использовать ключ
+Use one line up to {count} characters.	Используйте одну строку, не больше символов: {count}.
+Use picture	Использовать картинку
+Use privilege key	Использовать ключ привилегий
+Use server setting	Как на сервере
+Use {key} in games and other apps too?	Использовать {key} ещё и в играх и других приложениях?
+Use {key} in other apps?	Использовать {key} в других приложениях?
+Used by a whisper list or sound.	Занято списком для шёпота или звуком.
+Used by sound · {name}	Занято звуком · {name}
+Used by the desktop talk shortcut.	Занято системным сочетанием для разговора.
+Used by whisper · {name}	Занято шёпотом · {name}
+# A shortcut is already in use
+Used by {name}.	Уже занято: {name}.
+Used often	Частые
+Valid for	Срок действия
+Value	Значение
+version licences	версия лицензии
+View chat	Показать чат
+View poke	Показать толчок
+View reminders	Показать напоминания
+Viewing {name}	Вы смотрите {name}
+# Settings page for microphone and playback
+Voice	Голос
+Voice activation	Активация голосом
+Voice activation stays on in other windows.	Активация голосом работает и в других окнах.
+Voice in {name}	Голос на {name}
+Voice in {owner}	Голос на {owner}
+Voice loss · in	Потери голоса · входящий
+Voice lost	Голос прервался
+Voice off	Голос выключен
+Voice profile	Голосовой профиль
+Voice settings	Настройки голоса
+Volume	Громкость
+Volume for you	Громкость для вас
+Wait	Подождите
+Wait a moment before reacting again.	Подождите немного перед новой реакцией.
+Wait before speaking…	Подождите, прежде чем говорить…
+Wait for confirmation.	Дождитесь подтверждения.
+Wait for the current transfer.	Дождитесь конца текущей передачи.
+Wait for the previous request, then refresh.	Дождитесь ответа на прошлый запрос и обновите.
+Wait for the previous selection to finish.	Дождитесь, пока завершится прошлый выбор.
+Wait for the server and try again.	Дождитесь сервера и попробуйте снова.
+Wait for the server.	Дождитесь сервера.
+Waiting for desktop approval…	Ждём разрешения системы…
+Waiting for the server…	Ждём сервер…
+Waiting for your last session to end…	Ждём завершения прошлого сеанса…
+# Previous nickname
+Was {name}	Раньше: {name}
+Welcome message	Приветственное сообщение
+Welcome to Bloody TS	Добро пожаловать в Bloody TS
+What happened?	Что случилось?
+When voice moves here, switch devices, levels, talk mode, shortcuts and sounds.	Когда голос переходит сюда, переключать устройства, уровни, режим разговора, сочетания клавиш и звуки.
+When you switch away · {chord_label}	Когда вы переключаетесь · {chord_label}
+# Settings heading or page name. Use a noun, not an activity in progress.
+Whisper (heading)	Шёпот
+# Badge when a person is whispering to you.
+Whisper	Шепчет
+Whisper from {recipient_name}	Шёпот от {recipient_name}
+Whisper keys · known servers only	Клавиши шёпота · только известные серверы
+Whisper · {sending}	Шёпот · {sending}
+Whispering	Шёпот
+Whispering to {name}	Вы шепчете: {name}
+Whispering to {name} · {detail}	Вы шепчете: {name} · {detail}
+Who may whisper to you	Кто может вам шептать
+Whole number	Целое число
+# Shortcut group for app windows.
+Windows	Окна
+Without keys, your server permissions won’t move.	Без ключей ваши права на серверах не перенесутся.
+Word	Слово
+Working	Выполняется
+Working on {name}	Выполняется: {name}
+Working · {done} of {total}	Выполняется · {done} из {total}
+Write a local draft	Написать локальный черновик
+Write a message	Написать сообщение
+Yes	Да
+Yesterday	Вчера
+# Label next to your name
+You	Вы
+You are already connected to this server with this identity.	Вы уже подключены к этому серверу с этим идентификатором.
+You are away.	Статус «Нет на месте» включён.
+You are back.	Статус «Нет на месте» снят.
+You are banned from this server. Contact its administrator.	У вас бан на этом сервере. Обратитесь к его администратору.
+You are in	Вы находитесь в
+You are in {room} on {host}.	Вы находитесь в {room} на {host}.
+You are muted.	Ваш голос отключён.
+You can review and remember each password at sign-in.	Каждый пароль можно проверить и запомнить при входе.
+You can write again in this chat.	В этом чате снова можно писать.
+You don’t have permission to do this.	У вас нет прав на это действие.
+You don’t have permission to make this change.	У вас нет прав на это изменение.
+You don’t have permission to read offline messages.	У вас нет прав читать офлайн-сообщения.
+You don’t have permission to send offline messages.	У вас нет прав отправлять офлайн-сообщения.
+You don’t have permission to view this list.	У вас нет прав смотреть этот список.
+You have reminders waiting.	Вас ждут напоминания.
+You listen here	Вы слушаете здесь
+You may need another administrator to restore your access.	Возможно, вернуть вам доступ сможет только другой администратор.
+You talk in	Вы говорите в
+You talk in {room}	Вы говорите в {room}
+You talk in {room} on {host}.	Вы говорите в {room} на {host}.
+You were moved	Вас переместили
+You whisper to	Вы шепчете
+Your account cannot change settings on this server.	Ваша учётная запись не может менять настройки на этом сервере.
+your channel	ваш канал
+Your contacts	Ваши контакты
+Your data	Ваши данные
+Your desktop reduces motion.	Ваша система уменьшает анимацию.
+Your effective permissions here and where they come from.	Ваши действующие права здесь и откуда они берутся.
+Your identity level is too low. Retry to raise it or ask the server administrator for help.	Уровень вашего идентификатора слишком низкий. Повторите, чтобы повысить его, или попросите помощи у администратора сервера.
+Your local draft is kept until you close the app. Nothing is sent. Back or Esc returns here.	Локальный черновик хранится, пока вы не закроете приложение. Ничего не отправляется. «Назад» или Esc вернёт вас сюда.
+Your microphone is off.	Ваш микрофон выключен.
+Your microphone works	Ваш микрофон работает
+Your name for them	Ваше имя для этого человека
+Your previous keys stay in the profile folder.	Прежние ключи остаются в папке профиля.
+Your saved messages will stay on this computer.	Сохранённые сообщения останутся на этом компьютере.
+Your servers	Ваши серверы
+Your whisper lists	Ваши списки для шёпота
+You’re all caught up	Всё прочитано
+You’re here with {count} other people. Say hello. @one	Здесь с вами ещё {count} человек. Поздоровайтесь.
+You’re here with {count} other people. Say hello. @few	Здесь с вами ещё {count} человека. Поздоровайтесь.
+You’re here with {count} other people. Say hello. @many	Здесь с вами ещё {count} человек. Поздоровайтесь.
+You’re here with {count} other people. Say hello. @other	Здесь с вами ещё {count} человека. Поздоровайтесь.
+You’re here with {first} and {second}. Say hello.	Здесь с вами {first} и {second}. Поздоровайтесь.
+You’re here with {name}. Say hello.	Здесь с вами {name}. Поздоровайтесь.
+You’re in this channel.	Вы в этом канале.
+You’re the first one here. Invite a friend.	Пока здесь только вы. Пригласите друга.
+Zoom	Масштаб
+{caption} · {config} · {hint} · Ctrl+C to copy	{caption} · {config} · {hint} · Ctrl+C копирует
+{channel_title} visible again · {stamp}	{channel_title} снова видно · {stamp}
+{codec}, quality {value}	{codec}, качество {value}
+{count_label} new   Ctrl+J	Новых: {count_label}   Ctrl+J
+{count} bookmarks @one	{count} закладка
+{count} bookmarks @few	{count} закладки
+{count} bookmarks @many	{count} закладок
+{count} bookmarks @other	{count} закладки
+{count} days @one	{count} день
+{count} days @few	{count} дня
+{count} days @many	{count} дней
+{count} days @other	{count} дня
+{count} drafts @one	{count} черновик
+{count} drafts @few	{count} черновика
+{count} drafts @many	{count} черновиков
+{count} drafts @other	{count} черновика
+{count} found	Найдено: {count}
+{count} held items @one	{count} отложенный элемент
+{count} held items @few	{count} отложенных элемента
+{count} held items @many	{count} отложенных элементов
+{count} held items @other	{count} отложенного элемента
+{count} identities @one	{count} идентификатор
+{count} identities @few	{count} идентификатора
+{count} identities @many	{count} идентификаторов
+{count} identities @other	{count} идентификатора
+{count} messages @one	{count} сообщение
+{count} messages @few	{count} сообщения
+{count} messages @many	{count} сообщений
+{count} messages @other	{count} сообщения
+{count} new	Новых: {count}
+{count} of 16 selected	Выбрано {count} из 16
+{count} people @one	{count} человек
+{count} people @few	{count} человека
+{count} people @many	{count} человек
+{count} people @other	{count} человека
+{count} results @one	{count} результат
+{count} results @few	{count} результата
+{count} results @many	{count} результатов
+{count} results @other	{count} результата
+{count} selected	Выбрано: {count}
+{count} selected · Right-click for actions	Выбрано: {count} · Действия по правому клику
+{count} servers @one	{count} сервер
+{count} servers @few	{count} сервера
+{count} servers @many	{count} серверов
+{count} servers @other	{count} сервера
+{count} unread messages @one	{count} непрочитанное сообщение
+{count} unread messages @few	{count} непрочитанных сообщения
+{count} unread messages @many	{count} непрочитанных сообщений
+{count} unread messages @other	{count} непрочитанного сообщения
+{day} {month}	{day} {month}
+{done} of {total}	{done} из {total}
+{error} · Only in Bloody TS	{error} · Только в Bloody TS
+{filter} · Choose a date or type YYYY-MM-DD	{filter} · Выберите дату или введите YYYY-MM-DD
+{flag} · Draft	{flag} · Черновик
+{found} · All servers · {coverage}	{found} · Все серверы · {coverage}
+{group} in subchannels will hear you.	Вас услышат: {group} в подканалах.
+{group} in the parent channel will hear you.	Вас услышат: {group} в родительском канале.
+{group} in this channel family will hear you.	Вас услышат: {group} в этом семействе каналов.
+{group} in this channel will hear you.	Вас услышат: {group} в этом канале.
+{group} on this server will hear you.	Вас услышат: {group} на этом сервере.
+{hours} h {minutes} min	{hours} ч {minutes} мин
+{key} works in Bloody TS only.	{key} работает только в Bloody TS.
+{label} · By name	{label} · По имени
+{label} · Private	{label} · Лично
+{lead} {room}. You also hear {hear}.	{lead} {room}. Вы также слышите: {hear}.
+{len} more  ·  Next ›	Ещё {len}  ·  Далее ›
+{len} quiet · Next ends {stamp}	Тихо: {len} · Ближайшее окончание {stamp}
+{link_host} will see your IP	{link_host} увидит ваш IP
+{mark} Draft	{mark} Черновик
+{name} (channel group)	{name} (группа канала)
+{name} (server group)	{name} (группа сервера)
+{name} (you)	{name} (вы)
+{name} can come back unless you ban them.	{name} может вернуться, если не выдать бан.
+{name} is typing…	{name} печатает…
+{name} is typing…  ·  Bloody TS	{name} печатает…  ·  Bloody TS
+{name} poked you	{name} толкает вас
+{name} will be disconnected and cannot return until someone removes the ban.	{name} потеряет связь и не сможет вернуться, пока кто-нибудь не снимет бан.
+{name} will see your message at once.	{name} сразу увидит ваше сообщение.
+{name} · {count} online	{name} · В сети: {count}
+{n} B/s	{n} Б/с
+{n} dB	{n} дБ
+{n} kB/s	{n} кБ/с
+{n} min	{n} мин
+{n} ms	{n} мс
+{n} px	{n} px
+{n} s collected	Собрано {n} с
+{n}%	{n} %
+{people}  ·  Bloody TS	{people}  ·  Bloody TS
+{place} on {server}	{place} на {server}
+{prefix}Files to {channel_title}	{prefix}Файлы в {channel_title}
+{reason} · Stayed in {name}	{reason} · Вы остались в {name}
+{state} · {done} of {total}	{state} · {done} из {total}
+{summary}. TS3 files stay unchanged.	{summary}. Файлы TS3 не меняются.
+{tip}  ·  Only Bloody TS users see reactions	{tip}  ·  Реакции видят только пользователи Bloody TS
+{title} · Assigned	{title} · Назначено
+{title} · Unavailable	{title} · Недоступно
+{title} · You	{title} · Вы
+{verb} {chord_label} to join or leave	{verb} {chord_label} для входа или выхода
+← → Tabs   ↑ ↓ Move   Enter Open   Tab Actions	← → Вкладки   ↑ ↓ Движение   Enter Открыть   Tab Действия
+↑ ↓  Choose    Enter  Apply    Esc  Cancel	↑ ↓  Выбрать    Enter  Применить    Esc  Отмена
+↑ ↓  Select     Enter  Open message	↑ ↓  Выбрать     Enter  Открыть сообщение
+✓ Remove password	✓ Удалить пароль

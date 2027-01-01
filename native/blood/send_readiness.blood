@@ -1,0 +1,105 @@
+namespace sonora
+// Receipt handling can enable a saved draft without rebinding the editor.
+// Remember only revision numbers (at most one per retained draft). A second
+// resolution replaces the snapshot even if the same draft is still selected.
+struct SendReadiness {
+    session: u64 = 0, saved: Map<str,u64> = Map.new<str,u64>(),
+    scope: str = "", editing: bool = false, shown: u64 = 0
+}
+priv fn resolved_send(mut r: SendReadiness,h: Chat,pending: u64) {
+    if !h.connected {
+        if r.session != 0 { r = SendReadiness {} }
+        return
+    }
+    if pending == 0 || !h.pending.kind.is_empty() { return }
+    r = SendReadiness {session:h.session}
+    for key in h.drafts.keys_view() {
+        if h.versions.lookup(key) is .Some(version) { r.saved.insert(key.clone(),version) }
+    }
+}
+priv fn saved_send(r: SendReadiness,a: App,scope: str) -> bool {
+    if r.session == 0 || r.session != a.chat.session || !a.manager { return false }
+    let version = r.saved.get(scope) ?? {return false}
+    (a.chat.versions.get(scope) ?? 0) == version
+}
+priv fn publish_send(mut r: SendReadiness,a: App,foreground: bool,ticks: u64) {
+    if r.saved.is_empty() { return }
+    let scope = chat_scope(a.chat)
+    if at_start(a) || !foreground || !a.focused || !a.guard.mode.is_empty() || !saved_send(r,a,scope) ||
+       (a.tree && plan(a).stacked) || !send_visible(a.chat) || a.editor.owner != owner(a) {
+        r.shown = 0
+        return
+    }
+    if r.shown == 0 || r.scope != scope || r.editing != a.draft_focus {
+        r.scope = scope
+        r.editing = a.draft_focus
+        r.shown = ticks
+    }
+}
+// SDL_CommonEvent.timestamp and GetTicksNS share an epoch. Wayland input
+// can have millisecond resolution. Reject the uncertain edge, zero and
+// future stamps. Never compare a native press with a dispatch-time clock.
+priv fn fresh_send(shown: u64,origin: u64,ticks: u64) -> bool {
+    shown != 0 && origin > shown && origin-shown > 1000000 && origin <= ticks
+}
+priv fn stale_send(r: SendReadiness,a: App,ev: [u64],key: str,ticks: u64) -> bool {
+    if at_start(a) || r.saved.is_empty() || !a.guard.mode.is_empty() {return false}
+    let kind = ev[0] & 0xffffffff
+    if kind == 0x300 {
+        if key != "Return" || !a.draft_focus || (ev[4] & 3) != 0 {return false}
+    } else if kind == 0x401 && (ev[3] & 255) == 1 {
+        let p = plan(a)
+        if (p.stacked && p.tree) || !p.submit.has(coord((ev[3] >> 32).to_u32()),coord((ev[4] & 0xffffffff).to_u32())) {return false}
+    } else {return false}
+    let scope = chat_scope(a.chat)
+    if !saved_send(r,a,scope) || !send_visible(a.chat) {return false}
+    !a.focused || a.editor.owner != owner(a) || r.scope != scope || r.editing != a.draft_focus ||
+        !fresh_send(r.shown,ev[1],ticks)
+}
+
+// A post or unrelated roster update can change the copy target and visible
+// rows. Only lift that queue fence, never the independent receipt, editor,
+// focus, repeat, recovery or draft guards below it.
+priv fn enter_after_background(a: App,g: Gate,before: Target,revision: u64,stamp: u64,ticks: u64) -> bool {
+    if g.skipped || g.modal || g.keys != 0 || (g.actions > 0 && !g.background_enter) ||
+       a.privacy || !a.focused || !a.chat.preedit.is_empty() || paused_input(a) ||
+       !a.extra.menu.owner.is_empty() || a.input.remaining != 0 || !eligible(a) ||
+       (!timely_submit(stamp,ticks,0) && !unchanged_enter(a,stamp,ticks)) || !current_visit(a,stamp,ticks) ||
+       revision != draft_version(a) {return false}
+    background_only(before.clone(),target(a))
+}
+
+// A modal can borrow focus without changing the last presented recipient.
+// The editor key includes the session and room epoch. A rejoining person
+// gets a new ticket even when their UID and chat key stay the same.
+struct DisplayedDraft {
+    reply: bool = false,
+    editor: str = "", version: u64 = 0, ticket: u64 = 0, since: u64 = 0
+}
+priv fn displayed_ticket(a: App) -> u64 {
+    if a.chat.kind != "direct" {return 0}
+    let i = a.d.people.get("1/${a.chat.target}") ?? {return 0}
+    a.d.entries[i].ticket
+}
+priv fn displayed_draft(a: App) -> bool {
+    let r: view DisplayedDraft = a.editor.ready
+    r.since != 0 && r.editor == a.editor.owner && r.version == draft_version(a) &&
+    r.ticket == displayed_ticket(a) && (a.chat.kind != "direct" || r.ticket != 0 || (r.reply && a.chat.replies.contains(a.chat.target)))
+}
+priv fn remember_displayed(mut a: App,ticks: u64) {
+    if a.chat.drafts.is_empty() || !eligible(a) || paused_input(a) || !a.chat.preedit.is_empty() {
+        if a.editor.ready.since != 0 {a.editor.ready = DisplayedDraft {}}
+    } else if !displayed_draft(a) {
+        a.editor.ready = DisplayedDraft {reply:a.chat.kind == "direct" && a.chat.replies.contains(a.chat.target),editor:a.editor.owner.clone(),version:draft_version(a),ticket:displayed_ticket(a),since:ticks}
+    }
+}
+priv fn unchanged_enter(a: App,stamp: u64,ticks: u64) -> bool {
+    current_visit(a,stamp,ticks) &&
+    fresh_send(a.editor.ready.since,stamp,ticks) && displayed_draft(a) && !paused_input(a)
+}
+priv fn draft_version(a: App) -> u64 { a.chat.versions.get(chat_scope(a.chat)) ?? 0 }
+priv fn eligible(a: App) -> bool {
+    a.manager && a.draft_focus && !a.tree && !a.d.entries.is_empty() && a.guard.mode.is_empty() &&
+    can_retry(a.chat) && !failed_here(a.chat) && a.chat.pending.kind.is_empty() &&
+    a.chat.drafts.contains(chat_scope(a.chat)) && a.chat.versions.contains(chat_scope(a.chat))
+}

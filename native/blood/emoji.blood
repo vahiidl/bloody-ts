@@ -1,0 +1,116 @@
+namespace sonora
+// FreeType color bitmaps are premultiplied BGRA. Average each source footprint before unpremultiplying.
+priv fn emoji(mut run: Run,f: Font,id: u32) needs { Native,std.Unsafe } {
+    if Native.glyph(f.face,id,0x100004) != 0 { run.missing += 1; return }
+    let slot = ptr(f.face+152)
+    let h = int_at(slot+152)
+    let w = int_at(slot+156)
+    let pitch = int_at(slot+160)
+    let data = ptr(slot+168)
+    let px = run.emoji_px
+    // Fontconfig can supply an outline emoji font without a color strike.
+    if byte_at(slot+178) == 2 && w > 0 && h > 0 && w <= 512 && h <= 512 && pitch >= w && data != 0 {
+        for y in 0..px {
+            for x in 0..px {
+                let a = byte_at(data+(y*h.to_u64()/px)*pitch.to_u64()+x*w.to_u64()/px)
+                if a != 0 {run.dots.push(Dot {x:run.width+x.to_i32(),y:y.to_i32()-px.to_i32()/2-5,alpha:a.to_u32()})}
+            }
+        }
+        run.glyphs += 1
+        run.width += px.to_i32()+1
+        return
+    }
+    if w <= 0 || h <= 0 || w > 512 || h > 512 || pitch < 4*w || data == 0 || byte_at(slot+178) != 7 {
+        run.missing += 1
+        return
+    }
+    for y in 0..px {
+        for x in 0..px {
+            let red = 0u32
+            let green = 0u32
+            let blue = 0u32
+            let alpha = 0u32
+            let left = x*w.to_u64()/px
+            let top = y*h.to_u64()/px
+            let right = std.num.max(left+1,(x+1)*w.to_u64()/px)
+            let bottom = std.num.max(top+1,(y+1)*h.to_u64()/px)
+            for j in top..bottom {
+                for i in left..right {
+                    let at = data+j*pitch.to_u64()+i*4
+                    alpha += byte_at(at+3).to_u32()
+                    red += byte_at(at+2).to_u32()
+                    green += byte_at(at+1).to_u32()
+                    blue += byte_at(at).to_u32()
+                }
+            }
+            let samples = ((bottom-top)*(right-left)).to_u32()
+            let a = (alpha+samples/2)/samples
+            if a == 0 {continue}
+            let r = (red*255+alpha/2)/alpha
+            let g = (green*255+alpha/2)/alpha
+            let b = (blue*255+alpha/2)/alpha
+            run.dots.push(Dot { x:run.width+x.to_i32(), y:y.to_i32()-px.to_i32()/2-5, alpha:a, rgb:(r << 16) | (g << 8) | b })
+        }
+    }
+    run.glyphs += 1
+    run.width += run.emoji_px.to_i32()+1
+}
+priv fn emoji_run(mut run: Run,f: Font,s: view str) needs { Native,std.Unsafe } {
+    let prior = activate_style(f)
+    defer restore_size(prior)
+    let buf = Native.buffer()
+    defer Native.drop(buf)
+    Native.add(buf,s,s.len().to_i32(),0,s.len().to_i32())
+    Native.guess(buf)
+    Native.shape(f.hb,buf,0,0)
+    let n = 0u32
+    let ids = Native.infos(buf,mut n)
+    let total = 0u32
+    let positions = Native.positions(buf,mut total)
+    if ids == 0 || positions == 0 || total != n { run.missing += 1; return }
+    for i in 0..n.to_u64() {
+        let id = int_at(ids+i*20).to_u32()
+        if id == 0 { run.missing += 1; continue }
+        // HarfBuzz emits zero-advance placeholders for default ignorables
+        // such as a variation selector or an unconsumed joiner.
+        if int_at(positions+i*20) == 0 { continue }
+        if run.measure { run.width += run.emoji_px.to_i32()+1 } else { emoji(mut run,f,id) }
+    }
+}
+priv fn emoji_base(c: u32) -> bool {
+    (c >= 0x1f000 && c <= 0x1faff) || (c >= 0x2600 && c <= 0x27bf) || (c >= 0x231a && c <= 0x231b) ||
+    c == 0x2b50 || c == 0x2b55 || c == 0x23f0
+}
+priv fn big_emoji(text: str) -> bool {
+    if text.len() > 192 || std.bytes.is_ascii(text) {return false}
+    let count = 0u64
+    let end = 0u64
+    for (i,c) in text.char_indices() {
+        if i < end || c == 32 {continue}
+        if !emoji_base(c) || count >= 3 {return false}
+        end = std.text.next_grapheme(text,i)
+        count += 1
+    }
+    count > 0
+}
+
+// A colour glyph may have thousands of source samples. Reuse its scaled
+// pixels across messages, with the full grapheme and size as cache key.
+priv fn chat_emoji(mut run: Run,f: Font,s: view str,mut cache: ChatGlyphs) needs {Native,std.Unsafe} {
+    let key = "${run.emoji_px}/$s"
+    if cache.emoji.get_view(key) is .Some(g) {
+        for d in g.dots {run.dots.push(Dot {x:d.x+run.width,y:d.y,alpha:d.alpha,rgb:d.rgb})}
+        run.glyphs += g.glyphs
+        run.missing += g.missing
+        run.width += g.width
+        return
+    }
+    if cache.emoji.len() >= 32 || s.len() > 128 {emoji_run(mut run,f,s);return}
+    let glyph = Run {emoji_px:run.emoji_px}
+    emoji_run(mut glyph,f,s)
+    for d in glyph.dots {run.dots.push(Dot {x:d.x+run.width,y:d.y,alpha:d.alpha,rgb:d.rgb})}
+    run.glyphs += glyph.glyphs
+    run.missing += glyph.missing
+    run.width += glyph.width
+    if glyph.dots.len() <= 1024 {cache.emoji.insert(key,glyph)}
+}

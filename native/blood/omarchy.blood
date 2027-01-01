@@ -1,0 +1,95 @@
+namespace sonora
+// The installed shell uses the compositor's resolved rounding. Keep the
+// query asynchronous and bounded, with no polling while the app is idle.
+@derive(Copy,std.Json) struct Rounding { int: i32 = -1 }
+priv fn request_corners(mut h: Helper,mut c:Canvas) needs { Child,Native } {
+    stop(mut h)
+    h.process = Child.launch([c"hyprctl".as_ptr(),c"-j".as_ptr(),c"getoption".as_ptr(),c"decoration:rounding".as_ptr(),0u64],true)
+    if attach(mut h) {h.generation = now()+400000000}
+    else {let _ = resolved_corners(mut c,-1)}
+}
+priv fn read_corners(mut h: Helper,mut c: Canvas) -> bool needs { Child,Native } {
+    let n = Child.read(h.output,mut h.buffer.items.slice_mut(0,4096))
+    if n > 0 {h.line.push_bytes(h.buffer[0..n])}
+    if now() < h.generation && (n > 0 || Child.status(h.output) == 3) {return false}
+    defer stop(mut h)
+    let v = std.json.decode<Rounding>(h.line.to_str() ?? "") ?? Rounding {}
+    resolved_corners(mut c,v.int)
+}
+priv fn resolved_corners(mut c:Canvas,value:i32) -> bool {
+    if !c.custom {return false}
+    c.appearance.hypr_radius = std.num.clamp(value,-1,64)
+    let r = if value < 0 {c.appearance.file_radius} else {c.appearance.hypr_radius}
+    if r == c.appearance.corners {return false}
+    c.appearance.corners = r
+    c.motion.restyle = true
+    c.backdrop = Backdrop {}
+    true
+}
+// Also support a copied theme on desktops without a Hyprland socket.
+priv fn theme_rounding(text:str) -> Option<i32> {
+    for line in text.lines() {
+        let at = line.find("=") ?? {continue}
+        if line[0..at].trim() != "rounding" {continue}
+        let field = line[at+1..line.len()].trim()
+        let end = 0u64
+        while end < field.len() && field.byte(end) >= 48 && field.byte(end) <= 57 {end += 1}
+        if end > 0 {return .Some(least(64,std.num.parse_i32(field[0..end]) ?? {return .None}))}
+    }
+    .None
+}
+
+// Apply shell overrides per key. A user's font size and a theme's spacing
+// multiplier can coexist. Only scalable layout dimensions use this factor.
+@derive(Copy) struct ShellSpace {factor:f64 = 1.0, with_font:bool = true}
+priv fn shell_space(base:ShellSpace,text:str) -> ShellSpace {
+    let v = base
+    let active = false
+    for raw in text.lines() {
+        let line = raw[0..raw.find("#") ?? raw.len()].trim()
+        if line.starts_with("[") {active = line == "[spacing]";continue}
+        if !active {continue}
+        let at = line.find("=") ?? {continue}
+        let key = line[0..at].trim()
+        let field = line[at+1..line.len()].trim()
+        if key == "scale-with-font" {
+            if field == "true" || field == "false" {v.with_font = field == "true"}
+        } else if key == "scale" {
+            let n = std.num.parse_f64(field) ?? {continue}
+            if n.is_finite() && n > 0.0 {v.factor = n}
+        }
+    }
+    v
+}
+priv fn shell_percent(space:ShellSpace,base:f64) -> i32 {
+    let scale = if space.with_font && base > 0.0 {space.factor*base} else {space.factor}
+    (std.num.clamp(scale,0.8,1.5)*100.0+0.5).to_i32()
+}
+priv fn scaled_space(n:i32,k:i32) -> i32 {(n*k+50)/100}
+priv fn space_layout(mut s:UiSizes,scale:i32,height:i32) {
+    // Conserve space around the editor and dock at the minimum height.
+    let k = if height < SHORT {least(scale,100)} else {scale}
+    s.margin = scaled_space(s.margin,k)
+    s.pad = scaled_space(s.pad,k)
+    s.panel_gap = scaled_space(s.panel_gap,k)
+    s.page_pad = scaled_space(s.page_pad,k)
+    s.group_gap = scaled_space(s.group_gap,k)
+    s.menu_pad = scaled_space(s.menu_pad,k)
+    s.face_gap = scaled_space(s.face_gap,k)
+    s.comp_gap = scaled_space(s.comp_gap,k)
+    s.header = most(s.icon_button+4,scaled_space(s.header,k))
+    s.row = most(s.avatar+4,scaled_space(s.row,k))
+    s.group = most(s.line,scaled_space(s.group,k))
+    s.menu_row = most(s.icon+6,scaled_space(s.menu_row,k))
+    s.list_row = most(s.avatar+8,scaled_space(s.list_row,k))
+    s.opt = most(s.field,scaled_space(s.opt,k))
+    s.composer = most(s.icon_button+6,scaled_space(s.composer,k))
+}
+test "shell spacing has separate user and theme overrides" {
+    let space = shell_space(ShellSpace {},"[spacing]\nscale = 1.1 # extra room")
+    assert shell_percent(space,1.25) == 138
+    assert shell_percent(shell_space(space,"[spacing]\nscale-with-font=false"),1.25) == 110
+    let s = density(false)
+    space_layout(mut s,125,800)
+    assert s.margin == 30 && s.header == 60 && s.row == 40
+}

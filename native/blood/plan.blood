@@ -1,0 +1,155 @@
+namespace sonora
+// Single-server form of the supplied kit plan. The tree and conversation
+// take turns on narrow windows. The dock is independent of either scroll.
+@derive(Copy) struct Plan {
+    stacked: bool, tree: bool, side: i32, dock: i32, width: i32, row: i32,
+    chat: Area, compose: Area, server: Area, toggle: Area, link: Area,
+    join: Area, held: Area, outbox: Area, submit: Area, retry: Area
+}
+// This band is independent of the status and the composer. Only use
+// measured, accepted metrics, including after a desktop font change.
+priv fn notice_box(a: App,x: i32,y: i32,w: i32) -> Area {
+    let empty = Area {x,y,w,h:0}
+    if (a.input.held.is_empty() || (a.input.held.len() == 1 && a.input.held[0].key == offline_key(a))) && !a.input.overflow {return empty}
+    held_capacity(a,x,y,w)
+}
+priv fn held_capacity(a: App,x: i32,y: i32,w: i32) -> Area {
+    let empty = Area {x,y,w,h:0}
+    let fit_now = checked_fit(a.metrics,a.width,a.height,Say {status:true,failed:failed_here(a.chat)}) ?? {return empty}
+    let u = units(a.metrics,a.width,a.height)
+    Area {x,y:most(y,fit_now.head+8),w,h:most(36,u.ctl)}
+}
+// Only accepted surface and face metrics determine the outer editor.
+// line includes leading and bounds both measured weights. Keep one
+// history step in each configuration that previously had room for it.
+priv fn history_step(a: App) -> i32 {if a.chat.teamspeak && a.extra.text_px != 0 {a.extra.text_px+if a.compact {5} else {7}} else if a.chat.teamspeak {most(sizes(a).msg_line,a.metrics.line-if a.compact {3} else {0})} else {most(21,a.metrics.line+1)}}
+priv fn readable(a: App,b: Area) -> bool {b.h >= history_step(a) && b.w > 56}
+priv fn limit_field(height: i32,room: i32,step: i32) -> i32 {
+    let spare = if room >= 66+step {room-step} else {room}
+    least(height,most(66,spare))
+}
+priv fn caption_depth(a: App) -> i32 {
+    // Compact preview has no room caption. Fit an error within its
+    // existing 32 px lane so held input keeps two rows at 320 by 400.
+    if a.width < 720 {32} else if a.metrics.line <= 23 {24} else {a.metrics.line+8}
+}
+priv fn preview_head(a: App) -> i32 {
+    if a.width >= 720 {111} else if a.sample && a.start.from_home {sample_header(a).bottom} else {83}
+}
+priv fn draft_height(a: App,bottom: i32,width: i32,preview: bool) -> i32 {
+    let height = most(66,5+most(a.metrics.line,(3*a.metrics.body+1)/2))
+    if height == 66 || (!preview && a.chat.kind == "past") {return 66}
+    let narrow = a.width < 720
+    let y = if preview {preview_head(a)} else if narrow {90} else {94}
+    let held = held_capacity(a,0,y,width)
+    let step = history_step(a)
+    for busy in [false,true] {
+        let start = if busy {held.y+held.h+if preview {6} else {0}}
+            else if !preview {y} else if narrow {y+10} else {124}
+        if preview {
+            let room = bottom-start-caption_depth(a)
+            let keep = if narrow && room >= 66+2*step {2*step} else {step}
+            height = limit_field(height,room,keep)
+        } else {
+            for depth in [most(42,notice_step(a)+8),most(42,2*notice_step(a)+8)] {
+                height = limit_field(height,bottom-start-depth,step)
+                if width < 520 {height = limit_field(height,bottom-start-depth-36,step)}
+            }
+        }
+    }
+    height
+}
+priv fn preview_notice(a: App) -> Area {
+    let l = layout(a)
+    if a.width < 720 {
+        let top = preview_head(a)
+        return notice_box(a,12,top,a.width-24)
+    }
+    notice_box(a,341,111+l.banner,l.roster-362)
+}
+priv fn preview_chat(a: App) -> Area {
+    let l = layout(a)
+    let held = preview_notice(a)
+    let narrow = a.width < 720
+    let y = if held.h > 0 {held.y+held.h+6} else if narrow {held.y+10} else {124+l.banner}
+    Area {x:held.x,y,w:held.w,h:most(0,l.draft.y-y-caption_depth(a))}
+}
+priv fn stacked_chat(w: i32) -> bool { w < NARROW }
+priv fn hidden_draft(a: App) -> bool {
+    a.manager && !a.d.entries.is_empty() && a.tree && stacked_chat(a.width)
+}
+priv fn plan(a: App) -> Plan {
+    if a.chat.teamspeak {return server_plan(a)}
+    let w = a.width
+    let h = a.height
+    let stacked = stacked_chat(w)
+    let rail = rail_width(a)
+    let side = rail+if stacked {0i32} else if w >= 1280 {304} else if w >= 900 {280} else {244}
+    let width = if stacked {w} else {side}
+    let dock = if stacked {60i32} else if h < 600 {112} else {116}
+    let bottom = if stacked {h-dock} else {h}
+    let margin = if stacked {12i32} else {20}
+    let x = side+margin
+    let cw = w-side-2*margin
+    let depth = draft_height(a,bottom-34,cw,false)
+    let box = Area { x,y:bottom-34-depth,w:cw,h:depth }
+    let top = if stacked {90i32} else {94}
+    let extra = if failed_here(a.chat) && cw < 520 {36i32} else {0}
+    let held = notice_box(a,x,top,cw)
+    let chat_top = held.y+held.h
+    let row = if h < 500 {30i32} else {34}
+    Plan {
+        stacked,tree:!stacked || a.tree,side,dock,width,row,
+        chat:Area {x,y:chat_top,w:cw,h:std.num.max(0i32,box.y-draft_band(a)-chat_top-extra)},
+        compose:box,
+        toggle:Area {x:rail+8,y:6,w:96,h:34},
+        server:Area {x:rail+10,y:54,w:width-rail-102,h:36},
+        outbox:Area {x:width-86,y:54,w:76,h:36},
+        link:if stacked {Area {x:w-112,y:h-48,w:102,h:36}} else {Area {x:rail+12,y:h-48,w:side-rail-24,h:36}},
+        join:Area {x:w-87,y:6,w:79,h:34},
+        held,
+        submit:Area {x:box.x+box.w-44,y:bottom-87,w:36,h:40},
+        retry:Area {x:x+cw-96,y:box.y-37,w:96,h:33}
+    }
+}
+priv fn sidebar(a: App) -> i32 { plan(a).side }
+priv fn composer(a: App) -> Area { plan(a).compose }
+// Hit testing and painting a roster row need only the sidebar metrics.
+// Avoid looking up the current draft, receipts and speaker on every row.
+priv fn tree_step(a: App,s: UiSizes) -> i32 {most(s.row,a.metrics.line+s.tight)}
+priv fn chat_row(a: App,k: u64) -> Area {
+    let s = sizes(a)
+    let width = if a.chat.teamspeak {if stacked_chat(a.width) {a.width} else {s.rail+s.side}} else {plan(a).width}
+    let row = if a.chat.teamspeak {tree_step(a,s)} else {plan(a).row}
+    let left = rail_width(a)+s.inset
+    let gutter = if row_count(a) > chat_capacity(a) {bar_width(a)+6} else {s.inset}
+    area(left,tree_top(a)+k.to_i32()*row-list_shift(a),width-left-gutter,row)
+}
+priv fn chat_capacity(a: App) -> u64 {
+    let s = sizes(a)
+    if a.chat.teamspeak {return most(1,(a.height-link_height(a,s)-s.self_row-s.frame-tree_top(a)-s.tight)/tree_step(a,s)).to_u64()}
+    let p = plan(a)
+    most(1,(a.height-p.dock-tree_top(a)-s.tight)/p.row).to_u64()
+}
+priv fn link_area(a: App) -> Area { plan(a).link }
+priv fn join_area(a: App) -> Area { plan(a).join }
+priv fn outbox_area(a: App) -> Area { plan(a).outbox }
+priv fn send_visible(h: Chat) -> bool {
+    if !can_retry(h) || failed_here(h) || !h.pending.kind.is_empty() || !h.preedit.is_empty() { return false }
+    let body = h.drafts.get(chat_scope(h)) ?? {return false}
+    !body.trim().is_empty() && body.len() <= 1024
+}
+
+priv fn latest_area(a: App) -> Area {
+    let p = plan(a)
+    if a.chat.teamspeak {
+        let s = sizes(a)
+        return area(p.chat.x+(p.chat.w-s.latest)/2,least(p.compose.y-12,p.chat.y+p.chat.h)-s.icon_button,s.latest,s.icon_button)
+    }
+    Area { x:p.chat.x+p.chat.w-162,y:52,w:162,h:32 }
+}
+
+priv fn notice_step(a: App) -> i32 {most(20,a.metrics.line+1)}
+priv fn draft_band(a: App) -> i32 {
+    if pause_visible(a) {most(42,2*notice_step(a)+8)} else {most(42,notice_step(a)+8)}
+}

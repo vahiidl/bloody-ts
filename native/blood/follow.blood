@@ -1,0 +1,99 @@
+namespace sonora
+
+// Only explicit selections are saved. The channel we are in is a temporary
+// addition, so moving around a server doesn't grow the list.
+@derive(std.Json) struct Following {selected: bool = false, channels: Vec<u64> = []}
+@derive(std.Json) priv struct FollowRequest {op: str = "follow", session: u64, follow: Following}
+
+priv fn saved_following(h: Chat,pin: str) -> Following {
+    if pin.len() == 64 {
+        for v in h.saved {if v.profile == h.profile && v.pin == pin {return v.follow.clone()}}
+    }
+    Following {}
+}
+priv fn follows(h: Chat,id: u64) -> bool {
+    !h.follow.selected || id == h.joined || h.follow.channels.contains(id)
+}
+priv fn roster_label(h: Chat,id: u64) -> str {
+    if follows(h,id) {"Not visible"} else {"Not followed"}
+}
+priv const FOLLOW_NOTE:str = "Unfollowed channels hide names and counts."
+// Preserve the existing label and its measured width in LTR menus.
+priv fn follow_note(l:Language) -> str {
+    if l.rtl {tr(l,FOLLOW_NOTE)} else {FOLLOW_NOTE}
+}
+priv fn follow_menu(m:ContextMenu) -> bool {
+    !m.parent.is_empty() && m.previous >= 0 && m.previous.to_u64() < m.parent.len() && m.parent[m.previous.to_u64()].action == "following"
+}
+priv fn follow_options(mut m: ContextMenu,h: Chat) {
+    offer(mut m,"all_rooms","All channels",if h.follow.selected {"volume"} else {"check"})
+    offer(mut m,"selected_rooms","Selected channels",if h.follow.selected {"check"} else {"volume"})
+}
+priv fn change_following(mut a: App,action: str,id: u64) {
+    if !a.chat.teamspeak || !a.chat.connected || a.chat.pin.len() != 64 {return}
+    if action == "all_rooms" || action == "selected_rooms" {
+        a.chat.follow.selected = action == "selected_rooms"
+    } else {
+        if id == a.chat.joined || !a.d.rooms.contains("1/$id") {return}
+        let ids: Vec<u64> = []
+        let saved = Set.new<u64>()
+        for rid in a.chat.follow.channels {let _ = saved.insert(rid)}
+        for e in a.d.entries {
+            if !e.row.uid.is_empty() || room_spacer(e) is .Some(_) {continue}
+            // Unfollowing from All keeps the other channels in view.
+            if e.rid == id {
+                if action == "follow" {ids.push(id)}
+            } else if (a.chat.follow.selected && saved.contains(e.rid)) ||
+                      (!a.chat.follow.selected && (e.rid != a.chat.joined || saved.contains(e.rid))) {ids.push(e.rid)}
+        }
+        a.chat.follow = Following {selected:true,channels:move ids}
+    }
+    for i in 0..a.chat.saved.len() {
+        if a.chat.saved[i].profile == a.chat.profile && a.chat.saved[i].pin == a.chat.pin {a.chat.saved[i].follow = a.chat.follow.clone()}
+    }
+    a.chat.save_due = true
+    a.chat.follow_due = true
+}
+priv fn readable_scope(h: Chat,key: str) -> bool {
+    h.live.contains(key) || (h.teamspeak && h.connected && key.starts_with("direct/${h.session}/"))
+}
+
+priv struct Speaking {people: Vec<u64> = [], extra: u64 = 0}
+priv fn speakers(a: App,e: view Entry) -> Speaking {
+    let v = Speaking {}
+    if !e.collapsed || !e.row.roster_known || (!e.row.talking && a.audio.talking.is_empty()) {return v}
+    for i in e.room+1..e.room+1+e.row.count {
+        let r: view Row = a.d.entries[i].row
+        if r.uid == a.chat.uid && !a.audio.mic {continue}
+        if r.talking || a.audio.talking.contains(r.uid) {
+            if v.people.len() < 3 {v.people.push(i)} else {v.extra += 1}
+        }
+    }
+    v
+}
+
+priv fn speaker_pictures(mut c: Canvas,a: App,v: Speaking,right: i32,y: i32,base: u32) -> i32 needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    let edge = right
+    let size = s.icon
+    if v.extra > 0 {
+        let text = "+${v.extra}"
+        let width = if c.styles.is_empty() {s.badge_wide} else {column_width(mut c,text,s.small,true)+s.hair}
+        edge -= width
+        ui_text(mut c,area(edge,y-s.row/2,width,s.row),text,s.small,true,c.theme.live,false)
+        edge -= s.tight
+    }
+    let step = size + 4*s.focus + s.hair
+    edge -= step*v.people.len().to_i32()
+    for i in 0..v.people.len() {
+        let p: view Entry = a.d.entries[v.people[i]]
+        let b = area(edge+i.to_i32()*step+2*s.focus,y-size/2,size,size)
+        picture(mut c,b,p.row.name,true,false,base,p.tint)
+        draw_portrait(mut c,a,p.row.uid,b)
+    }
+    edge-s.tight
+}
+
+priv fn follow_box(s:UiSizes,b:Area) -> Area {
+    area(b.x+b.w-s.pad+s.inset-s.icon-s.tight,b.y,s.icon+2*s.tight,b.h)
+}

@@ -1,0 +1,153 @@
+namespace sonora
+priv fn can_manage(p: PolicyPage,name: str) -> bool {
+    for entry in p.catalog {
+        if entry.title == name {return (std.num.parse_i64(entry.note) ?? 0) > 0}
+    }
+    false
+}
+priv fn can_create_role(p: PolicyPage) -> bool {
+    policy_groups(p) && can_manage(p,"b_virtualserver_${p.scope}group_create")
+}
+priv fn scope_tabs(mut f: Flow,a: App) {
+    let p: view PolicyPage = a.home.tools.policy
+    let s = sizes(a)
+    let cols = if f.w >= s.voice_stack {4i32} else {2}
+    let step = (f.w+f.gap)/cols
+    for i in 0i32..4 {
+        let n = i.to_u64()
+        let box = area(f.x+i%cols*step,f.y,step-f.gap,f.ctl)
+        f.items.push(Tile {slot:POLICY_SCOPE+n,kind:if p.scope == SCOPES[n] {"tab_selected"} else {"tab"},text:tr(a.lang,SCOPE_TITLES[n]),box})
+        if i%cols == cols-1 {f.y += f.ctl+f.gap}
+    }
+    f.y += f.gap
+}
+priv fn policy_picker(mut c: Canvas,mut f: Flow,a: App) needs {Native,std.Unsafe} {
+    let p: view PolicyPage = a.home.tools.policy
+    let s = sizes(a)
+    let create = can_create_role(p)
+    let rename = policy_groups(p) && can_manage(p,"i_group_modify_power")
+    let remove = policy_groups(p) && can_manage(p,"b_virtualserver_${p.scope}group_delete")
+    scope_tabs(mut f,a)
+    let label = if policy_groups(p) {tr(c.lang,"Choose a group")} else if p.scope == "room" {tr(c.lang,"Choose a channel")} else {tr(c.lang,"Choose a person")}
+    let w = if create {s.latest} else {0i32}
+    let h = most(f.line+s.gap,s.small_button)
+    f.items.push(Tile {slot:NO_SLOT,kind:"section",text:label,box:area(f.x,f.y,f.w-s.gap-w,h)})
+    if create {f.items.push(Tile {slot:ROLE_NEW,kind:"primary",text:tr(c.lang,"New group…"),box:area(f.x+f.w-w,f.y,w,h)})}
+    f.y += h+s.block
+    if p.targets.is_empty() {home_copy(mut c,mut f,tr(c.lang,"No available targets."),"copy")}
+    for i in 0..p.targets.len() {
+        let slot = POLICY_ROW+4*i
+        let height = most(s.opt,s.icon_button+s.tight)
+        let end = f.x+f.w
+        if !policy_groups(p) {
+            end -= s.add_width+s.gap
+            f.items.push(Tile {slot:slot+1,kind:"neutral",text:tr(c.lang,"Overview"),box:area(end,f.y+(height-s.small_button)/2,s.add_width,s.small_button)})
+        }
+        for n in [3u64,2u64,1u64] {
+            if (n == 3 && !remove) || (n == 2 && !rename) || (n == 1 && !create) {continue}
+            end -= s.icon_button+s.gap
+            let name = if n == 1 {tr(c.lang,"Copy group")} else if n == 2 {tr(c.lang,"Rename group")} else {tr(c.lang,"Delete group")}
+            f.items.push(Tile {slot:slot+n,id:n,kind:"policy_action",text:name,box:area(end,f.y+(height-s.icon_button)/2,s.icon_button,s.icon_button)})
+        }
+        let r: view AdminItem = p.targets[i]
+        let label = if p.scope == "person" && r.uid == a.chat.uid {phrase(c.lang,"{title} · You",["title","${r.title}"])} else {r.title.clone()}
+        f.items.push(Tile {slot,kind:"policy_target",text:label,box:area(f.x,f.y,end-f.x,height)})
+        f.y += height
+    }
+    f.y += s.block
+    policy_button(mut f,s,POLICY_REFRESH,tr(c.lang,"Refresh"),"neutral")
+}
+priv fn rule_subject(s: str) -> u64 {
+    if s.starts_with("b_virtualserver_") || s.starts_with("i_virtualserver_") {return 0}
+    if s.starts_with("b_channel_") || s.starts_with("i_channel_") {return 1}
+    if s.starts_with("b_group_") || s.starts_with("i_group_") || s.contains("_permission_") {return 2}
+    if s.starts_with("b_client_") || s.starts_with("i_client_") {return 3}
+    if s.starts_with("b_ft_") || s.starts_with("i_ft_") {return 4}
+    5
+}
+priv fn rule_label(r: AdminItem) -> str {
+    if !r.actor.is_empty() {return r.actor.clone()}
+    let name = r.title.replace("_"," ")
+    if name.starts_with("i ") || name.starts_with("b ") {name[2..name.len()].clone()} else {name}
+}
+priv fn rule_filter(s: str) -> str {
+    let result = ""
+    for b in s.chars() {
+        result.push_scalar(if b >= 65 && b <= 90 {b+32} else if b == 95 {32} else {b})
+    }
+    result
+}
+priv fn rule_table(mut c: Canvas,mut f: Flow,a: App) needs {Native,std.Unsafe} {
+    let p: view PolicyPage = a.home.tools.policy
+    let s = sizes(a)
+    let groups = [tr(c.lang,"Server"),tr(c.lang,"Channels"),tr(c.lang,"Groups and permissions"),tr(c.lang,"People"),tr(c.lang,"File transfers"),tr(c.lang,"Other")]
+    let search = rule_filter(p.query.trim())
+    let overview = p.page == "overview"
+    let toggle = least(f.w/2,s.col_visit)
+    let height = most(s.field,f.line+s.gap)
+    let name = if p.scope == "room" {tr(c.lang,"Channel")} else if p.scope == "person" {tr(c.lang,"Person")} else if p.scope == "channel" {tr(c.lang,"Channel group")} else {tr(c.lang,"Server group")}
+    tile(mut f,"placement","$name · ${p.target.title}",POLICY_TARGET,height)
+    if overview {
+        home_copy(mut c,mut f,if p.scope == "room" {tr(c.lang,"Your effective permissions here and where they come from.")}
+            else {tr(c.lang,"Permissions in this person’s channel at the time of lookup.")},"copy")
+    }
+    f.items.push(Tile {slot:POLICY_SEARCH,kind:"field",text:tr(c.lang,"Search permissions"),box:area(f.x,f.y,f.w-toggle-s.block,height)})
+    if overview {
+        f.items.push(Tile {slot:OVERVIEW_EDIT,kind:"neutral",text:tr(c.lang,"Edit direct rules"),box:area(f.x+f.w-toggle,f.y,toggle,height)})
+    } else {f.items.push(Tile {slot:POLICY_ONLY,kind:"policy_switch",text:tr(c.lang,"Set only"),id:if p.only {1u64} else {0u64},box:area(f.x+f.w-toggle,f.y,toggle,height)})}
+    f.y += height+s.gap
+    let found = false
+    for n in 0..groups.len() {
+        let heading = false
+        for i in 0..p.rules.len() {
+            let item: view AdminItem = p.rules[i]
+            if (p.only && item.note.is_empty()) || rule_subject(item.title) != n {continue}
+            let label = if overview {rule_label(AdminItem {key:item.key,title:item.title.clone()})} else {rule_label(item)}
+            if !search.is_empty() && !rule_filter(item.title).contains(search) && !rule_filter(label).contains(search) && !rule_filter(item.actor).contains(search) {continue}
+            if !heading {policy_section(mut f,s,groups[n]);heading = true;found = true}
+            let h = most(s.opt,f.line+s.caption+2*s.tight)
+            f.items.push(Tile {slot:if overview {NO_SLOT} else {POLICY_RULE+i},id:i,kind:"policy_rule",text:label,box:area(f.x,f.y,f.w,h)})
+            f.y += h
+        }
+    }
+    if !found {home_copy(mut c,mut f,if p.only {tr(c.lang,"No matching assignments. Turn off Set only to see all permissions.")} else {tr(c.lang,"No matching permissions.")},"copy")}
+}
+priv fn permission_content(mut c: Canvas,mut f: Flow,a: App) needs {Native,std.Unsafe} {
+    let p: view PolicyPage = a.home.tools.policy
+    let s = sizes(a)
+    if p.page == "targets" {policy_picker(mut c,mut f,a);return}
+    if p.page == "rules" || p.page == "overview" {rule_table(mut c,mut f,a);return}
+    f.w = least(f.w,s.source_width)
+    if p.page == "role" {
+        let title = match p.operation {"role_create" => tr(c.lang,"Create group"),"role_copy" => tr(c.lang,"Copy group"),"role_delete" => tr(c.lang,"Delete group"),_ => tr(c.lang,"Rename group")}
+        tile(mut f,"title",title,NO_SLOT,s.heading)
+        if p.operation != "role_create" {home_copy(mut c,mut f,p.target.title,"section")}
+        if p.operation == "role_delete" {
+            home_copy(mut c,mut f,tr(c.lang,"Deleting a group cannot be undone. You or other members may lose access to this server."),"error")
+        } else {
+            home_field(mut f,tr(c.lang,"Group name"),tr(c.lang,"Name"),POLICY_NAME)
+            if p.operation == "role_copy" {home_copy(mut c,mut f,tr(c.lang,"Copies the group permissions without adding members."),"copy")}
+        }
+        f.y += s.block
+        policy_button(mut f,s,POLICY_SAVE,title,if p.operation == "role_delete" {"danger"} else {"primary"})
+    } else if (p.page == "edit" || p.page == "remove") && p.rule < p.rules.len() {
+        let r: view AdminItem = p.rules[p.rule]
+        home_copy(mut c,mut f,p.target.title,"section")
+        home_copy(mut c,mut f,rule_label(r),"body")
+        home_copy(mut c,mut f,r.title,"copy")
+        f.y += s.block
+        if p.page == "edit" {
+            home_field(mut f,tr(c.lang,"Value"),if r.title.starts_with("b_") {tr(c.lang,"1 for yes, 0 for no")} else {tr(c.lang,"Whole number")},POLICY_VALUE)
+            if p.scope == "server" || p.scope == "person" {policy_toggle(mut f,s,POLICY_SKIP,tr(c.lang,"Skip"),p.change.skip)}
+            if p.scope == "server" {policy_toggle(mut f,s,POLICY_NEGATE,tr(c.lang,"Negate"),p.change.negate)}
+        }
+        home_copy(mut c,mut f,tr(c.lang,"This can change your own access. Make sure another administrator can restore it."),"error")
+        f.y += s.block
+        if p.page == "remove" {policy_button(mut f,s,POLICY_SAVE,tr(c.lang,"Remove permission"),"danger")}
+        else {
+            policy_button(mut f,s,POLICY_SAVE,tr(c.lang,"Save permission"),"primary")
+            if !r.note.is_empty() {policy_button(mut f,s,POLICY_DROP,tr(c.lang,"Remove…"),"danger")}
+        }
+    }
+    policy_button(mut f,s,POLICY_TARGET,tr(c.lang,"Cancel"),"neutral")
+}

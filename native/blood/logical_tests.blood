@@ -1,0 +1,162 @@
+namespace sonora
+priv fn cap(t: Type,w: i32,h: i32) -> Type { candidate_type(t,w,h,256) ?? Type {} }
+test "buttons use full words, then short words, then rows" {
+    let a = place([60,100],[60,70],200,8)
+    assert rows(a) == 1 && !a[1].short && a[1].x == 68
+    let b = place([60,160],[60,70],200,8)
+    assert rows(b) == 1 && b[1].short
+    let d = place([120,160],[120,130],200,8)
+    assert rows(d) == 2 && !d[1].short && d[1].x == 0
+    let e = place([300,60],[250,60],200,8)
+    assert e[0].w == 200 && e[0].short && e[1].row == 1
+    assert rows([]) == 0
+}
+test "scrolling follows the focus and stays inside the content" {
+    assert reveal_focus(0,100,50,0,10) == 0
+    assert reveal_focus(0,100,300,150,190) == 90
+    assert reveal_focus(200,100,300,20,60) == 20
+    assert reveal_focus(999,100,300,250,300) == 200
+    assert reveal_focus(0,30,300,100,160) == 100
+}
+test "icons come from the sizes that exist" {
+    let sizes: Vec<i32> = []
+    for body in [9i32,14,15,18,20,24,28,32,48] { sizes.push(units(Type { body,title:body*2,line:body+6 },1152,740).icon) }
+    assert sizes == [16,16,16,20,24,24,32,40,40]
+}
+test "24pt keeps its size in the smallest window and larger text shrinks" {
+    let t = Type { body:32,title:59,line:41 }
+    assert cap(t,320,400) == t && cap(t,1152,740) == t
+    let big = cap(Type { body:64,title:119,line:80 },320,400)
+    assert big.body == 32 && big.line == 40 && big.title == 60
+    assert cap(Type {},320,400) == Type {}
+}
+
+test "logical layouts keep composer, status and transcript separate" {
+    for requested in [Type {body:15,title:28,line:21},Type {},Type {body:32,title:59,line:41}] {
+        for w in [320i32,360,480,719,720,750,900,1152,1440] {
+            for h in [400i32,480,640,740] {
+                let t = cap(requested,w,h)
+                for failed in [false,true] {
+                    let p = fit(t,w,h,Say {failed,direct:true,status:true,draft:2})
+                    assert p.level == fit(t,w,h,Say {}).level
+                    assert p.chat.y >= p.head && p.chat.h >= t.line
+                    assert p.chat.y+p.chat.h <= p.state.y
+                    assert p.state.y+p.state.h <= p.compose.y
+                    assert p.compose.h >= t.line && p.compose.y+p.compose.h <= h-p.dock
+                    assert p.list.y+p.list.h <= h-p.tree_dock
+                }
+            }
+        }
+    }
+}
+test "cap is reversible after measurement and protects both faces" {
+    let requested = Type {body:64,title:119,line:80}
+    let .Some(probe) = probe_type(requested,320,400,256) else {assert false; return}
+    let .Some(first) = measured_type(probe,41) else {assert false; return}
+    assert first.effective.line == 41 && first.effective.body == 32
+    assert cap(first.requested,1152,740) == requested
+    let huge = Type {body:340,title:631,line:435}
+    assert candidate_type(huge,320,400,12) is .None
+    for limit in [256i32,128,64] {
+        let t = candidate_type(huge,8192,8192,limit) ?? Type {}
+        assert t.body > 14
+        assert t.title <= limit && t.body <= limit
+    }
+}
+
+test "fallback metrics match the existing chat when six lines fit" {
+    let a = App {d:Directory {},manager:true}
+    for width in [320i32,360,480,719,720,750,899,900,1152,1279,1280,1440] {
+        for height in [480i32,499,500,599,600,740] {
+            a.width = width
+            a.height = height
+            let current = plan(a)
+            let next = fit(Type {},width,height,Say {})
+            assert current.side == next.side && current.stacked == next.stacked
+            assert current.row == next.row && current.width == next.width
+            assert current.compose.y == next.compose.y && current.compose.h == next.compose.h
+            assert current.chat.y == next.chat.y && current.chat.h == next.chat.h
+        }
+    }
+}
+
+test "extra composer line uses remaining transcript height under worst status" {
+    let t = Type { body:32,title:59,line:41 }
+    for h in [399i32,400,401,415,416,417,456,457,458] {
+        let p = fit(t,320,h,Say {draft:3})
+        let q = fit(t,320,h,Say {failed:true,draft:3})
+        assert p.compose.y == q.compose.y && p.compose.h == q.compose.h
+        assert p.lines == (if h >= 457 {2i32} else {1i32})
+        if q.lines == 2 { assert q.chat.h >= 168 }
+        if h == 400 { assert p.compose.y == 278 }
+        if h == 416 { assert q.chat.h == 168 }
+    }
+}
+test "every adjacent height keeps status changes out of the draft geometry" {
+    for t in [Type {body:15,title:28,line:21},Type {},Type {body:32,title:59,line:41},Type {body:28,title:52,line:36}] {
+        for w in [320i32,750,1152] {
+            for high in 399..850 {
+                let h = high.to_i32()
+                let p = fit(t,w,h,Say {draft:3})
+                let q = fit(t,w,h,Say {draft:3,failed:true})
+                let r = fit(t,w,h,Say {draft:3,direct:true,status:true})
+                assert p.lines == q.lines && p.lines == r.lines
+                assert p.compose.y == q.compose.y && q.compose.y == r.compose.y
+                if p.level >= 3 && q.lines == 2 { assert q.chat.h >= 4*(t.line+1) }
+            }
+        }
+    }
+}
+
+test "the actual Arabic line at the rounded body must fit nine times" {
+    let wish = Type { body:32,title:59,line:70 }
+    let .Some(p) = probe_type(wish,320,400,256) else {assert false; return}
+    assert p.candidate.body == 20 && p.candidate.line == 44
+    assert measured_type(p,45) is .None
+    let .Some(next) = smaller_type(p) else {assert false; return}
+    assert next.candidate.body == 19
+    let .Some(actual) = measured_type(next,43) else {assert false; return}
+    assert actual.effective.line == 43 && cap(actual.requested,1152,740) == wish
+    assert cap(Type {body:28,title:52,line:62},320,400).body == 19
+    let impossible = Type {body:9,title:17,line:90}
+    assert candidate_type(impossible,320,400,256) is .None
+    assert checked_fit(impossible,320,400,Say {}) is .None
+    let .Some(last) = probe_type(Type {body:9,title:17,line:13},320,400,256) else {assert false; return}
+    assert measured_type(last,45) is .None && smaller_type(last) is .None
+}
+test "face rounding keeps representable sizes and room controls" {
+    let tiny = Type {body:1,title:2,line:4}
+    assert candidate_type(tiny,320,400,16) == .Some(tiny)
+    let .Some(small) = candidate_type(Type {body:10,title:19,line:15},320,400,17) else {assert false; return}
+    assert small.body == 9 && small.title == 17
+    let large = cap(Type {body:341,title:633,line:415},8192,8192)
+    assert large.body == 138 && large.title == 256
+    assert candidate_type(Type {},320,400,12) is .None
+    assert candidate_type(Type {},320,400,257) is .None
+    assert fit(tiny,363,400,Say {}).stacked
+    assert fit(Type {body:9,title:17,line:13},583,400,Say {}).stacked
+    for b in [1i32,9,14,15,24,28,32] {
+        let w = if b <= 9 {700i32} else if b == 14 {720} else if b == 15 {747} else if b == 24 {994} else if b == 28 {1104} else {1238}
+        let t = Type {body:b,title:(26*b+7)/14,line:b+3}
+        for width in [320i32,w-1,w,w+1] {
+            let p = fit(t,width,400,Say {failed:true})
+            let u = units(t,width,400)
+            assert p.stacked == (width < w)
+            assert p.head >= u.ctl && p.compose.h >= u.ctl && p.state.h >= u.ctl
+            if p.stacked {assert p.dock >= u.ctl}
+            else {assert p.width >= 244 && p.chat.w >= 416}
+        }
+    }
+}
+test "invalid geometry and label vectors cannot overflow calculation" {
+    let max = 2147483647i32
+    assert checked_fit(Type {},max,400,Say {}) is .None
+    assert candidate_type(Type {},320,max,256) is .None
+    assert candidate_type(Type {line:max},320,400,256) is .None
+    assert candidate_type(Type {body:0},320,400,256) is .None
+    assert place([120,120],[60],200,8).is_empty()
+    assert place([1],[1],-1,8).is_empty()
+    let s = place([1500000000,1500000000],[60,60],200,8)
+    assert s.len() == 2 && s[0].short && s[1].x == 68
+    assert place([300],[200],100,8)[0].fallback
+}

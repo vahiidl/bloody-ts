@@ -1,0 +1,172 @@
+#!/bin/bash
+# Linux x86-64, Debian 12 builder. Inputs may be cached for an offline build.
+set -euo pipefail
+export LC_ALL=C
+out=$(realpath -m "${1:?usage: bin/packages OUTPUT [RELEASE_DIRECTORY]}")
+mkdir -p "$out"
+stage=$(mktemp -d "$out/.packages.XXXXXXXX")
+trap 'rm -rf -- "$stage"' EXIT
+if [[ $# == 2 ]]; then supplied=$(realpath "$2"); fi
+cd "$(dirname "$0")/.."
+version=$(awk -F'"' '/^    version: / {print $2}' native/blood/package.blood)
+name=bloody-ts-$version
+release=$name-linux-x86_64
+if [[ $# == 1 ]]; then
+    BLOOD_CPU=generic bin/release "$stage"
+    src=$stage/$release
+else
+    src=$supplied
+    [[ ${src##*/} == "$release" ]]
+fi
+(cd "$src" && sha256sum --quiet -c SHA256SUMS)
+root=$stage/root
+app=$root/usr/lib/bloody-ts
+lic=$app/licences
+mkdir -p "$app/lib" "$root/usr/bin" "$root/usr/share/doc/bloody-ts"
+cp -r "$src"/{bloody-ts,bloody-ts-helper,bloody-ts.demo.json,bloody-ts.*.png,licences,omarchy,omarchy-bar} "$app/"
+ln -s ../lib/bloody-ts/bloody-ts "$root/usr/bin/bloody-ts"
+install -Dm644 "$src/bloody-ts.desktop" "$root/usr/share/applications/bloody-ts.desktop"
+desktop-file-validate "$root/usr/share/applications/bloody-ts.desktop"
+install -Dm644 "$src/bloody-ts.svg" "$root/usr/share/icons/hicolor/scalable/apps/bloody-ts.svg"
+cp "$src/licences/LICENSE" "$root/usr/share/doc/bloody-ts/copyright"
+sed '/^## Install/,$d' "$src/README.md" > "$root/usr/share/doc/bloody-ts/README"
+
+# Use a private search path for these two processes only. In particular,
+# system curl and desktop utilities must load their own libraries.
+# Use host Fontconfig so it can read the host distribution’s font rules.
+multi=/usr/lib/x86_64-linux-gnu
+extra=("$multi"/{libgio-2.0.so.0,libturbojpeg.so.0,libsqlite3.so.0})
+for bin in "$app"/bloody-ts{,-helper} "${extra[@]}"; do
+    ldd "$bin" >>"$stage/links"
+done
+! grep 'not found' "$stage/links" || exit 1
+{ awk '$2 == "=>" && $3 ~ /^\// {print $3}' "$stage/links"; printf '%s\n' "${extra[@]}"; } |
+    sort -u >"$stage/libs"
+mkdir -p "$lic/debian"
+while read -r lib; do
+    file=$(realpath "$lib")
+    if [[ $file == /usr/local/lib/libSDL3.so.* ]]; then
+        cp -L "$lib" "$app/lib/${lib##*/}"
+        cp /usr/local/share/SDL3-LICENSE "$lic/"
+        echo "SDL3 $(pkg-config --modversion sdl3)" >>"$stage/versions"
+        continue
+    fi
+    # Debian 12 records some files under /lib despite merged /usr.
+    owner=$(dpkg-query -S "$file" 2>/dev/null || dpkg-query -S "${file#/usr}")
+    pkg=${owner%%:*}
+    [[ $pkg != libc6 && $pkg != libfontconfig1 && $pkg != libexpat1 && $pkg != libxkbcommon0 ]] || continue
+    dest=$app/lib/${lib##*/}
+    cp -L "$lib" "$dest"
+    # libpulse carries its own RUNPATH, overriding the executable for
+    # pulsecommon and dbus. Keep any such lookup in our private directory.
+    if [[ -n $(patchelf --print-rpath "$dest") ]]; then
+        patchelf --force-rpath --set-rpath '$ORIGIN' "$dest"
+    fi
+    cp -L "/usr/share/doc/$pkg/copyright" "$lic/debian/$pkg"
+    dpkg-query -W -f='${binary:Package} ${Version}\n' "$pkg" >>"$stage/versions"
+done <"$stage/libs"
+sort -u "$stage/versions" >"$lic/packages.txt"
+cp -rL /usr/share/common-licenses "$lic/"
+for bin in "$app"/bloody-ts{,-helper}; do
+    patchelf --force-rpath --set-rpath '$ORIGIN/lib' "$bin"
+done
+floor=$(readelf -V "$app"/bloody-ts{,-helper} "$app"/lib/* | grep -oE 'GLIBC_[0-9.]+' | sort -Vu | tail -1)
+floor=${floor#GLIBC_}
+echo "Minimum glibc: $floor"
+cd "$stage"
+# Keep the user installer and desktop integration, using the same tested
+# binaries and notices as the distro packages. No version lookup at install.
+portable=bloody-ts-linux-x86_64
+mkdir "$portable"
+cp -a "$src"/{bloody-ts.desktop,bloody-ts.svg,bloody-ts.svg.tpl,bloody-ts-symbolic.svg,install,uninstall,run,README.md} "$portable/"
+cp -a "$app/." "$portable/"
+(
+    cd "$portable"
+    echo "Linux x86-64, glibc $floor or newer, Fontconfig, libXi, libxkbcommon, curl and fonts. See licences/packages.txt for bundled libraries." > LIBRARIES.txt
+    ./run --check
+    find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 sha256sum > SHA256SUMS
+)
+tar --sort=name --owner=0 --group=0 --numeric-owner -czf "$out/$portable.tar.gz" "$portable"
+# The distro packages use a stable system executable. The portable copy
+# above keeps the widget's normal per-user launcher.
+sed -i 's|Quickshell.env("HOME") + "/.local/bin/bloody-ts"|"/usr/bin/bloody-ts"|' "$app/omarchy/Voice.qml"
+grep -q 'program: "/usr/bin/bloody-ts"' "$app/omarchy/Voice.qml"
+tar -czf "$out/$name-arch.tar.gz" -C root usr
+# A local AUR-style binary recipe until a public source URL exists.
+cat >"$out/PKGBUILD" <<PKG
+pkgname=bloody-ts-bin
+pkgver=$version
+pkgrel=1
+pkgdesc='Unofficial TeamSpeak 3 client'
+arch=(x86_64)
+license=(MIT)
+provides=(bloody-ts)
+conflicts=(bloody-ts)
+depends=('glibc>=$floor' curl fontconfig libxi libxkbcommon ttf-dejavu noto-fonts-emoji)
+options=(!strip !debug)
+source=('$name-arch.tar.gz')
+sha256sums=('$(sha256sum "$out/$name-arch.tar.gz" | cut -d' ' -f1)')
+package() {
+    cp -a "\$srcdir/usr" "\$pkgdir/"
+    install -Dm644 "\$srcdir/usr/lib/bloody-ts/licences/LICENSE" "\$pkgdir/usr/share/licenses/\$pkgname/LICENSE"
+}
+PKG
+
+cat > app.spec <<SPEC
+Name: bloody-ts
+Version: $version
+Release: 1
+Summary: Unofficial TeamSpeak 3 client
+License: MIT AND LicenseRef-Bundled-Notices
+AutoReqProv: no
+Requires: glibc >= $floor, /usr/bin/curl, fontconfig, libXi, libxkbcommon, dejavu-sans-fonts, google-noto-color-emoji-fonts
+%global debug_package %{nil}
+%global __os_install_post %{nil}
+%description
+Voice and text chat for TeamSpeak 3 servers. See packaged licences and README.
+%install
+cp -a "%{_topdir}/root/usr" "%{buildroot}/"
+%files
+/usr/bin/bloody-ts
+/usr/lib/bloody-ts
+/usr/share/doc/bloody-ts
+/usr/share/applications/bloody-ts.desktop
+/usr/share/icons/hicolor/scalable/apps/bloody-ts.svg
+SPEC
+rpmbuild -bb --define "_topdir $stage" --define '_smp_build_ncpus 4' app.spec
+cp RPMS/x86_64/*.rpm "$out/"
+mkdir root/DEBIAN
+cat > root/DEBIAN/control <<DEB
+Package: bloody-ts
+Version: $version-1
+Architecture: amd64
+Maintainer: Bloody TS contributors
+Depends: libc6 (>= $floor), curl, fontconfig, libxi6, libxkbcommon0, fonts-dejavu-core, fonts-noto-color-emoji
+Description: Unofficial voice and text chat client for TeamSpeak 3
+DEB
+dpkg-deb --threads-max=4 --root-owner-group -b root "$out/"
+rm -r root/DEBIAN
+
+# Never leave a plugin pointing into a temporary AppImage mount.
+rm -r "$app/omarchy" "$app/omarchy-bar"
+runtime=20251108
+fetch() {
+    if [[ ! -f $out/$1 ]]; then curl --fail --location "$2" -o "$stage/$1"; else cp "$out/$1" "$stage/$1"; fi
+    echo "$3  $1" | sha256sum -c -
+}
+fetch runtime-x86_64 "https://github.com/AppImage/type2-runtime/releases/download/$runtime/runtime-x86_64" 2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d
+fetch Runtime-LICENSE "https://raw.githubusercontent.com/AppImage/type2-runtime/$runtime/LICENSE" aa154fc9070614bbe7921f89db11efd1dba7a1f3a41685958110e2230f9c0ca1
+cp Runtime-LICENSE "$lic/"
+for pkg in musl fuse3 libsquashfuse0 libzstd1 zlib1g; do
+    cp -L "/usr/share/doc/$pkg/copyright" "$lic/debian/$pkg"
+done
+ln -s usr/bin/bloody-ts root/AppRun
+ln -s usr/share/applications/bloody-ts.desktop root/bloody-ts.desktop
+ln -s usr/share/icons/hicolor/scalable/apps/bloody-ts.svg root/bloody-ts.svg
+ln -s bloody-ts.svg root/.DirIcon
+mksquashfs root app.sqfs -processors 4 -noappend -all-root -no-progress
+image=$name-x86_64.AppImage
+cat runtime-x86_64 app.sqfs >"$out/$image"
+chmod +x "$out/$image"
+cd "$out"
+sha256sum "$portable.tar.gz" "$image" "bloody-ts_${version}-1_amd64.deb" "$name-1.x86_64.rpm" "$name-arch.tar.gz" PKGBUILD > SHA256SUMS

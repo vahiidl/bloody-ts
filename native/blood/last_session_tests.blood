@@ -1,0 +1,61 @@
+namespace sonora
+
+test "duplicate identity waits in five second steps under one two minute deadline" {
+    provide {Unicode} {
+        let a = server_app()
+        begin_session(mut a.chat,1,1)
+        let limit = 0u64
+        for n in 0..24 {
+            let t = 10+n*5000000000
+            assert a.chat.session == n+1 && a.chat.pending.kind == "connect"
+            assert receive(mut a.chat,mut a.d,Notice {event:"disconnected",session:a.chat.session,error:"TeamSpeak error 521"})?
+            assert wait_last(mut a.chat,limit,t)
+            limit = a.chat.last.until
+            assert limit == 120000000010 && retry_wait(a.chat,t) == 5000
+            assert a.chat.status == LAST_SESSION && a.chat.outbound.is_empty()
+            assert !service_last(mut a.chat,t+4999999999) && service_last(mut a.chat,t+5000000000)
+        }
+        assert !a.chat.connecting && a.chat.last.until == 0 && a.chat.error_number == "521"
+        assert a.chat.status.contains("already connected") && a.chat.session == 24
+    }
+}
+
+test "session waiting stops on cancel, changed destination, ban, flood, password or success" {
+    provide {Unicode,Native} {
+        for why in ["cancel","changed","TeamSpeak error 3329","TeamSpeak error 524","TeamSpeak error 1028","TeamSpeak error 781","TeamSpeak error 1281","TeamSpeak error 5210","success"] {
+            let a = server_app()
+            begin_session(mut a.chat,1,1)
+            ended(mut a.chat,"TeamSpeak error 521")
+            assert wait_last(mut a.chat,0,10)
+            let limit = a.chat.last.until
+            if why == "cancel" {offline(mut a.chat,"Connection cancelled.")}
+            if why == "changed" {a.chat.name = "Other"}
+            let _ = service_last(mut a.chat,5000000010)
+            if why == "success" {
+                assert receive(mut a.chat,mut a.d,server_welcome(a,TEST_PIN))?
+                assert a.chat.connected && !a.audio.want_mic
+            } else if why.starts_with("TeamSpeak") {
+                ended(mut a.chat,why)
+                assert !wait_last(mut a.chat,limit,5000000011)
+            }
+            assert a.chat.last.until == 0 && !a.chat.connecting && !service_last(mut a.chat,60000000000)
+        }
+    }
+}
+
+test "an old session wait cannot restart its deadline through a transport failure" {
+    provide {Unicode} {
+        for expired in [false,true] {
+            let a = interrupted()?
+            assert advance_retry(mut a.chat,10) && advance_retry(mut a.chat,3000000000)
+            ended(mut a.chat,"TeamSpeak error 521")
+            assert wait_last(mut a.chat,0,3000000001) && a.chat.retry.room == 2
+            assert service_last(mut a.chat,8000000001)
+            assert a.chat.connecting && a.chat.last.due == 0
+            if expired {assert service_last(mut a.chat,123000000001)}
+            else {ended(mut a.chat,"Connection timeout")}
+            assert a.chat.last.until == 0 && a.chat.retry.room == 0 && !a.chat.connecting
+            assert !advance_retry(mut a.chat,124000000000)
+        }
+    }
+}

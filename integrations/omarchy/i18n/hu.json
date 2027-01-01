@@ -1,0 +1,24 @@
+{
+  "start": "Bloody TS indítása",
+  "offline": "Nincs csatlakozva",
+  "online": "Csatlakozva",
+  "desktopMic": "Élő mikrofon az asztalról",
+  "micWarning": "A mikrofon 10 másodpercen belül lezár. Engedd el, és nyomd meg újra.",
+  "micClosed": "Mikrofon lezárva. Beszédhez nyomd meg újra.",
+  "micOff": "Mikrofon ki",
+  "soundOff": "Hang ki",
+  "mic": "Mikrofon",
+  "sound": "Hang",
+  "talking": "Beszél",
+  "away": "Távol",
+  "back": "Vissza",
+  "volume": "Hangerő",
+  "open": "Megnyitás",
+  "leave": "Lecsatlakozás",
+  "recent": "Könyvjelzők",
+  "empty": "Innen csatlakozáshoz ments el egy könyvjelzőt a Bloody TS-ben.",
+  "unread": {
+    "one": "%1 olvasatlan üzenet",
+    "other": "%1 olvasatlan üzenet"
+  }
+}

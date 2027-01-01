@@ -1,0 +1,156 @@
+namespace sonora
+
+test "saved draft ink fits negative bearings and descenders without changing the source" {
+    let r = Run { width:3, glyphs:1 }
+    for y in 0..8 {
+        for x in 0..6 {r.dots.push(Dot {x:x.to_i32()-2,y:y.to_i32()-5,alpha:255})}
+    }
+    let b = ink_box(r)
+    assert b.x == -2 && b.y == -5 && b.w == 6 && b.h == 8
+    for side in [3i32,5,6,9] {
+        let fit = fit_ink(r,b,side,side+1)
+        let ink = ink_box(fit)
+        assert ink.x == 0 && ink.y == 0 && ink.w <= side && ink.h <= side+1
+        assert fit.dots.len() > 0 && fit.dots[0].alpha == 255
+        if side == 3 {assert fit.dots.len() == 12 && fit.dots[11].alpha == 255}
+        if side == 9 {assert fit.dots.len() == 48}
+    }
+    assert r.width == 3 && r.dots[0].x == -2 && r.dots[47].y == 2
+}
+
+test "Composer labels stay inside reserved rows and follow the active face" {
+    provide { Native,std.Unsafe } {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {library:lib}
+        defer close_fonts(c)
+        let band = Area {x:12,y:308,w:296,h:30}
+        for family in ["DejaVu Sans","Liberation Serif","DejaVu Sans Mono"] {
+            for size in [14i32,24,32] {
+                assert acquire_type(mut c,family,"",Type {body:size,title:size*2,line:size+2},320,400)
+                assert c.cache.is_empty()
+                let face = c.fonts[0].face
+                let before = shape_text(c.fonts,"typing",false,true).width
+                rect(mut c,0,300,320,44,0)
+                for pass in 0..2 {
+                    fitted_label(mut c,band,band.y,band.y+band.h,"Copy with Ctrl+A, Ctrl+C or open Review","Copy with Ctrl+A, Ctrl+C",INK)
+                    assert c.cost > 0 && c.cache.len() == 1
+                }
+                let painted = false
+                for y in 300..344 {
+                    for x in 0..320 {
+                        if c.pixels[y*1152+x] == 0 {continue}
+                        assert band.has(x.to_i32(),y.to_i32())
+                        painted = true
+                    }
+                }
+                assert painted && c.fonts[0].face == face && c.missing == 0
+                assert before == shape_text(c.fonts,"typing",false,true).width
+            }
+        }
+    }
+}
+
+test "X11 measures selected visible rows including spill without moving caret or changing pixels" {
+    provide { Native,std.Unsafe } {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {library:lib}
+        defer close_fonts(c)
+        assert acquire_type(mut c,"Liberation Sans","",Type {body:56,title:80,line:70},1152,740)
+        let b = Area {x:300,y:640,w:786,h:70}
+        let spill = "Á"
+        for k in 0..800 {spill.push("̸")}
+        for first in ["Égj",spill] {
+            let text = "hidden\n$first\nm\ngy"
+            let e = Editor {caret:text.len(),anchor:0}
+            composer_text(mut c,b,e,text,true,"","")
+            assert c.view_start == text.len()-2
+            e.viewport = c.view_start
+            e.caret = 7
+            e.anchor = 7+first.len()
+            rect(mut c,0,0,c.width,c.height,0)
+            composer_text(mut c,b,e,text,true,"","")
+            assert c.view_start == 7 && c.fields.runs.contains(first) == (first == "Égj")
+            let x = c.caret_x
+            let y = c.caret_y
+            let hits = c.hits.len()
+            let pixels = c.pixels.clone()
+            rect(mut c,0,0,c.width,c.height,0)
+            composer_rows(mut c,b,e,text,true,"","")
+            assert c.view_start == 7 && c.caret_x == x && c.caret_y == y && c.hits.len() == hits
+            let top = c.height
+            let end = 0i32
+            for i in 0..pixels.len() {
+                assert c.pixels[i] == pixels[i]
+                if pixels[i] != 0 {
+                    top = least(top,i.to_i32()/c.width)
+                    end = most(end,i.to_i32()/c.width+1)
+                }
+            }
+            assert top >= b.y+2 && end <= b.y+b.h-2 && top < end
+            rect(mut c,0,0,c.width,c.height,0)
+        }
+    }
+}
+
+test "X11 fitted cue respects both occupied edges and leaves exhausted space untouched" {
+    provide { Native,std.Unsafe } {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {library:lib}
+        defer close_fonts(c)
+        assert acquire_type(mut c,"Liberation Sans","",Type {body:32,title:48,line:36},1152,740)
+        let band = Area {x:300,y:530,w:832,h:100}
+        for top in [563i32,568,579,590,593] {
+            rect(mut c,300,530,832,100,0)
+            fitted_label(mut c,band,top,590,"Finish typing","Draft locked",INK)
+            let painted = false
+            for row in 530..630 {
+                for col in 300..1132 {
+                    if c.pixels[row*1152+col] != 0 {
+                        assert row.to_i32() >= top && row < 590
+                        painted = true
+                    }
+                }
+            }
+            assert painted == (top < 590)
+        }
+    }
+}
+
+test "one XImage repairs interrupted layers and sends only the local fade on later ticks" {
+    provide { Native,std.Unsafe } {
+        let w = 521i32; let h = 219i32
+        let n = (w*h).to_u64()
+        let out = Native.zero(n,4)
+        assert out != 0
+        defer Native.free_text(out)
+        let layer = area(84,17,260,119)
+        let c = Canvas {width:w,height:h,x11_surface:true,pixels:Vec.filled<u32>(n,0)}
+        base_canvas(mut c)
+        let _ = Native.copy_pixels(out,c.pixels,n*4)
+        base_canvas(mut c)
+        rect(mut c,layer.x,layer.y,layer.w,layer.h,0x775533)
+        rect(mut c,w-1,h-1,1,1,0x998877)
+        c.shm.fade = Fade {damage:layer,layer,part:210}
+        let first = x11_frame(out,c.pixels,w,h,mut c.shm)
+        assert first.len() > 1 && int_at(out+(n-1)*4) == 0x998877
+        c.shm.fade.part = 100
+        let next = x11_frame(out,c.pixels,w,h,mut c.shm)
+        assert next.len() == 1 && next[0] == layer
+        c.motion.box = layer;c.motion.tick = 1
+        retire_motion(mut c)
+        c.shm.patch = area(0,0,1,1)
+        c.pixels[0] = 23
+        let _ = x11_frame(out,c.pixels,w,h,mut c.shm)
+        assert Native.same_pixels(out,c.pixels,n*4) == 0
+        c.shm.patch = area(0,0,0,0)
+        base_canvas(mut c)
+        let _ = x11_frame(out,c.pixels,w,h,mut c.shm)
+        assert Native.same_pixels(out,c.pixels,n*4) == 0
+    }
+}

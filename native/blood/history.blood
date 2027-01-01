@@ -1,0 +1,76 @@
+namespace sonora
+priv fn index_messages(mut d: Directory,servers: Vec<Server>) fails { Invalid } {
+    let history = Map.new<str,Vec<Message>>()
+    let ids = Set.new<str>()
+    let bytes = 0u64
+    for s in servers {
+        let visible = false
+        for r in s.rooms { if d.rooms.contains("${s.id}/${r.id}") { visible = true; break } }
+        for m in s.messages {
+            let scope = if (m.target.as_str() ?? "") == "server" {
+                if !visible { continue }
+                "s/${s.id}"
+            } else if m.target.is_object() && m.target.len() == 1 {
+                if m.target.get_view("room") is .Some(value) {
+                    let rid = value.as_u64() ?? { fail Invalid {why:"Invalid directory"} }
+                    let key = "${s.id}/$rid"
+                    if !d.rooms.contains(key) { continue }
+                    "r/$key"
+                } else {
+                    let value = m.target.get("direct") ?? { fail Invalid {why:"Invalid directory"} }
+                    let uid = value.as_str() ?? { fail Invalid {why:"Invalid directory"} }
+                    if !d.people.contains("${s.id}/$uid") { continue }
+                    "d/${s.id}/$uid"
+                }
+            } else { fail Invalid {why:"Invalid directory"} }
+            if !valid(m.author) || m.at > 253402300799 || m.body.trim().is_empty() || m.body.len() > 8192 ||
+               m.body.contains("\0") || !ids.insert("$scope/${m.id}") { fail Invalid {why:"Invalid message"} }
+            if ids.len() > 20000 { fail Invalid {why:"Too many messages"} }
+            bytes += m.author.len()+1+m.body.len()
+            if bytes > 8388608 { fail Invalid {why:"History index too large"} }
+            history.push_entry(scope,m.clone())
+        }
+    }
+    history.for_each_mut { (scope,mut records) -> () =>
+        records.sort_by { a,b => if a.at == b.at { a.id.cmp(b.id) } else { a.at.cmp(b.at) } }
+        if scope.starts_with("r/") {
+            let unread = 0u32
+            for m in records { if m.unread { unread += 1 } }
+            if d.rooms.lookup(scope[2..scope.len()]) is .Some(i) {
+                d.entries[i].row.unread = std.num.max(d.entries[i].row.unread,unread)
+            }
+        }
+    }
+    d.history = history
+}
+priv fn store(mut d: Directory,scope: str,value: str) fails { Invalid } {
+    let used = value.len()
+    for k in d.drafts.keys_view() {
+        if k != scope { if d.drafts.get_view(k) is .Some(v) { used += v.len() } }
+    }
+    if value.len() > 8192 || used > 262144 || value.contains("\0") ||
+       (!value.is_empty() && !d.drafts.contains(scope) && d.drafts.len() >= 256) { fail Invalid {why:"Draft storage full"} }
+    if value.is_empty() { let _ = d.drafts.remove(scope) }
+    else { d.drafts.insert(scope.clone(),value.clone()) }
+}
+priv fn pin_index(d: Directory,scope: str) -> u64 {
+    let key = scope[2..scope.len()]
+    if scope.starts_with("r/") { return d.rooms.get(key) ?? 50000 }
+    if scope.starts_with("d/") { return d.people.get(key) ?? 50000 }
+    for i in d.servers { if "${d.entries[i].sid}" == key { return i } }
+    50000
+}
+priv fn pinned(d: Directory,query: str) -> Page needs { Unicode } {
+    let terms = fold(query).split_whitespace()
+    let p = Page {}
+    for scope in d.pins {
+        let i = pin_index(d,scope)
+        if i >= d.entries.len() { continue }
+        let e: view Entry = d.entries[i]
+        let index = if scope.starts_with("s/") { fold(e.row.server) } else { "${e.index} ${e.nickname} ${e.place}" }
+        let ok = true
+        for term in terms { if !index.contains(term) { ok = false; break } }
+        if ok { p.rows.push(i); p.total += 1 }
+    }
+    p
+}

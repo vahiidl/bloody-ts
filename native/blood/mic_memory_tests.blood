@@ -1,0 +1,51 @@
+namespace sonora
+test "only a clean exit and a known matching server and identity can restore a microphone" {
+    provide {std.sys.Host,Native,std.os.Libc} {
+        let tmp = std.r#test.TempDir.new()?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let path = "${tmp.path()}/voice"
+        let a = voice_window(false,1280,800)
+        a.chat.address = "one.invalid"
+        a.chat.pin = TEST_PIN
+        a.chat.uid = "me"
+        a.audio.want_mic = true
+        remember_mic(mut a)
+        assert a.deck.mics.is_empty()
+        a.audio.mic = true
+        remember_mic(mut a)
+        let first = mic_lock(path)
+        let second = mic_lock(path)
+        assert first >= 0 && second >= 0
+        assert !save_mics(first,path,a.deck.mics) && claim_mics(path).is_empty()
+        std.os.close_quiet(std.os.from_raw(first))
+        assert save_mics(second,path,a.deck.mics)
+        std.os.close_quiet(std.os.from_raw(second))
+        a.deck.mics = claim_mics(path)
+        assert a.deck.mics.len() == 1 && claim_mics(path).is_empty()
+        let choices = a.deck.mics.clone()
+        a.audio.want_mic = false
+        a.audio.mic = false
+        for n in 0..7 {
+            a.audio.prefs.activation = n == 4
+            a.audio.prefs.input = if n == 5 {"other"} else {""}
+            a.deck.mics = choices.clone()
+            a.chat.address = if n == 1 {"two.invalid"} else {"one.invalid"}
+            a.chat.pin = if n == 2 {"b".repeat(64)} else {TEST_PIN}
+            a.chat.uid = if n == 3 {"other"} else {"me"}
+            select_mic(mut a,n != 0)
+            a.silent = true
+            assert !resume_mic(mut a)
+            a.silent = false
+            assert resume_mic(mut a) == (n == 6)
+        }
+        assert a.audio.want_mic && !resume_mic(mut a)
+        a.audio.want_mic = false
+        a.deck.mics = choices.clone()
+        select_mic(mut a,true)
+        a.chat.session += 1
+        assert !resume_mic(mut a)
+        a.deck.mics = choices
+        remember_mic(mut a)
+        assert a.deck.mics.is_empty()
+    }
+}

@@ -1,0 +1,24 @@
+{
+  "start": "Käynnistä Bloody TS",
+  "offline": "Ei yhdistetty",
+  "online": "Yhdistetty",
+  "desktopMic": "Työpöytämikki päällä",
+  "micWarning": "Mikki sulkeutuu alle 10 sekunnissa. Vapauta ja paina uudelleen.",
+  "micClosed": "Mikki sulkeutui. Paina uudelleen, niin voit puhua.",
+  "micOff": "Mikki pois",
+  "soundOff": "Ääni pois",
+  "mic": "Mikki",
+  "sound": "Ääni",
+  "talking": "Puhuu",
+  "away": "Poissa",
+  "back": "Takaisin",
+  "volume": "Voimakkuus",
+  "open": "Avaa",
+  "leave": "Katkaise yhteys",
+  "recent": "Kirjanmerkit",
+  "empty": "Tallenna kirjanmerkki Bloody TS:ssä, niin voit yhdistää täältä.",
+  "unread": {
+    "one": "%1 lukematon viesti",
+    "other": "%1 lukematonta viestiä"
+  }
+}

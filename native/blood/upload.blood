@@ -1,0 +1,109 @@
+namespace sonora
+
+// SDL owns this string until the next event pump. Keep a bounded copy.
+priv fn dropped_path(pointer: u64) -> str needs {std.Unsafe} {
+    if pointer == 0 {return ""}
+    let bytes = std.bytes.Bytes.new()
+    for i in 0..4097 {
+        let b = byte_at(pointer+i)
+        if b == 0 {return bytes.to_str() ?? ""}
+        bytes.push_byte(b)
+    }
+    ""
+}
+priv fn upload_path(value: str) -> bool {
+    if !std.path.is_abs_in(std.path.host_flavor(),value) || value.len() > 4096 || value.ends_with("/") {return false}
+    for part in value.split("/") {if !part.is_empty() && !safe_leaf(part) {return false}}
+    true
+}
+priv fn attachment(a: App,p: Plan) -> Area {
+    if !a.chat.teamspeak || !a.chat.connected || a.chat.kind != "room" || can_join(a) || (p.stacked && p.tree) {
+        return area(0,0,0,0)
+    }
+    let b = composer_emoji(a,p)
+    b.x -= emoji_space(a)
+    b
+}
+priv fn attach_file(mut a: App) {
+    if !a.guard.mode.is_empty() || !a.deck.target.is_empty() || at_start(a) {return}
+    open_files(mut a)
+    if a.guard.mode != "files" {return}
+    // Cancel returns to the composer without requesting a directory listing.
+    a.files.outbound = ""
+    a.files.pending = ""
+    a.files.dropped = true
+    file_command(mut a,"put",0)
+}
+priv fn drop_upload(mut a: App,path: str) -> bool {
+    if !a.manager || !a.chat.teamspeak || !a.chat.connected || a.privacy || at_start(a) ||
+        !a.chat.preedit.is_empty() || !upload_path(path) || !a.deck.target.is_empty() {return false}
+    if a.guard.mode.is_empty() {
+        if !stage_target(mut a) {return false}
+        let name = std.path.file_name(path) ?? {return false}
+        add_share(mut a.shares,path,name)
+        return true
+    } else if a.guard.mode != "files" || !file_destination(a) || !a.files.pending.is_empty() ||
+        !a.files.form.is_empty() || a.files.menu > 0 {return false}
+    a.files.queue = false
+    if !a.files.dropped {file_command(mut a,"put",0)}
+    a.files.browse = false
+    a.files.value = path.clone()
+    true
+}
+priv fn upload_active(a: App) -> bool {
+    !a.privacy && a.guard.mode == "files" && a.files.form == "put" && a.files.browse &&
+        a.files.pending.is_empty() && file_destination(a)
+}
+priv fn upload_matches(f: FilePicker,a: App) -> bool {
+    f.upload && upload_active(a) && f.bus.session == a.chat.session && f.bus.room == a.files.room &&
+        f.request == a.files.id
+}
+priv fn upload_picker(mut f: FilePicker,mut a: App) -> bool needs {Native,ShortcutBus,std.Unsafe} {
+    if f.bus.bus != 0 && !upload_matches(f,a) {
+        end_portal(mut f.bus)
+        f.upload = false
+        return true
+    }
+    if !upload_active(a) {f.upload = false;return false}
+    let path = "error"
+    if f.bus.bus == 0 {
+        f.upload = true
+        f.request = a.files.id
+        f.bus.session = a.chat.session
+        f.bus.room = a.files.room
+        if pick_start(mut f.bus,a.lang,false,true,"",false) {
+            f.bus.deadline = now()+120000000000
+            return true
+        }
+    } else if now() < f.bus.deadline {path = pick_poll(mut f.bus) ?? {return false}}
+    end_portal(mut f.bus)
+    f.upload = false
+    a.files.browse = false
+    if !path.is_empty() && path != "error" {
+        if upload_path(path) {
+            a.files.submit = false
+            a.files.value = path.clone()
+            a.files.error = ""
+            a.editor.reset = true
+        } else {a.files.error = "Choose a local file or enter its full path."}
+    }
+    true
+}
+
+priv fn upload_ready(f: Files) -> bool {
+    !f.browse && !f.value.is_empty() && f.value == f.checked && f.readable
+}
+// Validate once per edited path, never during paint. The transfer helper
+// reopens without following symlinks and verifies the size again at send.
+priv fn check_upload(mut f: Files) needs {std.os.Libc} {
+    f.submit = false
+    f.checked = f.value.clone()
+    f.readable = false
+    if f.value.is_empty() {return}
+    if !upload_path(f.value) {f.error = "Enter the full path to a file.";return}
+    let st = local_info(f.value) ?? {f.error = "File not found. Check the full path.";return}
+    if !st.regular {f.error = "Choose a regular file.";return}
+    if !readable_file(f.value) {f.error = "Cannot read this file. Check its permissions.";return}
+    f.error = ""
+    f.readable = true
+}

@@ -1,0 +1,124 @@
+namespace ts3session
+priv fn query_file(mut s: Session,id: u64,kind: str,path: str) {
+    let q = FileQuery {id,kind:kind.clone(),target:path.clone()}
+    assert helper(mut s,std.json.encode(q))
+}
+@derive(std.Json) priv struct FileQuery {
+    op: str = "files", session: u64 = 1, id: u64, kind: str, room: u64 = 4,
+    target: str, body: str = "", password: str = "", ticket: u64 = 0
+}
+test "file listings reject escaped paths, filter invalid entries and isolate channel requests" {
+    let s = new()
+    online(mut s,1)
+    for bad in ["../folder","/..","/a/../b","//a","/a\\b","/./file","/a\nb"] {
+        query_file(mut s,1,"get",bad)
+        assert take_command(mut s) is .None && next_event(mut s).contains("Invalid file")
+    }
+    query_file(mut s,2,"list","/Snow day")
+    assert transmit(mut s,1).contains("path=\\/Snow\\sday return_code=f2")
+    receive(mut s,1,"notifyfilelist cid=7 name=Wrong",10)
+    receive(mut s,1,"notifyfilelist cid=4 path=\\/Snow\\sday name=Maps type=0|name=photo.jpg type=1 size=12 datetime=55|name=.. type=0",10)
+    receive(mut s,1,"error id=0 return_code=f2",10)
+    let reply = std.json.decode<FileReply>(next_event(mut s))?
+    assert reply.entries.len() == 2 && reply.entries[0].folder && reply.entries[1].size == 12
+    assert reply.entries[1].date == 55 && !reply.entries[1].folder
+    query_file(mut s,3,"list","/")
+    let _ = transmit(mut s,1)
+    receive(mut s,1,"error id=1281 return_code=f3",10)
+    assert std.json.decode<FileReply>(next_event(mut s))?.error.is_empty()
+    assert ready(s)
+}
+test "file negotiation checks client ids, ignores redirect hosts and never acknowledges a chat send" {
+    let s = new()
+    online(mut s,1)
+    query_file(mut s,18,"get","/Friday cup.txt")
+    assert transmit(mut s,1).starts_with("ftinitdownload clientftfid=18")
+    assert helper(mut s,SEND)
+    let _ = transmit(mut s,1)
+    receive(mut s,1,"notifystartdownload clientftfid=12 ftkey=fake port=30033 size=18",10)
+    assert take_event(mut s) is .None
+    receive(mut s,1,"notifystartdownload clientftfid=18 ftkey=example serverftfid=72 port=30033 size=18 ip=192.0.2.1",10)
+    let r = std.json.decode<FileReply>(next_event(mut s))?
+    assert r.address == s.active.address && r.address != "192.0.2.1" && r.remote == 72 && r.size == 18
+    receive(mut s,1,"error id=0 return_code=f18",10)
+    assert take_event(mut s) is .None
+    receive(mut s,1,OK,10)
+    assert next_event(mut s).contains("sent")
+    query_file(mut s,21,"put","/my.txt")
+    assert transmit(mut s,1).contains("overwrite=0")
+    receive(mut s,1,"notifystatusfiletransfer clientftfid=21 status=2568",10)
+    assert next_event(mut s).contains("does not allow")
+    query_file(mut s,22,"get","/no")
+    let _ = transmit(mut s,1)
+    tick(mut s,1,1)
+    tick(mut s,1,10000000001)
+    assert next_event(mut s).contains("timed out") && ready(s)
+}
+test "server avatars and channel icons survive roster projection" {
+    let s = new()
+    online(mut s,1)
+    receive(mut s,1,"notifychanneledited cid=4 channel_icon_id=-92",10)
+    let rooms = std.json.decode<Roster>(next_event(mut s))?
+    assert rooms.rooms[0].info.icon == "-92"
+    receive(mut s,1,"notifyclientupdated clid=9 client_flag_avatar=version",10)
+    assert next_event(mut s).contains("\"avatar\":\"version\"")
+}
+test "channel icons use the 32-bit resource name even when sign extended on wire" {
+    let s = new()
+    online(mut s,1)
+    receive(mut s,1,"notifychanneledited cid=4 channel_icon_id=18446744073606343901",10)
+    assert s.active.rooms[room_index(s.active,4)].info.icon == "4191759581"
+}
+
+test "staging checks file powers without sending any file information" {
+    let s = new()
+    online(mut s,1)
+    for power in [0u64,75] {
+        receive(mut s,1,"notifyclientneededpermissions permid=2 permvalue=25|permid=3 permvalue=50|permid=1 permvalue=$power",101)
+        query_file(mut s,3,"access","/")
+        assert transmit(mut s,1) == "permissionlist return_code=f3"
+        receive(mut s,1,"notifypermissionlist group_id_end=1|permname=i_ft_file_upload_power|permname=i_ft_file_browse_power|permname=i_ft_needed_file_upload_power",102)
+        receive(mut s,1,"error id=0 return_code=f3",103)
+        let reply = std.json.decode<FileReply>(next_event(mut s))?
+        assert reply.error.is_empty() == (power == 75)
+        assert take_command(mut s) is .None
+    }
+}
+test "own picture transfer is fixed to our identity and reports a guest refusal" {
+    let s = new()
+    online(mut s,1)
+    let q = FileQuery {id:34,room:0,kind:"avatar",target:"/avatar",ticket:2400}
+    assert helper(mut s,std.json.encode(q))
+    assert transmit(mut s,1).contains("name=\\/avatar cid=0 cpw= size=2400 overwrite=1")
+    receive(mut s,1,"error id=2568 return_code=f34",10)
+    assert next_event(mut s).contains("does not allow")
+    q.id = 35
+    q.kind = "remove_avatar"
+    q.target = "/avatar_someone"
+    assert helper(mut s,std.json.encode(q))
+    assert take_command(mut s) is .None && next_event(mut s).contains("unavailable")
+    q.id = 36
+    q.target = "/avatar"
+    assert helper(mut s,std.json.encode(q))
+    assert transmit(mut s,1) == "ftdeletefile cid=0 cpw= name=\\/avatar_${escape(ME)} return_code=f36"
+}
+test "queued download byte offsets reach the TS3 transfer command" {
+    let s = new()
+    online(mut s,1)
+    let request = FileQuery {id:16385,kind:"get",target:"/map.zip",ticket:49271}
+    assert helper(mut s,std.json.encode(request))
+    assert transmit(mut s,1).contains("seekpos=49271 proto=1 return_code=f16385")
+}
+test "connected and edited server icons follow the channel file convention" {
+    let s = new()
+    synthetic(mut s,1)
+    for cmd in ["$INIT virtualserver_icon_id=-92",ROOMS,"channellistfinished",ENTER] {receive(mut s,1,cmd,1)}
+    assert next_event(mut s).contains("\"server_icon\":\"-92\"")
+    assert std.json.decode<Joined>(snapshot(s.active,false,5))?.server_icon == "-92"
+    receive(mut s,1,"notifyserverupdated virtualserver_name=Renamed",2)
+    assert std.json.decode<Roster>(next_event(mut s))?.server_icon == "-92"
+    receive(mut s,1,"notifyserveredited virtualserver_icon_id=18446744073606343901",3)
+    assert std.json.decode<Roster>(next_event(mut s))?.server_icon == "4191759581"
+    receive(mut s,1,"notifyserveredited virtualserver_icon_id=0",4)
+    assert std.json.decode<Roster>(next_event(mut s))?.server_icon.is_empty()
+}

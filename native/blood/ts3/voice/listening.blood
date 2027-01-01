@@ -1,0 +1,71 @@
+namespace voice
+
+// Keep the remote decoder, its clock and the speaker stream. Nothing from
+// the previous encoder, local monitor or soundboard survives this boundary.
+pub fn receive_only(mut v: Session,mut c: wire.Connection) needs {Audio,Opus,wire.Native,std.os.Libc} {
+    mute_mic(mut v,true)
+    v.focused = false
+    v.activation = false
+    v.input = 0
+    v.held = false
+    end_burst(mut v.call,mut c)
+    if active(v) {let _ = advertise(mut v,mut c)}
+}
+
+// The owner has just enumerated this input on the SDL main thread.
+pub fn restore_input(mut v: Session,input: u32) {
+    v.input = input
+    v.mic_muted = true
+}
+
+pub fn balance(mut v: Session,gain: u8,streams: u64) {
+    v.server_gain = gain
+    v.streams = streams
+}
+pub fn same_output(v: Session,id: u32) -> bool {id != 0 && v.output == id}
+
+// SDL submits each server to the desktop mixer in parallel. Reserve one
+// share of full scale per stream after all local and peer gains, in place.
+priv fn server_level(mut pcm: [i16],gain: u8,output: u8,streams: u64) {
+    if gain == 100 && streams == 1 {scale(mut pcm,output);return}
+    let divisor = 10000*streams.to_i32()
+    let factor = gain.to_i32()*output.to_i32()
+    let low = -32768/streams.to_i32()
+    let high = 32767/streams.to_i32()
+    for i in 0..pcm.len() {
+        pcm[i] = std.num.clamp(pcm[i].to_i32()*factor/divisor,low,high).to_i16()
+    }
+}
+
+test "desktop sum fits full scale and retains the sample position at either polarity" {
+    for n in [2u64,3,7,32] {
+        let block = [0i16;960]
+        block[0] = 32767
+        block[959] = -32768
+        server_level(mut block,100,100,n)
+        let high = block[0].to_i32()*n.to_i32()
+        let low = block[959].to_i32()*n.to_i32()
+        assert high <= 32767 && high > 32767-n.to_i32()
+        assert low >= -32768 && low < -32768+n.to_i32()
+        assert block[1] == 0
+    }
+    let half = [32000i16;960]
+    server_level(mut half,50,100,2)
+    assert half[0] == 8000
+    server_level(mut half,0,100,1)
+    assert half[0] == 0
+}
+
+test "server volume precedes the final limiter and never mutes a local monitor" {
+    let v = Session {server_gain:50,streams:2,output_gain:200}
+    let pcm = [24000i32;960]
+    render_local(mut v,mut pcm)
+    assert pcm[0] == 12000
+    v.server_gain = 0
+    v.testing = true
+    v.pending = true
+    v.local[0] = 1000
+    render_local(mut v,mut pcm)
+    assert pcm[0] == 1000 && pcm[1] == 0
+    drop_session(move v)
+}

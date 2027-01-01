@@ -1,0 +1,259 @@
+namespace ts3
+
+priv const FRAME: str = r#"{"op":"connect","session":7,"name":"PrivateNickname","address":"127.0.0.1:9987"}"#
+priv const PIN: str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+
+priv struct Trace {
+    polls: Atomic<u64> = Atomic.new(0u64), checks: Atomic<u64> = Atomic.new(0u64),
+    ends: Atomic<u64> = Atomic.new(0u64), notices: Atomic<u64> = Atomic.new(0u64)
+}
+
+priv fn audit(t: Trace, mode: str) {
+    if mode == "held" {
+        assert t.ends.load(.Relaxed) == 0 && t.polls.load(.Relaxed) == 0
+        return
+    }
+    // A submitted login keeps polling until its deadline.
+    let waits = mode == "silent" || mode == "stale" || mode == "reject-end"
+    assert t.ends.load(.Relaxed) == 1
+    assert if waits { t.polls.load(.Relaxed) > 1 } else { t.polls.load(.Relaxed) == 1 }
+    assert t.notices.load(.Relaxed) == (if mode == "sink" { 1u64 } else { 0u64 })
+}
+
+priv layer Script(move trace: Trace, move mode: str): Helper {
+    defer audit(trace,mode)
+    fn cancelled() -> bool {
+        let i = trace.checks.fetch_add(1,.Relaxed)
+        return (mode == "cancel" || mode == "held") && i >= 3
+    }
+    fn request() -> Option<std.bytes.Bytes> {
+        let n = trace.polls.fetch_add(1,.Relaxed)
+        if n > 0 { return .None }
+        let bytes = std.bytes.Bytes.new()
+        match mode {
+            "disconnect" => bytes.push_str(r#"{"op":"disconnect","session":7}"#),
+            "stale" => bytes.push_str(r#"{"op":"disconnect","session":6}"#),
+            "sink" => bytes.push_str(r#"{"op":"join","session":7,"room":1,"id":2}"#),
+            "malformed" => bytes.push_str("bad"),
+            _ => { return .None }
+        }
+        .Some(bytes)
+    }
+    fn event(json: str) -> bool {
+        let c = std.json.Cursor.new(json)
+        assert !json.contains("PrivateNickname") && !json.contains(PIN)
+        assert (c.u64_or("session",0) ?? 0) == 7
+        assert trace.ends.load(.Relaxed) == 0
+        if (c.str_or("event","") ?? "") == "disconnected" {
+            let _ = trace.ends.fetch_add(1,.Relaxed)
+        } else {
+            assert mode == "sink" && json.contains("Busy")
+            let _ = trace.notices.fetch_add(1,.Relaxed)
+        }
+        mode != "sink" && mode != "reject-end"
+    }
+}
+
+priv fn attempt(status: wire.State, pin: str) -> Outcome
+    needs { std.sys.Threads, Helper, wire.Native, voice.Audio, voice.Opus, std.Unsafe, std.sys.Net, std.sys.Clock, std.os.Libc } {
+    let s = ts3session.new()
+    assert ts3session.helper(mut s,FRAME)
+    ts3session.tick(mut s,7,std.sys.Clock.now())
+    let c = wire.memory_connection(status,pin)
+    let result = provide {Timed} {serve(mut s,7,PIN,move c)}
+    let out = end(7,result.error)
+    assert ts3session.generation(s) == 0 && !ts3session.ready(s)
+    assert ts3session.take_command(mut s) is .None && ts3session.take_clientinit(mut s,7) is .None
+    out
+}
+
+test "a verified server receives exactly one login" {
+    provide { std.sys.Host,wire.Native, voice.Audio, voice.Opus, std.Unsafe } {
+        provide {std.sys.Threads.Live,std.os.Libc } {
+            let s = ts3session.new()
+            assert ts3session.helper(mut s,FRAME)
+            let c = wire.memory_connection(.AwaitingClientInit,PIN)
+            defer wire.release(move c)
+            let p = Pump {}
+            assert progress(mut p,mut s,7,PIN,mut c) is .None
+            let sent = wire.queued(c)
+            assert p.stage == .Submitted && p.held.is_empty()
+            assert ts3session.take_clientinit(mut s,7) is .None
+            assert progress(mut p,mut s,7,PIN,mut c) is .None && wire.queued(c) == sent
+            assert ts3session.generation(s) == 7 && !ts3session.ready(s)
+            wire.close(mut c)
+        }
+    }
+}
+
+test "setup expires on a monotonic test clock with no wall timestamps" {
+    provide { std.sys.Host,wire.Native, voice.Audio, voice.Opus, std.Unsafe,Script(Trace {},"timeout") } {
+        provide {std.sys.Threads.Live,std.os.Libc,std.sys.Clock.Test } {
+            std.sys.Clock.Test.set_step(std.time.Duration {ns:15000000000})
+            let out = attempt(.Handshaking,PIN)
+            assert out.error == "Session timed out" && out.terminal_delivered
+        }
+    }
+}
+
+test "an unanswered login times out, ignores stale input and reports a terminal sink refusal" {
+    for mode in ["silent","stale","reject-end"] {
+        provide { std.sys.Host,wire.Native, voice.Audio, voice.Opus, std.Unsafe,Script(Trace {},mode.clone()) } {
+            provide {std.sys.Threads.Live,std.os.Libc,std.sys.Clock.Test } {
+                std.sys.Clock.Test.set_step(std.time.Duration {ns:5000000000})
+                let out = attempt(.AwaitingClientInit,PIN)
+                assert out.error == "Session timed out"
+                assert out.terminal_delivered == (mode != "reject-end")
+            }
+        }
+    }
+}
+
+test "driver checks the bound proof, rejects premature Secure and surfaces wire failure" {
+    for status in [wire.State.AwaitingClientInit,.Secure,.Failed,.Closed] {
+        provide { std.sys.Host,wire.Native, voice.Audio, voice.Opus, std.Unsafe,Script(Trace {},"error") } {
+            provide {std.sys.Threads.Live,std.os.Libc } {
+                let out = attempt(status,"a".repeat(64))
+                assert out.terminal_delivered
+                match status {
+                    .AwaitingClientInit => { assert out.error.contains("identity verification") },
+                    .Secure => { assert out.error.contains("Unexpected key") },
+                    .Failed => { assert out.error == "UDP receive failed" },
+                    _ => { assert out.error.contains("closed") }
+                }
+            }
+        }
+    }
+}
+
+test "one teardown on cancellation, disconnect, input error and failed event sink" {
+    for mode in ["cancel","disconnect","malformed","sink"] {
+        provide { std.sys.Host,wire.Native, voice.Audio, voice.Opus, std.Unsafe,Script(Trace {},mode.clone()) } {
+            provide {std.sys.Threads.Live,std.os.Libc } {
+                let out = attempt(.Handshaking,PIN)
+                if mode == "sink" {
+                    assert !out.terminal_delivered
+                    assert out.error.contains("sink")
+                } else if mode == "malformed" {
+                    assert out.error.contains("Invalid helper request")
+                } else { assert out.error.is_empty() && out.terminal_delivered }
+            }
+        }
+    }
+}
+
+test "a full wire queue retains one borrowed send and cancellation never flushes it" {
+    provide { std.sys.Host,wire.Native, voice.Audio, voice.Opus, std.Unsafe,Script(Trace {},"held") } {
+        provide {std.sys.Threads.Live,std.os.Libc } {
+            let s = ts3session.new()
+            let c = wire.memory_connection(.Secure,PIN)
+            defer wire.release(move c)
+            for _ in 0..16 { assert wire.send(mut c,"x") }
+            let p = Pump {stage:.Secure,id:1}
+            p.held.push_str("sendtextmessage targetmode=3 msg=example")
+            assert exchange(mut p,mut s,7,mut c) is .None
+            assert exchange(mut p,mut s,7,mut c) is .Some(_)
+            assert !p.held.is_empty() && wire.queued(c) == 16
+            wire.close(mut c)
+            assert wire.queued(c) == 0
+        }
+    }
+}
+
+test "returning before a parked recording clears asks for a retry without starting a file" {
+    provide {std.sys.Host,wire.Native,voice.Audio,voice.Opus,std.Unsafe} {
+        provide {std.sys.Threads.Live,std.os.Libc} {
+            let v = voice.idle()
+            let c = wire.memory_connection(.Secure,PIN)
+            defer wire.release(move c)
+            let a = Controls {rec:Recording {id:6,state:2,path:"/pending.wav"}}
+            park_controls(mut v,mut a)
+            let q = VoiceRequest {op:"voice",session:7,room:1,action:"record",on:true,record_id:8,path:"/new.wav"}
+            record_request(mut v,mut c,mut a,q,23)
+            assert a.rec.id == 8 && a.rec.state == 3 && a.rec.message.contains("Try again")
+            assert a.rec.path.is_empty() && !voice.recording(v) && wire.queued(c) == 0
+            wire.close(mut c)
+            voice.shutdown(move v)
+        }
+    }
+}
+
+priv fn check_parks(receipts: Atomic<u64>) {assert receipts.load(.Relaxed) == 3}
+priv layer Parked(move receipts: Atomic<u64>): Helper {
+    defer check_parks(receipts)
+    fn cancelled() -> bool {false}
+    fn request() -> Option<std.bytes.Bytes> {.None}
+    fn event(json: str) -> bool {
+        let q = std.json.decode<AudioStatus>(json) ?? {assert false;return false}
+        assert q.event == "parked" && q.test_id == 42 && q.session == 7
+        assert !q.mic && !q.sound && !q.testing
+        let _ = receipts.fetch_add(1,.Relaxed)
+        true
+    }
+}
+
+test "parking closes the capture device, test stream, whisper route and WAV" {
+    provide {std.sys.Host,wire.Native,voice.Audio,voice.Opus,std.Unsafe,Parked(Atomic.new(0u64))} {
+        assert (std.os.env("SDL_AUDIO_DRIVER") ?? "") == "dummy"
+        let root = std.os.env("BLOODY_TS_TEST_DIR") ?? ""
+        assert root.starts_with("/")
+        let path = "$root/handoff.wav"
+        let v = voice.init() ?? {assert false;return}
+        provide {std.sys.Threads.Live,std.os.Libc} {
+            let s = ts3session.new()
+            assert ts3session.helper(mut s,FRAME)
+            let c = wire.memory_connection(.Secure,PIN)
+            defer wire.release(move c)
+            for mode in ["ptt","whisper","test"] {
+                voice.handoff_capture(mut v,mode)
+                let a = Controls {room:1,monitor:true,hold:Hold {down:true}}
+                if mode == "whisper" {
+                    assert voice.begin_recording(mut v,path,false)
+                    a.rec = Recording {id:3,state:2,path:path.clone()}
+                }
+                let q = VoiceRequest {op:"voice",session:7,room:1,action:"park",test_id:42}
+                adjust(mut v,mut c,s,mut a,q,23)
+                assert voice.handoff_closed(v) && !a.hold.down && !a.monitor
+                if mode == "whisper" {assert a.rec.state == 3 && a.rec.message.contains("Switched")}
+            }
+            wire.close(mut c)
+            voice.shutdown(move v)
+        }
+    }
+}
+
+test "desktop microphone closes after silence or stalled capture and warns before cutting off continuous audio" {
+    provide {std.sys.Host,wire.Native,voice.Audio,voice.Opus,std.Unsafe} {
+        assert (std.os.env("SDL_AUDIO_DRIVER") ?? "") == "dummy"
+        let v = voice.init() ?? {assert false;return}
+        provide {std.sys.Threads.Live,std.os.Libc} {
+            voice.handoff_capture(mut v,"ptt")
+            assert voice.ptt(mut v,.Release)
+            voice.focus(mut v,false)
+            for mode in ["silence","stalled","filtered","speech","noise"] {
+                voice.processing(mut v,voice.Processing {noise:mode == "filtered",automatic_gain:true})
+                let a = Controls {room:1}
+                assert press(mut v,mut a.hold,true,0) && voice.capturing(v)
+                a.hold.id = 7
+                let busy = mode == "speech" || mode == "noise"
+                let end = if busy {4500u64} else if mode == "filtered" {600} else {500}
+                for i in 0..(end+1) {
+                    let t = i*20000000
+                    if mode == "stalled" {
+                        if i == 0 {voice.hold_input(mut v,"speech",t)}
+                    } else {voice.hold_input(mut v,mode,t)}
+                    if i%10 == 0 {renew(mut a.hold,t)}
+                    guard_hold(mut v,mut a,t)
+                    if i == 499 {assert voice.capturing(v)}
+                    if busy && i == 3999 {assert !a.hold.warned}
+                    if busy && i == 4000 {assert a.hold.warned && voice.warning_played(mut v)}
+                    if busy && i < end {assert voice.capturing(v)}
+                    if !a.hold.down {break}
+                }
+                assert a.changed && a.stopped_hold == 7 && !voice.capturing(v) && voice.microphone(v)
+                assert voice.last_speech(v) == 0 && !voice.warning_played(mut v)
+            }
+            voice.shutdown(move v)
+        }
+    }
+}

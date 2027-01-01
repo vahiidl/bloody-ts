@@ -1,0 +1,25 @@
+{
+  "start": "Iniciar o Bloody TS",
+  "offline": "Não conectado",
+  "online": "Conectado",
+  "desktopMic": "Microfone do sistema aberto",
+  "micWarning": "O microfone fecha em menos de 10 segundos. Solte e aperte de novo.",
+  "micClosed": "Microfone fechado. Aperte de novo para falar.",
+  "micOff": "Mic mudo",
+  "soundOff": "Som desligado",
+  "mic": "Microfone",
+  "sound": "Som",
+  "talking": "Falando",
+  "away": "Ausente",
+  "back": "Voltar",
+  "volume": "Volume",
+  "open": "Abrir",
+  "leave": "Desconectar",
+  "recent": "Favoritos",
+  "empty": "Salve um favorito no Bloody TS para conectar aqui.",
+  "unread": {
+    "one": "%1 mensagem não lida",
+    "many": "%1 mensagens não lidas",
+    "other": "%1 mensagens não lidas"
+  }
+}

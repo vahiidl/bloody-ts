@@ -1,0 +1,150 @@
+namespace ts3session
+
+// Test-only wire boundary. The bootstrap ACK leaves the driver in
+// AwaitingClientInit. Only an explicit later transition confirms the key.
+@derive(Copy, Eq) priv enum WireState { AwaitingClientInit, Secure }
+priv struct TestWire {
+    state: WireState = .AwaitingClientInit, attempts: u64 = 0, accepted: str = "", refuse: bool = false
+}
+
+priv fn TestWire.send_clientinit(mut w: TestWire, bytes: [u8]) -> bool {
+    w.attempts += 1
+    if w.refuse || w.state != .AwaitingClientInit || w.attempts != 1 { return false }
+    let text = std.bytes.to_str(bytes) ?? { return false }
+    if !text.starts_with("clientinit ") { return false }
+    w.accepted = text
+    true
+}
+
+priv fn open_fixture(mut s: Session, g: u64) {
+    let line = OPEN.replace("\"session\":1","\"session\":$g")
+    assert helper(mut s,line)
+    assert generation(s) == g && !ready(s)
+}
+
+// Only this test batch uses an inert marker. There is no socket or real
+// wire dependency and the public entry point has no credential parameter.
+priv fn stage_fixture(mut s: Session, g: u64, wire: TestWire) {
+    assert wire.state == .AwaitingClientInit
+    assert prepare_login(mut s,g,identity(),.Some("fixture only")) == .Queued
+    assert take_command(mut s) is .None && !ready(s)
+}
+
+priv fn submit_fixture(mut s: Session, g: u64, mut wire: TestWire) {
+    let .Some(bytes) = take_clientinit(mut s,g) else { assert false; return }
+    assert wire.send_clientinit(bytes)
+    assert submitted(mut s,g)
+    assert wire.attempts == 1 && wire.state == .AwaitingClientInit
+    let init = wire.accepted.clone()
+    assert init.starts_with("clientinit client_nickname=A\\s\\p\\sB client_version=3.?.?\\s[Build:\\s5680278000] client_platform=Linux")
+    assert init.contains("client_version_sign=fixture\\sonly client_key_offset=31")
+    assert take_clientinit(mut s,g) is .None && take_command(mut s) is .None
+    assert !ready(s) && client_id(s) is .None && take_event(mut s) is .None
+}
+
+priv fn synthetic(mut s: Session, g: u64) {
+    let wire = TestWire {}
+    open_fixture(mut s,g)
+    stage_fixture(mut s,g,wire)
+    submit_fixture(mut s,g,mut wire)
+    wire.state = .Secure
+    assert wire.state == .Secure && secure(mut s,g)
+    assert !ready(s) && take_event(mut s) is .None
+}
+
+test "login is one shot and only fresh Secure followed by membership connects" {
+    let s = new()
+    let wire = TestWire {}
+    open_fixture(mut s,1)
+    assert !secure(mut s,1) && !submitted(mut s,1)
+    assert awaiting_clientinit(mut s,2,identity()) == .Stale
+    assert take_clientinit(mut s,1) is .None
+    stage_fixture(mut s,1,wire)
+    assert !secure(mut s,1) && !submitted(mut s,1)
+    assert awaiting_clientinit(mut s,1,identity()) == .Stale
+    assert take_clientinit(mut s,2) is .None
+    let .Some(login) = take_clientinit(mut s,1) else { assert false; return }
+    assert take_clientinit(mut s,1) is .None && take_command(mut s) is .None
+    assert !secure(mut s,1) && !submitted(mut s,2)
+    assert wire.send_clientinit(login)
+    assert submitted(mut s,1) && !submitted(mut s,1)
+    assert !secure(mut s,2) && !ready(s)
+    assert awaiting_clientinit(mut s,1,identity()) == .Stale
+    assert take_clientinit(mut s,1) is .None && take_event(mut s) is .None
+    assert helper(mut s,SEND)
+    assert next_event(mut s).contains("Busy") && take_command(mut s) is .None
+    wire.state = .Secure
+    assert wire.state == .Secure && secure(mut s,1) && !secure(mut s,1)
+    assert !ready(s) && client_id(s) is .None && take_event(mut s) is .None
+    for cmd in [ENTER,ROOMS,INIT] { receive(mut s,1,cmd,100) }
+    assert !ready(s) && take_event(mut s) is .None
+    receive(mut s,1,"channellistfinished",100)
+    assert ready(s) && next_event(mut s).contains("\"event\":\"connected\"")
+    assert wire.attempts == 1 && !secure(mut s,1)
+    assert awaiting_clientinit(mut s,1,identity()) == .Stale
+    assert take_event(mut s) is .None && take_clientinit(mut s,1) is .None
+}
+
+test "no command is interpreted before fresh key confirmation" {
+    for phase in ["connecting","queued","held","submitted"] {
+        let s = new()
+        let wire = TestWire {}
+        open_fixture(mut s,1)
+        if phase != "connecting" { stage_fixture(mut s,1,wire) }
+        if phase == "held" { assert take_clientinit(mut s,1) is .Some(_) }
+        assert !secure(mut s,1)
+        if phase == "submitted" { submit_fixture(mut s,1,mut wire) }
+        receive(mut s,1,INIT,100)
+        assert generation(s) == 0 && client_id(s) is .None
+        assert next_event(mut s).contains("before key confirmation")
+        assert !submitted(mut s,1) && !secure(mut s,1)
+        assert take_event(mut s) is .None && take_clientinit(mut s,1) is .None
+    }
+}
+
+test "refused clientinit is never submitted or retried" {
+    let s = new()
+    let wire = TestWire {refuse:true}
+    open_fixture(mut s,1)
+    stage_fixture(mut s,1,wire)
+    let .Some(login) = take_clientinit(mut s,1) else { assert false; return }
+    assert !wire.send_clientinit(login)
+    lost(mut s,1)
+    assert !submitted(mut s,1) && !secure(mut s,1)
+    assert wire.attempts == 1 && wire.accepted.is_empty()
+    terminal(mut s)
+}
+
+test "setup deadline and cancellation discard each login stage across reconnect" {
+    for phase in ["queued","held","submitted"] {
+        for timeout in [true,false] {
+            let s = new()
+            let wire = TestWire {}
+            open_fixture(mut s,1)
+            tick(mut s,1,0)
+            stage_fixture(mut s,1,wire)
+            tick(mut s,1,29999999999)
+            if phase == "held" { assert take_clientinit(mut s,1) is .Some(_) }
+            if phase == "submitted" { submit_fixture(mut s,1,mut wire) }
+            if timeout { tick(mut s,1,30000000000) } else { cancel(mut s,1) }
+            terminal(mut s)
+            open_fixture(mut s,2)
+            assert take_clientinit(mut s,2) is .None
+            let fresh = TestWire {}
+            stage_fixture(mut s,2,fresh)
+            assert take_clientinit(mut s,1) is .None
+            submit_fixture(mut s,2,mut fresh)
+            assert !submitted(mut s,1) && !secure(mut s,1)
+            assert awaiting_clientinit(mut s,1,identity()) == .Stale
+            receive(mut s,1,INIT,100)
+            cancel(mut s,1)
+            lost(mut s,1)
+            tick(mut s,1,60000000000)
+            assert client_id(s) is .None && take_event(mut s) is .None
+            fresh.state = .Secure
+            assert fresh.state == .Secure && secure(mut s,2)
+            for cmd in [INIT,ROOMS,"channellistfinished",ENTER] { receive(mut s,2,cmd,101) }
+            assert ready(s) && next_event(mut s).contains("\"session\":2")
+        }
+    }
+}

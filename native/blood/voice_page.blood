@@ -1,0 +1,313 @@
+namespace sonora
+priv fn voice_close(a: App) -> Area {
+    let s = sizes(a)
+    area(a.width-edge_pad(s)-s.icon_button,(s.header-s.icon_button)/2,s.icon_button,s.icon_button)
+}
+priv fn voice_skip(a: App,i: i32) -> bool {
+    (i == V_FILTER && side_width(a) == 0) ||
+    (i == V_RETRY && a.audio.error.is_empty() && !a.audio.meter_failed) ||
+    (i == V_THRESHOLD && !a.audio.prefs.activation) ||
+    ((i == V_GLOBAL || i == V_KEY || i == V_RELEASE) && a.audio.prefs.activation) ||
+    (i == V_TEST && (!a.audio.sound || a.audio.meter_failed) && !a.audio.testing)
+}
+@derive(Copy) priv struct VoiceGrid {
+    x:i32,w:i32,h:i32,section:i32,monitor:i32,talk:i32,talk_h:i32,options:i32,devices:i32,device_h:i32,noise:i32,listen:i32,footer:i32,offset:i32,limit:i32
+}
+priv fn voice_grid(a:App) -> VoiceGrid {
+    let s = sizes(a)
+    let w = settings_width(a)
+    let retry = if voice_skip(a,V_RETRY) {0i32} else {s.button+s.gap}
+    let pad = card_padding(a)
+    let monitor = s.header+s.page_pad
+    let bar = if a.compact {64} else if a.lang.code != "en" && w < 580 {110} else {88}
+    let section = s.line+s.section_before+s.section_after
+    let talk = monitor+bar+section
+    let talk_h = if a.compact {48} else {64}
+    let options = talk+talk_h+s.face_gap+pad
+    let rows = if a.audio.prefs.activation {1i32} else {3}
+    let sep = 2*pad+section
+    let h = if a.lang.code != "en" && w < 580 && !a.compact {most(setting_height(a),s.line+2*s.caption+2*s.tight)} else {setting_height(a)}
+    let device_h = h+if w >= 560 {0i32} else {s.icon_button+s.tight}
+    let devices = options+rows*h+sep
+    let noise = devices+2*device_h+sep
+    let listen = noise+3*h+sep
+    let footer = listen+h+s.gap+pad
+    let limit = most(0,footer+retry+s.pad+s.frame-a.height)
+    let offset = std.num.clamp(a.audio.page_offset,0,limit)
+    VoiceGrid {x:settings_x(a),w,h,section,monitor:monitor-offset,talk:talk-offset,talk_h,
+        options:options-offset,devices:devices-offset,device_h,noise:noise-offset,listen:listen-offset,
+        footer:footer-offset,offset,limit}
+}
+priv fn voice_scroll(mut a:App,distance:i32) {
+    let g = voice_grid(a)
+    a.audio.page_offset = std.num.clamp(g.offset+distance,0,g.limit)
+}
+priv fn reveal_voice(mut a:App,i:i32) {
+    if i == V_DONE || i == V_FILTER {return}
+    for page in 1i32..=PAGE_ABOUT {if i == settings_target(page) {return}}
+    let s = sizes(a)
+    let b = voice_row(a,i)
+    let top = s.header+s.pad
+    let end = a.height-s.pad-s.frame
+    if b.y < top {voice_scroll(mut a,b.y-top)}
+    else if b.y+b.h > end {voice_scroll(mut a,b.y+b.h-end)}
+}
+priv fn voice_row(a:App,i:i32) -> Area {
+    if i == V_FILTER {return settings_search(a)}
+    if i == V_DONE {return voice_close(a)}
+    for page in 1i32..=PAGE_ABOUT {if i == settings_target(page) {return settings_tab(a,page)}}
+    let s = sizes(a)
+    let g = voice_grid(a)
+    if i == V_RETRY {
+        let w = least(g.w/2,s.add_width)
+        return area(g.x+g.w-w,g.footer,w,s.button)
+    }
+    if i == V_TEST {return area(g.x,g.monitor,g.w,g.talk-g.monitor-g.section)}
+    if i == V_PTT || i == V_ACTIVATION {
+        let gap = s.face_gap
+        let w = (g.w+2*s.card_inside-gap)/2
+        return area(g.x-s.card_inside+if i == V_PTT {0} else {w+gap},g.talk,w,g.talk_h)
+    }
+    if i == V_INPUT || i == V_OUTPUT || i == V_INPUT_GAIN || i == V_OUTPUT_GAIN {
+        let y = g.devices+if i == V_INPUT || i == V_INPUT_GAIN {0} else {g.device_h}
+        let stacked = g.device_h > g.h
+        let w = if stacked {least(320,g.w*65/100)} else {least(240,g.w*35/100)}
+        if i == V_INPUT || i == V_OUTPUT {return area(g.x+g.w-w,y,w,g.h)}
+        if stacked {return area(g.x,y+g.h,g.w,g.device_h-g.h)}
+        return area(g.x,y,g.w-w-s.gap,g.h)
+    }
+    let y = if i == V_NOISE {g.noise} else if i == V_LEVEL {g.noise+g.h} else if i == V_EVEN {g.listen} else if i == V_ECHO {g.noise+2*g.h}
+            else if i == V_GLOBAL {g.options+g.h} else if i == V_RELEASE {g.options+2*g.h} else {g.options}
+    area(g.x,y,g.w,g.h)
+}
+priv fn voice_control(a: App,i: i32) -> Area {
+    let b = voice_row(a,i)
+    let s = sizes(a)
+    let h = least(s.field,b.h-s.gap)
+    if i == V_EVEN || i == V_GLOBAL || i == V_ECHO || i == V_NOISE || i == V_LEVEL {return setting_switch(s,b)}
+    if i == V_THRESHOLD || i == V_INPUT_GAIN || i == V_OUTPUT_GAIN || i == V_RELEASE {
+        if (i == V_INPUT_GAIN || i == V_OUTPUT_GAIN) && b.w == settings_width(a) {
+            return area(b.x+s.gap,b.y,b.w-s.percent-2*s.gap,b.h)
+        }
+        let w = least(180,(b.w-s.percent)*if i == V_THRESHOLD {58} else {42}/100)
+        return area(b.x+b.w-w-s.percent-s.gap,b.y,w,b.h)
+    }
+    if i == V_TEST || i == V_KEY {
+        let w = least(b.w/2,most(s.add_width,a.columns.test_label+2*s.btn_pad))
+        let height = least(h,s.button)
+        return area(b.x+b.w-w,b.y+(b.h-height-if i == V_TEST {s.gap*2} else {0})/2,w,height)
+    }
+    area(b.x,b.y+(b.h-h)/2,b.w,h)
+}
+// Keep a title and its explanation together even in taller rows.
+priv fn voice_label(mut c: Canvas,b: Area,name: str,detail: str) needs {Native,std.Unsafe} {
+    let s = density(c.ui.compact)
+    let lines = b.h >= 2*s.line && !detail.is_empty()
+    let h = if lines {s.line} else {b.h}
+    let y = if lines {b.y+least(s.tight,(b.h-2*h)/2)} else {b.y}
+    ui_text(mut c,area(b.x,y,b.w,h),name,s.body,false,c.theme.ink,false)
+    if lines {ui_text(mut c,area(b.x,y+h,b.w,b.y+b.h-y-h),detail,s.small,false,c.theme.dim,false)}
+}
+priv fn voice_meter(mut c: Canvas,b: Area,value: u8) {
+    let s = density(c.ui.compact)
+    let y = b.y+b.h/2-s.tight
+    rounded(mut c,b.x,y,b.w,2*s.tight,s.tight,c.theme.border)
+    if value > 0 {rounded(mut c,b.x,y,most(s.dot,b.w*value.to_i32()/100),2*s.tight,s.tight,c.theme.live)}
+}
+priv fn press_voice_bar_in_settings(mut a: App,x: i32,y: i32) -> bool {
+    if press_unmute(mut a,x,y) {return true}
+    if !a.chat.connecting && link_area(a).has(x,y) {
+        if a.alerts.editing {finish_keywords(mut a,false)}
+        if a.guard.mode == "find" {find_close(mut a)} else {resume_editing(mut a)}
+        if a.chat.retry.room != 0 {stop_retry(mut a.chat);return true}
+        return dock_click(mut a,x,y,false,0)
+    }
+    if voice_live(a) && voice_button(a,-1).has(x,y) {board_open(mut a);return true}
+    if a.audio.recorder.state != 0 && record_stop_area(a).has(x,y) {recording_press(mut a,x,y);return true}
+    if a.audio.board.playing >= 0 && record_stop_area(a).has(x,y) {stop_board(mut a.audio);return true}
+    for i in 0i32..3 {
+        if i < 2 && !voice_controls(a) {continue}
+        if !voice_button(a,i).has(x,y) {continue}
+        if i == 2 {resume_editing(mut a)} else {voice_toggle(mut a.audio,i)}
+        return true
+    }
+    false
+}
+priv fn voice_indicator(v: VoicePanel,short: bool,error: str) -> str {
+    if v.room == 0 && v.testing && v.confirmed {return "Testing locally"}
+    if v.testing && !v.confirmed {return if short {"Please wait…"} else {"Wait before speaking…"}}
+    if v.testing {return if short {"Local test · Mic off"} else {"Testing locally · Mic off on server"}}
+    let state = if !v.mic {"Not testing"} else if v.held || v.prefs.activation {"Mic live"} else {"Not testing"}
+    if !error.is_empty() {return "$state · $error"}
+    if v.warning {return "$state · Under 10 s left · Release and press again"}
+    if !v.sound {return if short && state == "Not testing" {"Sound off"} else {"$state · Sound off"}}
+    if v.mic && (v.held || v.prefs.activation) {return "$state · Input ${v.level}%"}
+    state
+}
+priv fn voice_choice(mut c:Canvas,b:Area,title:str,note:str,glyph:str,on:bool,focus:bool) needs {Native,std.Unsafe} {
+    let s = density(c.ui.compact)
+    let t = c.theme
+    let over = hot(mut c,b,note)
+    let selected = on
+    if focus && c.ui.keyboard {ui_focus(mut c,b)}
+    fill(mut c,b,s.card_radius,row_color(t,selected,over,c.ui.down,t.card))
+    let dot = s.icon/2
+    let x = b.x+b.w-s.pad-dot
+    let y = b.y+b.h/2
+    rounded(mut c,x-dot,y-dot,2*dot,2*dot,dot,if on {t.accent} else {t.control})
+    rounded(mut c,x-dot+2,y-dot+2,2*dot-4,2*dot-4,dot-2,if on {t.panel.selected} else {t.card})
+    if on {rounded(mut c,x-dot/2,y-dot/2,dot,dot,dot/2,t.accent)}
+    let left = if b.w > 204 {s.pad+s.indent} else {s.gap}
+    if b.w > 204 {icon_at(mut c,glyph,b.x+s.pad,b.y+(b.h-s.large_icon)/2,s.large_icon.to_u64(),t.ink)}
+    let r = area(b.x+left,b.y,b.w-left-s.pad-s.icon-s.gap,b.h)
+    voice_label(mut c,r,title,if c.ui.compact || b.w < 280 {""} else {note.clone()})
+}
+priv fn voice_test_row(mut c:Canvas,a:App) needs {Native,std.Unsafe} {
+    let v:view VoicePanel = a.audio
+    let s = sizes(a)
+    let t = c.theme
+    let b = voice_row(a,V_TEST)
+    let button = voice_control(a,V_TEST)
+    let w = button.x-b.x-s.gap
+    let live = v.mic && (v.held || v.prefs.activation)
+    let status = if !v.key_error.is_empty() {v.key_error.clone()} else if v.save_failed {tr(c.lang,"Settings could not be saved")}
+        else if v.testing || live {tr(c.lang,voice_indicator(v,true,""))}
+        else if v.meter_failed {tr(c.lang,"Microphone unavailable")}
+        else if !a.focused {tr(c.lang,"Microphone check paused")}
+        else if v.measuring || v.mic {if v.level > 0 {tr(c.lang,"Your microphone works")} else {tr(c.lang,"Microphone level")}}
+        else {tr(c.lang,"Checking microphone…")}
+    let note = if v.meter_failed {tr(c.lang,"Check access and the input device.")} else if v.testing {tr(c.lang,"Only you hear the test.")}
+        else if live {tr(c.lang,"People in your channel can hear you.")} else if !v.sound {tr(c.lang,"Turn sound on to hear yourself.")}
+        else if w < 360 {tr(c.lang,"Speak to check your level.")} else {tr(c.lang,"Speak to check your level. Only you see this meter.")}
+    let label = area(b.x,if b.h > 88 {b.y+s.gap} else {button.y},w,button.h)
+    ui_text(mut c,area(b.x,label.y,w,if b.h >= 80 {s.line} else {label.h}),status,s.body,true,if v.meter_failed {t.alert} else {t.ink},false)
+    if b.h >= 80 {ui_text(mut c,area(b.x,label.y+s.line,w,most(s.caption,b.y+b.h-label.y-s.line-22)),note,s.small,false,t.dim,false)}
+    else {let _ = hot(mut c,label,note)}
+    voice_meter(mut c,area(b.x,b.y+b.h-if b.h >= 80 {24} else {14},b.w,12),v.level)
+    ui_button(mut c,button,if v.testing {tr(c.lang,"Stop test")} else {tr(c.lang,"Hear myself")},if v.testing {"danger"} else if voice_skip(a,V_TEST) {"disabled"} else {""},v.row == V_TEST)
+}
+
+priv fn voice_screen(mut c: Canvas,a: App) needs {Native,std.Unsafe} {
+    let t = c.theme
+    let v: view VoicePanel = a.audio
+    if !v.peer.is_empty() {speaker_screen(mut c,a);return}
+    if !a.alerts.page.is_empty() {alert_screen(mut c,a);return}
+    if v.board.page {board_screen(mut c,a);return}
+    if v.recorder.page {record_screen(mut c,a);return}
+    if v.whisper.page {whisper_screen(mut c,a);return}
+    settings_page(mut c,a,PAGE_VOICE)
+    let s = sizes(a)
+    let g = voice_grid(a)
+    let old_top = c.clip_top
+    let old_bottom = c.clip_bottom
+    c.clip_top = s.header
+    c.clip_bottom = a.height-s.frame
+    let va = v.prefs.activation
+    let check_row = voice_row(a,V_TEST)
+    settings_card(mut c,a,check_row.y,check_row.y+check_row.h)
+    voice_test_row(mut c,a)
+    if g.section > 0 {
+        let titles = [tr(c.lang,"How you talk"),tr(c.lang,"Devices"),tr(c.lang,"Clean up my voice"),tr(c.lang,"Listening (heading)")]
+        let tops = [g.talk,g.devices-card_padding(a),g.noise-card_padding(a),g.listen-card_padding(a)]
+        for j in 0..4 {
+            ui_text(mut c,area(g.x-s.card_inside,tops[j]-s.line-s.section_after,g.w,s.line),titles[j],s.sub,true,t.ink,false)
+        }
+    }
+    voice_choice(mut c,voice_row(a,V_PTT),tr(c.lang,"Push to talk"),tr(c.lang,"Hold a key while you speak"),"keyboard",!va,v.row == V_PTT)
+    voice_choice(mut c,voice_row(a,V_ACTIVATION),if g.w < 340 {tr(c.lang,"Automatic")} else {tr(c.lang,"Voice activation")},tr(c.lang,"Opens when you speak"),"talking",va,v.row == V_ACTIVATION)
+    settings_rows(mut c,a,g.options,g.options+if va {g.h} else {3*g.h})
+    settings_rows(mut c,a,g.devices,g.devices+2*g.device_h)
+    settings_rows(mut c,a,g.noise,g.noise+3*g.h)
+    settings_rows(mut c,a,g.listen,g.listen+g.h)
+    for i in [V_INPUT,V_OUTPUT] {
+        let b = voice_control(a,i)
+        let route = voice_value(v,i)
+        if (i == V_INPUT && v.prefs.input.is_empty()) || (i == V_OUTPUT && v.prefs.output.is_empty()) {
+            route = if route.starts_with("Automatic (") {phrase(c.lang,"Automatic ({device})",["device",route[11..route.len()-1].clone()])} else {tr(c.lang,route)}
+        }
+        let field = area(b.x+s.field_pad,b.y,b.w-s.field_pad-s.icon_button,b.h)
+        ui_field(mut c,b,v.menu == i || (v.row == i && c.ui.keyboard),false,true)
+        ui_text(mut c,field,route,s.body,false,t.ink,false)
+        if v.menu < 0 && paint_y(c,c.ui.y) && b.has(c.ui.x,c.ui.y) {c.ui.tip = route.clone();c.ui.anchor = b}
+        icon(mut c,"down",b.x+b.w-(s.icon_button+s.icon)/2,b.y+(b.h-s.icon)/2,t.dim)
+        let gain = if i == V_INPUT {V_INPUT_GAIN} else {V_OUTPUT_GAIN}
+        let volume = voice_row(a,gain)
+        if i == V_OUTPUT {setting_line(mut c,area(g.x,g.devices+g.device_h,g.w,g.h))}
+        let rail = voice_control(a,gain)
+        let n = if i == V_INPUT {v.prefs.input_gain} else {v.prefs.output_gain}
+        let label = if i == V_INPUT {if volume.w < 232 {tr(c.lang,"Mic")} else {tr(c.lang,"Microphone")}} else if volume.w < 192 {tr(c.lang,"Out")} else {tr(c.lang,"Speakers")}
+        let caption = if g.device_h > g.h {area(g.x,b.y,b.x-g.x-s.gap,b.h)} else {area(volume.x,volume.y,rail.x-volume.x-s.gap,volume.h)}
+        ui_text(mut c,caption,label,s.body,true,t.ink,false)
+        ui_text(mut c,area(volume.x+volume.w-s.percent,volume.y,s.percent,volume.h),unit_value(c.lang,"{n}%","$n"),s.body,false,t.dim,true)
+        ui_slider(mut c,rail,n.to_i32()/2,v.row == gain,true)
+    }
+    for i in [V_NOISE,V_LEVEL,V_ECHO,V_EVEN] {
+        let row = voice_row(a,i)
+        let _ = setting_row(mut c,row,i == V_NOISE || i == V_EVEN,true,false)
+        let name = if i == V_NOISE {if row.w < 290 {tr(c.lang,"Denoise")} else {tr(c.lang,"Reduce background noise")}} else if i == V_LEVEL {tr(c.lang,"Even out loud and quiet")} else if i == V_EVEN {tr(c.lang,"Even out voices")} else {tr(c.lang,"Reduce echo")}
+        let detail = if i == V_NOISE {tr(c.lang,"Soften fans, keyboards and street noise.")} else if i == V_LEVEL {tr(c.lang,"Adjust speech volume automatically.")} else if i == V_EVEN {tr(c.lang,"Balance voices before per-person volume.")} else {tr(c.lang,"Experimental · Reduce speaker feedback.")}
+        let label = area(row.x,row.y,row.w-s.switch_hit,row.h)
+        if a.compact || row.h < 2*s.line {let _ = hot(mut c,label,detail)}
+        voice_label(mut c,label,name,if a.compact {""} else {detail})
+        ui_switch(mut c,voice_control(a,i),if i == V_NOISE {v.prefs.noise} else if i == V_LEVEL {v.prefs.automatic_gain} else if i == V_EVEN {v.prefs.tone.even} else {v.prefs.echo_cancel},v.row == i,true)
+    }
+    let i = if va {V_THRESHOLD} else {V_RELEASE}
+    let row = voice_row(a,i)
+    if !va {
+        let _ = setting_row(mut c,voice_row(a,V_KEY),true,true,false)
+        let _ = setting_row(mut c,voice_row(a,V_GLOBAL),false,!a.x11 && !v.ask_talk,false)
+        setting_line(mut c,row)
+    }
+    let rail = voice_control(a,i)
+    let label = area(g.x,row.y,rail.x-g.x-s.gap,g.h)
+    let name = if va {tr(c.lang,"Open at")} else if label.w < 302 {tr(c.lang,"Release delay")} else {tr(c.lang,"Keep the mic open after release")}
+    let detail = if va {tr(c.lang,"Speak above this level to open the mic.")} else {tr(c.lang,"So your last word is not cut off.")}
+    if a.compact || label.w < 270 {let _ = hot(mut c,label,detail)}
+    voice_label(mut c,label,name,if a.compact || label.w < 270 {""} else {detail})
+    let value = if va {unit_value(c.lang,"{n}%","${v.prefs.threshold}")} else {unit_value(c.lang,"{n} ms","${v.prefs.release_ms}")}
+    ui_text(mut c,area(rail.x+rail.w,row.y,s.percent+s.gap,row.h),value,s.small,false,t.dim,true)
+    ui_slider(mut c,rail,if va {v.prefs.threshold.to_i32()} else {v.prefs.release_ms/5},v.row == i,true)
+    if !va {
+        let key = voice_control(a,V_KEY)
+        ui_text(mut c,area(g.x,key.y,key.x-g.x-s.gap,key.h),tr(c.lang,"Key"),s.body,true,t.ink,false)
+        ui_button(mut c,key,if v.picking {tr(c.lang,"Key or side button…")} else {voice_value(v,V_KEY)},"",v.row == V_KEY)
+        let bottom = voice_row(a,V_GLOBAL)
+        let right = bottom.x+bottom.w
+        if v.ask_talk {
+            ui_text(mut c,area(g.x,bottom.y,g.w-156,bottom.h),phrase(c.lang,"Use {key} in other apps?",["key",talk_trigger(v.prefs)]),s.body,true,t.ink,false)
+            ui_button(mut c,area(right-150,bottom.y,70,bottom.h),tr(c.lang,"No"),"",false)
+            ui_button(mut c,area(right-76,bottom.y,76,bottom.h),tr(c.lang,"Yes"),"primary",v.row == V_GLOBAL)
+        } else {
+            let copy = !v.desktop.lines[0].is_empty()
+            let label = area(g.x,bottom.y,g.w-s.switch_hit-if copy {72} else {0},bottom.h)
+            let hint = if v.desktop.manual[0] && v.desktop.note.is_empty() && hypr_mismatch(v.desktop) {phrase(c.lang,"Undo old key · {binding}",["binding",v.desktop.installed.clone()])}
+                else if v.desktop.manual[0] && v.desktop.note.is_empty() && v.desktop.installed.is_empty() {local_shortcut(c.lang,v,0,talk_trigger(v.prefs))}
+                else if !v.desktop.manual[0] && !v.desktop.error[0].is_empty() {phrase(c.lang,"{error} · Only in Bloody TS",["error",tr(c.lang,v.desktop.error[0])])}
+                else if !v.desktop.manual[0] && v.global_ready && !v.binding.is_empty() && v.portal_note.is_empty() {phrase(c.lang,"Hold {key} to talk from other windows.",["key",v.binding.clone()])}
+                else {tr(c.lang,voice_value(v,V_GLOBAL))}
+            let _ = hot(mut c,label,hint)
+            if copy {
+                let box = hypr_copy_box(a,bottom)
+                let can_edit = !v.desktop.config.is_empty()
+                let caption = if !can_edit {tr(c.lang,"Copy")} else if v.desktop.installed.is_empty() {tr(c.lang,"Add")} else {tr(c.lang,"Undo")}
+                let info = if !can_edit {hint.clone()} else {phrase(c.lang,"{caption} · {config} · {hint} · Ctrl+C to copy",["caption","$caption","config","${v.desktop.config}","hint","$hint"])}
+                let _ = hot(mut c,box,info)
+                ui_text(mut c,label,hint,s.small,false,t.ink,false)
+                ui_button(mut c,box,caption,"",false)
+            } else {voice_label(mut c,label,if g.w < 400 {tr(c.lang,"Use in other apps")} else {tr(c.lang,"Use in games and other apps")},if a.compact {""} else {hint})}
+            ui_switch(mut c,voice_control(a,V_GLOBAL),v.prefs.global_ptt,v.row == V_GLOBAL,true)
+        }
+    }
+    if !voice_skip(a,V_RETRY) {
+        let button = voice_row(a,V_RETRY)
+        ui_text(mut c,area(g.x,button.y,button.x-g.x-s.gap,button.h),if v.meter_failed {tr(c.lang,"Check mic access and the selected device.")} else {tr(c.lang,v.error)},s.small,false,t.warn,false)
+        ui_button(mut c,button,tr(c.lang,"Retry audio"),"",v.row == V_RETRY)
+    }
+    if g.limit > 0 {
+        let span = c.clip_bottom-c.clip_top
+        scrollbar(mut c,a,"voice",a.width-s.frame,c.clip_top,span,span,g.limit,g.offset)
+    }
+    c.clip_top = old_top
+    c.clip_bottom = old_bottom
+    if v.menu >= 0 {device_menu(mut c,a)}
+}

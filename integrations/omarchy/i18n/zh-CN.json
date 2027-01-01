@@ -1,0 +1,23 @@
+{
+  "start": "启动 Bloody TS",
+  "offline": "未连接",
+  "online": "已连接",
+  "desktopMic": "桌面麦克风已开启",
+  "micWarning": "麦克风将在 10 秒内关闭，请松开后再按。",
+  "micClosed": "麦克风已关闭，再按一次即可说话。",
+  "micOff": "麦克风已关闭",
+  "soundOff": "声音已关闭",
+  "mic": "麦克风",
+  "sound": "声音",
+  "talking": "正在说话",
+  "away": "离开",
+  "back": "返回",
+  "volume": "音量",
+  "open": "打开",
+  "leave": "断开连接",
+  "recent": "书签",
+  "empty": "在 Bloody TS 中保存书签后即可连接这里。",
+  "unread": {
+    "other": "%1 条未读消息"
+  }
+}

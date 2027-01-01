@@ -1,0 +1,35 @@
+namespace sonora
+priv fn paint_mail_row(mut c: Canvas,a: App,b: Area,i: u64,focus: bool) needs {Native,std.Unsafe} {
+    let v: view AdminView = a.chat.admin
+    if i >= v.records.len() {return}
+    let r: view AdminItem = v.records[i]
+    let t = c.theme
+    let s = sizes(a)
+    let line = most(s.line,a.metrics.line)
+    ui_row(mut c,list_box(s,b),t.floating,false,focus)
+    let y = b.y+(b.h-2*line)/2
+    let x = b.x+s.pad
+    let end = b.x+b.w
+    if !r.selected {fill(mut c,area(b.x,y+(line-s.gap)/2,s.gap,s.gap),s.gap/2,t.accent)}
+    let date = if r.stamp == 0 {""} else {local_visit(c.lang,r.stamp)}
+    let width = if date.is_empty() {0i32} else {least(b.w/2,shape_text(c.fonts,date,false,true).width+s.pad)}
+    ui_text(mut c,area(x,y,end-x-width,line),sender_label(a,r),s.body,!r.selected,t.ink,false)
+    ui_aligned(mut c,area(end-width,y,width,line),date,s.small,false,t.dim,false,true)
+    ui_text(mut c,area(x,y+line,end-x,line),r.title,s.body,false,if r.selected {t.dim} else {t.ink},false)
+}
+priv fn mail_actions(mut f: Flow,a: App,r: AdminItem) {
+    let s = sizes(a)
+    let reply = canonical_uid(r.uid) && relationship(a.chat,"${a.chat.pin}:${r.uid}") != "blocked"
+    let x = f.x
+    let h = most(f.line+s.tight,s.small_button)
+    f.y += s.gap
+    for slot in [MAIL_REPLY,MAIL_READ,MAIL_DELETE] {
+        if (slot == MAIL_REPLY && !reply) || (slot == MAIL_READ && r.selected) {continue}
+        let width = least(f.w,if slot == MAIL_READ {s.latest} else {s.col_action})
+        if x > f.x && x+width > f.x+f.w {f.y += h+s.gap;x = f.x}
+        let text = if slot == MAIL_REPLY {"Reply"} else if slot == MAIL_READ {"Mark as read"} else {"Delete…"}
+        f.items.push(Tile {slot,box:area(x,f.y,width,h),text,kind:if slot == MAIL_DELETE {"danger"} else {"neutral"}})
+        x += width+s.gap
+    }
+    f.y += h+s.block
+}

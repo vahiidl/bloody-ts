@@ -1,0 +1,139 @@
+namespace sonora
+priv fn inbox_post(mut h: Chat,scope: str,body: str,t: u64) {
+    post(mut h,Post {scope:scope.clone(),author:"Kai",sender:"Kai",body:body.clone(),at:t})
+}
+test "empty inbox opens from its shortcut and closes without an editor" {
+    provide {Unicode,Native,std.Unsafe} {
+        let a = find_fixture()?
+        let list: Vec<Background> = []
+        assert command_key(a,105,192) == "Inbox"
+        key_event(mut a,"Inbox",false,false,true,1)
+        find_refresh(mut a)
+        inbox_service(mut a,mut list)
+        assert inbox_active(a) && owner(a).is_empty() && inbox_layout(a).count == 0
+        inbox_key(mut a,"Escape",false,false)
+        assert a.guard.mode.is_empty()
+    }
+}
+test "inbox previews the latest message and keeps formatted mentions attached to the unread boundary" {
+    provide {Unicode,Native} {
+        let a = find_fixture()?
+        let scope = chat_scope(a.chat)
+        inbox_post(mut a.chat,scope,"First",1)
+        let body = "[b]@Riley[/b]"
+        inbox_post(mut a.chat,scope,body,2)
+        tag_mention(mut a.chat,Notice {event:"message",session:a.chat.session,kind:a.chat.kind.clone(),target:a.chat.target.clone(),uid:"Kai",body})
+        inbox_post(mut a.chat,scope,"Last",3)
+        let tags = inbox_group(a,a.chat,true)
+        assert tags.len() == 1 && tags[0].first == 2 && tags[0].body == "@Riley" && tags[0].tagged == 1
+        let rows = inbox_group(a,a.chat,false)
+        assert rows.len() == 1 && rows[0].body == "Last" && rows[0].count == 3
+        inbox_post(mut a.chat,scope,"Later",4)
+        inbox_ack(mut a.chat,rows[0])
+        assert inbox_count(a,a.chat) == 4
+        mark_unread(mut a.chat,2)
+        assert inbox_count(a,a.chat) == 3
+        let c = Canvas {shown:4,shown_scope:scope.clone()}
+        assert !record_present(mut a.chat,c)
+        destination(mut a.chat,"server","")
+        destination(mut a.chat,"room","1")
+        assert record_present(mut a.chat,c)
+        assert inbox_count(a,a.chat) == 0
+    }
+}
+test "inbox follows mute and channel overrides independently of do not disturb" {
+    provide {Unicode,Native} {
+        let a = find_fixture()?
+        let scope = scope_key(a.chat,"room","1")
+        inbox_post(mut a.chat,scope,"First",1)
+        a.alerts.prefs.dnd = true
+        assert inbox_count(a,a.chat) == 1
+        let pin = a.chat.pin.clone()
+        a.alerts.prefs.rules = [AlertRule {pin:pin.clone(),channel:0,mode:3}]
+        assert inbox_count(a,a.chat) == 0
+        a.alerts.prefs.rules.push(AlertRule {pin,channel:1,mode:1})
+        assert inbox_count(a,a.chat) == 1
+        a.alerts.prefs.rules[1].muted = true
+        assert inbox_group(a,a.chat,false).is_empty()
+    }
+}
+test "inbox switches to the right server without moving playback or joining another room" {
+    provide {Unicode,Native} {
+        let a = find_fixture()?
+        let b = find_fixture()?
+        b.chat.address = "second"
+        b.chat.profile = "0123456789abcdef0123456789abcdef"
+        b.silent = true
+        let here = a.chat.address.clone()
+        let key = scope_key(b.chat,"room","2")
+        inbox_post(mut b.chat,key,"First",2)
+        inbox_post(mut b.chat,key,"Later",3)
+        let server = server_scope(a.chat)
+        inbox_post(mut a.chat,server,"Older",1)
+        let list = [Background {state:b,helper:Helper {process:2},ready:SendReadiness {}}].to_vec()
+        let helper = Helper {process:1}
+        let ready = SendReadiness {}
+        refresh_badges(mut a,list)
+        inbox_open(mut a,false)
+        inbox_service(mut a,mut list)
+        assert a.deck.inbox.rows.len() == 2 && a.deck.inbox.total == 2
+        inbox_command(mut a,"open",0)
+        assert connection_switch(mut a,mut helper,mut ready,mut list,2)
+        inbox_arrive(mut a,3)
+        assert a.chat.profile == "0123456789abcdef0123456789abcdef"
+        assert a.chat.address == "second" && a.chat.joined == 1 && chat_scope(a.chat) == key && a.scroll_byte == 1
+        let _ = route_voice(mut a,helper,mut list)
+        assert a.deck.listening == here && voice_live(list[0].state) && a.silent
+        back_results(mut a)
+        inbox_service(mut a,mut list)
+        assert inbox_active(a) && a.deck.inbox.selected == 0
+        inbox_command(mut a,"read",1)
+        inbox_service(mut a,mut list)
+        assert list[0].state.chat.unread.is_empty() && inbox_count(a,a.chat) == 2 && a.deck.inbox.total == 0
+        inbox_command(mut a,"all",0)
+        inbox_service(mut a,mut list)
+        assert a.deck.inbox.rows.is_empty()
+    }
+}
+test "back from an unread jump restores the selected conversation and scrolled viewport" {
+    provide {Unicode,Native} {
+        let a = find_fixture()?
+        let list: Vec<Background> = []
+        a.width = 800
+        a.height = 760
+        for n in 0..15 {
+            let uid = "Peer$n"
+            let key = scope_key(a.chat,"direct",uid)
+            post(mut a.chat,Post {scope:key,author:uid.clone(),sender:uid,body:"Hello",at:n+1})
+        }
+        inbox_open(mut a,false)
+        inbox_service(mut a,mut list)
+        assert a.deck.inbox.rows.len() == 15
+        inbox_move(mut a,10,false)
+        let top = a.deck.inbox.top
+        assert top > 0
+        let scope = a.deck.inbox.rows[10].scope.clone()
+        inbox_command(mut a,"open",10)
+        inbox_arrive(mut a,50)
+        assert chat_scope(a.chat) == scope && a.chat.kind == "past"
+        back_results(mut a)
+        inbox_service(mut a,mut list)
+        assert a.deck.inbox.top == top && a.deck.inbox.rows[a.deck.inbox.selected.to_u64()].scope == scope
+    }
+}
+test "temporary quiet keeps unread messages with their own server and private UID" {
+    provide {Unicode,Native} {
+        let a = find_fixture()?
+        let h = a.chat.clone()
+        h.pin = "other"
+        inbox_post(mut h,scope_key(h,"direct","Kai"),"Hi",1)
+        a.alerts.prefs.pauses.push(QuietPeriod {key:"${a.chat.pin}/direct/Kai",label:"Kai"})
+        assert inbox_loud(a,h)
+        a.alerts.prefs.pauses.push(QuietPeriod {key:"other/direct/Kai",label:"Kai"})
+        assert inbox_count(a,h) == 1 && !inbox_loud(a,h) && inbox_group(a,h,false)[0].quiet
+        inbox_post(mut h,chat_scope(h),"Hello",2)
+        assert inbox_loud(a,h)
+        a.alerts.prefs.pauses.push(QuietPeriod {key:"other/1",label:"Lobby"})
+        assert inbox_count(a,h) == 2 && !inbox_loud(a,h)
+    }
+}

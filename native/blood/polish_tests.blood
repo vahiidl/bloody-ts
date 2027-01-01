@@ -1,0 +1,127 @@
+namespace sonora
+
+test "prefilled nickname is selected once and typing replaces it" {
+    provide {Unicode} {
+        let a = server_app()
+        show_home(mut a)
+        show_servers(mut a)
+        a.home.nickname = "Guest"
+        activate_server(mut a,ADD_SERVER,1)
+        let _ = bind_editor(mut a)
+        show_servers(mut a)
+        server_key(mut a,"Tab",false,2)
+        assert bind_editor(mut a)
+        assert a.editor.anchor == 0 && a.editor.caret == 5 && !a.home.prefilled
+        replace_text(mut a,"Riley")
+        assert a.home.name == "Riley"
+        focus_slot(mut a,SLOT_ADDRESS)
+        let _ = bind_editor(mut a)
+        focus_slot(mut a,SLOT_NAME)
+        let _ = bind_editor(mut a)
+        replace_text(mut a,"2")
+        assert a.home.name == "Riley2"
+    }
+}
+
+test "visited bookmarks appear once with visit details and keep their card target" {
+    let a = server_app()
+    a.chat.saved = [Saved {address:"one.invalid",name:"Robin",bookmark:true},
+        Saved {address:"voice.teamspeak.com",name:"Riley",bookmark:true,pin:TEST_PIN,visited:123},
+        Saved {address:"two.invalid",name:"Ava",pin:TEST_PIN,visited:99}]
+    let sections = home_sections(a)
+    assert sections.marks == [0u64,1] && sections.recent == [2u64] && sections.official == [PUBLIC+1,PUBLIC+2]
+    for width in [246i32,980] {
+        let f = Flow {x:0,y:0,w:width,line:20,ctl:36}
+        server_cards(mut f,a,sections.marks,0)
+        assert f.items[0].kind == "card" && f.items[3].kind == "recent"
+        assert f.items[3].id == 1 && f.items[4].slot == CARD+2 && f.items[3].box.h == sizes(a).list_row && f.items[4].box.h == f.items[3].box.h && f.items[4].box.y == f.items[3].box.y
+        if width == 980 {assert f.items[0].box.h == f.items[3].box.h}
+    }
+    a.home.selection = 1
+    edit_saved(mut a,BOOKMARK)
+    assert home_sections(a).recent == [1u64,2]
+    assert a.chat.saved[1].visited == 123 && a.chat.saved[1].pin == TEST_PIN
+}
+
+test "visible name collisions count distinct senders and clear with the viewport" {
+    provide {Unicode} {
+        let d = Directory {}
+        let h = connected(mut d)?
+        assert receive(mut h,mut d,family_roster()?)?
+        let a = App {manager:true,d,chat:h,width:800,height:740}
+        assert needs_code(roster_names(a,plan(a)),"Sam")
+        a.height = 400
+        let names = roster_names(a,plan(a))
+        assert !needs_code(names,"Sam")
+        assert receive(mut a.chat,mut a.d,Notice {event:"message",session:7,uid:"b",kind:"room",target:"1",author:"Sam",body:"first"})?
+        assert receive(mut a.chat,mut a.d,Notice {event:"message",session:7,uid:"c",kind:"room",target:"1",author:"Sam",body:"second"})?
+        let row = LineRef {index:0,start:0,end:0,header:true}
+        message_names(mut names,a.chat,[row.clone(),row.clone()])
+        assert !needs_code(names,"Sam")
+        message_names(mut names,a.chat,[LineRef {index:1,start:0,end:6,header:false}])
+        assert !needs_code(names,"Sam")
+        message_names(mut names,a.chat,[LineRef {index:1,start:0,end:0,header:true}])
+        assert needs_code(names,"Sam") && !needs_code(names,"Alice")
+        assert post_name(a.chat.posts[0]) == "Sam" && a.chat.posts[0].author == actor(1,"b","Sam")
+        assert a.chat.posts[1].sender == "c"
+        assert review_identity(a.chat,"direct/7/b").code == "[${badge(1,"b")}]"
+    }
+}
+
+test "accepted delivery is quiet while failures and pending delivery remain visible" {
+    provide {Unicode} {
+        let d = Directory {}
+        let h = connected(mut d)?
+        edit_chat(mut h,"Message",false)
+        send_chat(mut h,1,false)
+        assert h.posts[0].sender == "a" && h.posts[0].nickname == "Alice"
+        assert delivery_note(h.posts[0].state) == "Pending"
+        assert receive(mut h,mut d,Notice {event:"sent",session:7,id:h.pending.id})?
+        assert h.posts[0].state == "Server accepted" && delivery_note(h.posts[0].state).is_empty()
+        for state in ["Not sent","Not confirmed"] {assert delivery_note(state) == state}
+    }
+}
+
+test "composer hints fit whole shortcuts even when a byte count needs space" {
+    provide {Native,std.Unsafe} {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {}
+        defer close_fonts(c)
+        assert fonts(mut c,lib)
+        let a = server_app()
+        a.width = 800
+        let width = composer(a).w
+        assert !show_byte_count(0) && !show_byte_count(921)
+        assert show_byte_count(922) && show_byte_count(1024) && show_byte_count(1025)
+        for w in [0i32,100,180,width-100,width,900] {
+            let hint = composer_hint(c,w)
+            assert hint.is_empty() || hint.ends_with("Send") || hint.ends_with("New line") || hint.ends_with("Review")
+            assert shape_text(c.fonts,hint,false,true).width <= w
+        }
+        assert !composer_hint(c,width).is_empty() && composer_hint(c,900).ends_with("Review")
+    }
+}
+
+test "initials use letters and digits and skip decorative tokens" {
+    assert initials("TeamSpeak ]I[ Server") == "TS"
+    assert initials("[Studio]") == "S" && initials("#1") == "1"
+    assert initials("7 Hills") == "7H"
+    assert initials("!!! ---") == ""
+    assert initials("Žlutý Vítr") == "ŽV"
+}
+
+test "direct nickname labels follow the roster even if a message names someone else" {
+    provide {Unicode} {
+        let d = Directory {}
+        let h = connected(mut d)?
+        let a = App {manager:true,d,chat:h}
+        choose(mut a,2)
+        assert receive(mut a.chat,mut a.d,Notice {event:"message",session:7,uid:"b",kind:"room",target:"1",author:"Alice",body:"hello"})?
+        assert a.chat.peer == "Alice" && direct_name(a) == "Bob"
+        let names = roster_names(a,plan(a))
+        assert !needs_code(names,"Alice")
+        assert a.chat.target == "b" && a.chat.live.get(chat_scope(a.chat))? == actor(1,"b","Bob")
+    }
+}

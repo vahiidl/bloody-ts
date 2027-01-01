@@ -1,0 +1,103 @@
+namespace sonora
+test "typing is opt in, scoped, expires and cannot replace a queued send" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        let e = Notice {event:"signal",session:1,uid:"Kai",author:"Kai",id:4,room:1,body:"t"}
+        let _ = bind_editor(mut a)
+        replace_text(mut a,"test")
+        composing(mut a,10)
+        assert !a.signals.prefs.send_typing && a.signals.queued.id == 0
+        assert signal_option(mut a,"send_typing")
+        composing(mut a,10)
+        assert signal_output(mut a).contains("\"room\":1")
+        composing(mut a,100)
+        assert a.signals.queued.id == 0
+        assert receive_signal(mut a,e) && typing_label(a).contains("Kai")
+        assert signal_tick(mut a,5000000000) && typing_label(a).is_empty()
+        e.id = 5
+        assert !receive_signal(mut a,e)
+        e.id = 4
+        e.room = 0
+        assert receive_signal(mut a,e) && typing_label(a).is_empty()
+        assert signal_option(mut a,"show_typing") && !receive_signal(mut a,e)
+        a.chat.outbound = "reserved"
+        composing(mut a,5000000100)
+        assert a.signals.queued.id == 0 && a.chat.outbound == "reserved" && a.chat.posts.is_empty()
+    }
+}
+test "reaction updates are idempotent and reject stale, ambiguous, unknown and cross-chat events" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        let e = Notice {event:"message",session:1,kind:"room",target:"1",uid:"Kai",author:"Kai",body:"Sunrise",at:10}
+        assert receive(mut a.chat,mut a.d,e)?
+        let unread = unread_total(a.chat)
+        let key = a.chat.posts[0].fingerprint.clone()
+        let r = Notice {event:"signal",session:1,room:1,uid:"Kai",id:4,author:"Kai",body:"a.10.$key.joy"}
+        assert receive_signal(mut a,r) && !receive_signal(mut a,r)
+        assert a.chat.posts.len() == 1 && a.chat.posts[0].reactions.len() == 1 && unread_total(a.chat) == unread && a.library.chips.is_empty()
+        r.body = "r.10.$key.joy"
+        r.room = 0
+        assert !receive_signal(mut a,r)
+        r.room = 1
+        assert receive_signal(mut a,r) && !receive_signal(mut a,r)
+        for bad in ["a.10.$key.unknown_face","a.22.$key.joy","a.10.x.joy"] {
+            r.body = bad.clone()
+            assert !receive_signal(mut a,r)
+        }
+        assert receive(mut a.chat,mut a.d,e)?
+        r.body = "a.10.$key.joy"
+        assert !receive_signal(mut a,r) && a.chat.posts[0].reactions.is_empty()
+    }
+}
+test "a reaction survives only with its precise history row even when markup renders identically" {
+    provide {LocalDB,std.os.Libc,std.sys.Host,Native,std.Unsafe,Unicode} {
+        let tmp = std.r#test.TempDir.new()?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let a = find_fixture()?
+        a.start.store = "${tmp.path()}/bloody-ts/servers.json"
+        a.library.action = "enable"
+        let _ = service_library(mut a)
+        a.messages = MessageUI {session:1,scope:chat_scope(a.chat)}
+        for text in ["Sunrise","[b]Sunrise[/b]"] {
+            let e = Notice {event:"message",session:1,kind:"room",target:"1",uid:"Kai",author:"Kai",body:text.clone(),at:10}
+            assert receive(mut a.chat,mut a.d,e)?
+            retain_accepted(mut a,e)
+        }
+        react(mut a,1,"joy")
+        assert signal_output(mut a).contains(".joy")
+        assert receive_signal(mut a,Notice {event:"signal_ack",session:1,id:1})
+        let _ = service_library(mut a)
+        let b = find_fixture()?
+        b.start.store = a.start.store.clone()
+        let _ = service_library(mut b)
+        assert b.chat.earlier.rows.len() == 2
+        assert displayed_post(b.chat,0).reactions.len() == 1 && displayed_post(b.chat,1).reactions.is_empty()
+        assert reaction_groups(b,displayed_post(b.chat,0))[0].mine
+        assert signal_option(mut b,"reactions") && !visible_reactions(b,displayed_post(b.chat,0))
+        b.library.action = "delete"
+        let _ = service_library(mut b)
+        assert b.chat.earlier.rows.is_empty()
+    }
+}
+test "reaction limits leave removal available and a changed pointer target sends nothing" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        a.messages = MessageUI {session:1,scope:chat_scope(a.chat)}
+        let e = Notice {event:"message",session:1,kind:"room",target:"1",uid:"Kai",author:"Kai",body:"Sunrise",at:10}
+        assert receive(mut a.chat,mut a.d,e)?
+        for name in ["joy","tada","thumbsup","fire","heart"] {
+            a.chat.posts[0].reactions.push(Reaction {name:name.clone(),uid:a.chat.uid.clone(),author:"You"})
+        }
+        react(mut a,1,"wave")
+        assert a.signals.queued.id == 0 && a.chat.status.contains("limit")
+        a.messages.hits.push(ReactionHit {box:area(10,10,40,20),number:1,name:"joy"})
+        assert reaction_press(mut a,15,15,true)
+        a.messages.hits[0].name = "tada"
+        assert reaction_press(mut a,15,15,false) && a.signals.queued.id == 0
+        react(mut a,1,"joy")
+        assert a.signals.queued.body.starts_with("r.")
+        a.focused = false
+        let _ = signal_tick(mut a,1)
+        assert a.signals.queued.id == 0
+    }
+}

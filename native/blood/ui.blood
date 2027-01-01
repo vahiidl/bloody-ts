@@ -1,0 +1,508 @@
+namespace sonora
+// Hover is presentation-only. Never use these rectangles to authorize an
+// action. Input still goes through published rows and the draft guards.
+struct Ui {
+    resize:bool = false, bars:Vec<ScrollBar> = [], bar_hot:Area = area(0,0,0,0),
+    cues:Cues = Cues {},
+    tooltip:Area = area(0,0,0,0), bad:Area = area(0,0,0,0), row:Area = area(0,0,0,0),
+    hovered_end:i32 = -1, row_hot:bool = false,
+    scheme: i32 = 0, desktop: Option<Theme> = .None,
+    short: str = "", value: str = "",
+    clear: Area = area(0,0,0,0), close: Area = area(0,0,0,0), keyboard: bool = false,
+    tab: i32 = -1, selected: Area = area(0,0,0,0), tips: bool = false,
+    toggle: Area = area(0,0,0,0), last_toggle: Area = area(0,0,0,0), state: i32 = 0, prior: i32 = 0, flipped: i32 = 0,
+    layer: Area = area(0,0,0,0), slider: Area = area(0,0,0,0),
+    text: bool = false, hand: bool = false,
+    compact: bool = false,
+    x: i32 = -1, y: i32 = -1, down: bool = false, tip: str = "", tip_right:i32 = 0,
+    items: Vec<Area> = [], anchor: Area = Area {x:0,y:0,w:0,h:0}
+}
+priv fn area(x: i32,y: i32,w: i32,h: i32) -> Area {Area {x,y,w,h}}
+priv fn inset(b: Area,n: i32) -> Area {area(b.x+n,b.y+n,b.w-2*n,b.h-2*n)}
+priv fn ui_begin(mut u: Ui) {
+    u.items.clear();u.resize = false;u.bars.clear();u.bar_hot = area(0,0,0,0)
+    u.cues.rows.clear();u.cues.marks.clear();u.cues.flash = area(0,0,0,0);u.cues.drag = u.cues.flash
+    u.hovered_end = -1;u.row_hot = false
+    u.short = "";u.value = ""
+    u.tab = -1;u.selected = area(0,0,0,0)
+    u.bad = u.selected;u.tooltip = u.selected;u.row = u.selected
+    u.clear = u.selected;u.close = u.selected
+    u.state = 0;u.flipped = 0
+    u.layer = area(0,0,0,0);u.slider = u.layer
+    u.text = false;u.hand = false
+    u.tip = "";u.tip_right = 0
+}
+// Global shortcuts such as F4 open a view without navigating its controls.
+priv fn keyboard_focus(was:bool,key:str) -> bool {
+    key == "Tab" || key == "Up" || key == "Down" || key == "Left" || key == "Right" ||
+    key == "PageUp" || key == "PageDown" || key == "Home" || key == "End" ||
+    (was && (key == "Space" || key == "Return"))
+}
+priv fn ui_motion(mut u: Ui,ev: [u64]) -> bool {
+    let kind = ev[0] & 0xffffffff
+    let leave = lost_surface(kind)
+    if !leave && kind != 0x400 && kind != 0x401 && kind != 0x402 {return false}
+    let x = if leave {-1i32} else {coord((ev[3] >> 32).to_u32())}
+    let y = if leave {-1i32} else {coord((ev[4] & 0xffffffff).to_u32())}
+    let down = !leave && ((kind == 0x401 && (ev[3]&255) == 1) || (kind == 0x400 && (ev[3] & 1) != 0))
+    let changed = u.down != down
+    for b in u.items {
+        if b.has(x,y) != b.has(u.x,u.y) {changed = true; break}
+    }
+    u.x = x; u.y = y; u.down = down
+    changed
+}
+priv fn hot(mut c: Canvas,b: Area,tip: str) -> bool {
+    c.ui.items.push(b)
+    if !b.has(c.ui.x,c.ui.y) || !paint_y(c,c.ui.y) {return false}
+    c.ui.hand = true
+    if !tip.is_empty() {c.ui.tip_right = 0;c.ui.tip = tip.clone(); c.ui.anchor = b}
+    true
+}
+priv fn fill(mut c: Canvas,b: Area,r: i32,color: u32) {
+    rounded(mut c,b.x,b.y,b.w,b.h,r,color)
+}
+priv fn ui_focus(mut c: Canvas,b: Area) {
+    if !c.ui.keyboard {return}
+    let s = density(c.ui.compact)
+    fill(mut c,inset(b,0-2*s.focus),s.radius+2*s.focus,c.theme.accent)
+    fill(mut c,inset(b,0-s.focus),s.radius+s.focus,c.theme.canvas)
+}
+priv fn ui_run(fonts: [Font],text: str,bold: bool,w: i32) -> Run needs {Native,std.Unsafe} {
+    clipped_run(fonts,text,bold,w,false,14)
+}
+priv fn clipped_run(fonts: [Font],text: str,bold: bool,w: i32,track: bool,emoji: u64) -> Run needs {Native,std.Unsafe} {
+    let uncached = ChatGlyphs {}
+    clipped_cached(fonts,text,bold,w,track,emoji,mut uncached)
+}
+priv fn clipped_cached(fonts: [Font],text: str,bold: bool,w: i32,track: bool,emoji: u64,mut cache: ChatGlyphs) -> Run needs {Native,std.Unsafe} {
+    let run = shape_with_cache(fonts,text,bold,false,track,emoji,mut cache)
+    if run.width <= w {return run}
+    let stops = review_stops(text)
+    let low = 0u64
+    let high = stops.len()-1
+    while low < high {
+        let mid = (low+high+1)/2
+        let prefix = text[0..stops[mid]].clone()
+        if shape_sized(fonts,"$prefix…",bold,true,false,emoji).width <= w {low = mid}
+        else {high = mid-1}
+    }
+    low = ellipsis_prefix(text,stops,low)
+    let prefix = text[0..stops[low]].clone()
+    let clipped = shape_sized(fonts,"$prefix…",bold,false,track,emoji)
+    clipped.clipped = true
+    clipped
+}
+// Widths used to lay out adjacent labels share the font cache lifetime.
+// Avoid reshaping every visible author and count on each scroll or keystroke.
+priv fn column_width(mut c: Canvas,text: str,px: i32,bold: bool) -> i32 needs {Native,std.Unsafe} {
+    let key = "measure/$px/$bold/$text"
+    if c.cache.get_view(key) is .Some(run) {return run.width}
+    let s = density(c.ui.compact)
+    let w = if px == s.small && !c.styles.is_empty() {shape_text(c.styles[0],text,bold,true).width}
+        else if px != s.body && px == s.sub && c.styles.len() > 1 {shape_text(c.styles[1],text,bold,true).width}
+        else {shape_text(c.fonts,text,bold,true).width}
+    if c.cache.len() < 2048 && text.len() <= 256 {c.cache.insert(key,Run {width:w,measure:true})}
+    w
+}
+// Cache the final ellipsis as well as the raster. No reshaping on hover.
+priv fn ui_text(mut c: Canvas,b: Area,text: str,px: i32,bold: bool,ink: u32,center: bool) needs {Native,std.Unsafe} {
+    ui_aligned(mut c,b,text,px,bold,ink,center,false)
+}
+priv fn ui_aligned(mut c: Canvas,b: Area,text: str,px: i32,bold: bool,ink: u32,center: bool,right: bool) needs {Native,std.Unsafe} {
+    aligned_label(mut c,b,text,px,bold,ink,center,right,false)
+}
+priv fn aligned_label(mut c: Canvas,b: Area,text: str,px: i32,bold: bool,ink: u32,center: bool,right: bool,middle:bool) needs {Native,std.Unsafe} {
+    if text.is_empty() || b.w <= 0 || b.h <= 0 {return}
+    let s = density(c.ui.compact)
+    let key = label_shape(mut c,b.w,text,px,bold,middle)
+    let .Some(run) = c.cache.get_view(key) else {return}
+    let overflow = run.clipped
+    if overflow && c.lang.code != "en" && !middle {
+        // Use the second line only if both complete lines fit. This keeps
+        // dynamic chat names on the normal single-line middle elision path.
+        let line = s.caption
+        if b.h >= line*2 && b.w >= 72 && text.len() < 512 {
+            let at = 0u64
+            let diff = b.w
+            let tail = 0u64
+            for i in review_stops(text) {
+                if i == 0 || i == text.len() || !wrap_here(text,i) {continue}
+                let split = if text.byte(i-1) == 32 {i-1} else {i}
+                if split == 0 {continue}
+                let left = column_width(mut c,text[0..split].clone(),s.small,bold)
+                let rest = column_width(mut c,text[i..text.len()].clone(),s.small,bold)
+                if most(left,rest) <= b.w && most(left,rest)-least(left,rest) < diff {
+                    diff = most(left,rest)-least(left,rest)
+                    at = split
+                    tail = i
+                }
+            }
+            if at != 0 {
+                let top = b.y+b.h/2-line
+                ui_aligned(mut c,area(b.x,top,b.w,line),text[0..at].clone(),s.small,bold,ink,center,right)
+                ui_aligned(mut c,area(b.x,top+line,b.w,line),text[tail..text.len()].clone(),s.small,bold,ink,center,right)
+                return
+            }
+        }
+        if px > s.small {
+            ui_aligned(mut c,b,text,s.small,bold,ink,center,right)
+            return
+        }
+    }
+    let .Some(run) = c.cache.get_view(key) else {return}
+    if run.clipped {
+        let hand = c.ui.hand
+        let _ = hot(mut c,b,text)
+        c.ui.hand = hand
+    }
+    let x = if right {b.x+b.w-run.width} else if center {b.x+(b.w-run.width)/2} else if c.lang.rtl {b.x} else {run_origin(b.x,b.w,run)}
+    let baseline = b.y+b.h/2+(effective_type(c).body*px*5+7*s.body)/(14*s.body)
+    let color = if ink == c.theme.dim {side_text(c,b)} else {ink}
+    draw_label(mut c,x,baseline,b,color,run)
+}
+// Labels and nested actions use the actual row underneath. Animation
+// frames or other colours fall back to the palette-wide safe contrast.
+priv fn row_state(v:Surface,color:u32) -> bool {
+    color == v.pressed || color == v.selected || color == v.over || color == v.held
+}
+priv fn strong_fill(v:Surface,color:u32) -> bool {
+    row_state(v,color) || color == v.button || color == v.rolling || color == v.down
+}
+priv fn side_text(c:Canvas,b:Area) -> u32 {
+    let x = b.x+b.w/2
+    let y = b.y+b.h/2
+    let t:view Theme = c.theme
+    if x < 0 || y < 0 || x >= c.width || y >= c.height || c.pixels.is_empty() {return t.dim}
+    let color = c.pixels[(y*c.width+screen_x(c,x,1)).to_u64()] & 0xffffff
+    if color == t.canvas || color == t.side || color == t.card || color == t.floating || color == t.here ||
+        color == t.ground.hover || color == t.sheet.hover || color == t.panel.hover || color == t.popup.hover || color == t.dock.hover {return t.plain_dim}
+    if strong_fill(t.sheet,color) {return t.sheet.secondary}
+    if strong_fill(t.ground,color) {return t.ground.secondary}
+    if strong_fill(t.panel,color) {return t.panel.secondary}
+    if strong_fill(t.popup,color) {return t.popup.secondary}
+    if strong_fill(t.dock,color) {return t.dock.secondary}
+    t.dim
+}
+// Resolve controls on the surface beneath them, including nested row actions.
+priv fn control_surface(c:Canvas,b:Area) -> Surface {
+    let x = b.x+b.w/2
+    let y = b.y+b.h/2
+    let t = c.theme
+    if x < 0 || y < 0 || x >= c.width || y >= c.height || c.pixels.is_empty() {return t.sheet}
+    let color = c.pixels[(y*c.width+screen_x(c,x,1)).to_u64()] & 0xffffff
+    if color == t.panel.hover || row_state(t.panel,color) {return t.panel}
+    if color == t.ground.hover || row_state(t.ground,color) {return t.ground}
+    if color == t.popup.hover || row_state(t.popup,color) {return t.popup}
+    if color == t.dock.hover || row_state(t.dock,color) {return t.dock}
+    roles_on(t,color)
+}
+priv fn ui_button(mut c: Canvas,b: Area,title: str,style: str,focus: bool) needs {Native,std.Unsafe} {
+    let s = density(c.ui.compact)
+    let t = c.theme
+    let surface = control_surface(c,b)
+    let enabled = style != "disabled"
+    let over = enabled && hot(mut c,b,"")
+    if focus && enabled && c.ui.keyboard {ui_focus(mut c,b)}
+    let primary = style == "primary"
+    let outlined = style == "danger_outline"
+    let danger = style == "danger" || outlined
+    let ink = if !enabled {t.faint} else if primary {t.on_accent} else if danger && over && !outlined {t.on_alert} else if danger {t.alert} else {t.ink}
+    let bg = if !enabled {t.raised} else if primary && over {t.accent_hover} else if primary {t.accent}
+        else if style == "tab_selected" {if over {t.chosen_hover} else {t.chosen}} else if style == "tab" {if over {t.hover} else {t.floating}}
+        else if danger {t.alert} else if over {surface.rolling} else {surface.button}
+    fill(mut c,b,s.radius,if over && c.ui.down && !outlined {if primary || danger {pressed_color(bg,ink)} else {surface.down}} else {bg})
+    if danger && (!over || outlined) {fill(mut c,inset(b,s.hair),s.radius-s.hair,if over {pressed_color(t.floating,t.alert)} else {t.floating})}
+    if !title.is_empty() && b.w > 2*s.tight && b.h > 2*s.tight {
+        let inner = inset(b,s.tight)
+        // Arabic descenders need space below the Latin baseline, especially
+        // in Compact filter buttons. Keep the same horizontal padding.
+        let base = least(inner.h,inner.h/2+effective_type(c).body*5/14)
+        if c.lang.rtl {
+            inner.y = b.y+1
+            inner.h = b.h-2
+            base = inner.h/2+effective_type(c).body/4
+        }
+        action_label(mut c,inner,title,ink,base,false)
+    }
+}
+priv fn ui_icon(mut c: Canvas,b: Area,name: str,tip: str,style: str,focus: bool) {
+    let s = density(c.ui.compact)
+    let t = c.theme
+    if name == "mic" || name == "mic-off" || name == "sound" || name == "sound-off" {
+        c.ui.cues.marks.push(ControlCue {box:b,kind:CROSS,value:if style == "off" {1} else {0}})
+    }
+    let over = style != "disabled" && hot(mut c,b,tip)
+    if focus && c.ui.keyboard {ui_focus(mut c,b)}
+    let ink = if style == "held" {t.warn} else if style == "disabled" {t.faint} else if style == "off" {t.mic_icon} else if style == "danger" || (style == "leave" && over) {t.stop}
+        else if style == "primary" {t.on_accent} else if style == "live" {t.speak}
+        else if over || style == "on" {t.ink} else {t.dim}
+    if style == "off" {
+        fill(mut c,b,s.radius,if over {t.mic_hover} else {t.mic})
+    }
+    else if style == "primary" {fill(mut c,b,s.radius,if over {t.accent_hover} else {t.accent})}
+    else if over && c.ui.row_hot {fill(mut c,b,s.radius,if c.ui.down {t.button_pressed} else {t.button_hover})}
+    else if style == "on" || (over && c.ui.down) {fill(mut c,b,s.radius,row_color(t,true,over,c.ui.down,t.canvas))}
+    else if over {fill(mut c,b,s.radius,control_surface(c,b).hover)}
+    if c.ui.compact && over && c.ui.down && (name == "down" || name == "search" || name == "bell") {
+        press_ring(mut c,b,s.radius,t.accent,t.chosen)
+    }
+    if over && c.ui.down && style == "primary" {
+        fill(mut c,b,s.radius,pressed_color(t.accent_hover,ink))
+    }
+    icon_at(mut c,name,b.x+(b.w-s.large_icon)/2,b.y+(b.h-s.large_icon)/2,s.large_icon.to_u64(),ink)
+}
+priv fn ui_field(mut c: Canvas,b: Area,focus: bool,bad: bool,enabled: bool) {
+    let s = density(c.ui.compact)
+    let t = c.theme
+    let over = enabled && hot(mut c,b,"")
+    if bad {c.ui.bad = b}
+    if over {c.ui.text = true}
+    let surface = control_surface(c,b)
+    let stroke = if !enabled {t.line} else if bad {t.alert} else if focus && c.ui.keyboard {t.accent} else if over || focus {surface.active} else {surface.edge}
+    let depth = if (focus && c.ui.keyboard) || bad {s.focus} else {s.hair}
+    fill(mut c,b,s.radius,stroke)
+    fill(mut c,inset(b,depth),s.radius-depth,if surface.base == t.side {t.canvas} else {t.field_fill})
+}
+// List layouts measure content from the heading. The hit rectangle includes
+// breathing room around it and leaves a gap between consecutive surfaces.
+priv fn list_box(s:UiSizes,b:Area) -> Area {
+    area(b.x-s.row_pad,b.y+s.row_space,b.w+2*s.row_pad,b.h-2*s.row_space)
+}
+priv fn row_color(t:Theme,selected:bool,over:bool,down:bool,base:u32) -> u32 {
+    let v = roles_on(t,base)
+    if selected && over && down {v.held} else if over && down {v.pressed} else if selected && over {v.over}
+    else if selected {v.selected} else if over {v.hover} else {base}
+}
+priv fn ui_row(mut c: Canvas,b: Area,base: u32,selected: bool,focus: bool) {
+    let s = density(c.ui.compact)
+    let over = hot(mut c,b,"")
+    if over {c.ui.row_hot = true;c.ui.row = b}
+    let bg = row_color(c.theme,selected,over,c.ui.down,base)
+    if focus && c.ui.keyboard {fill(mut c,b,s.row_radius,c.theme.accent); fill(mut c,inset(b,s.focus),s.row_radius-s.focus,bg)}
+    else if bg != base {fill(mut c,b,s.row_radius,bg)}
+}
+priv fn ui_badge(mut c: Canvas,b: Area,text: str) needs {Native,std.Unsafe} {
+    fill(mut c,b,b.h/2,c.theme.accent)
+    ui_text(mut c,b,text,density(c.ui.compact).small,true,c.theme.on_accent,true)
+}
+priv fn tint_index(name: str) -> u64 {
+    let k = 0u64
+    for i in 0..name.len() {k = (k*31+name.byte(i).to_u64())%6}
+    k
+}
+priv fn ui_avatar(mut c: Canvas,b: Area,name: str,talking: bool,square: bool,base: u32) needs {Native,std.Unsafe} {
+    picture(mut c,b,name,talking,square,base,tint_index(name))
+}
+priv fn uid_tint(uid: str) -> u64 {
+    let k = 0u64
+    let start = if person_key(uid) && uid.byte(64) == 58 {65u64} else {0u64}
+    for i in start..uid.len() {k = (k*31+uid.byte(i).to_u64())%65521}
+    (k+k/16)%6
+}
+// The local profile is available even before the first handshake.
+priv fn own_tint(h:Chat) -> u64 {uid_tint(h.profile)}
+priv fn person_tint(a: App,uid: str,name: str) -> u64 {
+    if uid.is_empty() {return tint_index(name)}
+    let i = a.d.people.get("1/$uid") ?? {return uid_tint(uid)}
+    a.d.entries[i].tint
+}
+priv fn picture(mut c: Canvas,b: Area,name: str,talking: bool,square: bool,base: u32,k: u64) needs {Native,std.Unsafe} {
+    let s = density(c.ui.compact)
+    let t = c.theme
+    if talking {
+        fill(mut c,inset(b,0-2*s.focus),b.h/2+2*s.focus,t.speak)
+        fill(mut c,inset(b,0-s.focus),b.h/2+s.focus,base)
+    }
+    fill(mut c,b,if square {least(s.rail_radius,b.h/4)} else {b.h/2},t.people[k])
+    let px = if b.h <= s.avatar {s.small} else if b.h >= s.profile {s.title} else if b.h >= s.message && !square {s.sub} else {s.body}
+    let single = !square && b.h <= s.head_line
+    // Most small roster and Inbox portraits only need the first byte.
+    let first = if name.is_empty() {0u8} else {name.byte(0)}
+    let letters = if single && ((first >= 65 && first <= 90) || (first >= 97 && first <= 122) || (first >= 48 && first <= 57)) {
+        name[0..1].clone()
+    } else {
+        let v = initials(name)
+        if single && !v.is_empty() {v[0..std.text.next_grapheme(v,0)].clone()} else {v}
+    }
+    if letters.is_empty() {icon(mut c,if square {"server"} else {"person"},b.x+(b.w-s.icon)/2,b.y+(b.h-s.icon)/2,t.letters[k])}
+    else {ui_text(mut c,b,letters,px,true,t.letters[k],true)}
+}
+priv fn ui_switch(mut c: Canvas,b: Area,on: bool,focus: bool,enabled: bool) {
+    let s = density(c.ui.compact)
+    let t = c.theme
+    let over = enabled && hot(mut c,b,"")
+    c.ui.cues.marks.push(ControlCue {box:b,kind:SWITCH,value:if on {1} else {-1}})
+    if focus && c.ui.keyboard {ui_focus(mut c,b)}
+    if over {
+        c.ui.toggle = b
+        c.ui.state = if on {1} else {-1}
+        if c.ui.last_toggle == b && c.ui.prior == 0-c.ui.state {c.ui.flipped = c.ui.state}
+    }
+    fill(mut c,b,b.h/2,if !enabled {t.line} else if on {t.accent} else if over {t.dim} else {t.panel.track})
+    let r = b.h/2-s.marker
+    let stretch = if over && c.ui.down {s.focus} else {0}
+    rounded(mut c,b.x+if on {b.w-b.h/2-r-stretch} else {b.h/2-r},b.y+b.h/2-r,2*r+stretch,2*r,r,if on {t.on_accent} else {t.canvas})
+}
+priv fn ui_slider(mut c: Canvas,b: Area,value: i32,focus: bool,enabled: bool) {
+    let s = density(c.ui.compact)
+    let y = b.y+b.h/2
+    let x = b.w*std.num.clamp(value,0,100)/100
+    let over = enabled && hot(mut c,inset(b,0-s.knob/2),"")
+    if over {c.ui.slider = inset(b,0-s.knob/2)}
+    let pad = s.knob/2+s.dot
+    c.ui.cues.marks.push(ControlCue {box:area(b.x-pad,y-pad,b.w+2*pad,2*pad),kind:KNOB,value:x+pad})
+    let r = if over {s.knob/2+s.dot} else {s.knob/2}
+    rounded(mut c,b.x,y-s.dot,b.w,2*s.dot,s.dot,c.theme.panel.track)
+    rounded(mut c,b.x,y-s.dot,x,2*s.dot,s.dot,if enabled {c.theme.accent} else {c.theme.faint})
+    let thumb = area(b.x+x-r,y-r,2*r,2*r)
+    if focus && c.ui.keyboard {ui_focus(mut c,thumb)}
+    fill(mut c,thumb,r,if enabled {c.theme.accent} else {c.theme.faint})
+}
+priv fn ui_menu(mut c: Canvas,b: Area) {
+    // A submenu can share the input layer with its parent, never with the page below.
+    if c.ui.bars.is_empty() || c.ui.bars[0].kind != "parent" {
+        c.ui.bars.clear();c.ui.bar_hot = area(0,0,0,0)
+    }
+    c.ui.layer = b
+    let s = density(c.ui.compact)
+    fill(mut c,b,s.card_radius,c.theme.border)
+    fill(mut c,inset(b,s.hair),s.card_radius-s.hair,c.theme.floating)
+}
+priv fn ui_dialog(mut c: Canvas,b: Area) {
+    let s = density(c.ui.compact)
+    ui_begin(mut c.ui)
+    c.ui.layer = b
+    rounded_border(mut c,b.x,b.y,b.w,b.h,s.rail_radius,c.theme.border,s.hair)
+    fill(mut c,inset(b,s.hair),s.rail_radius-s.hair,c.theme.floating)
+}
+priv fn ui_tooltip(mut c: Canvas,a: App) needs {Native,std.Unsafe} {
+    let s = density(c.ui.compact)
+    if !c.ui.tips || c.ui.tip.is_empty() || c.ui.down {return}
+    let b = c.ui.anchor
+    let text = tooltip_command(a,c.ui.tip)
+    let width = least(c.width-2*s.item,shape_text(c.fonts,text,false,true).width+2*s.gap)
+    let side = c.ui.tip_right > 0 && c.width-c.ui.tip_right > 104
+    if side {width = least(width,c.width-c.ui.tip_right-s.item)}
+    let step = most(s.line,effective_type(c).line)
+    let parts = wrapped(mut c,text,width-2*s.gap)
+    let height = least(c.height-2*s.item,step*parts.len().to_i32()+2*s.tight)
+    let x = std.num.clamp(b.x+(b.w-width)/2,s.item,c.width-width-s.item)
+    let y = if b.y >= height+s.gap {b.y-height-s.item} else {least(c.height-height-s.item,b.y+b.h+s.item)}
+    if side {
+        x = c.ui.tip_right
+        y = std.num.clamp(b.y+(b.h-height)/2,s.item,c.height-height-s.item)
+    } else if b.x < s.rail && b.w <= s.rail {
+        x = least(s.rail+s.gap,c.width-width-s.item)
+        y = std.num.clamp(b.y+(b.h-height)/2,s.item,c.height-height-s.item)
+    }
+    if a.compact && b.x <= s.rail && b.y < s.header+s.rail_badge && !at_start(a) {
+        y = most(y,s.header+s.gap)
+        x = most(x,s.rail+s.gap)
+    }
+    c.ui.tooltip = area(x,y,width,height)
+    fill(mut c,c.ui.tooltip,s.item,c.theme.ink)
+    let top = y+s.tight
+    for part in parts {
+        if top+step > y+height {break}
+        ui_text(mut c,area(x+s.gap,top,width-2*s.gap,step),text[part.start..part.end].clone(),s.body,false,c.theme.canvas,false)
+        top += step
+    }
+}
+priv fn ui_veil(mut c: Canvas) needs {Native} {
+    c.motion.veiled = true
+    c.shm.coverage.dark = true
+    let keep = if c.theme.light {141u8} else {103u8}
+    let m: view Coverage = c.shm.coverage
+    if m.w != c.width || m.h != c.height || m.painted.is_empty() {
+        dim_pixels(mut c.pixels.items.slice_mut(0,(c.width*c.height).to_u64()),keep)
+        return
+    }
+    // Clear tiles are uniform. Painted bands often repeat too, especially
+    // under the rail and sidebar. Shade each run once, then copy its rows.
+    let shaded = Vec.filled<u32>(c.width.to_u64(),0)
+    let paper = Vec.filled<u32>(c.width.to_u64(),blend(m.base,0,256-keep.to_u32()))
+    for i in 0..m.painted.len() {
+        let bits = m.painted[i]
+        let x = 0i32
+        while x < c.width {
+            let blank = (bits & 1) == 0
+            let left = x
+            while x < c.width && ((bits & 1) == 0) == blank {bits >>= 1;x += 128}
+            let right = least(x,c.width)
+            let stride = c.width.to_u64()
+            let n = (right-left).to_u64()
+            let y = i*64
+            let bottom = std.num.min(y+64,c.height.to_u64())
+            if blank {
+                let color = blend(c.pixels[y*stride+left.to_u64()],0,256-keep.to_u32())
+                if paper[0] != color {std.slice.fill(mut paper.items.slice_mut(0,stride),color)}
+                for row in y..bottom {
+                    let at = row*stride+left.to_u64()
+                    let _ = Native.copy_span(mut c.pixels.items.slice_mut(at,at+n),paper[0..n],4*n)
+                }
+                continue
+            }
+            while y < bottom {
+                let start = y*stride+left.to_u64()
+                let next = y+1
+                while next < bottom {
+                    let row = next*stride+left.to_u64()
+                    if Native.compare_pixels(c.pixels[start..start+n],c.pixels[row..row+n],4*n) != 0 {break}
+                    next += 1
+                }
+                dim_pixels(mut c.pixels.items.slice_mut(start,start+n),keep)
+                if next > y+1 {let _ = Native.copy_span(mut shaded.items.slice_mut(0,n),c.pixels[start..start+n],4*n)}
+                for line in y+1..next {
+                    let at = line*stride+left.to_u64()
+                    let _ = Native.copy_span(mut c.pixels.items.slice_mut(at,at+n),shaded[0..n],4*n)
+                }
+                y = next
+            }
+        }
+    }
+}
+// Exact blend against black. The byte factor bounds both products so
+// the compiler can shade several adjacent pixels in one instruction.
+priv fn dim_pixels(mut pixels: [u32],keep: u8) {
+    for i in 0..pixels.len() {
+        let p = pixels[i]
+        let rb = (p & 0xff00ff)*keep.to_u32()
+        let g = (p & 0xff00)*keep.to_u32()
+        pixels[i] = ((rb & 0xff00ff00) | (g & 0xff0000)) >> 8
+    }
+}
+priv fn dropdown_row(mut c: Canvas,row: Area,text: str,selected: bool) needs {Native,std.Unsafe} {
+    let s = density(c.ui.compact)
+    ui_row(mut c,row,c.theme.floating,selected,false)
+    ui_text(mut c,area(row.x+s.row_pad,row.y,row.w-2*s.row_pad,row.h),text,s.body,false,c.theme.ink,false)
+}
+
+priv fn ui_shape(mut c: Canvas,width: i32,text: str,px: i32,bold: bool) -> str needs {Native,std.Unsafe} {
+    label_shape(mut c,width,text,px,bold,false)
+}
+priv fn label_shape(mut c:Canvas,width:i32,text:str,px:i32,bold:bool,middle:bool) -> str needs {Native,std.Unsafe} {
+    let s = density(c.ui.compact)
+    let key = if middle {"find/$px/$width/$text"} else {"ui/$px/$bold/$width/$text"}
+    if !c.cache.contains(key) {
+        let slot = if px == s.small {0u64} else if px == s.sub {1u64} else if px == s.msg {3u64} else {2u64}
+        let body = px == s.body || slot >= c.styles.len()
+        let fonts = if body {c.fonts[0..c.fonts.len()]} else {c.styles[slot][0..c.styles[slot].len()]}
+        // Each style selects a distinct FreeType size. ASCII runs stay on
+        // one face and can reuse its fractional glyphs across different labels.
+        c.labels.style = 1+(if body {0u64} else {slot+1})*2 + (if bold {1u64} else {0})
+        let run = if std.bytes.is_ascii(text) {clipped_cached(fonts,text,bold,width,false,14,mut c.labels)}
+            else {ui_run(fonts,text,bold,width)}
+        if middle && run.clipped {
+            let face = if px == s.body || slot >= c.styles.len() {c.fonts[0..c.fonts.len()]} else {c.styles[slot][0..c.styles[slot].len()]}
+            let part = review_shorten(face,text,width,true,true)
+            run = shape_text(face,review_direction(face,text,part),bold,false)
+            run.clipped = true
+        }
+        if c.cost+run.dots.len() > LABEL_DOTS || c.cache.len() >= 2048 {c.cache = Map.new<str,Run>(); c.cost = 0}
+        c.cost += run.dots.len()
+        pack_label(mut run)
+        c.cache.insert(key.clone(),run)
+    }
+    key
+}

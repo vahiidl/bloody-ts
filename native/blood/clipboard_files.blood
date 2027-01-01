@@ -1,0 +1,44 @@
+namespace sonora
+
+// File managers often offer the same paths as text. Never fall through to
+// that representation when a list of files was offered, even on failure.
+priv fn clipboard_files() -> bool needs {Native} {
+    Native.has_data(c"text/uri-list") || Native.has_data(c"x-special/gnome-copied-files")
+}
+priv fn stage_uris(mut a:App,text:str,offer:bool) -> bool {
+    if !a.editor.owner.starts_with("chat/") || !a.chat.teamspeak || !a.guard.mode.is_empty() {return false}
+    if !offer && !text.contains("file://") {return false}
+    let paths: Vec<str> = []
+    let local = false
+    for line in text.split("\n") {
+        let uri = line.trim()
+        if uri.is_empty() || uri.starts_with("#") || uri == "copy" || uri == "cut" {continue}
+        if uri.starts_with("file://") {local = true}
+        let path = local_uri(uri)
+        if !path.is_empty() && paths.len() < 32 {paths.push(path)}
+    }
+    if !local && !offer {return false}
+    if paths.is_empty() {a.chat.status = "Choose local files to share.";return true}
+    for path in paths {if !drop_upload(mut a,path) {break}}
+    true
+}
+priv fn paste_files(mut a:App) -> bool needs {Native,std.Unsafe} {
+    if !clipboard_files() {return false}
+    let n = 0u64
+    let p = if Native.has_data(c"x-special/gnome-copied-files") {Native.paste_data(c"x-special/gnome-copied-files",mut n)}
+        else {Native.paste_data(c"text/uri-list",mut n)}
+    if p == 0 {return true}
+    defer Native.free_text(p)
+    let bytes = std.bytes.Bytes.new()
+    if n <= 524288 {
+        for i in 0..n {
+            let b = byte_at(p+i)
+            if b == 0 {break}
+            bytes.push_byte(b)
+        }
+    }
+    let text = bytes.to_str() ?? ""
+    // A browser can offer an ordinary Web link as text/uri-list too.
+    if !text.contains("file://") && (text.starts_with("https://") || text.starts_with("http://") || text.starts_with("ts3server://")) {return false}
+    stage_uris(mut a,text,true)
+}

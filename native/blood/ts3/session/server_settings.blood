@@ -1,0 +1,63 @@
+namespace ts3session
+
+// Only these public fields leave the helper. In particular no query for
+// server variables can ever populate the password editor with a secret.
+priv const OPTIONS: [str;14] = ["name","welcomemessage","hostmessage","hostmessage_mode","maxclients","flag_password",
+    "default_server_group","default_channel_group","default_channel_admin_group","hostbanner_url","hostbanner_gfx_url",
+    "hostbutton_tooltip","hostbutton_url","hostbutton_gfx_url"]
+priv const GRANTS: [str;14] = ["name","welcomemessage","hostmessage","hostmessage","maxclients","password",
+    "default_servergroup","default_channelgroup","default_channeladmingroup","hostbanner","hostbanner","hostbutton","hostbutton","hostbutton"]
+priv fn capture_settings(mut p: Policy,r: Row) {
+    for name in OPTIONS {
+        let field = "virtualserver_$name"
+        if !r.fields.contains(field) {continue}
+        let value = get(r,field)
+        if !p.fields.contains(name) || (p.fields.get(name) ?? "") != value {p.fields.insert(name.clone(),value);p.revision += 1}
+    }
+}
+priv fn settings_rows(p: Policy) -> Vec<AdminItem> {
+    let rows: Vec<AdminItem> = []
+    for i in 0..14 {
+        let name = OPTIONS[i]
+        let value = p.fields.get(name) ?? {continue}
+        if !policy_right(p,"b_virtualserver_modify_${GRANTS[i]}") || value.len() > 8192 {continue}
+        rows.push(AdminItem {key:i+1,title:name.clone(),note:value})
+    }
+    for role in p.server {rows.push(AdminItem {key:rows.len()+101,related:role.key,actor:"server",title:role.title.clone()})}
+    for role in p.channel {rows.push(AdminItem {key:rows.len()+101,related:role.key,actor:"channel",title:role.title.clone()})}
+    rows
+}
+@derive(std.Json) priv struct ServerPatch {values: Vec<str>, clear: bool}
+priv fn settings_command(a: Active,q: Request) -> str {
+    if q.item != 0 || a.admin.scope != "settings" {return ""}
+    let patch = std.json.decode<ServerPatch>(q.body) ?? {return ""}
+    if patch.values.len() != 14 {return ""}
+    let line = ""
+    for item in a.admin.records {
+        if item.key > 14 {continue}
+        let i = item.key-1
+        let name = OPTIONS[i]
+        let value = patch.values[i].clone()
+        if i == 5 {
+            if patch.clear && value.is_empty() && item.note == "1" {line.push(" virtualserver_password=")}
+            else if !value.is_empty() && !patch.clear && digest_ok(value) {line.push(" virtualserver_password=${escape(value)}")}
+            else if patch.clear || !value.is_empty() {return ""}
+            continue
+        }
+        if item.note == value {continue}
+        if !policy_right(a.policy,"b_virtualserver_modify_${GRANTS[i]}") {return ""}
+        if i == 0 && (!label(value) || value.len() > 64) {return ""}
+        if i == 3 && !bounded(value,3) {return ""}
+        if i == 4 && (!bounded(value,65535) || value == "0") {return ""}
+        if i >= 6 && i <= 8 {
+            let actor = if i == 6 {"server"} else {"channel"}
+            let found = for r in a.admin.records {if r.actor == actor && "${r.related}" == value {break true}} else {false}
+            if !found {return ""}
+        }
+        if i >= 9 && i != 11 && !value.is_empty() && !value.starts_with("https://") && !value.starts_with("http://") {return ""}
+        if i >= 9 && (value.len() > 1024 || value.contains("\n") || value.contains("\r")) {return ""}
+        if !value.is_empty() && !text_ok(value,if i == 1 {8192} else {1024}) {return ""}
+        line.push(" virtualserver_$name=${escape(value)}")
+    }
+    if line.is_empty() {""} else {"serveredit$line"}
+}

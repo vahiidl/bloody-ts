@@ -1,0 +1,73 @@
+namespace wire
+
+// Media is lossy. Never ACK, retry, update command timers or fail the
+// connection for a malformed packet, missing packet or slow audio sink.
+pub struct Media { pub kind: u8, pub payload: std.bytes.Bytes }
+priv struct MediaQueue {
+    enabled: bool = false, encrypted: bool = true,
+    next: [u64;2] = [0u64;2], seen: [u64;2] = [0u64;2],
+    inbox: Vec<Media> = []
+}
+
+@derive(Copy, Eq) pub enum VoiceMode { Off, Clear, Encrypted }
+
+pub fn listen(mut c: Connection, mode: VoiceMode) {
+    c.core.media.inbox.clear()
+    c.core.media.enabled = mode != .Off
+    c.core.media.encrypted = mode != .Clear
+}
+
+pub fn take_voice(mut c: Connection) -> Option<Media> {
+    c.core.media.inbox.try_remove(0)
+}
+
+pub fn voice_id(c: Connection, whisper: bool) -> u16 {
+    pid(c.core.tx[if whisper { 1u64 } else { 0u64 }])
+}
+
+priv fn outgoing(r: Core, flags: u8, payload: [u8]) -> Option<std.bytes.Bytes> needs { Native } {
+    if r.status != .Secure || r.cid == 0 || !r.media.enabled ||
+        (flags != 0 && flags != 1 && flags != 0x21) || payload.len() < 3 || payload.len() > 487 { return .None }
+    let seq = r.tx[(flags & 1).to_u64()]
+    if seq > MAX_SEQ || short(payload,0) != pid(seq).to_u64() { return .None }
+    if r.media.encrypted { return seal(r.keys.iv,seq,r.cid,flags,payload,false) }
+    let p = bytes(r.keys.mac)
+    p.push_u16_be(pid(seq))
+    p.push_u16_be(r.cid)
+    p.push_byte(flags | 128)
+    p.push_bytes(payload)
+    .Some(move p)
+}
+
+pub fn send_voice(mut c: Connection, flags: u8, payload: [u8]) -> bool needs { Native, std.os.Libc } {
+    let packet = outgoing(c.core,flags,payload) ?? { return false }
+    c.core.tx[(flags & 1).to_u64()] += 1
+    if !transmit(c.core.fd,packet) {return false}
+    if c.core.watch.due != 0 {c.core.watch.sent += packet.len()}
+    true
+}
+
+priv fn incoming(mut r: Core, d: [u8]) needs { Native } {
+    let flags = d[10]
+    if d.len() < 16 || (flags & 0x50) != 0 { return }
+    let kind = flags & 1
+    let k = kind.to_u64()
+    let expected = r.media.next[k]
+    let seq = sequence(expected,short(d,8)) ?? { return }
+    if seq+64 < expected { return }
+    let clear = flags & 128 != 0
+    if clear && ((r.media.enabled && r.media.encrypted) || std.bytes.common_prefix_len(d,r.keys.mac) != 8) { return }
+    let payload = if clear { bytes(d[11..]) } else { unseal(r.keys.iv,seq,d,false) ?? { return } }
+    if seq >= expected {
+        let shift = seq+1-expected
+        r.media.seen[k] = if shift >= 64 { 0 } else { r.media.seen[k] << shift }
+        r.media.next[k] = seq+1
+    }
+    let bit = 1u64 << (r.media.next[k]-1-seq)
+    if (r.media.seen[k] & bit) != 0 { return }
+    r.media.seen[k] = r.media.seen[k] | bit
+    if r.watch.due != 0 {observe(mut r.watch.streams[k],seq)}
+    if !r.media.enabled { return }
+    if r.media.inbox.len() >= 64 { let _ = r.media.inbox.try_remove(0) }
+    r.media.inbox.push(Media {kind,payload})
+}

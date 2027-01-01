@@ -1,0 +1,255 @@
+namespace sonora
+test "compact header title hover leaves three distinct buttons" {
+    let a = server_app()
+    a.compact = true
+    a.width = 1280
+    let p = server_plan(a)
+    let b = server_hover(a,p)
+    let f = find_control(a,p)
+    let i = inbox_control(a,p)
+    let m = server_options(a,p)
+    assert b.x+b.w == f.x && f.x+f.w == i.x && i.x+i.w == m.x && m.w == 28
+}
+
+test "server welcome keeps its readable link and never raises a notification" {
+    provide {Unicode,Native} {
+        let a = find_fixture()?
+        a.chat.wall = 0
+        server_greeting(mut a.chat,Notice {event:"connected",session:1,greeting:"Welcome [URL]www.teamspeak.com[/URL]"})
+        let p = a.chat.posts[0].clone()
+        assert p.welcome && p.at == 0 && p.author == "Server welcome"
+        assert p.body == "Welcome www.teamspeak.com" && p.spans[0].url == "https://www.teamspeak.com"
+        destination(mut a.chat,"server","")
+        mark_unread(mut a.chat,p.number)
+        destination(mut a.chat,"room","1")
+        assert !has_unread(a.chat) && inbox_count(a,a.chat) == 0
+        let key = chat_scope(a.chat)
+        inbox_post(mut a.chat,key,"Hello",1)
+        assert has_unread(a.chat) && inbox_tagged(a,a.chat) == 0
+        inbox_post(mut a.chat,key,"@Riley",2)
+        tag_mention(mut a.chat,Notice {event:"message",session:1,kind:a.chat.kind.clone(),target:a.chat.target.clone(),uid:"Kai",body:"@Riley"})
+        inbox_post(mut a.chat,scope_key(a.chat,"direct","Kai"),"Hi",3)
+        assert inbox_count(a,a.chat) == 3 && inbox_tagged(a,a.chat) == 2 && personal_unread(a.chat) == 2
+    }
+}
+test "either shortcut opens Everything and pressing either again closes it" {
+    provide {Unicode,Native,std.Unsafe} {
+        let a = find_fixture()?
+        assert !draft_key_blocked(mut a,"SearchMessages",10,10) && !draft_key_blocked(mut a,"Ctrl+K",10,10)
+        assert draft_key_blocked(mut a,"Return",10,10)
+        for key in ["SearchMessages","Ctrl+K"] {
+            key_event(mut a,key,false,false,true,1)
+            let _ = bind_editor(mut a)
+            assert search_window(a) && find_tab(a) == 0 && a.finder.query.is_empty()
+            replace_text(mut a,"setup")
+            assert a.finder.query == "setup"
+            key_event(mut a,key,false,false,true,2)
+            assert a.guard.mode.is_empty()
+        }
+    }
+}
+
+test "two bookmarks keep independent login, channel and voice choices across a visit" {
+    provide {std.sys.Host} {
+        let tmp = std.r#test.TempDir.new()?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let a = server_app()
+        a.start.store = tmp.join("servers.json")?
+        a.chat.saved = [Saved {address:"studio:9987",alias:"Evening",name:"Kai",bookmark:true,pin:TEST_PIN,server:"Advertised"}]
+        a.deck.profiles.push(ClientProfile {id:"work",name:"Work"})
+        new_bookmark(mut a)
+        a.home.address = "studio"
+        a.home.start_in.alias = "Evening"
+        a.home.name = "Kai"
+        assert matching_bookmark(a) == 0
+        a.home.start_in.alias = "Study"
+        a.home.name = "Tea"
+        a.home.start_in.voice_set = "USB"
+        a.home.profile = .Some("work")
+        a.home.start_in.value.mode = "last"
+        pick_arrival(mut a,SLOT_CONNECT)
+        assert a.chat.saved.len() == 2 && write_servers(mut a)
+        a.chat.saved = load_servers(a.start.store)
+        assert a.chat.saved.len() == 2 && select_bookmark(mut a,1)
+        a.chat.address = "studio:9987"
+        assert assigned_profile(a.chat,a.chat.address) == "work"
+        a.chat.profile = "work"
+        a.chat.name = "Tea"
+        assert begin_server(mut a.chat) && a.chat.pin == FIRST_VISIT
+        assert remember_server(mut a.chat,"${TEST_PIN}:Tea","Advertised")
+        assert a.chat.saved.len() == 2 && a.chat.saved[1].name == "Kai"
+        assert a.chat.saved[0].voice_set == "USB" && a.chat.saved[0].landing.mode == "last"
+        assert display_host(a.chat,"Advertised") == "Study" && a.chat.saved[0].server == "Advertised"
+        a.home.selection = 1
+        open_bookmark(mut a)
+        assert a.home.name == "Kai" && chosen_profile(a).is_empty()
+        a.home.start_in.alias = "Night"
+        pick_arrival(mut a,SLOT_CONNECT)
+        assert a.chat.saved[1].alias == "Night" && a.chat.saved[0].alias == "Study"
+    }
+}
+test "release on another server stages the pair until Save" {
+    provide {Unicode} {
+        let a = server_app()
+        a.width = 1280
+        show_home(mut a)
+        show_servers(mut a)
+        a.chat.saved = [Saved {address:"studio",name:"One"},Saved {address:"studio",shortcut:1,name:"Two"}]
+        a.home.hits = [HomeHit {slot:RAIL,box:area(12,64,40,40)},HomeHit {slot:RAIL+1,box:area(12,112,40,40)}]
+        assert rail_gesture(mut a,[0x401u64,1,1,(0x42000000u64 << 32)|0x10001,0x42a80000],1)
+        assert rail_gesture(mut a,[0x402u64,2,1,(0x42000000u64 << 32)|0x10001,0x43040000],2)
+        assert a.home.page == "folder" && a.chat.saved[0].folder.id == 0 && a.chat.saved[1].folder.id == 0
+        let _ = bind_editor(mut a)
+        replace_text(mut a,"Friends")
+        assert a.home.name == "Friends"
+        let cancel = a.clone()
+        folder_edit(mut cancel,BACK_HOME)
+        assert cancel.chat.saved[0].folder.id == 0 && cancel.chat.saved[1].folder.id == 0
+        folder_edit(mut a,SLOT_CONNECT)
+        assert a.chat.saved[0].folder.id != 0 && a.chat.saved[0].folder.name == "Friends"
+        assert a.chat.saved[0].folder.id == a.chat.saved[1].folder.id
+    }
+}
+test "a new bookmark for a connected endpoint offers its channels without transferring trust" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        let address = a.chat.address.clone()
+        new_bookmark(mut a)
+        a.home.address = address
+        bookmark_channels(mut a)
+        assert !a.home.start_in.choices.is_empty() && a.home.start_in.pin.is_empty()
+        a.home.start_in.value.mode = "pick"
+        a.home.address = "different.invalid"
+        bookmark_channels(mut a)
+        assert a.home.start_in.choices.is_empty() && a.home.start_in.value.mode.is_empty()
+    }
+}
+test "startup selects a sibling bookmark once with its own nickname" {
+    let a = server_app()
+    a.chat.saved = [Saved {address:"studio",name:"One"},Saved {address:"studio",shortcut:1,startup:true,name:"Two"}]
+    a.deck.sets.owner = "studio"
+    show_home(mut a)
+    let pipe = Helper {}
+    let ready = SendReadiness {}
+    let others: Vec<Background> = []
+    connect_at_launch(mut a,mut pipe,mut ready,mut others,1)
+    assert a.chat.connecting && a.chat.name == "Two" && others.is_empty()
+    assert a.deck.sets.owner.is_empty() && rail_indices(a.chat) == [1u64,0]
+}
+test "fuzzy matches in numbered rooms stay behind exact words in later positions" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        a.d.entries[0].index = "gaming room 1"
+        a.d.entries[1].index = "gaming room 2"
+        a.d.entries[2].index = "gaming gamign"
+        find_query(mut a,"gamign")
+        assert a.finder.results == [2u64,0,1]
+    }
+}
+test "ranking a shared word agrees with full names including Unicode and short suffixes" {
+    let v = RankedWord {}
+    for q in ["music","café","groups"] {
+        v = RankedWord {}
+        let t = Term {chars:chars(q),text:q.clone()}
+        for name in ["music 1","music zone","cafe north","cafe café","cafe tags","cafe 1","groups","groups 2","team groups","team music","team résumé","team north"] {
+            assert word_rank(mut v,name,t) == find_rank(name,t)
+        }
+    }
+}
+
+
+test "Enter creates once and permission refusal leaves a usable channel form" {
+    provide {Unicode} {
+        let a = tools_fixture()?
+        a.chat.channel_version = 3
+        open_tools(mut a,"server","")
+        tools_activate(mut a,NEW_ROOM,1)
+        assert !a.home.tools.more_options
+        tools_activate(mut a,ROOM_MORE,1)
+        assert a.home.tools.more_options
+        a.home.tools.channel.name = "Practice"
+        a.home.tools.channel.topic = "Later"
+        a.home.password.value = "private"
+        focus_slot(mut a,ROOM_PASSWORD)
+        show_servers(mut a)
+        server_key(mut a,"Return",false,2)
+        let q = std.json.decode<ChannelRequest>(a.chat.outbound)?
+        assert q.kind == "create_channel" && a.home.tools.request == q.id
+        let e = Notice {event:"action",session:q.session,id:q.id,error:"Server did not grant permission"}
+        assert receive(mut a.chat,mut a.d,e)?
+        created_channel(mut a,e)
+        assert a.home.page == "tools" && a.home.error.contains("permission")
+        assert a.home.tools.channel.name == "Practice" && a.home.password.value == "private"
+        assert a.home.tools.channel.topic == "Later" && a.start.slot == ROOM_NAME
+        room_submit(mut a,3)
+        e.id = a.chat.pending.id
+        e.error = ""
+        assert receive(mut a.chat,mut a.d,e)?
+        created_channel(mut a,e)
+        assert a.home.page.is_empty() && a.home.password.value.is_empty()
+    }
+}
+test "only verified server chat posts continue, without a duplicate welcome or a moved draft" {
+    provide {Unicode} {
+        let a = server_app()
+        begin_session(mut a.chat,1,1)
+        let e = server_welcome(a,TEST_PIN)
+        assert receive(mut a.chat,mut a.d,e)?
+        e.greeting = "Welcome"
+        server_greeting(mut a.chat,e)
+        let old = server_scope(a.chat)
+        offline(mut a.chat,"Bye")
+        begin_session(mut a.chat,2,2)
+        let second = server_welcome(a,TEST_PIN)
+        assert receive(mut a.chat,mut a.d,second)?
+        assert a.chat.history.is_empty() && a.chat.posts[0].hidden
+        let scope = server_scope(a.chat)
+        post(mut a.chat,Post {scope:scope.clone(),sender:a.chat.uid.clone(),author:"Me",body:"Test",at:23,own:true,state:"Server accepted"})
+        server_greeting(mut a.chat,e)
+        post(mut a.chat,Post {scope:scope.clone(),sender:"a peer",author:"Peer",body:"@Riley",at:24,mention:true})
+        a.chat.mentions.insert(scope.clone(),1)
+        a.chat.drafts.insert(scope.clone(),"Draft")
+        offline(mut a.chat,"Bye")
+        begin_session(mut a.chat,3,3)
+        let welcome = server_welcome(a,TEST_PIN)
+        assert receive(mut a.chat,mut a.d,welcome)?
+        assert a.chat.posts[1].scope == server_scope(a.chat) && a.chat.posts[3].reconnected > 0
+        let now = server_scope(a.chat)
+        assert a.chat.unread.get(now)? == 1 && a.chat.mentions.get(now)? == 1
+        assert a.chat.latest.get(now)? == a.chat.posts[3].number && !a.chat.latest.contains(scope)
+        assert a.chat.drafts.contains(scope) && !a.chat.drafts.contains(server_scope(a.chat)) && !a.chat.drafts.contains(old)
+    }
+}
+test "dirty fields belong to their form, never the file browser" {
+    provide {Unicode} {
+        let a = tools_fixture()?
+        a.unsaved = true
+        home_page(mut a,"tools",SLOT_NAME)
+        assert !a.unsaved && !protect_form(mut a)
+        close_tools(mut a)
+        a.unsaved = true
+        open_room_files(mut a,1)
+        assert a.guard.mode == "files" && !a.unsaved && !protect_form(mut a)
+    }
+}
+test "Home recognises both the foreground address and connected background rows" {
+    let a = server_app()
+    a.chat.connected = true
+    a.deck.badges.push(Badge {address:"second.example",online:true,retry:false,unread:false,mentions:0,retained:false})
+    let other = Saved {address:"second.example",name:"Riley"}
+    assert home_action(a,Saved {address:a.chat.address.clone(),name:"Riley"}).label == "Open"
+    assert home_action(a,other).live && home_action(a,other).label == "Open"
+    a.deck.badges[0].online = false
+    assert !home_action(a,other).live && home_action(a,other).label == "Connect"
+}
+test "settings switches, fields and backup actions share a right edge" {
+    for compact in [false,true] {
+        for w in [800i32,1280,2560] {
+            let a = voice_window(compact,w,760)
+            let end = settings_x(a)+settings_width(a)
+            for box in [voice_control(a,V_NOISE),voice_control(a,V_OUTPUT),option_control(a,5),cue_switch(a,1),appearance_control(a,4),backup_button(a,1),voice_body(a),key_box(a)] {
+                assert box.x+box.w == end
+            }
+        }
+    }
+}

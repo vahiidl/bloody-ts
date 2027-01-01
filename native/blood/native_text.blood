@@ -1,0 +1,12 @@
+namespace sonora
+
+priv fn bus_text(p: u64) -> str needs { std.Unsafe } {
+    if p == 0 { return "" }
+    let b = std.bytes.Bytes.new()
+    for i in 0..512 {
+        let c = byte_at(p+i)
+        if c == 0 { return b.to_str() ?? "" }
+        b.push_byte(c)
+    }
+    ""
+}

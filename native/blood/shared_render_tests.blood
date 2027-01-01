@@ -1,0 +1,356 @@
+namespace sonora
+test "a resize invalidates both generations without switching the next slot" {
+    provide { Native,std.Unsafe } {
+        let w = SharedWindow {map:1,capacity:2560*1440*4,width:2560,height:1440,surface:4,next:1,
+                              frames:3,previous:[area(0,0,20,20)].to_vec()}
+        assert buffers(mut w,4,2560,1440) && w.frames == 3 && w.previous.len() == 1
+        assert buffers(mut w,4,2496,1440) && w.next == 1 && w.frames == 0 && w.previous.is_empty()
+        w.frames = 1; w.next = 0
+        assert buffers(mut w,4,2560,1440) && w.next == 0 && w.frames == 0
+        assert !fits_pixels(w.capacity,2561*1440*4)
+        assert !fits_pixels(w.capacity,1152*740*4)
+    }
+}
+test "dialog dimming covers solid blocks, glyph edges and an odd final pixel" {
+    provide { Native } {
+        for light in [false,true] {
+            let c = Canvas {width:513,height:1,pixels:Vec.filled<u32>(514,0x457392)}
+            c.theme.light = light
+            c.pixels[511] = 0xffffff
+            ui_veil(mut c)
+            for i in 0..513 {
+                let rgb = if i == 511 {0xffffffu32} else {0x457392u32}
+                assert c.pixels[i] == blend(rgb,0,if light {115u32} else {153u32})
+            }
+            assert c.pixels[513] == 0x457392
+        }
+    }
+}
+test "shared face styles match independent rasters and restore the body size" {
+    provide { Native,std.Unsafe } {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {library:lib}
+        defer close_fonts(c)
+        let separate = Canvas {library:lib}
+        defer close_fonts(separate)
+        assert acquire_type(mut c,"system-ui","",Type {body:14,title:26,line:20},2560,1440)
+        let text = "Office 水 한글 العربية 🚀"
+        let base = shape_text(c.fonts,text,false,false)
+        let sizes = [12i32,16,22,15]
+        for i in 0..4 {
+            let body = sizes[i]
+            assert acquire_type(mut separate,"system-ui","",Type {body,title:26,line:body+2},2560,1440)
+            for j in 0..c.fonts.len() {
+                assert c.styles[i][j].face == c.fonts[j].face && c.styles[i][j].size != 0
+            }
+            for bold in [false,true] {
+                let actual = shape_text(c.styles[i],text,bold,false)
+                let expected = shape_text(separate.fonts,text,bold,false)
+                assert actual.width == expected.width && actual.dots.len() == expected.dots.len()
+                for j in 0..actual.dots.len() {
+                    let x = actual.dots[j]
+                    let y = expected.dots[j]
+                    assert x.x == y.x && x.y == y.y && x.rgb == y.rgb && x.alpha == y.alpha
+                }
+            }
+            let again = shape_text(c.fonts,text,false,false)
+            assert again.width == base.width && again.dots.len() == base.dots.len()
+        }
+    }
+}
+
+test "label masks preserve clipped and selected pixels and leave emoji colored" {
+    let c = Canvas {width:8,height:8,pixels:Vec.filled<u32>(64,0)}
+    c.ranges.push(area(2,2,2,4))
+    let clip = area(1,1,6,6)
+    let r = Run {dots:[Dot {x:-1,y:-1,alpha:240}, Dot {x:1,y:2,alpha:99}, Dot {x:4,y:0,alpha:222}].to_vec()}
+    draw_run_in(mut c,3,3,clip,0x135790,r)
+    let expected = std.mem.take(mut c.pixels)
+    c.pixels = Vec.filled<u32>(64,0)
+    pack_label(mut r)
+    assert r.mask.len() == 3 && r.dots.is_empty()
+    draw_label(mut c,3,3,clip,0x135790,r)
+    assert expected == c.pixels
+    c.ranges.clear()
+    c.pixels = Vec.filled<u32>(64,0)
+    assert r.ink == area(-1,-1,6,4)
+    draw_label(mut c,2,3,clip,0x135790,r)
+    assert c.pixels[17] == blend(0,0x135790,240)
+    assert c.pixels[43] == blend(0,0x135790,99)
+    assert c.pixels[30] == blend(0,0x135790,222)
+    let emoji = Run {dots:[Dot {x:1,y:1,alpha:255,rgb:0xffeedd}].to_vec()}
+    pack_label(mut emoji)
+    assert emoji.mask.is_empty() && emoji.dots.len() == 1
+}
+test "veil keeps blank tiles uniform and restores the entire background" {
+    provide {Native} {
+        let c = Canvas {width:1091,height:69,pixels:Vec.filled<u32>(1091*69,0)}
+        c.shm.service = 1
+        base_canvas(mut c)
+        rect(mut c,3,7,12,8,0x443211)
+        base_canvas(mut c)
+        rect(mut c,4,8,12,8,0xff8844)
+        let before = c.pixels.clone()
+        ui_veil(mut c)
+        for i in 0..before.len() {assert c.pixels[i] == blend(before[i],0,if c.theme.light {115u32} else {153u32})}
+        let f = Fade {}
+        backdrop_tiles(mut f,c.shm.coverage)
+        assert !f.flat.is_empty() && !f.tiles.is_empty()
+        base_canvas(mut c)
+        for p in c.pixels {assert p == c.theme.canvas}
+    }
+}
+test "fully visible cached text matches clipping with both sample formats" {
+    let c = Canvas {width:8,height:8,pixels:Vec.filled<u32>(64,0)}
+    let clip = area(0,0,8,8)
+    let r = Run {dots:[Dot {x:-1,y:-1,alpha:240}, Dot {x:1,y:2,alpha:99}, Dot {x:4,y:0,alpha:222}].to_vec()}
+    draw_run_in(mut c,3,3,clip,0x135790,r)
+    let expected = std.mem.take(mut c.pixels)
+    r.ink = ink_box(r)
+    c.pixels = Vec.filled<u32>(64,0)
+    draw_run_in(mut c,3,3,clip,0x135790,r)
+    assert expected == c.pixels
+    c.pixels = Vec.filled<u32>(64,0)
+    pack_label(mut r)
+    draw_label(mut c,3,3,clip,0x135790,r)
+    assert expected == c.pixels
+}
+
+// Feed the same slot writer as Wayland. The front can already be exact
+// while the other slot still contains a partly transparent layer.
+priv fn compare_closed(layer: Area,whole: bool,interrupt: i32) needs {Native,std.Unsafe} {
+    let width = 521i32;let height = 219i32
+    let full = area(0,0,width,height)
+    let n = (width*height).to_u64()
+    let old = Native.zero(n,4)
+    let out = Native.zero(n,4)
+    assert old != 0 && out != 0
+    defer Native.free_text(old)
+    defer Native.free_text(out)
+    let c = Canvas {width,height,pixels:Vec.filled<u32>(n,0)}
+    let damage = if whole {full} else {layer}
+    rect(mut c,damage.x,damage.y,damage.w,damage.h,0x775533)
+    for i in 0..2 {
+        let _ = Native.copy_pixels(if i == 0 {old} else {out},c.pixels,n*4)
+    }
+    c.shm.frames = 2
+    c.shm.fade = Fade {damage,layer,whole,closing:true}
+    c.motion.box = damage;c.motion.tick = 1
+    c.shm.erase = layer
+    std.slice.fill(mut c.pixels.items.slice_mut(0,n),0)
+    c.pixels[n-1] = 92
+    for step in 0i32..6 {
+        if step == interrupt {
+            retire_motion(mut c)
+            // A post arrived while the popup was closing. Subsequent
+            // keystrokes damage only a tiny, unrelated rectangle.
+            c.pixels[0] = 77
+            c.shm.patch = area(0,0,1,1)
+        }
+        let exact = step >= interrupt || step >= 4 || (interrupt == 7 && step >= 1)
+        if !exact {c.shm.fade.part = 210-step*68}
+        else {c.shm.fade.part = 0}
+        if step > 0 && step < interrupt {c.shm.patch = damage}
+        let changes = write_slot(mut c.shm,old,out,c.pixels,width,height)
+        if exact {assert Native.same_pixels(out,c.pixels,n*4) == 0}
+        c.shm.previous = move changes
+        let swap = old;old = out;out = swap
+        c.shm.frames += 1
+    }
+    end_fade(mut c.shm.fade)
+}
+test "every layer settles both real slot generations after normal and interrupted closes" {
+    provide { Native,std.Unsafe } {
+        // menu, dropdown, picker, side panel, search, veiled modal, page
+        let layers = [area(19,31,106,164),area(280,5,157,86),area(93,49,360,170),
+                      area(301,0,220,219),area(97,5,320,174),area(95,40,331,142),area(0,0,521,219)]
+        // The narrow New line, hover toolbar, toast and search return
+        // controls touch tile edges. Search and Saved can be full pages.
+        let extras = [area(12,128,480,1),area(270,63,230,38),area(125,149,271,48),
+                      area(309,0,212,37),area(130,4,387,211),area(0,0,521,219)]
+        for stop in [1i32,2,3,4,6,7] {
+            for i in 0..layers.len() {compare_closed(layers[i],i >= 4,stop)}
+            for i in 0..extras.len() {compare_closed(extras[i],i == 5,stop)}
+        }
+    }
+}
+test "moving a wide unread divider repairs the other slot while ordinary lines keep scrolling" {
+    provide { Native,std.Unsafe } {
+        let w = 1031i32
+        let h = 339i32
+        let n = (w*h).to_u64()
+        let old = Native.zero(n,4)
+        let out = Native.zero(n,4)
+        assert old != 0 && out != 0
+        defer Native.free_text(old)
+        defer Native.free_text(out)
+        let c = Canvas {width:w,height:h,pixels:Vec.filled<u32>(n,0)}
+        c.shm.frames = 2
+        for i in 0..12 {
+            for y in 0..5 {rect(mut c,256,y.to_i32()*64,512,32,1+i.to_u32())}
+            if i > 0 {rect(mut c,256,((i-1)%5).to_i32()*64+40,770,1,0)}
+            rect(mut c,256,(i%5).to_i32()*64+40,770,1,0xffffff)
+            let changes = write_slot(mut c.shm,old,out,c.pixels,w,h)
+            assert Native.same_pixels(out,c.pixels,n*4) == 0
+            c.shm.previous = move changes
+            let swap = old;old = out;out = swap
+        }
+    }
+}
+
+test "the last column and paired comparisons preserve the rightmost pixel at full width" {
+    provide { Native } {
+        let c = Canvas {width:8192,height:2,pixels:Vec.filled<u32>(16384,0)}
+        c.shm.service = 1
+        base_canvas(mut c)
+        let old = Native.zero(16384,4)
+        assert old != 0
+        defer Native.free_text(old)
+        let _ = Native.copy_pixels(old,c.pixels,65536)
+        rect(mut c,8191,1,1,1,0xabcdef)
+        assert c.shm.coverage.painted[0] == 0x8000000000000000
+        let changed = tile_diff(old,c.pixels,8192,area(0,0,8192,2),c.shm.coverage)
+        assert changed.len() == 1 && changed[0] == area(8064,0,128,2)
+        base_canvas(mut c)
+        assert differences(old,c.pixels,8192,2).is_empty()
+    }
+}
+
+test "packed transcript ink agrees with direct painting over overlaps, selection and new colours" {
+    let source = Run {dots:[Dot {x:-1,y:-1,alpha:130},Dot {x:-1,y:-1,alpha:221,rgb:0xf9cb50},
+        Dot {x:2,y:1,alpha:255,rgb:CODE_FILL|0x225511},Dot {x:1,y:1,alpha:193}].to_vec()}
+    source.ink = ink_box(source)
+    let raster = message_raster(source.clone(),0x112233,0xeeeeee)
+    assert raster.samples.len() == 4 && raster.run.dots.is_empty()
+    let c = Canvas {width:9,height:8,pixels:Vec.filled<u32>(72,0)}
+    for changed in [false,true] {
+        let paper = if changed {0xabcdeeu32} else {0x112233u32}
+        let pen = if changed {0x133255u32} else {0xeeeeeeu32}
+        for select in [false,true] {
+            c.ranges.clear()
+            if select {c.ranges.push(area(2,2,6,6))}
+            for b in [area(0,0,9,8),area(2,3,3,3)] {
+                c.pixels = Vec.filled<u32>(72,paper)
+                draw_run_in(mut c,3,3,b,pen,source)
+                let expected = std.mem.take(mut c.pixels)
+                c.pixels = Vec.filled<u32>(72,paper)
+                draw_message_raster(mut c,3,3,b,pen,raster)
+                assert expected == c.pixels
+            }
+        }
+    }
+}
+
+test "dialog borders match two complete rounded fills through clipped corners" {
+    let c = Canvas {width:124,height:81,pixels:Vec.filled<u32>(124*81,0),clip_top:3,clip_bottom:80}
+    for compact in [false,true] {
+        c.ui.compact = compact
+        let s = density(compact)
+        for b in [area(-3,1,100,80),area(10,9,83,60),area(23,33,13,11)] {
+            c.pixels = Vec.filled<u32>(124*81,0x183244)
+            fill(mut c,b,s.rail_radius,c.theme.border)
+            fill(mut c,inset(b,s.hair),s.rail_radius-s.hair,c.theme.floating)
+            let expected = std.mem.take(mut c.pixels)
+            c.pixels = Vec.filled<u32>(124*81,0x183244)
+            ui_dialog(mut c,b)
+            assert expected == c.pixels
+        }
+    }
+}
+
+test "repeated dialog rows blend identically across changes in either layer" {
+    provide {Native,std.Unsafe} {
+        let n = 333*40u64
+        let saved = Native.zero(n,4)
+        let fast = Native.zero(n,4)
+        let plain = Native.zero(n,4)
+        assert saved != 0 && fast != 0 && plain != 0
+        defer Native.free_text(saved)
+        defer Native.free_text(fast)
+        defer Native.free_text(plain)
+        let pixels = Vec.filled<u32>(n,0xe8a230)
+        pixels[333*14+300] = 0xff00ff
+        let _ = Native.solid(saved+4*(307*23+1),0xeeeeee,1)
+        for k in [41i32,128,220] {
+            between(saved,307,pixels,plain,333,307,40,k)
+            slide_rows(saved,307,pixels,fast,333,40,k)
+            assert Native.same_raw(plain,fast,4*n) == 0
+        }
+    }
+}
+test "transparent thumbnails match the full render and respect clipped and highlighted rows" {
+    provide { Native } {
+        let c = Canvas {width:12,height:10,pixels:[]}
+        c.images.insert("pic",Image {w:2,h:1,pixels:[255u8,120,0,200,7,128,255,255].to_vec()})
+        let b = area(2,2,8,4)
+        let q = Shares {loaded:["pic"].to_vec()}
+        c.pixels = Vec.filled<u32>(120,c.theme.canvas)
+        image(mut c,"pic",2,2,8,4)
+        let full = c.pixels.clone()
+        c.pixels = Vec.filled<u32>(120,c.theme.canvas)
+        assert inline_pixels(mut c,"pic",b,q) && c.pixels == full
+        c.pixels = Vec.filled<u32>(120,c.theme.canvas)
+        assert photo_memory(c,q) == 8+8*4*4
+        c.clip_top = 3
+        assert inline_pixels(mut c,"pic",b,q)
+        for i in 0..120 {assert c.pixels[i] == if i < 36 {c.theme.canvas} else {full[i]}}
+        c.pixels = Vec.filled<u32>(120,c.theme.canvas)
+        c.pixels[42] = c.theme.ink
+        assert !inline_pixels(mut c,"pic",b,q) && c.pixels[42] == c.theme.ink
+    }
+}
+test "evicting a file frees its image only after the last duplicate has left history" {
+    let a = App {d:Directory {}}
+    let c = Canvas {pixels:[]}
+    let cache = ShareCache {}
+    let link = "ts3file://cat.png"
+    a.chat.live.insert("test","Lobby")
+    remember_photo(mut a,mut c,mut cache,photo_key(link),Image {w:1,h:1,pixels:[0u8,0,0,255].to_vec()})
+    for i in 0..2049 {
+        post(mut a.chat,Post {scope:"test",author:"Visitor",body:if i < 2 {link.clone()} else {"hello"},at:i})
+    }
+    assert a.chat.file_eviction == 1
+    trim_photos(mut a,mut c,mut cache)
+    assert c.images.contains(photo_key(link)) && !cache.keys.is_empty()
+    post(mut a.chat,Post {scope:"test",author:"Visitor",body:"bye",at:2050})
+    trim_photos(mut a,mut c,mut cache)
+    assert !c.images.contains(photo_key(link)) && cache.keys.is_empty() && a.shares.loaded.is_empty()
+}
+
+test "the saved layer replaces the backdrop blend on every opening and closing tick" {
+    provide {Native,std.Unsafe} {
+        let w = 521i32;let h = 219i32
+        let full = area(0,0,w,h)
+        let layer = area(95,40,331,142)
+        let n = (w*h).to_u64()
+        let pixels = Vec.filled<u32>(n,0)
+        for i in 0..n {pixels[i] = ((i*2711) & 0xffffff).to_u32()}
+        let old = Native.zero(n,4)
+        let out = Native.zero(n,4)
+        let ref = Native.zero(n,4)
+        assert old != 0 && out != 0 && ref != 0
+        defer Native.free_text(old)
+        defer Native.free_text(out)
+        defer Native.free_text(ref)
+        for closing in [false,true] {
+            let _ = Native.solid(old,0x537628,n)
+            let _ = Native.copy_raw(ref,old,n*4)
+            let _ = Native.copy_raw(out,old,n*4)
+            let base = Fade {damage:full,layer,whole:true,closing}
+            let fast = Fade {damage:full,layer,whole:true,closing}
+            backdrop_band(mut fast.tiles,area(0,0,w,64))
+            backdrop_band(mut fast.tiles,area(0,64,w,h-64))
+            assert fast.tiles == [full].to_vec()
+            for k in [210i32,170,109,40,1] {
+                base.part = k;fast.part = k
+                compose_fade(mut base,old,pixels,ref,w)
+                compose_fade(mut fast,old,pixels,out,w)
+                assert Native.same_raw(ref,out,n*4) == 0
+            }
+            end_fade(mut base)
+            end_fade(mut fast)
+        }
+    }
+}

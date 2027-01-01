@@ -1,0 +1,343 @@
+namespace sonora
+// SDL snapshots queued keyboard events before dispatching the click/key
+// that changes editor ownership. Text events carry no originating editor.
+// A change of recipient fences the pending queue. A return to the same
+// field is ordered by its focus gesture, independently of repaint time.
+struct Ingress {
+    // Last visible recipient and the SDL gesture that returned to it.
+    // These authorize text only. Sending still needs a displayed revision.
+    selected: str = "", selected_at: u64 = 0, selected_ticket: u64 = 0,
+    field: str = "", ticket: u64 = 0, typing: u64 = 0,
+    session: u64 = 0, published: u64 = 0, repeat_scan: u64 = 0, foreign_key: bool = false,
+    foreign_preedit: bool = false, await_intent: bool = false, boundary: u64 = 0,
+    shown_owner: str = "", shown_revision: u64 = 0, shown_caret: u64 = 0, shown_anchor: u64 = 0,
+    band: Area = Area {x:0,y:0,w:0,h:0},
+    overflow: bool = false, suspended: bool = false, remaining: i32 = 0, printable: u64 = 0,
+    // A waiting visit may extend only its own matching item. Neither field
+    // is a recipient or grants permission to edit.
+    waiting: bool = false, tail_id: u64 = 0,
+    sequence: u64 = 0, bytes: u64 = 0, held: Vec<Item> = []
+}
+// Use the SDL event clock, never the deadline clock. A later repaint must
+// not move the boundary across legitimate fast typing in the same session.
+priv fn input_frame(mut input: Ingress,session: u64,stamp: u64) {
+    if input.session != session || input.published == 0 {
+        if input.session != session {input.typing = 0}
+        input.session = session
+        input.published = stamp
+        // A new session still needs intent. Refocusing a known field
+        // may already have established it before this frame.
+        input.foreign_key = input.typing == 0
+        input.repeat_scan = 0
+        input.printable = 0
+    }
+}
+priv fn stale_input(a: App,stamp: u64,ticks: u64) -> bool {
+    // Wayland key and button times have millisecond resolution. Treat
+    // the overlapping source tick as ambiguous, even after late dispatch.
+    !a.focused || a.input.session != a.chat.session || a.input.published == 0 ||
+    stamp <= a.input.published || stamp-a.input.published <= 1000000 || stamp > ticks
+}
+// A roster refresh or slow paint does not change where a click was
+// meant to type. Only resume a previously visible, still live recipient.
+priv fn same_field(a: App) -> bool {
+    a.focused && a.editor.active && a.chat.session == a.input.session &&
+    !a.input.field.is_empty() && a.input.field == a.editor.owner &&
+    a.input.ticket == displayed_ticket(a) && owner(a) == a.input.field && can_retry(a.chat)
+}
+priv fn resume_field(mut a: App,stamp: u64) {
+    if !paused_input(a) && same_field(a) {
+        seal_input(mut a.input)
+        a.input.typing = stamp
+        a.input.foreign_key = false
+    }
+}
+// Even if an action was vetoed by a roster refresh, the press can
+// identify the text field when both the old and new layouts agree.
+priv fn field_press(mut a: App,c: Canvas,ev: [u64],ticks: u64) {
+    if (ev[3]&255) != 1 || c.ui.layer.w > 0 || !a.extra.menu.owner.is_empty() ||
+       !a.guard.mode.is_empty() || a.editor.shown_since == 0 || ev[1] < a.editor.shown_since ||
+       stale_input(a,ev[1],ticks) {return}
+    let x = coord((ev[3]>>32).to_u32())
+    let y = coord((ev[4]&0xffffffff).to_u32())
+    if c.bounds.has(x,y) && composer(a).has(x,y) {resume_field(mut a,ev[1])}
+}
+priv fn typing_here(a: App,stamp: u64,ticks: u64) -> bool {
+    a.input.typing != 0 && stamp >= a.input.typing && stamp <= ticks && !paused_input(a) && same_field(a)
+}
+// Called before routing and before the scalar shortcut. Releases still
+// retire key latches. Text synthesized after an old press may itself have
+// a delivery timestamp, so a scalar match cannot grant it a new owner.
+priv fn foreign_press(mut a: App,ev: [u64],ticks: u64) -> bool {
+    let kind = ev[0] & 0xffffffff
+    if !a.manager || (!a.chat.connected && !a.chat.connecting) { return false }
+    if kind == 0x301 {
+        if a.input.repeat_scan == (ev[3] & 0xffffffff) { a.input.repeat_scan = 0 }
+        return false
+    }
+    if kind != 0x300 && kind != 0x401 { return false }
+    let old = stale_input(a,ev[1],ticks)
+    if kind == 0x300 {
+        let scan = ev[3] & 0xffffffff
+        let repeat = ((ev[4] >> 40) & 255) != 0
+        let orphan = repeat && (scan == 0 || a.input.repeat_scan != scan)
+        if !repeat || orphan || old { a.input.repeat_scan = 0 }
+        if orphan || (old && !typing_here(a,ev[1],ticks)) {
+            a.input.foreign_key = true
+            a.input.printable = 0
+        }
+        if orphan { return true }
+    }
+    a.chat.connected && old
+}
+// Track admitted physical keys and editor changes after dispatch.
+// A release, modifier or non-editing click cannot establish edit intent.
+priv fn admitted_edit(mut a: App,ev: [u64]) {
+    if !a.manager || !a.chat.connected || !a.focused || (!a.guard.mode.is_empty() && a.guard.mode != "find" && a.guard.mode != "files") { return }
+    let kind = ev[0] & 0xffffffff
+    if kind == 0x300 {
+        if ((ev[4] >> 40) & 255) != 0 { return }
+        let scan = ev[3] & 0xffffffff
+        a.input.repeat_scan = scan
+        let code = ev[3] >> 32
+        let plain = code >= 32 && code != 127 && code <= 0x10ffff && (ev[4] & 3264) == 0
+        if !plain && code != 9 && code != 13 && code != 0x40000058 { return }
+        let next = owner(a)
+        if !next.is_empty() && (plain || next != a.editor.owner) { a.input.foreign_key = false }
+    } else if kind == 0x401 && (ev[3] & 255) == 1 {
+        let next = owner(a)
+        if next.is_empty() { return }
+        let x = coord((ev[3] >> 32).to_u32())
+        let y = coord((ev[4] & 0xffffffff).to_u32())
+        if next != a.editor.owner || composer(a).has(x,y) { a.input.foreign_key = false }
+    }
+}
+// An IME commit can arrive without a key, or follow a rejected preedit
+// across a focus change. Only committed bytes belong in Unassigned input.
+priv fn session_edit(mut a: App,text: str,composing: bool,queued: bool,stamp: u64,ticks: u64) needs { Unicode } {
+    if a.manager && (a.chat.connecting || a.chat.connected || (paused_input(a) && !a.d.entries.is_empty())) {
+        let foreign = stale_input(a,stamp,ticks) || a.input.foreign_key ||
+                      a.editor.owner.is_empty() || owner(a) != a.editor.owner
+        if composing {
+            if text.is_empty() && a.input.foreign_preedit {
+                end_composition(mut a)
+                return
+            }
+            if !text.is_empty() && (foreign || queued || paused_input(a)) {pause_composition(mut a)}
+        }
+        if foreign || paused_input(a) {
+            a.input.printable = 0
+            if !composing && !text.is_empty() { keep_input(mut a,text,!foreign && same_field(a)) }
+            return
+        }
+    }
+    receive_edit(mut a,text,composing,queued)
+}
+priv fn mark_queue(mut input: Ingress) needs { Native } {
+    Native.pump_input()
+    input.remaining = Native.peep(0,0,1,0x300,0x303)
+    input.printable = 0
+}
+priv fn physical_text(key: u64,text: str) -> bool {
+    if key < 32 || key > 0x10ffff || text.is_empty() { return false }
+    for c in text.chars() {
+        if c.to_u64() == key { return std.text.char_count(text) == 1 }
+        return false
+    }
+    false
+}
+priv fn seal_input(mut input: Ingress) {
+    input.waiting = false
+    input.tail_id = 0
+}
+// Once a prefix has no safe destination, draining SDL is not evidence
+// that the user has started a different sentence. End it on a deliberate
+// field gesture or Enter, never by admitting just the next printable key.
+priv fn held_message(a: App) -> bool {
+    a.input.tail_id != 0 && a.chat.teamspeak && !paused_input(a) && draft_visit(a)
+}
+// The count is sampled once on first publication. It includes events
+// already in SDL that may not be dispatched until after the update.
+priv fn finish_prefix(mut a: App) {
+    if !held_message(a) && !paused_input(a) && a.editor.shown_since != 0 && a.input.remaining <= 0 { seal_input(mut a.input) }
+}
+priv fn keep_input(mut a: App,text: str,verified: bool) {
+    if text.is_empty() || secret_field(a) || a.editor.owner == "home/password" {return}
+    let group = (a.chat.teamspeak || a.input.waiting || paused_input(a)) && a.chat.connected && draft_visit(a) && a.editor.active &&
+                !a.editor.owner.is_empty() && owner(a) == a.editor.owner
+    let n = a.input.held.len()
+    let scoped = verified && group && a.chat.teamspeak && a.editor.owner.starts_with("chat/") && !a.input.foreign_key
+    let scope = if scoped {chat_scope(a.chat)} else {""}
+    let audience = if scoped {a.chat.labels.get(scope) ?? ""} else {""}
+    let ticket = if scoped {displayed_ticket(a)} else {0u64}
+    let pos = for i in 0..n {
+        let v:view Item = a.input.held[i]
+        if v.body.len()+text.len() > 8192 {continue}
+        // A quarantined prefix stays copy-only through its last character.
+        if group && v.id == a.input.tail_id && (!a.chat.teamspeak || (v.session == a.chat.session && v.origin == a.editor.owner &&
+            (v.route.is_empty() || (v.route == scope && v.ticket == ticket)))) {break i}
+        if a.chat.teamspeak && v.key.starts_with("input/") && v.ticket == ticket && v.session == a.chat.session && v.route == scope && v.audience == audience && v.origin == a.editor.owner && v.id != a.guard.item.id {break i}
+    } else {n}
+    let append = pos < n
+    // A delivery is atomic. Start a continuation at a commit boundary.
+    if text.len() > 8192 || a.input.bytes+text.len() > 262144 || (!append && n >= 128) {
+        a.input.tail_id = 0
+        a.input.overflow = true; a.editor.error = "Held text full. Extra text not kept."
+        return
+    }
+    // Close confirmation tracks every mutation, even when ID stays fixed.
+    a.input.sequence += 1
+    a.input.bytes += text.len()
+    if append {
+        a.input.held[pos].body.push(text)
+        if group {a.input.tail_id = a.input.held[pos].id}
+        return
+    }
+    a.input.tail_id = if group {a.input.sequence} else {0u64}
+    a.input.held.push(Item {kind:"Unassigned input",id:a.input.sequence,key:"input/${a.input.sequence}",ticket,
+                          session:a.chat.session,origin:a.editor.owner.clone(),route:scope,audience,title:"Input during focus change. Copy to use it.",body:text.clone()})
+}
+
+priv fn receive_edit(mut a: App,text: str,composing: bool,queued: bool) needs { Unicode } {
+    let physical = !composing && physical_text(a.input.printable,text)
+    a.input.printable = 0
+    if queued && !physical {
+        if !composing && !text.is_empty() { keep_input(mut a,text,same_field(a)) }
+        return
+    }
+    seal_input(mut a.input)
+    text_event(mut a,text,composing)
+}
+
+// A binding is needed to lay out the proposed editor. It is not authority
+// to deliver input until that visit actually has a focused frame.
+// Keep the already visible chat editor bound while navigating its wide
+// roster. Stacked views and unpublished visits never acquire this route.
+priv fn tree_typing(a: App) -> bool {
+    a.chat.teamspeak && !hidden_draft(a) && !at_start(a) && (can_retry(a.chat) || (can_join(a) && a.chat.kind == "room")) &&
+    (a.tree || !a.nav.is_empty() || (!a.draft_focus && (can_join(a) || visible_person(a))))
+}
+priv fn draft_visit(a: App) -> bool {
+    a.manager && !a.d.entries.is_empty() && (if a.chat.kind == "past" {!at_start(a) && !hidden_draft(a) && !offline_key(a).is_empty()} else {a.draft_focus || tree_typing(a)}) && a.guard.mode.is_empty()
+}
+priv fn depart_draft(mut a: App) {
+    seal_input(mut a.input)
+    if !a.focused {a.input.selected_at = 0}
+    a.input.boundary = 0
+    a.input.typing = 0
+    a.editor.shown_since = 0
+    if a.editor.owner.starts_with("chat/") {
+        a.input.repeat_scan = 0
+        a.input.printable = 0
+    }
+    // A popup can return straight to the same draft. Its pending commit
+    // must not acquire the draft's ticket on the click that dismissed it.
+    // A background chat also takes this path on each popup repaint.
+    // The popup still owns its composition until its own field changes.
+    if !a.chat.preedit.is_empty() {
+        let field = a.editor.owner
+        let popup = field == "picker" || field == "find" || field == "files"
+        if !a.editor.transient.is_empty() {
+            if short_target(a) != a.editor.transient {pause_composition(mut a)}
+        } else if field.starts_with("chat/") || (popup && owner(a) != field) {pause_composition(mut a)}
+    }
+}
+// Called only after presentation succeeds. A badge pass or reflow cannot
+// advance the boundary through legitimate typing in the same visit.
+priv fn publish_draft(mut a: App,c: Canvas,foreground: bool,ticks: u64) -> bool {
+    let preview = preview_only(a) && c.bounds == plan(a).join && !archive_review(a.chat) && a.chat.preedit.is_empty() &&
+        a.chat.kind == "room" && a.chat.target == "${a.d.entries[a.d.current].rid}" && !hidden_draft(a)
+    if !draft_visit(a) || !foreground || !a.editor.active || !a.focused ||
+       a.editor.owner.is_empty() || owner(a) != a.editor.owner ||
+       (!preview && (c.caret_h <= 0 || !c.bounds.has(c.caret_x,c.caret_y) ||
+       !c.bounds.has(c.caret_x+1,c.caret_y+c.caret_h-1))) {
+        depart_draft(mut a)
+        return false
+    }
+    remember_displayed(mut a,ticks)
+    let boundary = publish_pause(mut a,ticks)
+    if a.editor.shown_since != 0 { return boundary }
+    if a.chat.teamspeak {
+        a.input.field = a.editor.owner.clone()
+        a.input.ticket = displayed_ticket(a)
+    }
+    a.editor.shown_since = ticks
+    // A validated chat click orders subsequent text before this frame's
+    // presentation. Enter still needs the ordinary fresh send boundary.
+    if a.input.selected_at != 0 && a.input.selected_at <= ticks && a.editor.owner == a.input.selected &&
+       a.input.ticket == a.input.selected_ticket {resume_field(mut a,a.input.selected_at)}
+    a.input.selected_at = 0
+    true
+}
+priv fn current_visit(a: App,stamp: u64,ticks: u64) -> bool {
+    a.editor.active && !a.editor.owner.is_empty() && owner(a) == a.editor.owner &&
+    fresh_send(a.editor.shown_since,stamp,ticks)
+}
+priv fn draft_key_blocked(mut a: App,key: str,stamp: u64,ticks: u64) -> bool {
+    // Search opens a different editor. It does not need a published draft
+    // caret and must still open just after Escape restores the conversation.
+    if !draft_visit(a) || key == "Quit" || key == "Tab" || key == "Escape" ||
+       key == "SearchMessages" || key == "Ctrl+K" ||
+       key == "Unsent" || key == "Reconnect" || key == "Latest" { return false }
+    if key == "Return" && held_message(a) {
+        seal_input(mut a.input)
+        return true
+    }
+    if a.input.remaining == 0 && current_visit(a,stamp,ticks) { return false }
+    a.input.repeat_scan = 0
+    a.input.printable = 0
+    if key.is_empty() && !typing_here(a,stamp,ticks) { a.input.foreign_key = true }
+    true
+}
+priv fn deliver_text(mut a: App,text: str,composing: bool,queued: bool,stamp: u64,ticks: u64) needs { Unicode } {
+    // A non-editable question owns the keyboard. Its keys are not chat commits.
+    if a.discard || (a.chat.teamspeak && a.focused && (a.home.page == "remove" || ((!a.guard.mode.is_empty() || server_page(a)) && owner(a).is_empty()))) {
+        a.input.printable = 0
+        return
+    }
+    // queued was sampled before the remaining count was decremented.
+    // Even the last ambiguous commit leaving a secret field is private.
+    if queued && a.editor.previous == "home/password" {
+        a.input.printable = 0
+        return
+    }
+    if held_message(a) {
+        if !composing {keep_input(mut a,text,same_field(a) && !stale_input(a,stamp,ticks))}
+        return
+    }
+    // SDL can queue the whole sentence before the first repaint. The
+    // click/focus event orders those commits, even without physical keys.
+    // A Wayland input method consumes the keyboard press. A new preedit
+    // on this already published caret is its first observable edit intent.
+    // A bare commit, queued text or a field switch still cannot grant it.
+    if composing && !text.is_empty() && !queued && !stale_input(a,stamp,ticks) && current_visit(a,stamp,ticks) {
+        resume_field(mut a,stamp)
+    }
+    if !a.input.foreign_key && typing_here(a,stamp,ticks) {
+        receive_edit(mut a,text,composing,false)
+        return
+    }
+    // A backup field accepts a fresh IME commit even when no text key
+    // has been pressed since connecting. Never route it to a chat.
+    if !queued && !paused_input(a) && a.home.page == "identity" && a.home.identity.mode.starts_with("backup_") &&
+       a.editor.active && (a.editor.owner == "home/file" || a.editor.owner == "home/password") &&
+       owner(a) == a.editor.owner && !stale_input(a,stamp,ticks) {
+        receive_edit(mut a,text,composing,false)
+        return
+    }
+    // A focused Find field is a local editor. It has no recipient.
+    // Ctrl+K can be the first event of the session, before any text key
+    // has cleared the foreign-key latch. Never grant that latch to chat.
+    if !queued && !paused_input(a) && a.editor.owner == "find" && owner(a) == "find" &&
+       a.editor.active && a.finder.focus_time != 0 && stamp > a.finder.focus_time && stamp <= ticks &&
+       a.finder.session == a.chat.session && !stale_input(a,stamp,ticks) {
+        receive_edit(mut a,text,composing,false)
+        return
+    }
+    let pending = draft_visit(a) && !current_visit(a,stamp,ticks)
+    // Share the queued-commit quarantine, including the empty-preedit
+    // transition. A physical scalar match cannot override a missing frame.
+    if pending { a.input.printable = 0 }
+    if !paused_input(a) && !queued && a.editor.shown_since != 0 {seal_input(mut a.input)}
+    session_edit(mut a,text,composing,queued || pending,stamp,ticks)
+}

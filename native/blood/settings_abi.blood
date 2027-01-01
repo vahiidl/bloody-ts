@@ -1,0 +1,21 @@
+namespace sonora
+
+extern service Settings {
+    @indirect fn gio_source(fp: u64) -> u64;
+    @indirect fn gio_lookup(fp: u64,source: u64,name: std.ffi.CStr,recurse: i32) -> u64;
+    @indirect fn gio_has(fp: u64,schema: u64,key: std.ffi.CStr) -> i32;
+    @indirect fn gio_open(fp: u64,schema: u64,backend: u64,path: u64) -> u64;
+    @indirect fn gio_value(fp: u64,obj: u64,key: std.ffi.CStr) -> u64;
+    @indirect fn animations(fp: u64,settings: u64,key: std.ffi.CStr) -> i32;
+    @indirect fn gio_number(fp: u64,variant: u64) -> f64;
+    @indirect fn gio_text(fp: u64,variant: u64,length: u64) -> u64;
+    @indirect fn key_load(fp: u64,file: u64,data: [u8],flags: i32,error: u64) -> i32;
+    @indirect fn key_has(fp: u64,file: u64,group: std.ffi.CStr,key: std.ffi.CStr,error: u64) -> i32;
+    @indirect fn key_value(fp: u64,file: u64,group: std.ffi.CStr,key: std.ffi.CStr,error: u64) -> u64;
+    @indirect fn variant_parse(fp: u64,kind: std.ffi.CStr,text: u64,limit: u64,end: u64,error: u64) -> u64;
+    @indirect fn variant_type(fp: u64,value: u64,kind: std.ffi.CStr) -> i32;
+    @indirect fn schema_range(fp: u64,key: u64,value: u64) -> i32;
+    @indirect fn declared_type(fp: u64,value: u64,kind: u64) -> i32;
+    @indirect fn schema_property(fp: u64,key: u64) -> u64;
+    @indirect fn gio_drop(fp: u64,p: u64);
+}

@@ -1,0 +1,96 @@
+namespace ts3helper
+
+priv const FRAME: u64 = 1048576
+priv const BUDGET: u64 = 2097152
+priv const SECOND: u64 = 1000000000
+@derive(std.Json) priv struct Header { op: str, session: u64 }
+
+priv struct Input {
+    first: std.bytes.Bytes = std.bytes.Bytes.new(), generation: u64 = 0,
+    partial: std.bytes.Bytes = std.bytes.Bytes.new(), started: u64 = 0,
+    requests: Vec<std.bytes.Bytes> = [], bytes: u64 = 0,
+    stop: bool = false, fault: u8 = 0
+}
+
+priv fn expired(now: u64, since: u64, limit: u64) -> bool {
+    now < since || now - since >= limit
+}
+
+// Reuse the reviewed schema validator on an isolated session. No command
+// from this scratch session is sent. Only the driver owns the live session.
+priv fn accept(mut input: Input, move line: std.bytes.Bytes) -> bool {
+    let h = std.json.decode_bytes<Header>(line) ?? { return false }
+    if h.session == 0 { return false }
+    if input.generation != 0 && h.session != input.generation { return true }
+    let check = ts3session.new()
+    let valid = if h.op == "latency" {line.len() <= 64} else if h.op == "voice" { ts3.voice_request(line) } else { ts3session.helper(mut check,line) }
+    if input.generation == 0 {
+        input.generation = h.session
+        input.first = line
+        return valid && h.op == "connect"
+    }
+    if !valid { return false }
+    if h.op == "connect" { return true }
+    if h.op == "disconnect" { input.stop = true; return true }
+    if input.stop { return true }
+    if input.requests.len() >= 16 || input.bytes + line.len() > BUDGET {
+        input.fault = 4
+        return false
+    }
+    input.bytes += line.len()
+    input.requests.push(line)
+    true
+}
+
+priv fn feed(mut input: Input, data: [u8], now: u64) -> bool {
+    for b in data {
+        if b == 10 {
+            if input.partial.is_empty() || !std.bytes.is_valid_utf8(input.partial) { return false }
+            let line = std.mem.replace(mut input.partial,std.bytes.Bytes.new())
+            if !accept(mut input,move line) { return false }
+        } else {
+            if b == 0 || b == 13 || input.partial.len() >= FRAME { return false }
+            if input.partial.is_empty() { input.started = now }
+            input.partial.push_byte(b)
+        }
+    }
+    true
+}
+
+// Stop disables open and submission immediately. Finish classifying the
+// readable suffix in this call, even when stop lands on read four. Never
+// poll for a writer after stop or resume reading on a later callback.
+priv fn inspect(mut input: Input, preflight: bool) needs { std.os.Libc,std.sys.Clock } {
+    if input.stop || input.fault != 0 { return }
+    let buf = [0u8;16384]
+    for turn in 0..256 {
+        if turn >= 4 && !preflight && !input.stop { return }
+        let now = std.sys.Clock.now()
+        if !input.partial.is_empty() && expired(now,input.started,2*SECOND) {
+            input.fault = 2
+            return
+        }
+        let n = pipe_read(mut buf)
+        if n == -1 { return }
+        if n == -2 { continue }
+        if n < 0 { input.fault = 4; return }
+        if n == 0 {
+            input.stop = true
+            if !input.partial.is_empty() { input.fault = 2 }
+            return
+        }
+        if !feed(mut input,buf[..n.to_u64()],now) {
+            if input.fault == 0 { input.fault = 2 }
+            return
+        }
+    }
+    // Neither EOF nor would-block established the end of available input.
+    input.fault = 4
+}
+
+priv fn next(mut input: Input) -> Option<std.bytes.Bytes> {
+    if input.stop || input.fault != 0 { return .None }
+    let line = input.requests.remove(0) ?? { return .None }
+    input.bytes -= line.len()
+    .Some(line)
+}

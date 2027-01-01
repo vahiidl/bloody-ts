@@ -1,0 +1,68 @@
+namespace sonora
+
+// Show, expose, resize, restore and monitor changes can invalidate the
+// server's copy even when SDL returns the same address for its XImage.
+priv fn x11_repaint(kind: u64) -> bool {
+    kind == 0x202 || kind == 0x204 || kind == 0x206 || kind == 0x207 ||
+    kind == 0x20b || kind == 0x213 || kind == 0x214
+}
+
+// SDL synchronizes its XImage with the server at the end of each update.
+// Compare directly with that image, without allocating a third framebuffer.
+// Never use the saved address for access. Only the current surface is live.
+priv fn x11_present(win:u64,out:u64,pixels:[u32],w:i32,h:i32,valid:bool,mut state:SharedWindow) -> bool needs {Native,std.Unsafe} {
+    let n = (w*h).to_u64()
+    if pixels.len() < n {return false}
+    if !valid {
+        state.erase = area(0,0,0,0)
+        let _ = Native.copy_pixels(out,pixels[0..n],n*4)
+        return Native.update(win)
+    }
+    let changes = x11_frame(out,pixels,w,h,mut state)
+    if changes.is_empty() {return true}
+    if changes.len() == 1 && changes[0] == area(0,0,w,h) {return Native.update(win)}
+    let rects: Vec<i32> = []
+    for r in changes {
+        rects.push(r.x);rects.push(r.y);rects.push(r.w);rects.push(r.h)
+    }
+    Native.update_rects(win,rects,changes.len().to_i32())
+}
+
+// SDL owns a single persistent XImage. Compose in place, with no second
+// generation to repair. Only a veil or page change affects the full image.
+priv fn x11_frame(out:u64,pixels:[u32],w:i32,h:i32,mut state:SharedWindow) -> Vec<Area> needs {Native,std.Unsafe} {
+    let full = area(0,0,w,h)
+    let erase = std.mem.replace(mut state.erase,area(0,0,0,0))
+    let rows = std.mem.replace(mut state.row_damage,false)
+    let fade = state.fade.part > 0
+    let first = state.fade.first
+    let layer = state.fade.layer
+    if fade && (state.fade.whole || !first) {
+        compose_fade(mut state.fade,out,pixels,out,w)
+        if !state.tracks.is_empty() {
+            let damage:Vec<Area> = []
+            prepare_tracks(mut state.tracks,out,w,mut damage)
+            paint_tracks(state.tracks,pixels,out,w)
+        }
+        // The first saved tick paints just the moving picture.
+        if (first && state.fade.saved != 0 && state.fade.marker.w == 0) || !state.fade.whole {return [layer].to_vec()}
+        return [full].to_vec()
+    }
+    let changes:Vec<Area> = if state.cosmetic {[]} else if erase.w > 0 {differences(out,pixels,w,h)}
+        else if state.patch.w > 0 && state.patch.x >= 0 && state.patch.y >= 0 && state.patch.x+state.patch.w <= w && state.patch.y+state.patch.h <= h {changed_tiles(out,pixels,w,state.patch)}
+        else {tile_diff(out,pixels,w,full,state.coverage)}
+    if !state.tracks.is_empty() {prepare_tracks(mut state.tracks,out,w,mut changes)}
+    if fade {
+        // Preserve the old layer for the moving image, but publish any
+        // concurrent changes beside it (including a departing old layer).
+        outside_slide(mut changes,layer)
+        copy_areas(out,pixels,w,changes)
+        compose_fade(mut state.fade,out,pixels,out,w)
+        changes.push(layer)
+    } else {
+        if rows {changes = changed_rows(out,pixels,w,changes)}
+        copy_areas(out,pixels,w,changes)
+    }
+    if !state.tracks.is_empty() {paint_tracks(state.tracks,pixels,out,w)}
+    move changes
+}

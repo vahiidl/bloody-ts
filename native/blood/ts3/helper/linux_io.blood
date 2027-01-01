@@ -1,0 +1,63 @@
+namespace ts3helper
+
+// Linux x86-64 signal(2). Ignore SIGPIPE in this child only, so write(2)
+// reports EPIPE and teardown can finish when the parent goes away.
+priv extern service Signals {
+    fn install(sig: i32, action: u64) -> u64 = "signal";
+}
+
+priv fn prepare_pipes() -> bool needs {Signals} {Signals.install(13,1) != std.u64.MAX}
+priv fn async_pipes(output: bool) -> bool needs {std.os.Libc} {
+    std.os.fcntl_nonblocking(0,true) ?? {return false}
+    if output {std.os.fcntl_nonblocking(1,true) ?? {return false}}
+    true
+}
+// Positive counts mean progress, zero means EOF. Return -1 for no
+// progress, -2 for interrupted reads and -3 for a broken input.
+priv fn pipe_read(mut buf: [u8]) -> i64 needs {std.os.Libc} {
+    try {std.os.Libc.read(0,mut buf)?} catch {
+        std.os.Errno {code} => if code == (if std.os.macos() {35} else {11}) {-1} else if code == 4 {-2} else {-3}
+    }
+}
+priv fn stop_read(mut buf: [u8]) -> i64 needs {std.os.Libc} {
+    let n = pipe_read(mut buf)
+    if n == -3 {0} else {n}
+}
+priv fn pipe_write(data: [u8]) -> i64 needs {std.os.Libc} {
+    try {std.os.Libc.write(1,data)?} catch {
+        std.os.Errno {code} => if code == (if std.os.macos() {35} else {11}) || code == 4 {-1} else {-2}
+    }
+}
+priv fn pipe_line(line: str) -> bool needs {std.os.Libc} {
+    std.os.write_raw_all(1,"$line\n") ?? {return false}
+    true
+}
+priv fn wait_reader() -> bool needs {std.os.Libc} {wait_fd(0,1)}
+priv fn wait_writer() -> bool needs {std.os.Libc} {wait_fd(1,4)}
+priv fn wait_fd(fd: i32, events: i16) -> bool needs { std.os.Libc } {
+    let p = std.os.poll_batch(fd,events)
+    let n = try { std.os.Libc.poll(mut p,std.ffi.CNfds.from_u64(1),10)? } catch {
+        std.os.Errno {code} => if code == 4 { 0 } else { -1 }
+    }
+    n >= 0
+}
+
+
+priv fn name_reply(address: std.sys.SocketAddr,name: str) -> Option<str> needs {std.os.Libc} {
+    let fd = std.os.tcp_connect_addr(address,.Some(std.os.Timespec {sec:0,nsec:450000000})) ?? {return .None}
+    defer std.os.close_quiet(move fd)
+    std.os.set_nonblocking(fd) ?? {return .None}
+    std.os.send_all(fd,name) ?? {return .None}
+    let data = [0u8;256]
+    let used = 0u64
+    for _ in 0..4 {
+        let p = std.os.poll_batch(fd.borrow().raw_fd(),1)
+        if (std.os.Libc.poll(mut p,std.ffi.CNfds.from_u64(1),250) ?? 0) <= 0 {break}
+        let n = std.os.recv(fd,mut data[used..]) ?? {return .None}
+        if n == 0 {break}
+        used += n
+        if used == 256 {return .None}
+        if data[used-1] == 10 {break}
+    }
+    .Some(std.bytes.to_str(data[..used]) ?? "")
+}

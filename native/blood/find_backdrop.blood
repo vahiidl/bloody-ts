@@ -1,0 +1,87 @@
+namespace sonora
+// The previous frame is already in Canvas. During a search keep only
+// the rectangle covered by the popup, including its antialiased corners.
+// Repaint the whole desktop on dismissal or a background update.
+struct Backdrop {
+    pending:PendingRows = PendingRows {}, retained:bool = false,
+    corners:i32 = 0, plain: bool = false, w: i32 = 0, h: i32 = 0,
+    box: Area = area(0,0,0,0), pixels: Vec<u32> = []
+}
+priv fn restore_backdrop(mut c: Canvas,a: App) -> bool needs {Native} {
+    if c.backdrop.w != a.width || c.backdrop.h != a.height {return false}
+    if c.backdrop.plain {
+        ui_veil(mut c)
+        c.backdrop.plain = false
+        return true
+    }
+    let b = c.backdrop.box
+    if b.w <= 0 || b.h <= 0 {return false}
+    if c.backdrop.corners > 0 {
+        if !search_window(a) || !a.finder.confirm.is_empty() || search_box(a) != b {return false}
+        c.backdrop.retained = same_pending(c,a,b)
+        search_corners(mut c,b,c.backdrop.corners,false)
+        return true
+    }
+    let n = b.w.to_u64()
+    for y in 0..b.h.to_u64() {
+        let start = (y+b.y.to_u64())*c.width.to_u64()+screen_x(c,b.x,b.w).to_u64()
+        let _ = Native.copy_span(mut c.pixels.items.slice_mut(start,start+n),c.backdrop.pixels[y*n..y*n+n],4*n)
+    }
+    true
+}
+priv fn save_backdrop(mut c: Canvas,b: Area) needs {Native} {
+    if b == c.backdrop.box || b.y < 0 || b.x < 0 || b.x+b.w > c.width || b.y+b.h > c.height {return}
+    c.backdrop.w = c.width
+    c.backdrop.h = c.height
+    c.backdrop.box = b
+    let n = b.w.to_u64()
+    let count = n*b.h.to_u64()
+    if c.backdrop.pixels.len() < count {c.backdrop.pixels = Vec.filled<u32>(count,0)}
+    for y in 0..b.h.to_u64() {
+        let start = (y+b.y.to_u64())*c.width.to_u64()+screen_x(c,b.x,b.w).to_u64()
+        let _ = Native.copy_span(mut c.backdrop.pixels.items.slice_mut(y*n,y*n+n),c.pixels[start..start+n],4*n)
+    }
+}
+
+// The search surface is opaque apart from its four rounded corners. Keep
+// only the pixels that can show through. A different surface rebuilds the scene.
+priv fn save_search_corners(mut c:Canvas,b:Area,r:i32) needs {Native} {
+    if b == c.backdrop.box && c.backdrop.corners == r {return}
+    if b.w < 2*r || b.h < 2*r || b.x < 0 || b.y < 0 || b.x+b.w > c.width || b.y+b.h > c.height {return}
+    c.backdrop = Backdrop {w:c.width,h:c.height,box:b,corners:r,pixels:Vec.filled<u32>((4*r*r).to_u64(),0)}
+    search_corners(mut c,b,r,true)
+}
+priv fn search_corners(mut c:Canvas,b:Area,r:i32,save:bool) needs {Native} {
+    let n = r.to_u64()
+    let i = 0u64
+    for top in [b.y,b.y+b.h-r] {
+        if !save && c.backdrop.retained && top > b.y {break}
+        for left in [b.x,b.x+b.w-r] {
+            for y in top..top+r {
+                let pos = (y*c.width+screen_x(c,left,r)).to_u64()
+                if save {let _ = Native.copy_span(mut c.backdrop.pixels.items.slice_mut(i,i+n),c.pixels[pos..pos+n],4*n)}
+                else {let _ = Native.copy_span(mut c.pixels.items.slice_mut(pos,pos+n),c.backdrop.pixels[i..i+n],4*n)}
+                i += n
+            }
+        }
+    }
+}
+
+// A keystroke can leave the entire preview unchanged while history is
+// scanning. Retain the pixels and hit rectangles together. Incoming chat
+// events, style changes and other scene redraws already drop Backdrop.
+struct PendingRows {
+    valid:bool = false, ids:Vec<u64> = [], counts:[u64;5] = [0u64;5], roster:u64 = 0,
+    items:Vec<Area> = [], actions:Vec<LibraryHit> = []
+}
+priv fn pending_rows(c:Canvas,a:App,b:Area) -> bool {
+    previewing(a) && a.finder.messages.scanning &&
+    a.finder.first == 0 && a.finder.selected == 0 && a.library.note.is_empty() &&
+    !b.has(c.ui.x,c.ui.y) && !c.ui.tips && a.finder.preview == a.finder.results.len() &&
+    a.finder.preview <= preview_rows(a)
+}
+priv fn same_pending(c:Canvas,a:App,b:Area) -> bool {
+    let v:view PendingRows = c.backdrop.pending
+    v.valid && pending_rows(c,a,b) && a.chat.roster == v.roster &&
+        a.finder.results == v.ids && a.finder.counts == v.counts
+}

@@ -1,0 +1,28 @@
+#!/bin/bash
+# Offline application and protocol checks. No desktop, microphone or TS3 server.
+set -euo pipefail
+cd "$(dirname "$0")/../native/blood"
+scratch=$(mktemp -d "${TMPDIR:?set TMPDIR to a writable scratch directory}/checks.XXXXXXXX")
+trap 'rm -rf -- "$scratch"' EXIT
+export HOME=$scratch XDG_CONFIG_HOME=$scratch/config XDG_STATE_HOME=$scratch/state XDG_CACHE_HOME=$scratch/cache
+export XDG_DATA_HOME=$scratch/data XDG_RUNTIME_DIR=$scratch/runtime DBUS_SESSION_BUS_ADDRESS=disabled:
+mkdir -m700 "$XDG_RUNTIME_DIR"
+unset DISPLAY WAYLAND_DISPLAY
+export SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy BLOOD_TOOLCHAIN_AUTO=0 BLOOD_TOOLCHAIN=local BLOOD_CALLS=off BLOOD_OFFLINE=1
+python3 -B locales/test_pack.py
+blood check
+blood lint
+blood test --release
+(cd ts3 && blood test --release)
+./ts3/test "$scratch/driver"
+if [[ ( -f /.dockerenv || -f /run/.containerenv ) && $(ls /sys/class/net) == lo && ${CI_LOOPBACK_ONLY:-} == yes ]]; then
+    ip link set lo down
+    ./ts3/acceptance
+else
+    unshare -Urn ./ts3/acceptance
+fi
+if [[ $# == 0 ]]; then
+    ./build "$scratch/app"
+    set -- "$scratch/app/bloody-ts"
+fi
+./check-replay "$1"

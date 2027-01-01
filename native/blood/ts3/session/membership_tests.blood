@@ -1,0 +1,225 @@
+namespace ts3session
+
+priv const MOVE_SELF: str = "notifyclientmoved clid=42 ctid=7"
+priv const MOVE_PEER: str = "notifyclientmoved clid=9 ctid=7"
+priv const JOIN_OK: str = "error id=0 return_code=20"
+priv const REPLACEMENT: str = "CCCCCCCCCCCCCCCCCCCCCCCCCCA="
+
+priv fn waiting_for_join(mut s: Session) {
+    online(mut s,1)
+    assert helper(mut s,JOIN)
+    assert transmit(mut s,1).contains("return_code=20")
+    receive(mut s,1,MOVE_SELF,100)
+    receive(mut s,1,MOVE_PEER,100)
+    assert ready(s) && take_event(mut s) is .None
+}
+
+test "join publishes one confirmed roster before ordered room direct and server messages" {
+    let s = new()
+    waiting_for_join(mut s)
+    receive(mut s,1,"$POST targetmode=2",101)
+    receive(mut s,1,MOVE_SELF,101)
+    receive(mut s,1,MOVE_PEER,101)
+    receive(mut s,1,"$POST targetmode=1 target=42",102)
+    receive(mut s,1,"$POST targetmode=3",103)
+    receive(mut s,1,OK,104)
+    receive(mut s,1,"error id=0",104)
+    assert take_event(mut s) is .None
+    receive(mut s,1,JOIN_OK,105)
+    receive(mut s,1,JOIN_OK,106)
+    receive(mut s,1,MOVE_SELF,107)
+    let joined = std.json.decode<Joined>(next_event(mut s))?
+    assert joined.id == 20 && joined.joined == 7 && joined.rooms[1].people.len() == 2
+    let room = std.json.decode<Message>(next_event(mut s))?
+    let direct = std.json.decode<Message>(next_event(mut s))?
+    let server = std.json.decode<Message>(next_event(mut s))?
+    assert room.kind == "room" && room.target == "7" && room.at == 101
+    assert direct.kind == "direct" && direct.target == "$PIN:$THEM" && direct.at == 102
+    assert server.kind == "server" && server.target.is_empty() && server.at == 103
+    assert ready(s) && take_event(mut s) is .None
+}
+
+test "a departed sender and a reused numeric ID keep distinct roster histories" {
+    let s = new()
+    waiting_for_join(mut s)
+    receive(mut s,1,"$POST targetmode=2",101)
+    receive(mut s,1,"notifyclientleftview clid=9",102)
+    receive(mut s,1,OTHER.replace(THEM,REPLACEMENT),103)
+    let post = POST.replace(THEM,REPLACEMENT)
+    receive(mut s,1,"$post targetmode=1 target=42",104)
+    receive(mut s,1,"notifyclientupdated clid=9 client_nickname=C",105)
+    let renamed = post.replace("invokername=B","invokername=C")
+    receive(mut s,1,"$renamed targetmode=3",106)
+    receive(mut s,1,"notifyclientleftview clid=9",107)
+    assert take_event(mut s) is .None
+    receive(mut s,1,JOIN_OK,108)
+    let first = std.json.decode<Joined>(next_event(mut s))?
+    assert first.id == 20 && first.rooms[1].people.len() == 2
+    assert first.rooms[1].people[0].uid == "$PIN:$THEM" || first.rooms[1].people[1].uid == "$PIN:$THEM"
+    let previous = std.json.decode<Message>(next_event(mut s))?
+    assert previous.uid == "$PIN:$THEM" && previous.at == 101
+    let second = next_event(mut s)
+    assert !second.contains(THEM) && second.contains(REPLACEMENT)
+    assert !second.contains("\"id\":20") && second.contains("\"name\":\"B\"")
+    let next = std.json.decode<Message>(next_event(mut s))?
+    assert next.uid == "$PIN:$REPLACEMENT" && next.target == next.uid && next.at == 104
+    let third = next_event(mut s)
+    assert third.contains(REPLACEMENT) && third.contains("\"name\":\"C\"")
+    let last = std.json.decode<Message>(next_event(mut s))?
+    assert last.uid == next.uid && last.author == "C" && last.at == 106
+    let final_roster = std.json.decode<Roster>(next_event(mut s))?
+    assert final_roster.joined == 7 && final_roster.rooms[0].people.is_empty()
+    assert final_roster.rooms[1].people.len() == 1 && take_event(mut s) is .None
+}
+
+test "unknown rooms and obsolete sender identities terminate without exposing deferred text" {
+    for bad in ["notifyclientmoved clid=9 ctid=999","notifychanneldeleted cid=7",
+                OTHER.replace("clid=9","clid=8").replace(THEM,REPLACEMENT).replace("ctid=4","ctid=999")] {
+        let s = new()
+        waiting_for_join(mut s)
+        receive(mut s,1,"$POST targetmode=2",101)
+        receive(mut s,1,bad,102)
+        terminal(mut s)
+    }
+    let s = new()
+    waiting_for_join(mut s)
+    receive(mut s,1,"notifyclientleftview clid=9",102)
+    receive(mut s,1,OTHER.replace(THEM,REPLACEMENT),103)
+    receive(mut s,1,"$POST targetmode=1 target=42",104)
+    terminal(mut s)
+}
+
+test "unconfirmed membership and text are discarded on every teardown" {
+    for mode in ["rejection","loss","cancel","timeout","disconnect"] {
+        let s = new()
+        waiting_for_join(mut s)
+        tick(mut s,1,0)
+        receive(mut s,1,"$POST targetmode=2",101)
+        receive(mut s,1,"notifyclientleftview clid=9",102)
+        assert take_event(mut s) is .None
+        match mode {
+            "rejection" => { receive(mut s,1,"error id=2568 return_code=20",103) },
+            "loss" => { lost(mut s,1) },
+            "cancel" => { cancel(mut s,1) },
+            "timeout" => { tick(mut s,1,10000000000) },
+            _ => { assert helper(mut s,r#"{"op":"disconnect","session":1}"#) }
+        }
+        terminal(mut s)
+        online(mut s,2)
+        receive(mut s,1,JOIN_OK,104)
+        assert take_event(mut s) is .None && ready(s)
+    }
+}
+
+test "deferred roster and messages share event capacity and preserve terminal space" {
+    for mode in ["confirm","overflow","roster","cancel"] {
+        let s = new()
+        waiting_for_join(mut s)
+        assert helper(mut s,SEND)
+        for i in 0..13 { receive(mut s,1,"$POST targetmode=2",101 + i.to_i64()) }
+        assert ready(s)
+        match mode {
+            "confirm" => { receive(mut s,1,JOIN_OK,120) },
+            "overflow" => { receive(mut s,1,"$POST targetmode=2",120) },
+            "roster" => { receive(mut s,1,"notifyclientleftview clid=9",120) },
+            _ => { assert helper(mut s,r#"{"op":"disconnect","session":1}"#) }
+        }
+        assert next_event(mut s).contains("Busy")
+        if mode != "confirm" { terminal(mut s); continue }
+        assert std.json.decode<Joined>(next_event(mut s))?.id == 20
+        for i in 0..13 {
+            let m = std.json.decode<Message>(next_event(mut s))?
+            assert m.at == 101 + i.to_i64()
+        }
+        assert ready(s) && take_event(mut s) is .None
+    }
+}
+
+test "canonical base64 UID requires zero pad bits for peers and local identity" {
+    let alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+    for i in 0..64 {
+        let uid = "A".repeat(26)
+        uid.push(alphabet[i..i+1])
+        uid.push("=")
+        assert uid_ok(uid) == (i % 4 == 0)
+    }
+    for invalid in ["BBBBBBBBBBBBBBBBBBBBBBBBBBB=","AAAAAAAAAAAAAAAAAAAAAAAAAA/="] {
+        let s = new()
+        assert helper(mut s,OPEN)
+        let local = identity()
+        local.uid = invalid.clone()
+        assert awaiting_clientinit(mut s,1,local) == .InvalidIdentity
+        terminal(mut s)
+        online(mut s,2)
+        receive(mut s,2,OTHER.replace("clid=9","clid=8").replace(THEM,invalid),100)
+        assert ready(s)
+        while take_event(mut s) is .Some(e) { assert !e.contains(invalid) }
+        receive(mut s,2,"$POST targetmode=2".replace("invokerid=9","invokerid=8").replace(THEM,invalid),101)
+        assert ready(s) && take_event(mut s) is .None
+    }
+}
+
+test "self echoes may omit UID but cannot contradict the local identity" {
+    let s = new()
+    online(mut s,1)
+    let echo = "notifytextmessage invokerid=42 targetmode=2 msg=echo"
+    receive(mut s,1,echo,101)
+    receive(mut s,1,"$echo invokeruid=$ME",102)
+    assert ready(s) && take_event(mut s) is .None
+    receive(mut s,1,"$echo invokeruid=$THEM",103)
+    terminal(mut s)
+    online(mut s,2)
+    receive(mut s,2,"$echo invokeruid=",104)
+    terminal(mut s)
+}
+
+test "everyone already present arrives in one command with shared channel fields" {
+    let s = new()
+    synthetic(mut s,1)
+    for cmd in ["initserver aclid=9 virtualserver_name=Busy","channellist cid=1 cpid=0 channel_name=Lobby|cid=2 cpid=1 channel_name=Games","channellistfinished"] {
+        receive(mut s,1,cmd,0)
+    }
+    receive(mut s,1,"notifycliententerview cfid=0 ctid=1 reasonid=2 clid=7 client_unique_identifier=$THEM client_nickname=First client_type=0|clid=8 client_unique_identifier=serveradmin client_nickname=admin client_type=1|clid=9 client_unique_identifier=$ME client_nickname=Me client_type=0",0)
+    let e = std.json.decode<Welcome>(next_event(mut s))?
+    assert e.joined == 1 && e.rooms.len() == 2 && e.rooms[1].parent == 1
+    assert e.rooms[0].people.len() == 2 && e.rooms[0].people[0].name == "First"
+    assert view_all(mut s,1) && !view_all(mut s,1)
+    let .Some(cmd) = take_command(mut s) else { assert false; return }
+    assert (std.bytes.to_str(cmd) ?? "") == "channelsubscribeall return_code=view"
+    assert submitted(mut s,1)
+    // The subscription may repeat a client and adds the other channels.
+    receive(mut s,1,"notifycliententerview cfid=0 ctid=2 clid=11 client_unique_identifier=$REPLACEMENT client_nickname=Second client_type=0|clid=7 ctid=1 client_unique_identifier=$THEM client_nickname=First",0)
+    receive(mut s,1,"error id=2568 msg=x return_code=view",0)
+    let r = std.json.decode<Roster>(next_event(mut s))?
+    assert r.rooms[0].people.len() == 2 && r.rooms[1].people[0].name == "Second"
+    // Query sessions can move and leave without ending the connection.
+    receive(mut s,1,"notifyclientmoved clid=8 ctid=2",0)
+    receive(mut s,1,"notifyclientleftview clid=8 reasonid=3",0)
+    receive(mut s,1,"notifyclientupdated clid=999 client_away=1",0)
+    assert ready(s)
+    while take_event(mut s) is .Some(_) {}
+    receive(mut s,1,"notifyclientleftview cfid=1 ctid=0 reasonid=5 reasonmsg=Bye\\snow clid=9",0)
+    assert next_event(mut s).contains("Kicked from the server: Bye now") && !ready(s)
+}
+
+test "TeamSpeak 6 identities are accepted for ourselves and for others" {
+    let long = "${"A".repeat(42)}E="
+    let other = "${"B".repeat(42)}E="
+    assert uid_ok(long) && !digest_ok(long) && !uid_ok("${"A".repeat(42)}B=")
+    let a = Active {clid:7,uid:"${"A".repeat(27)}=",long_uid:long.clone()}
+    let first = Row {}
+    first.fields.insert("ctid","1")
+    for (id,uid) in [("7",long.clone()),("8",other.clone())] {
+        let r = Row {}
+        r.fields.insert("clid",id.clone())
+        r.fields.insert("client_unique_identifier",uid.clone())
+        r.fields.insert("client_nickname","Person")
+        enter(mut a,r,first)?
+    }
+    assert a.uid == long && a.peers.len() == 2 && !a.peers[0].hidden && !a.peers[1].hidden
+}
+
+test "a plain roster keeps the shape the helper uses to replace older ones" {
+    let json = snapshot(Active {generation:7},false,0)
+    assert json.contains(",\"event\":\"roster\",\"session\":7") && json.ends_with("],\"error\":\"\"}")
+}

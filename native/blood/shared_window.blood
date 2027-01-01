@@ -1,0 +1,194 @@
+namespace sonora
+// SDL owns the xdg role, scale, events and wl_surface. Only the interactive
+// Wayland client replaces SDL's texture-backed framebuffer. wl_shm v1
+// guarantees XRGB8888, the native little-endian layout of Canvas.pixels.
+struct SharedWindow {
+    callback:u64 = 0, tracks: Vec<Tween> = [], animate:bool = false, cosmetic:bool = false,
+    fade: Fade = Fade {}, roster:u64 = 0, row_damage:bool = false,
+    layers: bool = false, alpha: bool = false,
+    coverage: Coverage = Coverage {},
+    display: u64 = 0, queue: u64 = 0, service: u64 = 0, slots: u64 = 0,
+    surface: u64 = 0, map: u64 = 0, pool: u64 = 0, capacity: u64 = 0,
+    width: i32 = 0, height: i32 = 0, next: u64 = 0,
+    erase: Area = area(0,0,0,0), patch: Area = area(0,0,0,0),
+    busy: bool = false, frames: u64 = 0, previous: Vec<Area> = []
+}
+
+// Compare with the last *committed* pixels. A helper notice, caret or
+// recipient can change on any input, independently of the event type.
+// Compare separate tiles, so a timestamp at the right and a message on
+// the left never turn the blank space between them into a full-width copy.
+priv fn differences(old: u64,pixels: [u32],width: i32,height: i32) -> Vec<Area> needs {Native} {
+    changed_tiles(old,pixels,width,area(0,0,width,height))
+}
+priv fn changed_tiles(old: u64,pixels: [u32],width: i32,b: Area) -> Vec<Area> needs {Native} {
+    tile_diff(old,pixels,width,b,Coverage {})
+}
+priv fn tile_diff(old: u64,pixels: [u32],width: i32,b: Area,mask: Coverage) -> Vec<Area> needs {Native} {
+    let changes: Vec<Area> = []
+    let stride = width.to_u64()
+    let marked = !mask.dark && !mask.was_dark && !mask.painted.is_empty() &&
+                 b == area(0,0,mask.w,mask.h)
+    let step = if marked {128i32} else {256i32}
+    let top = b.y
+    while top < b.y+b.h {
+        let bottom = least(b.y+b.h,top+64)
+        let left = b.x
+        while left < b.x+b.w {
+            let right = least(b.x+b.w,left+step)
+            if marked {
+                let i = (top/64).to_u64()
+                let bits = (mask.previous[i] | mask.painted[i]) >> (left/128).to_u64()
+                if bits & 1 == 0 {left = right;continue}
+                // Batch adjacent columns for wide clean panels. Split only
+                // where a difference is found, preserving narrow damage.
+                if bits & 3 == 3 && left % 256 == 0 {
+                    let end = least(b.x+b.w,left+256)
+                    let n = (end-left).to_u64()
+                    let same = for y in top.to_u64()..bottom.to_u64() {
+                        let start = y*stride+left.to_u64()
+                        if Native.same_pixels(old+4*start,pixels[start..start+n],4*n) != 0 {break false}
+                    } else {true}
+                    if same {left = end;continue}
+                }
+            }
+            let size = (right-left).to_u64()
+            for y in top.to_u64()..bottom.to_u64() {
+                let start = y*stride+left.to_u64()
+                if Native.same_pixels(old+4*start,pixels[start..start+size],4*size) != 0 {
+                    let n = changes.len()
+                    if n > 0 && changes[n-1].y == top && changes[n-1].x+changes[n-1].w == left {
+                        changes[n-1].w += right-left
+                    } else {changes.push(Area {x:left,y:top,w:right-left,h:bottom-top})}
+                    break
+                }
+            }
+            left = right
+        }
+        top = bottom
+    }
+    changes
+}
+// A roster notice often changes a single name or badge. Within the
+// dirty tiles publish just the changed scanlines. The pixel comparison
+// includes shifted rows and any concurrent change outside the sidebar.
+priv fn changed_rows(old:u64,pixels:[u32],width:i32,tiles:[Area]) -> Vec<Area> needs {Native} {
+    let rows:Vec<Area> = []
+    for b in tiles {
+        let start = -1i32
+        for y in b.y..b.y+b.h {
+            let at = (y*width+b.x).to_u64()
+            let n = b.w.to_u64()
+            if Native.same_pixels(old+4*at,pixels[at..at+n],4*n) != 0 {
+                if start < 0 {start = y}
+            } else if start >= 0 {
+                rows.push(area(b.x,start,b.w,y-start))
+                start = -1
+            }
+        }
+        if start >= 0 {rows.push(area(b.x,start,b.w,b.y+b.h-start))}
+    }
+    move rows
+}
+priv fn copy_areas(out: u64,pixels: [u32],width: i32,areas: [Area]) needs {Native} {
+    for b in areas {
+        let size = b.w.to_u64()
+        for y in b.y.to_u64()..(b.y+b.h).to_u64() {
+            let start = y*width.to_u64()+b.x.to_u64()
+            let _ = Native.copy_pixels(out+4*start,pixels[start..start+size],4*size)
+        }
+    }
+}
+// The unread divider and scrollbar cross tile boundaries while the rest
+// of the transcript keeps moving in the same rectangles. Only repair the
+// previous areas that this frame does not already overwrite. Tile output
+// is in row order. Extra fade rectangles can be out of order, so only
+// skip a copy on an actual containment match.
+priv fn repair_slot(out: u64,pixels: [u32],width: i32,previous: [Area],current: [Area]) needs {Native,std.Unsafe} {
+    let j = 0u64
+    for i in 0..previous.len() {
+        let b = previous[i]
+        while j < current.len() && (current[j].y < b.y || (current[j].y == b.y && current[j].x+current[j].w <= b.x)) {j += 1}
+        if j < current.len() {
+            let r = current[j]
+            if r.y == b.y && r.h >= b.h && r.x <= b.x && r.x+r.w >= b.x+b.w {continue}
+        }
+        copy_areas(out,pixels,width,previous[i..i+1])
+    }
+}
+priv fn write_slot(mut w: SharedWindow,old: u64,out: u64,pixels: [u32],width: i32,height: i32) -> Vec<Area> needs {Native,std.Unsafe} {
+    let animate = w.fade.part > 0 && w.frames > 0
+    let full = w.frames == 0 || w.patch == area(0,0,width,height)
+    // The last two ticks settle different buffers. Diffing against
+    // the front here misses pixels already exact there but still faded
+    // in the released slot, including the last few levels of rounding.
+    let settle = !animate && w.fade.damage.w > 0 && !w.fade.first
+    let areas:Vec<Area> = if w.cosmetic && !animate && !settle {[]}
+                else if settle {[w.fade.damage].to_vec()}
+                else if animate && (w.fade.whole || !w.fade.first) {[w.fade.damage].to_vec()}
+                else if full {[area(0,0,width,height)].to_vec()}
+                else if w.patch.w > 0 {changed_tiles(old,pixels,width,w.patch)}
+                else {tile_diff(old,pixels,width,area(0,0,width,height),w.coverage)}
+    if w.row_damage && !full && !animate && !settle {
+        areas = changed_rows(old,pixels,width,areas)
+    }
+    w.row_damage = false
+    // A new scene can interrupt a fade on a blank tile. The coverage
+    // of the new scene cannot tell us which pixels the old layer touched.
+    let erase = w.erase
+    w.erase = area(0,0,0,0)
+    if !full && erase.w > 0 && erase.x >= 0 && erase.y >= 0 && erase.x+erase.w <= width &&
+       erase.y+erase.h <= height && !(animate && w.fade.whole) {areas.push(erase)}
+    let scene = areas.len()
+    if !w.tracks.is_empty() {prepare_tracks(mut w.tracks,old,width,mut areas)}
+    if animate && !w.fade.whole && !w.fade.first && w.frames >= 2 {
+        if w.fade.repair {copy_areas(out,pixels,width,w.previous)}
+    } else if animate && w.fade.whole {
+        // The released buffer contains the frame from two ticks ago.
+        // On the first tick bring its changed rectangles up to date.
+        if w.fade.first {
+            if w.fade.damage == w.fade.layer && !full && w.fade.flat.is_empty() && w.fade.tiles.is_empty() {
+                w.fade.tiles = tile_diff(old,pixels,width,w.fade.damage,w.coverage)
+            }
+            if w.frames < 2 || (w.previous.len() == 1 && w.previous[0] == w.fade.damage) {let _ = Native.copy_raw(out,old,pixels.len()*4)}
+            else {
+                for b in w.previous {
+                    for y in b.y..b.y+b.h {
+                        let pos = 4*(y*width+b.x).to_u64()
+                        let _ = Native.copy_raw(out+pos,old+pos,b.w.to_u64()*4)
+                    }
+                }
+            }
+        }
+    } else if settle && w.frames >= 2 && !full {
+        // A stall can jump directly from the first frame to settlement.
+        // Its unrelated changes have reached only the other slot so far.
+        if w.fade.repair {copy_areas(out,pixels,width,w.previous)}
+        copy_areas(out,pixels,width,areas)
+    }
+    else if full || w.frames < 2 {let _ = Native.copy_pixels(out,pixels,pixels.len()*4)}
+    else {
+        // Repair both generations. Alternating dialogs and repeated scroll
+        // steps often cover exactly the same tiles, so copy them once.
+        if w.previous.len() == 1 && w.previous[0] == area(0,0,width,height) {
+            let _ = Native.copy_pixels(out,pixels,pixels.len()*4)
+        } else {
+            if areas != w.previous {repair_slot(out,pixels,width,w.previous,areas)}
+            // An active, self-contained patch writes its complete bounds
+            // below. Only partial overlays and final ticks need a base.
+            copy_areas(out,pixels,width,areas[0..scene])
+            for j in 0..w.tracks.len() {
+                let v = w.tracks[j]
+                if v.part == 0 || v.kind == SHRINK || v.kind == KNOB || (v.kind < RISE && v.saved == 0) {
+                    copy_areas(out,pixels,width,areas[scene+j..scene+j+1])
+                }
+            }
+        }
+    }
+    if animate {
+        if w.fade.first && !w.fade.whole {areas.push(w.fade.damage)}
+        compose_fade(mut w.fade,old,pixels,out,width)
+    }
+    if !w.tracks.is_empty() {paint_tracks(w.tracks,pixels,out,width)}
+    move areas
+}

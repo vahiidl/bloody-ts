@@ -1,0 +1,150 @@
+namespace ts3session
+
+// Local consumer models of the public JSON contract. No access to Session fields.
+@derive(std.Json) priv struct MemberView { uid: str, name: str }
+@derive(std.Json) priv struct RoomView { id: u64, name: str, people: Vec<MemberView> }
+@derive(std.Json) priv struct SnapshotView {
+    event: str, session: u64, joined: u64, rooms: Vec<RoomView>,
+    server: str = "", r#self: str = "", id: u64 = 0
+}
+
+priv fn notice(mut s: Session) -> str {
+    let .Some(line) = take_event(mut s) else { assert false; return "" }
+    line
+}
+
+// The in-memory receiver accepts exactly one complete command. A real driver
+// must wait for actual wire acceptance before calling submitted.
+priv fn accept_command(mut s: Session, expected: str) {
+    let .Some(bytes) = take_command(mut s) else { assert false; return }
+    assert (bytes.to_str() ?? "") == expected
+    assert !submitted(mut s,2) && submitted(mut s,1)
+    assert take_command(mut s) is .None && take_event(mut s) is .None
+}
+
+test "acceptance686 simulated membership join messaging and disconnect" {
+    let s = new()
+    // Existing login_tests.blood fixture with its inert TestWire, no real login.
+    synthetic(mut s,1)
+    // Synthetic setup ends here. Only public session calls below. INIT, ROOMS,
+    // ENTER, OTHER, POST and the request strings are session_tests.blood data.
+    assert !ready(s) && client_id(s) is .None
+    receive(mut s,1,INIT,100)
+    let .Some(id) = client_id(s) else { assert false; return }
+    assert id == 42
+    receive(mut s,1,OTHER,100)
+    receive(mut s,1,ROOMS,100)
+    receive(mut s,1,"channellistfinished",100)
+    receive(mut s,2,ENTER,100)
+    assert !ready(s) && take_event(mut s) is .None
+    receive(mut s,1,ENTER,100)
+    let welcome = std.json.decode<SnapshotView>(notice(mut s))?
+    assert ready(s) && welcome.event == "connected" && welcome.session == 1
+    assert welcome.r#self == "$PIN:$ME" && welcome.server == "Sample Server" && welcome.joined == 4
+    assert welcome.rooms.len() == 2 && welcome.rooms[0].id == 4 && welcome.rooms[1].id == 7
+    assert welcome.rooms[0].people.len() == 2 && welcome.rooms[1].people.is_empty()
+    let peer = welcome.rooms[0].people[0].uid.clone()
+    assert peer == "$PIN:$THEM" && welcome.rooms[0].people[1].uid == welcome.r#self
+
+    assert helper(mut s,SEND)
+    accept_command(mut s,"sendtextmessage targetmode=2 msg=Hi\\s\\/\\p\\\\\\s😺\\n. return_code=18")
+    receive(mut s,2,OK,101)
+    receive(mut s,1,"error id=0 return_code=17",101)
+    assert take_event(mut s) is .None
+    receive(mut s,1,OK,102)
+    assert notice(mut s) == r#"{"event":"sent","session":1,"id":18,"at":102}"#
+
+    let direct = r#"{"op":"send","session":1,"id":19,"kind":"direct","target":"PEER","body":"a b"}"#
+    let foreign = direct.replace("PEER","$THEM").replace("\"id\":19","\"id\":23")
+    assert helper(mut s,foreign)
+    assert notice(mut s) == r#"{"event":"failed","session":1,"id":23,"error":"Invalid message target"}"#
+    assert take_command(mut s) is .None
+    assert helper(mut s,direct.replace("PEER",peer))
+    accept_command(mut s,"sendtextmessage targetmode=1 target=9 msg=a\\sb return_code=19")
+    receive(mut s,1,OK,103)
+    assert take_event(mut s) is .None
+    receive(mut s,1,"error id=2568 msg=denied failed_permid=14 return_code=19",104)
+    assert notice(mut s) == r#"{"event":"failed","session":1,"id":19,"error":"Insufficient permission (TeamSpeak 2568)"}"#
+
+    assert helper(mut s,JOIN)
+    accept_command(mut s,"clientmove clid=42 cid=7 return_code=20")
+    let moved = "notifyclientmoved clid=42 ctid=7"
+    let ack = "error id=0 return_code=20"
+    receive(mut s,2,moved,105)
+    receive(mut s,2,ack,105)
+    receive(mut s,1,"error id=0 return_code=19",105)
+    assert take_event(mut s) is .None
+    receive(mut s,1,moved,106)
+    assert take_event(mut s) is .None
+    receive(mut s,1,ack,107)
+    let roster = std.json.decode<SnapshotView>(notice(mut s))?
+    assert roster.event == "roster" && roster.id == 20 && roster.session == 1 && roster.joined == 7
+    assert roster.rooms[1].people.len() == 1 && roster.rooms[1].people[0].uid == welcome.r#self
+    assert roster.rooms[0].people.len() == 1 && roster.rooms[0].people[0].uid == peer
+    receive(mut s,2,"notifyclientmoved clid=42 ctid=4",108)
+    receive(mut s,1,ack,108)
+    assert take_event(mut s) is .None
+    assert helper(mut s,SEND.replace("\"id\":18","\"id\":22"))
+    assert notice(mut s) == r#"{"event":"failed","session":1,"id":22,"error":"Invalid message target"}"#
+    assert take_command(mut s) is .None
+
+    assert helper(mut s,r#"{"op":"send","session":1,"id":21,"kind":"server","target":"","body":"all"}"#)
+    accept_command(mut s,"sendtextmessage targetmode=3 msg=all return_code=21")
+    receive(mut s,1,ack,109)
+    assert take_event(mut s) is .None
+    receive(mut s,1,"error id=0 return_code=21",110)
+    assert notice(mut s) == r#"{"event":"sent","session":1,"id":21,"at":110}"#
+    receive(mut s,1,"notifyclientmoved clid=9 ctid=7",111)
+    let update = std.json.decode<SnapshotView>(notice(mut s))?
+    assert update.joined == 7 && update.rooms[0].people.is_empty() && update.rooms[1].people.len() == 2
+    for mode in ["targetmode=1 target=42","targetmode=2","targetmode=3"] {
+        receive(mut s,1,"$POST $mode",112)
+        let msg = std.json.Cursor.new(notice(mut s))
+        assert msg.str_or("event","")? == "message" && msg.u64_or("session",0)? == 1
+        assert msg.str_or("author","")? == "B" && msg.str_or("uid","")? == peer
+        assert msg.str_or("body","")? == "Hello |\n" && msg.u64_or("at",0)? == 112
+        let kind = msg.str_or("kind","")?
+        let target = msg.str_or("target","missing")?
+        if mode == "targetmode=2" { assert kind == "room" && target == "7" }
+        else if mode == "targetmode=3" { assert kind == "server" && target.is_empty() }
+        else { assert kind == "direct" && target == peer }
+    }
+    assert helper(mut s,r#"{"op":"disconnect","session":1}"#)
+    assert notice(mut s) == r#"{"event":"disconnected","session":1,"error":""}"#
+    receive(mut s,1,OK,113)
+    assert !ready(s) && generation(s) == 0 && client_id(s) is .None
+    assert take_event(mut s) is .None && take_command(mut s) is .None
+}
+
+test "acceptance686 prior generation cannot complete a reused request number" {
+    let s = new()
+    // Existing fixture starts a new command stream with generation 2.
+    synthetic(mut s,2)
+    // Synthetic setup ends here. Exercise the opposite join ordering.
+    for command in [INIT,ROOMS,ENTER,"channellistfinished"] { receive(mut s,2,command,100) }
+    let initial = std.json.decode<SnapshotView>(notice(mut s))?
+    assert initial.event == "connected" && initial.session == 2 && initial.joined == 4
+    assert helper(mut s,JOIN.replace("\"session\":1","\"session\":2"))
+    let .Some(command) = take_command(mut s) else { assert false; return }
+    assert (command.to_str() ?? "") == "clientmove clid=42 cid=7 return_code=20"
+    assert !submitted(mut s,1) && submitted(mut s,2)
+    let moved = "notifyclientmoved clid=42 ctid=7"
+    let ack = "error id=0 return_code=20"
+    receive(mut s,1,moved,101)
+    receive(mut s,1,ack,101)
+    receive(mut s,2,ack,102)
+    assert take_event(mut s) is .None
+    receive(mut s,2,moved,103)
+    let roster = std.json.decode<SnapshotView>(notice(mut s))?
+    assert roster.event == "roster" && roster.id == 20 && roster.joined == 7 && roster.session == 2
+    assert helper(mut s,r#"{"op":"send","session":2,"id":18,"kind":"room","target":"7","body":"a b"}"#)
+    let .Some(text) = take_command(mut s) else { assert false; return }
+    assert (text.to_str() ?? "") == "sendtextmessage targetmode=2 msg=a\\sb return_code=18"
+    assert submitted(mut s,2)
+    receive(mut s,1,OK,104)
+    assert take_event(mut s) is .None
+    cancel(mut s,2)
+    assert notice(mut s) == r#"{"event":"disconnected","session":2,"error":""}"#
+    receive(mut s,2,OK,105)
+    assert take_event(mut s) is .None && take_command(mut s) is .None && !ready(s)
+}

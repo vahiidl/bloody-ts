@@ -1,0 +1,221 @@
+namespace sonora
+@derive(std.Json) struct ChannelChoice {id: u64, path: str}
+priv const BOOK_ADDRESS:u64 = 2407
+struct StartIn {
+    shortcut:u64 = 0, cached:str = "", cache_pin:str = "",
+    creating:bool = false, original:Vec<str> = [],
+    visited:bool = false, alias:str = "", server:str = "", startup:bool = false, favorite:bool = true, existing:bool = false,
+    voice_set:str = "", nickname:str = "",
+    prefix:str = "", typed:u64 = 0,
+    address: str = "", pin: str = "", value: Landing = Landing {},
+    choices: Vec<ChannelChoice> = [], loading: bool = false
+}
+priv fn channel_choices(d: Directory) -> Vec<ChannelChoice> {
+    let list: Vec<ChannelChoice> = []
+    for i in 0..d.entries.len() {
+        let e: view Entry = d.entries[i]
+        if e.room == i && room_spacer(e) is .None {list.push(ChannelChoice {id:e.rid,path:channel_path_title(e.row)})}
+    }
+    list
+}
+// Channel descriptions can change the roster version on every join.
+// An unchanged name and ID list needs no durable rewrite.
+priv fn cached_channels(path:str,data:[u8]) -> bool needs {std.sys.Fs} {
+    let old = std.sys.Fs.read_regular_bounded(path,data.len()) ?? {return false}
+    old.len() == data.len() && std.bytes.common_prefix_len(old,data) == data.len()
+}
+// Keep a snapshot for editing a disconnected bookmark. Never use cached
+// channel names or membership to authorize a move.
+priv fn channel_cache(mut a: App) needs {std.sys.Fs} {
+    if a.chat.arrival.cache {
+        a.chat.arrival.cache = false
+        if !a.start.store.is_empty() && a.chat.connected && a.chat.pin.len() == 64 && std.enc.is_lower_hex(a.chat.pin) {
+            let path = "${a.start.store}.${a.chat.pin}.channels"
+            let data = std.bytes.of_str(std.json.encode(channel_choices(a.d)))
+            if !cached_channels(path,data) {
+                try {
+                    std.sys.Fs.write("$path.new",data)?
+                    std.sys.Fs.rename("$path.new",path)?
+                } catch {std.sys.IoError {..} => {return}}
+            }
+        }
+    }
+    if a.home.start_in.loading {
+        a.home.start_in.loading = false
+        let pin = a.home.start_in.cache_pin.clone()
+        if a.start.store.is_empty() || pin.len() != 64 || !std.enc.is_lower_hex(pin) {return}
+        let data = std.sys.Fs.read_regular_bounded("${a.start.store}.$pin.channels",16777216) ?? {return}
+        a.home.start_in.choices = std.json.decode_bytes<Vec<ChannelChoice>>(data) ?? []
+        a.home.revision += 1
+    }
+}
+priv fn bookmark_fields(a:App) -> Vec<str> {
+    let v:view StartIn = a.home.start_in
+    [if v.creating {a.home.address.clone()} else {v.address.clone()},v.alias.clone(),a.home.name.clone(),chosen_profile(a),
+     v.voice_set.clone(),v.value.mode.clone(),"${v.value.id}/${v.startup}/${v.favorite}"]
+}
+priv fn track_bookmark(mut a:App) {
+    if !a.home.start_in.original.is_empty() {a.unsaved = a.home.start_in.original != bookmark_fields(a)}
+}
+priv fn new_bookmark(mut a:App) {
+    home_page(mut a,"bookmark",BOOK_ADDRESS)
+    a.home.tools = ServerTools {}
+    a.home.address = ""
+    a.home.name = a.home.nickname.clone()
+    a.home.prefilled = true
+    a.home.start_in.creating = true
+    a.home.start_in.original = bookmark_fields(a)
+}
+priv fn open_bookmark(mut a: App) {
+    let s = selected_server(a,a.home.selection)
+    let saved = if a.home.selection < a.chat.saved.len() {a.home.selection} else {saved_index(a.chat,s.address)}
+    if saved < a.chat.saved.len() {s = a.chat.saved[saved].clone()}
+    let over = !at_start(a) && a.chat.connected
+    home_page(mut a,"bookmark",SLOT_ADDRESS)
+    a.home.over_chat = over
+    a.home.name = if valid_nickname(s.name) {s.name.clone()} else {a.home.nickname.clone()}
+    a.home.tools = ServerTools {}
+    a.home.profile = .Some(s.profile.clone())
+    a.home.start_in = StartIn {shortcut:s.shortcut,voice_set:s.voice_set.clone(),visited:!s.pin.is_empty(),alias:s.alias.clone(),server:s.server.clone(),startup:s.startup,
+        existing:saved < a.chat.saved.len(),value:s.landing.clone(),address:s.address.clone(),pin:s.pin.clone()}
+    a.home.start_in.original = bookmark_fields(a)
+    let source = if s.pin.is_empty() {saved_index(a.chat,s.address)} else {saved}
+    if source < a.chat.saved.len() {
+        let pin = a.chat.saved[source].pin.clone()
+        if a.chat.connected && a.chat.pin == pin {a.home.start_in.choices = channel_choices(a.d)}
+        else {a.home.start_in.loading = !pin.is_empty();a.home.start_in.cache_pin = pin}
+    }
+}
+priv fn start_label(p: StartIn,i: u64) -> str {
+    if i == 0 {return "Server default"}
+    if i == 1 {return "Last joined"}
+    p.choices[i-2].path.clone()
+}
+priv fn startup_notice(a:App) -> str {
+    let v:view StartIn = a.home.start_in
+    if !v.startup {return ""}
+    let address = if v.creating {preferred_address(a.chat,plain_address(a.home.address))} else {v.address.clone()}
+    for row in a.chat.saved {
+        if row.address == address && row.startup && (v.creating || v.shortcut != row.shortcut) {
+            return phrase(a.lang,"Only one login per address. Saving turns off startup for {server} ({name}).",["server",server_title(row),"name",row.name.clone()])
+        }
+    }
+    ""
+}
+priv fn editing_bookmark(a:App) -> bool {
+    a.home.start_in.existing && selected_server(a,a.home.selection).bookmark
+}
+priv fn start_in_dialog(mut c: Canvas,mut f: Flow,a: App) needs {Native,std.Unsafe} {
+    let p: view StartIn = a.home.start_in
+    let l: view Landing = p.value
+    sheet_title(mut f,sizes(a),if editing_bookmark(a) {tr(c.lang,"Edit bookmark")} else {tr(c.lang,"Add bookmark")})
+    if p.creating {home_field(mut f,tr(c.lang,"Server address"),"ts.example.com",BOOK_ADDRESS)}
+    else {home_copy(mut c,mut f,p.address,"copy");f.y += f.gap}
+    home_field(mut f,tr(c.lang,"Name shown here"),if p.creating {tr(c.lang,"Optional")} else if p.server.is_empty() {p.address.clone()} else {p.server.clone()},SLOT_ADDRESS)
+    login_fields(mut f,a)
+    let width = f.w
+    let x = f.x
+    let y = f.y
+    let paired = width >= sizes(a).panel_min
+    if paired {f.w = (width-f.gap)/2}
+    tile(mut f,"section",tr(c.lang,"Voice profile"),NO_SLOT,f.line)
+    f.y += f.label_gap-f.gap
+    tile(mut f,"placement",set_label(p.voice_set),VOICE_SET,f.field)
+    f.y += f.gap
+    if paired {
+        f.x += f.w+f.gap
+        f.w = width-(f.x-x)
+        f.y = y
+    }
+    tile(mut f,"section",tr(c.lang,"Start in"),NO_SLOT,f.line)
+    f.y += f.label_gap-f.gap
+    let label = if l.mode == "pick" {l.path.clone()} else if l.mode == "last" {tr(c.lang,"Last joined")} else {tr(c.lang,"Server default")}
+    tile(mut f,"placement",label,ROOM_PARENT,f.field)
+    let choice_width = f.w
+    f.w = width;f.x = x
+    if l.mode == "last" && !l.last_path.is_empty() {home_copy(mut c,mut f,l.last_path,"copy")}
+    if l.mode == "pick" && column_width(mut c,label,sizes(a).body,false) > choice_width-2*sizes(a).field_pad-sizes(a).indent {home_copy(mut c,mut f,label,"copy")}
+    if !p.loading && p.choices.is_empty() {
+        if f.w >= 280 {tile(mut f,"copy",tr(c.lang,"Connect once to pick a channel."),NO_SLOT,f.line)}
+        else {home_copy(mut c,mut f,tr(c.lang,"Connect once to pick a channel."),"copy")}
+    }
+    f.y += f.gap
+    let startup = tr(c.lang,"Connect when Bloody TS starts")
+    let style = sizes(a)
+    if column_width(mut c,startup,style.body,false) > f.w-style.switch_hit {startup = tr(c.lang,"Connect on startup")}
+    tile(mut f,"toggle",startup,BOOK_START,f.ctl)
+    home_copy(mut c,mut f,startup_notice(a),"copy")
+    if p.visited && editing_bookmark(a) {tile(mut f,"toggle",tr(c.lang,"Keep in bookmarks"),BOOKMARK,f.ctl)}
+    home_copy(mut c,mut f,a.home.error,"error")
+    let same = matching_bookmark(a)
+    action_buttons(mut f,if same < a.chat.saved.len() {phrase(c.lang,"Edit {server_title}",["server_title","${server_title(a.chat.saved[same])}"])} else {tr(c.lang,"Save")},false)
+}
+priv fn pick_arrival(mut a: App,slot: u64) {
+    if slot == VOICE_SET {open_sets(mut a);return}
+    if slot == ROOM_PARENT {
+        a.home.start_in.prefix = ""
+        a.home.tools.selection = slot
+        a.home.tools.place_first = -1
+        a.home.tools.place_index = if a.home.start_in.value.mode == "last" {1} else {0}
+        for i in 0..a.home.start_in.choices.len() {
+            if a.home.start_in.value.id == a.home.start_in.choices[i].id {a.home.tools.place_index = i.to_i32()+2}
+        }
+    } else if placement_open(a) {
+        if slot >= ROOM_PICK && slot-ROOM_PICK < a.home.start_in.choices.len()+2 {
+            let i = slot-ROOM_PICK
+            a.home.start_in.value.id = if i < 2 {0} else {a.home.start_in.choices[i-2].id}
+            a.home.start_in.value.path = if i < 2 {""} else {a.home.start_in.choices[i-2].path.clone()}
+            a.home.start_in.value.mode = if i == 0 {""} else if i == 1 {"last"} else {"pick"}
+        }
+        a.home.tools.selection = 0
+    } else if slot == BACK_HOME {finish_bookmark(mut a);return}
+    else if slot == BOOK_START || slot == BOOKMARK {
+        if slot == BOOK_START {a.home.start_in.startup = !a.home.start_in.startup}
+        else {a.home.start_in.favorite = !a.home.start_in.favorite}
+        focus_slot(mut a,slot)
+        a.home.revision += 1
+        return
+    }
+    else if slot == SLOT_CONNECT {
+        if a.home.start_in.creating {
+            let same = matching_bookmark(a)
+            if same < a.chat.saved.len() {
+                a.home.selection = same
+                open_bookmark(mut a)
+                return
+            }
+            edit_saved(mut a,SAVE_ONLY)
+            return
+        }
+        let i = bookmark_index(a.chat,a.home.start_in.address,a.home.start_in.shortcut)
+        if (i < a.chat.saved.len()) != a.home.start_in.existing || (i < a.chat.saved.len() && a.chat.saved[i].pin != a.home.start_in.pin) ||
+           (i >= a.chat.saved.len() && selected_server(a,a.home.selection).address != a.home.start_in.address) {a.home.error = "Server changed. Open the bookmark again.";return}
+        if i < a.chat.saved.len() {a.home.selection = i}
+        edit_saved(mut a,NICK)
+        return
+    }
+    focus_slot(mut a,ROOM_PARENT)
+    a.home.revision += 1
+}
+
+priv fn start_prefix(mut a:App,text:str,stamp:u64) needs {Unicode} {
+    let v = fold(text)
+    if v.is_empty() {return}
+    let prefix = if stamp > a.home.start_in.typed+1000000000 {""} else {a.home.start_in.prefix.clone()}
+    prefix.push(v)
+    a.home.start_in.typed = stamp
+    for part in [prefix,v] {
+        for i in 0..a.home.start_in.choices.len()+2 {
+            let path = start_label(a.home.start_in,i)
+            let parts = path.split(" / ")
+            let leaf = parts[parts.len()-1].clone()
+            if fold(path).starts_with(part) || fold(leaf).starts_with(part) {
+                a.home.start_in.prefix = part.clone()
+                a.home.tools.place_index = i.to_i32()
+                a.home.tools.place_first = -1
+                a.home.revision += 1
+                return
+            }
+        }
+    }
+}

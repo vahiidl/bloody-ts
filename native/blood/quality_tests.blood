@@ -1,0 +1,65 @@
+namespace sonora
+
+test "connection quality stays scoped, rolling and copyable without server identity" {
+    provide {Unicode,Native} {
+        let a = find_fixture()?
+        sync_voice(mut a)
+        a.audio.queue.clear()
+        let b = signal_area(a)
+        assert dock_click(mut a,b.x+1,b.y+1,false,1)
+        sync_voice(mut a)
+        assert a.audio.queue.len() == 1 && a.audio.queue[0].action == "quality" && a.audio.queue[0].on
+        let v = QualitySample {session:a.chat.session,elapsed:2000000000,ping:6000000,received:1200,sent:80,packets:0,lost:0}
+        for _ in 0..31 {assert quality_sample(mut a,v.clone())}
+        assert a.audio.quality.samples.len() == 30
+        assert quality_value(Language {},a.audio.quality,2) == "Not available"
+        assert quality_value(Language {},a.audio.quality,3) == "600 B/s"
+        assert quality_grade(a.audio.quality) == "Ping good"
+        v.ping += 26000000
+        assert quality_sample(mut a,v.clone()) && quality_grade(a.audio.quality) == "Ping unstable"
+        v.packets = 95;v.lost = 5
+        assert quality_sample(mut a,v.clone()) && quality_grade(a.audio.quality) == "Poor"
+        let details = quality_details(a.audio.quality)
+        assert !details.contains(a.chat.address) && !details.contains(a.chat.uid)
+        v.session += 1
+        assert !quality_sample(mut a,move v)
+        guard_key(mut a,"Tab",false)
+        assert a.guard.focus == 1
+        guard_key(mut a,"Escape",false)
+        sync_voice(mut a)
+        assert a.guard.mode.is_empty() && !a.audio.watching && !a.audio.queue[0].on
+        a.audio.queue.clear()
+        sync_voice(mut a)
+        assert a.audio.queue.is_empty()
+    }
+}
+
+test "quality snapshots replace local history, remain on reopen and never repaint a closed panel" {
+    provide {Unicode,Native} {
+        let a = find_fixture()?
+        sync_voice(mut a)
+        quality_open(mut a)
+        let v = QualitySample {session:a.chat.session,elapsed:2000000000,ping:6000000,received:1200,sent:80,packets:0,lost:0}
+        let h = QualityHistory {session:a.chat.session,samples:[v.clone(),v.clone()].to_vec()}
+        let line = std.bytes.Bytes.new()
+        let record = "{\"event\":\"quality_history\",\"session\":1,\"samples\":${std.json.encode(h.samples)}}\n"
+        assert receive_batch(mut line,mut a,record)?
+        let text = quality_details(a.audio.quality)
+        assert text.contains("4 s collected") && !text.contains("Last minute")
+        assert text.contains("Ping good") && text.contains("No incoming speech yet")
+        guard_key(mut a,"Escape",false)
+        sync_voice(mut a)
+        assert !receive_batch(mut line,mut a,record)?
+        assert !quality_sample(mut a,v.clone())
+        quality_open(mut a)
+        assert quality_details(a.audio.quality) == text
+        assert receive_batch(mut line,mut a,record)?
+        assert a.audio.quality.samples.len() == 2
+        v.heard = true
+        assert quality_sample(mut a,v.clone()) && speech_status(a.audio.quality) == "Measuring voice…"
+        v.packets = 10
+        assert quality_sample(mut a,v.clone()) && quality_grade(a.audio.quality) == "Good"
+        h.session += 1
+        assert !quality_history(mut a,move h)
+    }
+}

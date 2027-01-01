@@ -1,0 +1,303 @@
+namespace sonora
+test "reject interrupted, duplicate or malformed palette assignments" {
+    let base = "background='#123456'\nforeground='#abcdef'\naccent='#ffffff'"
+    assert valid_colors("$base # comment") is .Some(_)
+    assert valid_colors(base[0..base.len()-1]) is .None
+    for extra in ["junk","\nred = '#+12345'","\nred = '#12_345'","\nred = '#ffee","\nred = '#fffffff'","\nred = '#fffffg'","\nred = #123456","\naccent = '#000000'","\nmode='lig"] {
+        assert valid_colors("$base$extra") is .None
+    }
+}
+test "inotify filters exact names by descriptor and handles overflow" {
+    let entries = [EntryWatch { wd:7,name:"gtk" }]
+    let buf = Vec.filled<u8>(48,0)
+    buf[0] = 7
+    buf[12] = 8
+    buf[16] = 103
+    buf[17] = 116
+    buf[18] = 107
+    assert relevant(entries,buf,24).dirty
+    buf[19] = 49
+    assert !relevant(entries,buf,24).dirty
+    buf[19] = 0
+    buf[0] = 8
+    assert !relevant(entries,buf,24).dirty
+    assert relevant(entries,buf,40).dirty
+}
+test "midtone, saturated and grayscale surfaces share readable text and a distinct selection" {
+    for i in 0..=255 {
+        let gray = 0x010101u32*i.to_u32()
+        for canvas in [gray,gray & 0x00ff00,gray | 0x0000ff] {
+            let p = Palette {}
+            p.raw.insert("background",canvas)
+            p.raw.insert("foreground",0xffffff)
+            p.raw.insert("accent",0xffffff-gray)
+            p.raw.insert("selection",canvas)
+            let t = roles(p)
+            assert t.canvas == canvas || t.side == canvas
+            let all = [t.canvas,t.side,t.raised,t.hover,t.chosen,t.notice]
+            for text in [t.ink,t.dim,t.live,t.alert,t.warn,t.link] {
+                assert worst(text,all) >= 4.5
+            }
+            assert worst(t.control,all) >= 3.0
+            assert worst(t.selection,all) >= 3.0
+            assert contrast(t.selection,t.on_selection) >= 4.5
+            assert contrast(t.accent,t.on_accent) >= 4.5
+            assert contrast(t.alert,t.on_alert) >= 4.5
+        }
+    }
+}
+
+test "active selection paints the theme pair even on a cached line" {
+    provide { Native,std.Unsafe } {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {}
+        defer close_fonts(c)
+        assert fonts(mut c,lib)
+        let box = Area {x:12,y:100,w:320,h:66}
+        let e = Editor {anchor:0,caret:1}
+        for light in [true,false] {
+            let p = Palette {light}
+            p.raw.insert("selection",if light {0x777777u32} else {0x707070u32})
+            c.theme = roles(p)
+            assert c.theme.selection != c.theme.accent
+            rect(mut c,box.x,box.y,box.w,box.h,c.theme.raised)
+            composer_text(mut c,box,e,"WW",true,"","")
+            assert c.fields.runs.len() == 1
+            let idx = 106u64*c.width.to_u64()+26
+            assert c.pixels[idx] == c.theme.selection
+            assert c.pixels[idx+19] == c.theme.raised
+            let .Some(run) = c.fields.runs.get_view("WW") else {assert false; return}
+            let checked = false
+            for dot in run.dots {
+                if dot.x >= 2 && dot.x < 10 && dot.alpha >= 200 {
+                    let at = (120+dot.y).to_u64()*c.width.to_u64()+26+dot.x.to_u64()
+                    assert c.pixels[at] == blend(c.theme.selection,c.theme.on_selection,dot.alpha)
+                    checked = true
+                    break
+                }
+            }
+            assert checked
+        }
+    }
+}
+test "GTK section, comments and interrupted writes" {
+    assert gtk_type("[Settings]\n# gtk-font-name = Hidden 12\n;gtk-font-name=A 12").font.is_empty()
+    assert gtk_type("[Other]\ngtk-font-name = Hidden 12").font.is_empty()
+    assert gtk_type("[Settings]\ngtk-font-na").invalid
+    assert gtk_type("[Settings]\ngtk-font-name = ").invalid
+    assert interface_family("[Settings]\ngtk-font-name = Source Sans 3 10.5") == "Source Sans 3"
+    assert interface_family("[Settings]\ngtk-font-name = IBM Plex 2 Sans 12") == "IBM Plex 2 Sans"
+}
+test "point, pixel and Omarchy shell sizes" {
+    let a = description("Source Sans 3 10.5") ?? Typeface {pixels:0.0}
+    assert a.pixels == 14.0
+    assert (description("Serif 24") ?? Typeface {}).pixels == 32.0
+    assert (description("Serif 24px") ?? Typeface {}).pixels == 24.0
+    assert description("Serif 0") is .None
+    assert description("Serif 999999") is .None
+    let theme = "[font]\nbase-size = 18 # yes\n[other]\nbase-size = 9"
+    assert shell_base(theme) == .Some(1.5)
+    assert shell_base("[font]\nbase-size=12") == .Some(1.0)
+    assert shell_base("[font]\nbase-size=15") == .Some(1.25)
+    assert shell_base("[other]\nbase-size=18") is .None
+    assert shell_base("[font]\nbase-size=999") is .None
+}
+test "theme typography reloads over GTK and restores it after removal" {
+    provide { Native,std.Unsafe } {
+        provide { Settings,std.sys.Host } {
+            let tmp = std.r#test.TempDir.new()?
+            defer std.r#test.TempDir.close_quiet(move tmp)
+            let root = tmp.path()
+            let user = "$root/user"
+            std.sys.Fs.make_dir_all("$root/gtk-4.0")?
+            std.sys.Fs.make_dir_all("$user/fontconfig")?
+            std.sys.Fs.make_dir_all("$user/omarchy")?
+            std.sys.Fs.write("$root/gtk-4.0/settings.ini",std.bytes.of_str("[Settings]\ngtk-font-name=Noto Sans 14px"))?
+            let p = Paths {config:root.clone(),installed:user.clone(),primary:"$root/colors.toml",alternate:"",keyfile:true}
+            let lib = 0u64
+            assert Native.ft(mut lib) == 0
+            defer finish(lib)
+            let c = Canvas {library:lib}
+            defer close_fonts(c)
+            let colors = "background='#123456'\nforeground='#abcdef'\naccent='#ffffff'"
+            std.sys.Fs.write(p.primary,std.bytes.of_str(colors))?
+            apply_palette(mut c,p)
+            apply_type(mut c,p)
+            assert c.family == "Noto Sans" && effective_type(c).body == 14
+            let config = "$user/fontconfig/fonts.conf"
+            let xml = r#"<fontconfig><match target="pattern"><test name="family" qual="any"><string>monospace</string></test><edit name="family" mode="prepend_first" binding="strong"><string>Liberation Mono</string></edit></match></fontconfig>"#
+            std.sys.Fs.write(config,std.bytes.of_str(xml))?
+            apply_type(mut c,p)
+            assert c.family == "monospace" && effective_type(c).body == 14
+            std.sys.Fs.write("$root/shell.toml",std.bytes.of_str("[font]\nbase-size=18"))?
+            apply_palette(mut c,p)
+            apply_type(mut c,p)
+            assert effective_type(c).body == 21
+            std.sys.Fs.write(p.primary,std.bytes.of_str("background='#"))?
+            std.sys.Fs.remove("$root/shell.toml")?
+            apply_palette(mut c,p)
+            apply_type(mut c,p)
+            assert effective_type(c).body == 21
+            std.sys.Fs.write("$user/omarchy/shell.toml",std.bytes.of_str("[font]\nbase-size=12"))?
+            std.sys.Fs.remove(config)?
+            apply_type(mut c,p)
+            assert c.family == "Noto Sans" && effective_type(c).body == 14
+        }
+    }
+}
+test "keyfile snapshot distinguishes missing, malformed and typed settings without a backend" {
+    provide { Native,std.Unsafe } {
+        provide { Settings } {
+            let gio = Native.load_object(c"libgio-2.0.so.0")
+            if gio == 0 {return}
+            let api = key_api(gio) ?? {return}
+            for tail in ["","font-name=12","font-name='Sans' junk","font-name='Sans 14'","text-scaling-factor='1.5'","text-scaling-factor=1.5"] {
+                let data = "[org/gnome/desktop/interface]\n$tail\n"
+                let buf: Vec<u8> = []
+                for i in 0..data.len() {buf.push(data.byte(i))}
+                let s = parse_snapshot(api,buf,false)
+                assert !s.invalid && s.file != 0
+                defer drop_snapshot(api,s)
+                assert present_key(api,s.file,c"font-name") == tail.starts_with("font-name")
+                if tail.starts_with("font-name") {
+                    let v = scalar(api,s.file,c"font-name",c"s")
+                    assert (v != 0) == (tail == "font-name='Sans 14'")
+                    if v != 0 {
+                        assert font_string(Settings.gio_text(api.text,v,0)) == "Sans 14"
+                        Settings.gio_drop(api.free_value,v)
+                    }
+                } else if !tail.is_empty() {
+                    let v = scalar(api,s.file,c"text-scaling-factor",c"d")
+                    assert (v != 0) == (tail == "text-scaling-factor=1.5")
+                    if v != 0 {
+                        assert Settings.gio_number(api.number,v) == 1.5
+                        Settings.gio_drop(api.free_value,v)
+                    }
+                }
+            }
+            let empty: Vec<u8> = []
+            let blank = [32u8,9,13,10]
+            assert parse_snapshot(api,empty,false).invalid
+            assert parse_snapshot(api,blank,false).invalid
+            let zero = parse_snapshot(api,empty,true)
+            let spaces = parse_snapshot(api,blank,true)
+            assert !zero.invalid && zero.file == 0
+            assert !spaces.invalid && spaces.file == 0
+            for admin in [false,true] {
+                assert parse_snapshot(api,[0u8],admin).invalid
+                assert parse_snapshot(api,[255u8],admin).invalid
+                assert parse_snapshot(api,[91u8],admin).invalid
+            }
+        }
+    }
+}
+test "only complete unsigned decimal font sizes override the family" {
+    for tail in ["14..5","14p","1e","16pxx","1e1","14.","-12","+12",".5","13PX","1.2.3px","256.1"] {
+        assert description("Liberation Serif $tail") is .None
+        assert gtk_type("[Settings]\ngtk-font-name = Liberation Serif $tail").invalid
+    }
+    for family in ["Noto Sans Symbols 2","Font Awesome 7 Free","Studio 2.5","Aptos 14p","123","Source Sans 3"] {
+        let pt = description("$family 15.75") ?? Typeface {}
+        let px = description("$family\t12.5px") ?? Typeface {}
+        assert pt.family == family && pt.pixels == 21.0
+        assert px.family == family && px.pixels == 12.5
+    }
+    for family in ["Studio 3D","Aptos","Studio px","Noto Sans","3D","Sans 文字"] {
+        assert (description(family) ?? Typeface {}).family == family
+    }
+    assert (description("Studio 2") ?? Typeface {}).family == "Studio"
+    assert (description("Studio 256px") ?? Typeface {}).pixels == 256.0
+}
+test "keyfile locks preserve CR and whitespace and include a final unterminated path" {
+    let font = "/org/gnome/desktop/interface/font-name"
+    let scale = "/org/gnome/desktop/interface/text-scaling-factor"
+    let both = interface_locks("$font\n$scale\n")
+    assert both.font && both.scale
+    let only_font = interface_locks("$scale\r\n$font")
+    assert only_font.font && !only_font.scale
+    let only_scale = interface_locks("$font\r\n$scale\n")
+    assert !only_scale.font && only_scale.scale
+    for text in ["","\n"," $font\n$scale ","$font\t\n\t$scale","$font\r\n$scale\r\n","$font-extra\n$scale\r"] {
+        let policy = interface_locks(text)
+        assert !policy.font && !policy.scale
+    }
+}
+
+test "reopen both weights from original desktop request on growth" {
+    provide { Native,std.Unsafe } {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {library:lib}
+        defer close_fonts(c)
+        let request = Type {body:48,title:89,line:50}
+        assert acquire_type(mut c,"Noto Sans","",request,320,400)
+        let compact = effective_type(c)
+        assert compact.body <= 32 && compact.line <= 44 && compact.title <= 256
+        assert fit_surface(mut c,1152,740)
+        assert effective_type(c).body == request.body
+        for width in [320i32,1152,320] {
+            let height = if width == 320 {400i32} else {740i32}
+            assert fit_surface(mut c,width,height)
+            let t = effective_type(c)
+            assert c.appearance.requested == request
+            if width == 320 { assert t == compact }
+            assert t.line == most(line_height(c.fonts[0],t.body),line_height(c.fonts[1],t.body))
+            assert checked_fit(t,width,height,Say {}) is .Some(_)
+        }
+        let prior = c.fonts[0].face
+        assert !acquire_type(mut c,"Noto Sans","",request,0,400)
+        assert c.fonts[0].face == prior
+        assert acquire_type(mut c,"Absent family for fallback","",Type {body:256,title:475,line:258},3000,3000)
+        assert effective_type(c).title <= 256 && effective_type(c).body < 256
+    }
+}
+
+test "live theme corners preserve round status marks and respect square themes" {
+    let c = Canvas {width:40,height:20,pixels:Vec.filled<u32>(800,0)}
+    assert theme_rounding("rounding_power = 3,\n rounding = 6,") == .Some(6)
+    assert theme_rounding("rounding = 0 # square") == .Some(0)
+    assert theme_rounding("rounding = dynamic()") is .None
+    c.custom = true
+    let setting = std.json.decode<Rounding>(r#"{"option":"decoration:rounding","int":9,"set":true}"#)?
+    assert resolved_corners(mut c,setting.int) && c.appearance.corners == 9
+    assert resolved_corners(mut c,-1) && c.appearance.corners == 0
+    rounded(mut c,0,0,20,20,6,0xffffff)
+    rounded(mut c,20,0,20,20,10,0xffffff)
+    assert c.pixels[0] == 0xffffff && c.pixels[20] == 0
+}
+test "a draft remains visible on entering single pane and the tree can reopen" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        a.width = 1200
+        let key = chat_scope(a.chat)
+        a.chat.drafts.insert(key.clone(),"still typing")
+        open_rooms(mut a)
+        keep_draft_visible(mut a,400)
+        a.width = 400
+        assert !a.tree && a.draft_focus && chat_scope(a.chat) == key && a.chat.drafts.get(key)? == "still typing"
+        open_rooms(mut a)
+        keep_draft_visible(mut a,420)
+        assert a.tree
+    }
+}
+test "Find retains distinguishing endings of narrow channel names" {
+    provide {Native,std.Unsafe} {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {library:lib}
+        defer close_fonts(c)
+        assert acquire_type(mut c,"monospace","",Type {body:26,title:40,line:30},800,760)
+        for last in ["1","2"] {
+            let text = "Gaming Room $last"
+            let short = review_shorten(c.fonts,text,126,true,true)
+            assert short.starts_with("G") && short.ends_with(last) && short.contains("…")
+            let key = label_shape(mut c,126,text,14,false,true)
+            let .Some(run) = c.cache.get_view(key) else {assert false;return}
+            assert run.clipped && run.width <= 126
+        }
+    }
+}

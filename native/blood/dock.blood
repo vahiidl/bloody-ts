@@ -1,0 +1,223 @@
+namespace sonora
+priv fn dock_name(a:App) -> str {
+    let h: view Chat = a.chat
+    if a.d.people.lookup("1/${h.uid}") is .Some(i) {clean_name(a.d.entries[i].row.name)} else if h.name.is_empty() {a.home.nickname.clone()} else {h.name.clone()}
+}
+priv fn dock_text_left(s:UiSizes) -> i32 {s.rail+s.pad}
+// Both the shortcut hit area and the optional Soundboard button need the
+// width of the same translated label that is painted below the profile.
+priv fn dock_status(a:App) -> str {
+    let v:view VoicePanel = a.audio
+    if v.background {return if v.warning {tr(a.lang,"Press again")} else {tr(a.lang,"Release to stop")}}
+    if !v.whisper.sending.is_empty() {
+        if a.compact {return phrase(a.lang,"Release {chord_label}",["chord_label",chord_label(v.whisper.key)])}
+        return if v.whisper.empty {tr(a.lang,"Mic paused")} else {tr(a.lang,"Whispering")}
+    }
+    if !voice_controls(a) {return tr(a.lang,"Not connected")}
+    let held = tr(a.lang,held_mute_key(v))
+    if !held.is_empty() {return phrase(a.lang,"Held · {held}",["held",held])}
+    let uid = if a.deck.listening.is_empty() {a.chat.uid.clone()} else {a.deck.speaker_uid.clone()}
+    if v.mic && v.talking.contains(uid) {return tr(a.lang,"Talking")}
+    if !v.sound {return tr(a.lang,"All off")}
+    if !v.mic {return tr(a.lang,"Mic off")}
+    if v.prefs.activation {return tr(a.lang,"Listening")}
+    let binding = if v.binding.is_empty() {talk_trigger(v.prefs)} else {v.binding.clone()}
+    phrase(a.lang,"Hold {binding}",["binding",binding])
+}
+priv fn voice_button(a: App,index: i32) -> Area {
+    // Dock targets depend only on density and sidebar width. Rebuilding
+    // the chat layout for each button also looks up drafts and receipts.
+    let s = sizes(a)
+    let w = if stacked_chat(a.width) {a.width} else {s.rail+s.side}
+    let x = w-s.frame-edge_pad(s)-s.voice_button-(2-index)*(s.voice_button+s.dot)
+    let y = a.height-s.frame-(s.self_row+s.voice_button)/2
+    // Soundboard remains in Settings. A zero-width slot also gives Profile
+    // and the talk hint their new right edge without a hidden click target.
+    let room = x-dock_text_left(s)-s.tight
+    if index == -1 && (a.compact || room < a.columns.dock_status || (room < a.columns.dock_name && !multiple_calls(a))) {
+        return area(x+s.voice_button+s.dot,y,0,0)
+    }
+    area(x,y,s.voice_button,s.voice_button)
+}
+priv fn dock_profile(a:App) -> Area {
+    let s = sizes(a)
+    let button = if voice_live(a) || multiple_calls(a) {-1} else if !a.deck.listening.is_empty() {0} else {2}
+    let end = voice_button(a,button).x-s.tight
+    // At the minimum sidebar width use the portrait space before reducing a
+    // long custom key label. The three main controls keep their positions.
+    let left = if end-dock_text_left(s) < a.columns.dock_status {s.frame+s.tight} else {dock_text_left(s)}
+    area(left,a.height-dock_self(a),end-left,s.self_row)
+}
+priv fn talk_link(a: App) -> Area {
+    let v: view VoicePanel = a.audio
+    if !v.mic || !v.whisper.sending.is_empty() || v.prefs.activation || !voice_live(a) || !a.deck.listening.is_empty() || v.talking.contains(a.chat.uid) {
+        return area(0,0,0,0)
+    }
+    let s = sizes(a)
+    let profile = dock_profile(a)
+    let left = profile.x
+    let end = left+profile.w
+    if a.compact {
+        let width = most(54,a.columns.dock_status)
+        let start = if end-left >= 40+s.gap+width {end-width} else {left}
+        return area(start,a.height-s.frame-(s.self_row+s.caption)/2,end-start,s.caption)
+    }
+    area(left,a.height-s.frame-(s.self_row+1)/2,end-left,s.caption)
+}
+priv fn talk_tip(v: VoicePanel) -> str {
+    if v.desktop.manual[0] {return desktop_hint(v,0,talk_trigger(v.prefs))}
+    if v.global_ready && v.prefs.global_ptt && !v.binding.is_empty() {
+        return "Push to talk works in other apps. Click to change."
+    }
+    "Push to talk works only in Bloody TS. Click for settings."
+}
+priv fn offer_talk(a: App) -> bool {
+    !a.deck.listening.is_empty() && voice_ready(a) && !at_start(a) && a.guard.mode.is_empty()
+}
+priv fn talk_here(a: App) -> Area {
+    let s = sizes(a)
+    let b = link_area(a)
+    area(b.x-s.gap-b.w,b.y,b.w,b.h)
+}
+priv fn server_dock(mut c: Canvas,a: App,p: Plan) needs {Native,std.Unsafe} {
+    let t = c.theme
+    let s = sizes(a)
+    let v: view VoicePanel = a.audio
+    let h: view Chat = a.chat
+    let top = rail_bottom(a)
+    let split = least(top+s.link,a.height-dock_self(a))
+    let mid = a.height-s.frame-s.self_row/2
+    let live = voice_live(a)
+    let elsewhere = !a.deck.listening.is_empty()
+    let joined = if a.d.rooms.lookup("1/${h.joined}") is .Some(i) {clean_name(a.d.entries[i].row.name)} else {""}
+    rect(mut c,0,top,p.width,a.height-top,t.side)
+    fill(mut c,area(s.frame,top,p.width-2*s.frame,a.height-top-s.frame),s.card_radius,t.here)
+    let left = dock_text_left(s)
+    let talking = v.mic && v.talking.contains(if elsewhere {a.deck.speaker_uid.clone()} else {h.uid.clone()})
+    let held = if voice_controls(a) {tr(c.lang,held_mute_key(v))} else {""}
+    let temporary = !held.is_empty()
+    if top < split {
+        let rec = v.recorder.state != 0
+        let color = if !v.whisper.sending.is_empty() {if v.whisper.empty {t.warn} else {t.link}} else if elsewhere || (!h.connected && a.home.left) {t.dim} else if !h.connected || !v.error.is_empty() || temporary {t.alert} else if talking {t.live} else {t.dim}
+        let active = v.mic && v.sound && !temporary && !v.timed_out && v.error.is_empty() && !v.whisper.empty
+        if live {ui_icon(mut c,signal_area(a),"sound",tr(c.lang,"Connection quality"),if active {"live"} else {""},a.nav == "quality")}
+        else if !elsewhere {icon_at(mut c,if h.connected {"signal"} else {"offline"},(s.rail-s.large_icon)/2,(top+split-s.large_icon)/2,s.large_icon.to_u64(),color)}
+        let foot = a.height-dock_self(a)
+        if rec {
+            let b = dock_stop(a)
+            let muted = server_silent(a) && !multiple_calls(a)
+            let r = if muted {s.icon/5} else {s.icon/4}
+            let x = if muted {unmute_area(a).x/2} else {s.rail/2}
+            fill(mut c,area(x-r,foot-s.dock_ear/2-r,2*r,2*r),r,t.stop)
+            ui_text(mut c,area(left,foot-s.dock_ear,b.x-left-s.tight,s.dock_ear),record_title(v.recorder,""),s.small,true,t.alert,false)
+            let _ = hot(mut c,area(left,foot-s.dock_ear,b.x-left,s.dock_ear),phrase(c.lang,"Recording controls · {recording_server}",["recording_server","${recording_server(a)}"]))
+            if hot(mut c,b,tr(c.lang,"Stop recording")) {fill(mut c,b,s.radius,if c.ui.down {t.dock.pressed} else {t.dock.hover})}
+            ui_text(mut c,b,tr(c.lang,"Stop"),s.small,true,t.alert,true)
+            foot -= s.dock_ear
+        }
+        if !v.whisper.incoming.is_empty() {
+            let y = foot-s.dock_ear
+            icon(mut c,"ear",(s.rail-s.icon)/2,y+(s.dock_ear-s.icon)/2,t.link)
+            ui_text(mut c,area(left,y,p.width-left-s.pad,s.dock_ear),phrase(c.lang,"Whisper from {recipient_name}",["recipient_name","${recipient_name(a,v.whisper.incoming[0])}"]),s.small,false,t.ink,false)
+        }
+        let space = p.link.x-left-s.tight
+        if server_silent(a) && !multiple_calls(a) && !offer_talk(a) {
+            let mute = unmute_area(a)
+            if !rec {space = mute.x-left-s.tight}
+            ui_icon(mut c,mute,"volume-off",phrase(c.lang,"Unmute {server_title_for}",["server_title_for","${server_title_for(a,h.address)}"]),"off",false)
+        }
+        if multiple_calls(a) {
+            browsing_row(mut c,a,split,p.width)
+            if elsewhere {icon_at(mut c,"sound",(s.rail-s.icon)/2,(top+split-s.icon)/2,s.icon.to_u64(),if active {t.live} else {t.dim})}
+        }
+        let dest = if v.board.playing >= 0 {phrase(c.lang,"Playing · {name}",["name","${v.board.name}"])} else if !v.whisper.sending.is_empty() {whisper_indicator(a)} else {""}
+        let owner = if elsewhere {listener_title(a)} else if live {server_title_for(a,h.address)} else {""}
+        let title = if !v.whisper.sending.is_empty() {dest.clone()}
+            else if elsewhere && dest.is_empty() {phrase(c.lang,"Voice in {owner}",["owner","$owner"])}
+            else if !dest.is_empty() {dest.clone()}
+            else if h.retry.room != 0 {reconnect_progress(c.lang,h)}
+            else if !h.connected {if a.home.left {tr(c.lang,"Disconnected")} else {tr(c.lang,"Connection lost")}}
+            else if !v.error.is_empty() {tr(c.lang,"Audio unavailable")}
+            else if temporary {phrase(c.lang,"Muted while held · {held}",["held","$held"])}
+            else if live {"$joined"} else {tr(c.lang,"Voice off")}
+        let detail = if !v.whisper.sending.is_empty() {phrase(c.lang,"Release {chord_label} to stop",["chord_label","${chord_label(v.whisper.key)}"])}
+            else if elsewhere {
+                if a.speaker.passive && a.speaker.playing && server_gain(a.speaker.setting) > 0 {phrase(c.lang,"Hear · {server_title_for}",["server_title_for","${server_title_for(a,h.address)}"])}
+                else if v.sound {tr(c.lang,"Listening")} else {tr(c.lang,"Sound off")}
+            } else if v.board.playing >= 0 {phrase(c.lang,"Click to stop · {joined}",["joined","$joined"])}
+            else if !h.connected {h.address.clone()}
+            else if !v.error.is_empty() {tr(c.lang,v.error)}
+            else if temporary || v.warning || v.timed_out {phrase(c.lang,"Mic · {owner}",["owner","$owner"])}
+            else if !v.sound {tr(c.lang,"Sound off")} else {owner.clone()}
+        if !v.whisper.sending.is_empty() {
+            if column_width(mut c,title,if a.compact {s.small} else {s.body},true) > space && !v.whisper.empty {
+                title = phrase(c.lang,"Whisper · {sending}",["sending","${v.whisper.sending}"])
+            }
+            let _ = hot(mut c,area(left,top,space,split-top),dest)
+        }
+        if v.background || v.timed_out {
+            let midline = (top+split+s.caption-s.line)/2
+            ui_text(mut c,area(left,midline-s.caption,space,s.caption),tr(c.lang,desktop_status(v)),s.small,true,if v.warning {t.warn} else if v.background {t.live} else {t.dim},false)
+            ui_text(mut c,area(left,midline,space,s.line),if elsewhere {phrase(c.lang,"Voice in {owner}",["owner","$owner"])} else {joined.clone()},s.body,true,t.ink,false)
+        } else if !v.whisper.sending.is_empty() && !v.whisper.empty {
+            let midline = (top+split+s.caption-s.line)/2
+            ui_text(mut c,area(left,midline-s.caption,space,s.caption),tr(c.lang,"You whisper to"),s.small,false,t.link,false)
+            ui_text(mut c,area(left,midline,space,s.line),v.whisper.sending,s.body,true,t.ink,false)
+        } else if dest.is_empty() && (elsewhere || (live && v.error.is_empty() && !v.warning && !v.timed_out && !temporary)) {
+            let room = if elsewhere {a.deck.speaker_room.clone()} else {joined.clone()}
+            let host = voice_host(a,if elsewhere {a.deck.listening.clone()} else {h.address.clone()})
+            let x = left
+            let w = if multiple_calls(a) && !local_ears(a) {p.width-x-s.frame-s.gap} else {space}
+            let lead = if active {tr(c.lang,"You talk in")} else {tr(c.lang,"You are in")}
+            let pair = "$host · $room"
+            let separate = column_width(mut c,pair,s.body,true) > w
+            let midline = (top+split+s.caption-s.line)/2
+            ui_text(mut c,area(x,midline-s.caption,w,s.caption),if separate {"$lead $host"} else {lead.clone()},s.small,false,if active {t.live} else {t.dim},false)
+            ui_text(mut c,area(x,midline,w,s.line),if separate {room.clone()} else {pair.clone()},s.body,true,t.ink,false)
+            let hear = if elsewhere {""} else {listen_summary(a)}
+            let tip = if hear.is_empty() {if active {phrase(c.lang,"You talk in {room} on {host}.",["room",room.clone(),"host",host.clone()])} else {phrase(c.lang,"You are in {room} on {host}.",["room",room.clone(),"host",host.clone()])}} else {phrase(c.lang,"{lead} {room}. You also hear {hear}.",["lead","$lead","room","$room","hear","$hear"])}
+            let _ = hot(mut c,area(x,top,w,split-top),tip)
+        } else if a.compact || multiple_calls(a) {
+            ui_text(mut c,area(left,top,space,split-top),title,s.body,true,color,false)
+        } else {
+            ui_text(mut c,area(left,(top+split)/2-s.line,space,s.line),title,s.body,true,color,false)
+            ui_text(mut c,area(left,(top+split)/2,space,s.caption),detail,s.small,false,t.dim,false)
+        }
+        if h.retry.room != 0 {ui_icon(mut c,p.link,"close",tr(c.lang,"Stop reconnecting"),"",false)}
+        else if !h.connecting && !at_start(a) {ui_icon(mut c,p.link,if h.connected {"leave"} else {"server"},if h.connected {phrase(c.lang,"Leave {voice_host}",["voice_host","${voice_host(a,h.address)}"])} else {tr(c.lang,"Servers")},if h.connected {"leave"} else {""},false)}
+    }
+    if top < split {rect(mut c,s.frame+s.pad,a.height-dock_self(a),p.width-2*(s.frame+s.pad),s.hair,t.dock.divider)}
+    let link = talk_link(a)
+    if !elsewhere && h.connected && !at_start(a) && a.guard.mode.is_empty() && hot(mut c,own_area(a),tr(c.lang,"Profile")) && !link.has(c.ui.x,c.ui.y) {
+        fill(mut c,own_area(a),s.radius,if c.ui.down {t.dock.pressed} else {t.dock.hover})
+    }
+    let name = if elsewhere {a.deck.speaker_name.clone()} else {dock_name(a)}
+    let profile = dock_profile(a)
+    if !name.is_empty() && profile.x == left {picture(mut c,area((s.rail-s.dock_avatar)/2,mid-s.dock_avatar/2,s.dock_avatar,s.dock_avatar),name,talking,false,t.here,if elsewhere {a.deck.speaker_tint} else {own_tint(a.chat)})
+        if !elsewhere {draw_portrait(mut c,a,h.uid,area((s.rail-s.dock_avatar)/2,mid-s.dock_avatar/2,s.dock_avatar,s.dock_avatar))}
+    }
+    let w = profile.w
+    let state = dock_status(a)
+    let color = if v.warning {t.warn} else if temporary {t.alert} else if talking || v.background {t.live} else if voice_controls(a) && (!v.mic || !v.sound) {t.alert} else {t.dim}
+    let room = if a.compact && link.w > 0 {link.x-profile.x-s.gap} else {w-a.columns.dock_status-s.gap}
+    if !name.is_empty() && (!a.compact || room >= 40) {
+        ui_text(mut c,if a.compact {area(profile.x,mid-s.line/2,room,s.line)} else {area(profile.x,mid-s.line,w,s.line)},name,s.body,true,t.ink,false)
+    }
+    if link.w > 0 && (a.guard.mode.is_empty() || a.guard.mode == "files") && a.home.page.is_empty() {
+        if hot(mut c,link,tr(c.lang,talk_tip(v))) {color = t.accent}
+    }
+    let offset = if a.compact && room >= 40 {room+s.gap} else {0i32}
+    let label = area(profile.x+offset,mid-if name.is_empty() || a.compact {s.caption/2} else {0},w-offset,s.caption)
+    if a.columns.dock_status > label.w {review_label(mut c,label,state,color,false,false)}
+    else {ui_text(mut c,label,state,s.small,false,color,false)}
+    if elsewhere && voice_button(a,-1).w > 0 {
+        ui_icon(mut c,voice_button(a,-1),"board",phrase(c.lang,"Soundboard · Open {listener_title} to play",["listener_title","${listener_title(a)}"]),"disabled",false)
+    } else if live && voice_button(a,-1).w > 0 {
+        ui_icon(mut c,voice_button(a,-1),"board",tr(c.lang,"Soundboard"),if v.board.playing >= 0 {"live"} else {""},false)
+    }
+    if voice_controls(a) {
+        ui_icon(mut c,voice_button(a,0),if v.mic {"mic"} else {"mic-off"},if temporary {phrase(c.lang,"Muted while held · {held}",["held","$held"])} else if v.mic {tr(c.lang,"Mute microphone")} else {tr(c.lang,"Enable microphone")},if temporary || !v.mic {"off"} else if talking || v.background {"live"} else {""},false)
+        ui_icon(mut c,voice_button(a,1),if v.sound {"sound"} else {"sound-off"},if v.sound {tr(c.lang,"Mute all servers")} else {tr(c.lang,"Enable sound")},if v.sound {""} else {"off"},false)
+    }
+    if voice_controls(a) || (h.retry.room == 0 && (!at_start(a) || a.home.page.is_empty() || a.home.page == "identity")) {ui_icon(mut c,voice_button(a,2),"sliders",tr(c.lang,"Settings"),"",false)}
+}

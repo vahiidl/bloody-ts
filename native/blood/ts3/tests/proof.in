@@ -1,0 +1,41 @@
+namespace checkdriver
+
+// Disposable test build only. A descriptor-free wire presents one fixed
+// identity independently of the expected operator pin passed to ts3.run.
+priv fn exactly_once(seen: Atomic<u64>) { assert seen.load(.Relaxed) == 1 }
+
+priv layer Observe(move seen: Atomic<u64>, move reason: str): ts3.Helper {
+    defer exactly_once(seen)
+    fn cancelled() -> bool { false }
+    fn request() -> Option<std.bytes.Bytes> { .None }
+    fn event(json: str) -> bool {
+        assert seen.fetch_add(1,.Relaxed) == 0
+        assert json == "{\"event\":\"disconnected\",\"session\":7,\"error\":\"$reason\"}"
+        true
+    }
+}
+
+priv fn check_proof(pin: str, reason: str) needs { std.sys.Threads, std.sys.Env,std.sys.Fs,std.sys.Net, std.sys.Clock, wire.Native, voice.Audio, voice.Opus, std.Unsafe, std.os.Libc } {
+    provide { Observe(Atomic.new(0u64),reason.clone()) } {
+        let frame = r#"{"op":"connect","session":7,"name":"Local","address":"127.0.0.1:9987"}"#
+        let outcome = ts3.run(frame,pin)
+        assert outcome.session == 7 && outcome.terminal_delivered && outcome.error == reason
+    }
+}
+
+test "acceptance686 different operator pin stops at proof" {
+    let prefix = "0".repeat(63)
+    provide { std.sys.Host,wire.Native, voice.Audio, voice.Opus, std.Unsafe } {
+        provide {std.sys.Threads.Live,std.os.Libc } {
+            check_proof("${prefix}1","Server identity verification failed")
+        }
+    }
+}
+
+test "acceptance686 matching synthetic proof stops before login" {
+    provide { std.sys.Host,wire.Native, voice.Audio, voice.Opus, std.Unsafe } {
+        provide {std.sys.Threads.Live,std.os.Libc } {
+            check_proof("0".repeat(64),"Bloody TS requires its own TeamSpeak-issued version signature")
+        }
+    }
+}

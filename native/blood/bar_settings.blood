@@ -1,0 +1,71 @@
+namespace sonora
+struct BarSettings {
+    available:bool = false, installed:bool = false, keep:bool = false,
+    change:bool = false, busy:bool = false, failed:bool = false
+}
+priv fn bar_available() -> bool needs {std.sys.Fs} {
+    let dir = std.path.parent(executable_path() ?? "") ?? {return false}
+    std.sys.Fs.exists("$dir/omarchy-bar") ?? false
+}
+priv fn bar_installed() -> bool needs {Changes,std.sys.Env,std.sys.Fs} {
+    let dir = std.path.parent(executable_path() ?? "") ?? {return false}
+    link_target("${std.os.env("HOME") ?? ""}/.config/omarchy/plugins/vahid.bloody-ts") == "$dir/omarchy"
+}
+priv fn bar_start(install:bool) -> u64 needs {Child,std.sys.Fs} {
+    let dir = std.path.parent(executable_path() ?? "") ?? {return 0}
+    provide {std.mem.Arena} {
+        let path = std.ffi.CStr.from_str("$dir/omarchy-bar") ?? {return 0}
+        Child.launch([path.as_ptr(),if install {c"install".as_ptr()} else {c"remove".as_ptr()},0u64],false)
+    }
+}
+priv fn bar_cli(args:Vec<str>) -> u8 needs {Native,Child,SessionSocket,std.sys.Fs,std.sys.Stdio,std.sys.Env} {
+    if args.len() != 2 || (args[1] != "install" && args[1] != "remove") {
+        let l = language(system_language(),interface_prefs("${config_root()}/bloody-ts/interface.json").language)
+        std.sys.Stdio.eprintln(tr(l,"Use bloody-ts omarchy install or remove."))
+        return 2
+    }
+    if !bar_available() {
+        let l = language(system_language(),interface_prefs("${config_root()}/bloody-ts/interface.json").language)
+        std.sys.Stdio.eprintln(tr(l,"Omarchy bar unavailable"))
+        return 1
+    }
+    let h = bar_start(args[1] == "install")
+    if h == 0 {return 1}
+    defer Child.destroy(h)
+    let code = -1i32
+    if SessionSocket.wait_process(h,true,mut code) && code == 0 {0} else {1}
+}
+priv fn bar_manage(mut a:App,mut h:Helper) -> bool needs {Changes,Child,SessionSocket,std.sys.Fs,std.sys.Env} {
+    if a.bar.change {
+        a.bar.change = false
+        h.process = bar_start(!a.bar.installed)
+        a.bar.busy = h.process != 0
+        a.bar.failed = !a.bar.busy
+        return true
+    }
+    let code = -1i32
+    if h.process == 0 || !SessionSocket.wait_process(h.process,false,mut code) {return false}
+    Child.destroy(h.process)
+    h.process = 0
+    a.bar.busy = false
+    a.bar.failed = code != 0
+    a.bar.installed = bar_installed()
+    if !a.bar.installed {a.bar.keep = false;a.save_size = true}
+    true
+}
+priv fn bar_card(mut c:Canvas,a:App) needs {Native,std.Unsafe} {
+    let b = appearance_control(a,11)
+    let last = if a.bar.installed {appearance_control(a,12)} else {b}
+    let s = sizes(a)
+    let t = c.theme
+    settings_rows(mut c,a,b.y,last.y+last.h)
+    let w = least(b.w/3,140)
+    let label = if a.bar.failed {tr(c.lang,"Try again")} else if a.bar.busy {tr(c.lang,"Working…")} else if a.bar.installed {tr(c.lang,"Remove")} else {tr(c.lang,"Add")}
+    ui_text(mut c,area(b.x,b.y,b.w-w-s.gap,b.h),if a.bar.failed {tr(c.lang,"Omarchy bar unavailable")} else {tr(c.lang,"Omarchy bar")},s.body,false,t.ink,false)
+    ui_button(mut c,area(b.x+b.w-w,b.y+(b.h-s.button)/2,w,s.button),label,"",a.guard.focus == 11)
+    if !a.bar.installed {return}
+
+    let _ = setting_row(mut c,last,false,true,a.guard.focus == 12)
+    ui_text(mut c,area(last.x,last.y,last.w-s.switch_hit,last.h),tr(c.lang,"Keep running in the bar when closed"),s.body,false,t.ink,false)
+    ui_switch(mut c,setting_switch(s,last),a.bar.keep,false,true)
+}

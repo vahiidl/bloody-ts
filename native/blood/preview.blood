@@ -1,0 +1,78 @@
+namespace sonora
+struct Preview {url: str = "", waiting: bool = false, error: str = "", shown: bool = false}
+priv fn web_picture(url: str) -> bool {
+    let lower = std.text.ascii_lower_str(url)
+    (lower.starts_with("https://") || lower.starts_with("http://")) && safe_link(url)
+}
+priv fn service_preview(mut a: App,mut c: Canvas,mut p: Helper) -> bool needs {Child,Native,JPEG} {
+    if a.privacy || a.guard.mode != "chat_preview" || a.preview.url.is_empty() {
+        if p.process != 0 {stop(mut p)}
+        if a.preview.shown {let _ = c.images.remove("web")}
+        a.preview = Preview {}
+        return false
+    }
+    load_picture(mut a.preview,mut c,mut p,"web")
+}
+priv fn load_picture(mut v: Preview,mut c: Canvas,mut p: Helper,key: str) -> bool needs {Child,Native,JPEG} {
+    if !v.waiting {return false}
+    let status = 0i32
+    if p.process == 0 && !preview_request(mut p,v.url) {status = -1}
+    if status == 0 && p.input != 0 {
+        if !write_picture_request(mut p) {status = -1}
+        else if p.bytes.is_empty() {let _ = Child.finish_input(p.input);p.input = 0}
+    }
+    if status == 0 {status = read_picture(mut p,2097152)}
+    if status == 0 {return false}
+    if status == 1 && decoded_image(p.line,2048) is .Some(img) {
+        c.images.insert(key.clone(),img)
+        v.shown = true
+    } else {v.error = tr(c.lang,"Could not load a PNG or JPEG up to 2 MB.")}
+    v.waiting = false
+    stop(mut p)
+    true
+}
+// Showing a banner contacts the host in its address, so it needs one
+// decision per server and picture. After that it loads by itself.
+priv fn service_banner(mut a: App,mut c: Canvas,mut p: Helper) -> bool needs {Child,Native,JPEG} {
+    let want = if a.chat.connected && banner_allowed(a) {a.chat.greeting.banner.clone()} else {""}
+    if a.banner.url != want {
+        if p.process != 0 {stop(mut p)}
+        if a.banner.shown {let _ = c.images.remove("banner")}
+        a.banner = Preview {url:want.clone(),waiting:!want.is_empty()}
+        return true
+    }
+    load_picture(mut a.banner,mut c,mut p,"banner")
+}
+priv fn show_preview(mut c: Canvas,a: App) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    let pad = s.dialog_pad
+    let w = preview_width(a)
+    let max_h = most(1,a.height-2*s.gutter-2*pad-s.heading-2*s.block-s.button)
+    let iw = w-2*pad
+    let ih = s.row
+    if c.images.get_view("web") is .Some(img) && a.preview.shown {
+        iw = least(iw,least(img.w.to_i32(),(max_h.to_u64()*img.w/img.h).to_i32()))
+        ih = most(1,(iw.to_u64()*img.h/img.w).to_i32())
+    }
+    let h = ih+2*pad+s.heading+2*s.block+s.button
+    let b = area((a.width-w)/2,(a.height-h)/2,w,h)
+    c.link_height = h
+    ui_veil(mut c)
+    ui_dialog(mut c,b)
+    c.ui.close = sheet_close(s,b)
+    ui_icon(mut c,c.ui.close,"close",tr(c.lang,"Close · Esc"),"",false)
+    ui_text(mut c,area(b.x+pad,b.y+pad,w-2*pad,s.heading),tr(c.lang,"Picture preview"),s.title,true,c.theme.ink,false)
+    let top = b.y+pad+s.heading+s.block
+    if a.preview.shown {image(mut c,"web",(a.width-iw)/2,top,iw.to_u64(),ih.to_u64())}
+    else {ui_text(mut c,area(b.x+pad,top,iw,ih),if a.preview.waiting {tr(c.lang,"Loading picture…")} else {tr(c.lang,a.preview.error)},s.body,false,c.theme.dim,true)}
+    ui_button(mut c,preview_close(a,h),if a.preview.waiting {tr(c.lang,"Cancel")} else {tr(c.lang,"Close")},"",false)
+}
+priv fn preview_width(a: App) -> i32 {
+    let s = sizes(a)
+    least(a.width-2*s.gutter,if a.preview.shown {s.max_message} else {s.dialog})
+}
+priv fn preview_close(a: App,h: i32) -> Area {
+    let s = sizes(a)
+    let w = preview_width(a)
+    sheet_action(s,inset(area((a.width-w)/2,(a.height-h)/2,w,h),s.dialog_pad),true)
+}

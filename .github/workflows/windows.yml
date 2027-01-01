@@ -1,0 +1,50 @@
+name: Windows x64 preview
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*.*.*']
+permissions:
+  contents: read
+jobs:
+  cross:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - run: native/blood/ports/runner-build windows-x64
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: windows-test-input
+          path: ${{ runner.temp }}/bloody/output
+          retention-days: 1
+          if-no-files-found: error
+  windows:
+    needs: cross
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: windows-test-input
+          path: payload
+      - name: Check offline TS3, replay, identity, single instance and window
+        run: |
+          New-Item -ItemType Directory -Path dist
+          python native/blood/ports/smoke.py payload/bloody-ts.exe dist/window.png
+      - name: Make a portable zip and per-user installer
+        run: |
+          Remove-Item -LiteralPath payload/checkdriver.exe
+          Compress-Archive -Path payload/* -DestinationPath dist/Bloody-TS-windows-x64.zip
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          & $iscc "/O$PWD\dist" "/DPayload=$PWD\payload" native/blood/ports/setup.iss
+          if ($LASTEXITCODE -ne 0) { throw 'Inno Setup failed' }
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: Bloody-TS-windows-x64
+          path: dist
+          if-no-files-found: error

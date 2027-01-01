@@ -1,0 +1,80 @@
+namespace sonora
+
+priv fn alert_app() -> App needs {Unicode} fails {Invalid} {
+    let a = server_app()
+    a.start.home = false
+    begin_session(mut a.chat,1,1)
+    let e = server_welcome(a,TEST_PIN)
+    e.rooms[0].people = [Person {uid:e.r#self.clone(),name:"Riley"},Person {uid:"one",name:"Finn"}]
+    let _ = receive(mut a.chat,mut a.d,e)?
+    a
+}
+
+test "alert keyword matching uses complete words and phrases without empty patterns" {
+    provide {Unicode} {
+        assert mentions("Hello @RILEY!","Riley","")
+        assert mentions("A red fox!","Riley","team,Red fox")
+        assert !mentions("steam or foxes","Riley","team,fox")
+        assert !mentions("emoji","!!!"," , , ")
+        assert mentions("Hej Åsa","åsa","")
+    }
+}
+
+test "alert redaction and clicks keep scope, drafts and receipts independent" {
+    provide {Unicode} {
+        let a = alert_app()?
+        let e = Notice {event:"message",session:1,kind:"direct",target:"one",uid:"one",author:"Finn",body:"<b>secret & text</b>"}
+        edit_chat(mut a.chat,"draft",false)
+        let old = chat_scope(a.chat)
+        assert receive(mut a.chat,mut a.d,e)?
+        incoming_alert(mut a,e)
+        assert a.alerts.popups.is_empty()
+        a.focused = false
+        incoming_alert(mut a,e)
+        assert a.alerts.popups.len() == 1 && !a.alerts.popups[0].body.contains("secret")
+        a.alerts.prefs.previews = true
+        incoming_alert(mut a,e)
+        assert a.alerts.popups[1].body == "Finn — &lt;b&gt;secret &amp; text&lt;/b&gt;"
+        let r = a.alerts.popups[1].route.clone()
+        a.guard.mode = "review"
+        assert !follow_alert(mut a,r)
+        a.guard.mode = ""
+        assert follow_alert(mut a,r)
+        assert a.chat.kind == "direct" && a.chat.target == "one" && !a.draft_focus
+        assert (a.chat.drafts.get(old) ?? "") == "draft" && a.chat.outbound.is_empty()
+        assert a.chat.unread.contains(r.scope)
+        r.session = 4
+        assert !follow_alert(mut a,r)
+    }
+}
+
+test "alert verified poke opens its direct thread and never exposes a preview by default" {
+    provide {Unicode} {
+        let a = alert_app()?
+        a.focused = false
+        let e = Notice {session:1,event:"poke",kind:"direct",uid:"one",target:"one",author:"Finn",body:"hello"}
+        accepted_alert(mut a,e,CUE_COUNT)
+        assert a.alerts.queue[0] == POKED && a.alerts.popups[0].title.contains("Poke")
+        assert !a.alerts.popups[0].body.contains("hello")
+        let r = a.alerts.popups[0].route.clone()
+        assert follow_alert(mut a,r) && a.chat.target == "one"
+    }
+}
+
+test "a poke from the helper alerts once, and never from someone blocked" {
+    provide {Unicode} {
+        let a = tools_fixture()?
+        let uid = a.home.tools.uid.clone()
+        a.focused = false
+        let line = std.bytes.Bytes.new()
+        let e = Notice {event:"poke",session:1,kind:"direct",uid:uid.clone(),target:uid.clone(),author:"Kai",body:"Hello"}
+        let wire = "${std.json.encode(e)}\n"
+        assert receive_batch(mut line,mut a,std.bytes.of_str(wire))?
+        assert a.alerts.popups.len() == 1 && a.alerts.queue[0] == POKED
+        a.alerts.popups.clear()
+        a.alerts.queue.clear()
+        tools_activate(mut a,BLOCK_PERSON,10)
+        let _ = receive_batch(mut line,mut a,std.bytes.of_str(wire))?
+        assert a.alerts.popups.is_empty() && a.alerts.queue.is_empty()
+    }
+}

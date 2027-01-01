@@ -1,0 +1,36 @@
+namespace ts3session
+
+test "typing uses a native private command or a joined channel plugin with a separate receipt" {
+    let s = new()
+    online(mut s,1)
+    let ticket = s.active.peers[peer_index(s.active,9)].ticket
+    let q = Request {op:"signal",session:1,id:2,target:"$PIN:$THEM",ticket,body:"t"}
+    send_signal(mut s,q)
+    assert transmit(mut s,1) == "clientchatcomposing clid=9 return_code=bt2"
+    receive(mut s,1,"error id=0 msg=ok return_code=bt2",99)
+    assert next_event(mut s).contains("signal_ack") && s.active.pending.id == 0
+    send_signal(mut s,Request {op:"signal",session:1,id:3,room:4,body:"t"})
+    assert transmit(mut s,1) == "plugincmd name=bloodyts data=1.4.t targetmode=0 return_code=bt3"
+    send_signal(mut s,Request {op:"signal",session:1,id:4,room:7,body:"t"})
+    assert take_command(mut s) is .None && next_event(mut s).contains("Could not")
+    send_signal(mut s,q)
+    assert take_command(mut s) is .Some(_)
+    let i = peer_index(s.active,9)
+    s.active.peers[i].ticket += 1
+    assert !channel_current(mut s,1) && next_event(mut s).contains("Could not")
+}
+test "typing requires a verified live peer, valid scope and version, and is rate limited" {
+    let s = new()
+    online(mut s,1)
+    let cmd = "notifyplugincmd invokerid=9 invokeruid=$THEM name=bloodyts data="
+    for bad in ["2.4.t","1.7.t","1.0.t","1.4.x","1.4.a.7.key.joy"] {receive(mut s,1,"$cmd$bad",100)}
+    receive(mut s,1,"notifyclientchatcomposing clid=9 cluid=$ME",100)
+    assert take_event(mut s) is .None
+    receive(mut s,1,"notifyclientchatcomposing clid=9 cluid=$THEM",100)
+    assert next_event(mut s).contains("$PIN:$THEM")
+    for _i in 0..5 {receive(mut s,1,"${cmd}1.4.t",100)}
+    for _i in 0..2 {assert next_event(mut s).contains("\"room\":4")}
+    assert take_event(mut s) is .None
+    receive(mut s,1,"${cmd}1.4.t",101)
+    assert next_event(mut s).contains("signal")
+}

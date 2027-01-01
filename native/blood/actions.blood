@@ -1,0 +1,208 @@
+namespace sonora
+
+@derive(std.Json) struct ServerAction {
+    op: str = "action", session: u64, id: u64, kind: str, target: str = "",
+    confirmed: bool = false, duration: u64 = 60, ticket: u64 = 0, room: u64 = 0, body: str = ""
+}
+struct ServerTools {
+    guest: GuestPage = GuestPage {},
+    members: Vec<ChosenPeer> = [],
+    panel: bool = false, panel_focus: i32 = 0, nav: str = "", offset: i32 = 0,
+    policy: PolicyPage = PolicyPage {},
+    mail: MailForm = MailForm {},
+    more_options:bool = false, channel: ChannelSpec = ChannelSpec {}, place_index: i32 = 0, place_first: i32 = -1, locked: bool = false, places: Vec<u64> = [],
+    request: u64 = 0, selection: u64 = 0,
+    check_ban: bool = false, duration: u64 = 60, tree: bool = false, focus: bool = false, cursor: str = "",
+    source: MoveTarget = MoveTarget {}, options: Vec<MoveTarget> = [], destination: MoveTarget = MoveTarget {},
+    session: u64 = 0, uid: str = "", ticket: u64 = 0, scope: str = "", room: u64 = 0,
+    title: str = "", kind: str = "", value: str = ""
+}
+priv const POKE: u64 = 22
+priv const COMMANDER_ON: u64 = 2662
+priv const COMMANDER_OFF: u64 = 2663
+priv const AWAY: u64 = 23
+priv const BACK: u64 = 24
+priv const CHANGE_NAME: u64 = 25
+priv const USE_KEY: u64 = 26
+
+priv fn secret_field(a: App) -> bool {
+    (a.home.page == "identity" && a.start.slot == ROOM_PASSWORD) || (a.home.page == "tools" && (a.start.slot == ROOM_PASSWORD || a.start.slot == POLICY_INPUT+5)) || a.home.page == "password" || (a.home.page == "tools" && a.home.tools.kind == "key")
+}
+priv fn open_tools(mut a: App,kind: str,target: str) {
+    if !a.chat.connected || !a.chat.teamspeak || !a.guard.mode.is_empty() || !a.chat.preedit.is_empty() {return}
+    let t = ServerTools {tree:a.tree,focus:a.draft_focus,cursor:a.highlight.clone(),session:a.chat.session,scope:scope_key(a.chat,kind,target)}
+    t.title = a.chat.live.get(t.scope) ?? {return}
+    if kind == "direct" {
+        let i = a.d.people.get("1/$target") ?? {return}
+        t.uid = target.clone()
+        t.ticket = a.d.entries[i].ticket
+        let id = a.d.entries[i].rid
+        let scope = scope_key(a.chat,"room","$id")
+        t.source = MoveTarget {id,name:a.chat.live.get(scope) ?? "",scope}
+    } else if kind == "room" {
+        t.room = std.num.parse_u64(target) ?? {return}
+    }
+    home_page(mut a,"tools",BACK_HOME)
+    a.home.tools = t
+    a.chat.status = ""
+}
+priv fn close_tools(mut a: App) {
+    if a.chat.status == a.chat.admin.error {a.chat.status = ""}
+    let saved = std.mem.replace(mut a.home.tools,ServerTools {})
+    show_home(mut a)
+    if a.d.entries.is_empty() || a.start.parked {return}
+    a.start.home = false
+    if a.chat.session == saved.session {
+        a.tree = saved.tree
+        a.highlight = saved.cursor.clone()
+        a.draft_focus = saved.focus && a.chat.kind != "past"
+        if saved.panel && current_tools(a,saved) {
+            inspect_person(mut a,saved.uid)
+            a.panel_offset = saved.offset
+            if a.guard.mode == "person" {a.guard.focus = saved.panel_focus}
+            else {a.nav = saved.nav.clone()}
+        } else if saved.panel && a.person == saved.uid {dismiss_person(mut a)}
+    }
+}
+priv fn current_tools(a: App,t: ServerTools) -> bool {
+    if !a.chat.connected || a.chat.session != t.session || !a.chat.live.contains(t.scope) {return false}
+    if !t.uid.is_empty() {
+        let i = a.d.people.get("1/${t.uid}") ?? {return false}
+        return t.ticket != 0 && a.d.entries[i].ticket == t.ticket
+    }
+    true
+}
+priv fn action_notice(mut h: Chat,e: Notice) -> bool {
+    if e.event == "poke" {
+        if (h.live.get(scope_key(h,"direct",e.uid)) ?? "") != actor(1,e.uid,e.author) ||
+           e.uid == h.uid || (!e.body.is_empty() && !valid(e.body)) {return false}
+        h.poke_count = if !h.poke.is_empty() && h.poke_uid == e.uid {h.poke_count+1} else {1u64}
+        h.poke_until = 0
+        h.poke_uid = e.uid.clone()
+        h.poke = "${e.author} poked you. ${e.body}"
+        h.poke_author = e.author.clone()
+        h.poke_body = e.body.clone()
+        h.poke_at = e.at
+        h.poke_number += 1
+        return true
+    }
+    if e.id == h.admin.id || e.event != "action" || h.pending.kind != "action" || h.pending.id != e.id || e.id == 0 {return false}
+    if h.group.request == e.id {
+        h.pending = Outgoing {}
+        h.outbound = ""
+        group_result(mut h,e.error)
+        return true
+    }
+    if e.error.contains("did not grant permission") && !h.pending.scope.is_empty() {
+        let _ = h.denied.insert("${h.pending.target}/${h.pending.scope}")
+    }
+    if h.pending.target == "key" && e.error.is_empty() {h.denied = Set.new<str>()}
+    let ok = match h.pending.target {
+        "create_channel" => "Channel created.", "edit_channel" => "Channel saved.", "delete_channel" => "Channel deleted.",
+        "position_channel" => "Channel moved.", "ask_talk" => "Request sent.", "give_talk" => "Permission to talk granted.",
+        "move" => "Move accepted.",
+        "kick_channel" => "Channel kick accepted.",
+        "kick_server" => "Server kick accepted.",
+        "ban" => "Ban accepted.",
+        "poke" => "Poke sent to ${h.pending.audience}",
+        "nickname" => "Nickname changed.",
+        "commander_on" => "Channel Commander on.",
+        "commander_off" => "Channel Commander off.",
+        "away" => "You are away.",
+        "back" => "You are back.",
+        "key" => "Privilege key accepted.",
+        "person" | "channel" => "Details requested.",
+        _ => "Action accepted."
+    }
+    if (h.pending.target != "person" && h.pending.target != "channel") || h.status == "Waiting for the server…" {
+        h.status = if e.error.is_empty() {ok} else if e.error.contains("did not grant permission") {"You don’t have permission to do this."} else if valid(e.error) {e.error.clone()} else {"Action refused."}
+        h.confirmation = h.status.clone();h.confirm_until = 0;h.confirm_error = !e.error.is_empty()
+    }
+    h.pending = Outgoing {}
+    h.outbound = ""
+    true
+}
+// Action text never participates in chat failure recovery or retries.
+priv fn submit_action(mut a: App,time: u64) {
+    let t = a.home.tools.clone()
+    if !current_tools(a,t) {a.home.error = "Selection changed. Choose the target again.";return}
+    if !a.chat.pending.kind.is_empty() || !a.chat.outbound.is_empty() {a.home.error = "Wait for confirmation.";return}
+    if !t.members.is_empty() {submit_people(mut a,time);return}
+    let body = if t.kind == "key" {a.home.password.value.clone()} else {t.value.clone()}
+    if t.kind == "nickname" && !valid_nickname(body) {a.home.error = NICKNAME_WARNING.clone();return}
+    if (!body.is_empty() && !valid(body)) || (body.is_empty() && t.kind == "key") {
+        a.home.error = "Enter a valid value."
+        return
+    }
+    if moderating(t.kind) {
+        if !can_moderate(a,t) {a.home.error = "Selection changed. Choose the target again.";return}
+        if body.len() > 80 {a.home.error = "Shorten the reason to 80 bytes.";return}
+        if t.kind == "ban" && t.duration == 0 && !t.check_ban {
+            home_page(mut a,"tools",BACK_HOME)
+            a.home.tools.check_ban = true
+            return
+        }
+    }
+    if !reserve_request(mut a.chat) {a.home.error = a.chat.status.clone();return}
+    let q = ServerAction {session:t.session,id:a.chat.sequence,kind:t.kind.clone(),body}
+    if t.kind == "poke" || t.kind == "person" || moderating(t.kind) {q.target = t.uid.clone();q.ticket = t.ticket}
+    if t.kind == "ban" {q.duration = t.duration; q.confirmed = t.check_ban && t.duration == 0}
+    if t.kind == "move" {q.room = t.destination.id}
+    if t.kind == "channel" {q.room = t.room}
+    let audience = if t.kind == "poke" && a.d.people.lookup("1/${t.uid}") is .Some(i) {a.d.entries[i].row.name.clone()} else {""}
+    a.chat.pending = Outgoing {kind:"action",scope:if moderating(t.kind) {t.uid.clone()} else {""},audience,target:t.kind.clone(),id:q.id,session:t.session,deadline:time+patience(a.chat,false)}
+    a.chat.outbound = std.json.encode(q)
+    a.chat.status = "Waiting for the server…"
+    close_tools(mut a)
+}
+priv fn tools_activate(mut a: App,slot: u64,time: u64) {
+    if slot == TOKENS || token_page(a) {token_activate(mut a,slot,time);return}
+    if slot == GUEST_LIST || guest_active(a) {guest_activate(mut a,slot,time);return}
+    if policy_active(a) || slot == POLICY_SETTINGS || slot == POLICY_RULES {policy_activate(mut a,slot,time);return}
+    if a.home.tools.kind == "mail" || slot == MAIL {mail_activate(mut a,slot,time);return}
+    if room_form(a.home.tools.kind) || (slot >= NEW_ROOM && slot <= GIVE_TALK) {room_activate(mut a,slot,time);return}
+    if admin_kind(a.home.tools.kind) || slot == ADMIN_BANS || slot == ADMIN_COMPLAINTS || slot == ADMIN_GROUPS || slot == ADMIN_ROLES || slot == COMPLAIN {
+        admin_activate(mut a,slot,time)
+        return
+    }
+    if a.home.tools.check_ban {
+        if slot == BACK_HOME {close_tools(mut a)}
+        else if slot == CONFIRM_BAN {submit_action(mut a,time)}
+        return
+    }
+    if slot >= BAN_TIME && slot < BAN_TIME+BAN_SECONDS.len() && a.home.tools.kind == "ban" {
+        a.home.tools.duration = BAN_SECONDS[slot-BAN_TIME]
+        focus_slot(mut a,SLOT_NAME)
+        return
+    }
+    if slot == NO_SLOT {return}
+    if slot == BACK_HOME {close_tools(mut a);return}
+    if slot == CONTACTS {show_contacts(mut a);return}
+    if slot == FRIEND_PERSON || slot == BLOCK_PERSON {
+        change_contact(mut a,slot)
+        return
+    }
+    if slot == SLOT_CONNECT && !a.home.tools.kind.is_empty() {submit_action(mut a,time);return}
+    if (slot == MOVE_PERSON && a.home.tools.kind.is_empty()) || (slot >= DESTINATION && a.home.tools.kind == "move") {
+        choose_move(mut a,slot)
+        return
+    }
+    if !a.home.tools.kind.is_empty() {return}
+    if slot == DETAILS {
+        a.home.tools.kind = if a.home.tools.uid.is_empty() {"channel"} else {"person"}
+        submit_action(mut a,time)
+        a.home.tools.kind = ""
+        return
+    }
+    let kind = match slot {
+        KICK_CHANNEL => "kick_channel", KICK_SERVER => "kick_server", BAN_PERSON => "ban",
+        COMMANDER_ON => "commander_on", COMMANDER_OFF => "commander_off",
+        POKE => "poke", AWAY => "away", BACK => "back", CHANGE_NAME => "nickname", USE_KEY => "key",
+        _ => {return}
+    }
+    home_page(mut a,"tools",SLOT_NAME)
+    a.home.tools.kind = kind
+    if slot == CHANGE_NAME {a.home.tools.value = a.chat.name.clone()}
+    a.chat.status = ""
+    if slot == BACK || slot == COMMANDER_ON || slot == COMMANDER_OFF {submit_action(mut a,time)}
+}

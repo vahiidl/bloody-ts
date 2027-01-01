@@ -1,0 +1,36 @@
+namespace sonora
+
+// Wheel input owns only the viewport. A page key moves both the viewport
+// and the cursor, retaining one row of context between successive pages.
+@derive(Copy) struct ListPage {first: i32, selected: i32}
+priv fn page_delta(key: str,rows: i32) -> i32 {
+    let n = most(1,rows-1)
+    if key == "PageDown" {n} else if key == "PageUp" {-n} else {0}
+}
+priv fn list_page(key: str,first: i32,selected: i32,rows: i32,count: i32) -> ListPage {
+    let step = page_delta(key,rows)
+    let top = std.num.clamp(first+step,0,most(0,count-rows))
+    let last = most(top,least(count,top+rows)-1)
+    ListPage {first:top,selected:std.num.clamp(selected+step,top,last)}
+}
+priv fn find_count(a: App) -> i32 {
+    if a.finder.messages.page.is_empty() {find_layout(a).count} else {most(1,a.finder.messages.view.rows)}
+}
+priv fn find_scroll(mut a: App,step: i32) {
+    if inbox_active(a) {inbox_move(mut a,step,true);return}
+    if a.finder.messages.detail {find_move(mut a,step);return}
+    if !a.finder.confirm.is_empty() {return}
+    let limit = if previewing(a) {find_layout(a).limit} else {most(0,a.finder.results.len().to_i32()-find_count(a))}
+    let first = std.num.clamp(a.finder.first+step,0,limit)
+    if first != a.finder.first {a.finder.first = first;a.finder.revision += 1}
+}
+priv fn alert_scroll(mut a: App,step: i32) {
+    let n = inset(alert_choice_box(a),sizes(a).menu_pad).h/sizes(a).menu_row
+    a.alerts.choice.first = std.num.clamp(alert_first(a)+step,0,most(0,a.alerts.choice.values.len().to_i32()-n))
+}
+priv fn device_rows(a: App) -> i32 {
+    inset(device_box(a),sizes(a).menu_pad).h/sizes(a).menu_row
+}
+priv fn device_scroll(mut a: App,step: i32) {
+    a.audio.device_top = std.num.clamp(device_first(a)+step,0,most(0,device_count(a.audio)-device_rows(a)))
+}

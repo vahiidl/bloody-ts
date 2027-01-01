@@ -1,0 +1,164 @@
+namespace sonora
+struct AlertChoice {
+    quiet_target:str = "", title:str = "",
+    field: i32 = 0, selected: i32 = 0, first: i32 = 0, session: u64 = 0, roster: u64 = 0,
+    pin: str = "", channel: u64 = 0, values: Vec<u64> = []
+}
+priv fn alert_choice_open(mut a: App,i: i32) {
+    let v = AlertChoice {field:i,session:a.chat.session,roster:a.chat.roster,pin:a.chat.pin.clone(),channel:rule_channel(a)}
+    if i >= 20 {
+        for j in 0..a.alerts.prefs.clips.len()+1 {v.values.push(j)}
+        let cue = a.alerts.prefs.sounds.get((i-20).to_u64()) ?? Cue {}
+        if cue.file < v.values.len() {v.selected = cue.file.to_i32()}
+    } else if i == QUIET_LIST {
+        for j in 0..a.alerts.prefs.pauses.len() {v.values.push(j)}
+    } else if quiet_field(i) {
+        let key = quiet_key(a,i)
+        if key.is_empty() {return}
+        a.alerts.row = i
+        v.values = [0u64,1,2,3,4]
+    } else if i == 10 {v.values = [0u64,1,2];v.selected = a.alerts.prefs.bank.to_i32()}
+    else if i == 7 {
+        for j in 0..a.d.entries.len() {
+            let e: view Entry = a.d.entries[j]
+            if e.room != j || room_spacer(e) is .Some(_) {continue}
+            if e.rid == v.channel {v.selected = v.values.len().to_i32()}
+            v.values.push(e.rid)
+        }
+    } else {
+        v.values = if i == 5 {[1u64,2,3]} else {[0u64,1,2,3]}
+        let mode = alert_rule(a,if i == 5 {0u64} else {v.channel}).mode
+        for j in 0..v.values.len() {if v.values[j] == mode.to_u64() {v.selected = j.to_i32()}}
+    }
+    if v.values.is_empty() {return}
+    a.alerts.row = if i >= 20 {i-20} else {i}
+    a.alerts.choice = move v
+    reveal_alert_choice(mut a)
+}
+priv fn alert_choice_box(a: App) -> Area {
+    let s = sizes(a)
+    let b = if a.alerts.choice.field >= 20 {clip_box(a,a.alerts.choice.field-20)} else if a.alerts.choice.field >= QUIET_LIST {quiet_summary(a)} else if a.alerts.choice.field == 10 {bank_box(a,11)} else {option_control(a,a.alerts.choice.field)}
+    let w = least(b.x+b.w-s.gap,if a.alerts.choice.field == QUIET_LIST {least(540,alert_row(a,1).w)} else {most(b.w,s.menu)})
+    let below = a.height-b.y-b.h
+    let room = most(below,b.y)-s.gap-s.tight-2*s.menu_pad
+    let n = least(a.alerts.choice.values.len().to_i32(),most(1,room/s.menu_row))
+    let h = n*s.menu_row+2*s.menu_pad
+    let y = if below >= h+s.gap+s.tight {b.y+b.h+s.tight} else {b.y-s.tight-h}
+    area(b.x+b.w-w,y,w,h)
+}
+priv fn reveal_alert_choice(mut a: App) {
+    let count = inset(alert_choice_box(a),sizes(a).menu_pad).h/sizes(a).menu_row
+    let n = a.alerts.choice.selected
+    a.alerts.choice.first = std.num.clamp(a.alerts.choice.first,n-count+1,n)
+}
+priv fn choose_alert(mut a: App,n: i32) {
+    let v = std.mem.replace(mut a.alerts.choice,AlertChoice {})
+    if n < 0 || n >= v.values.len().to_i32() || v.session != a.chat.session || v.roster != a.chat.roster ||
+       v.pin != a.chat.pin || rule_channel(a) != v.channel {return}
+    let id = v.values[n.to_u64()]
+    if v.field == QUIET_LIST {
+        let entry = a.alerts.prefs.pauses.get(id) ?? {return}
+        a.alerts.choice = AlertChoice {field:QUIET_DURATION,quiet_target:entry.key.clone(),title:entry.label.clone(),
+            session:v.session,roster:v.roster,pin:v.pin.clone(),channel:v.channel,values:[0u64,1,2,3,4]}
+        return
+    }
+    if v.field == QUIET_DURATION {
+        if paused(a.alerts.prefs,v.quiet_target) {request_quiet(mut a,v.quiet_target,v.title,id)}
+        return
+    }
+    if quiet_field(v.field) {
+        let key = quiet_key(a,v.field)
+        let label = quiet_label(a,v.field)
+        request_quiet(mut a,key,label,id)
+        return
+    }
+    if v.field >= 20 {
+        let i = (v.field-20).to_u64()
+        while a.alerts.prefs.sounds.len() <= i {a.alerts.prefs.sounds.push(Cue {})}
+        a.alerts.prefs.sounds[i].file = id
+        a.alerts.save = true
+        a.alerts.pack_note = ""
+        preview_cue(mut a,i)
+        return
+    }
+    if v.field == 10 {
+        for item in mut a.alerts.prefs.sounds {item.file = 0}
+        a.alerts.prefs.bank = id.to_u8()
+        a.alerts.save = true
+        preview_cue(mut a,ARRIVE)
+        return
+    }
+    if v.field == 7 {
+        if a.d.rooms.contains("1/$id") {a.alerts.channel = id}
+        return
+    }
+    let rule = alert_rule(a,if v.field == 5 {0u64} else {v.channel})
+    rule.mode = id.to_u8()
+    store_rule(mut a,move rule)
+    a.alerts.popups.clear()
+    a.alerts.queue.clear()
+}
+priv fn alert_choice_key(mut a: App,key: str,shift: bool) {
+    if key == "Escape" {a.alerts.choice = AlertChoice {};return}
+    if key == "Return" {choose_alert(mut a,a.alerts.choice.selected);return}
+    let n = a.alerts.choice.values.len().to_i32()
+    if key == "PageUp" || key == "PageDown" {
+        let rows = inset(alert_choice_box(a),sizes(a).menu_pad).h/sizes(a).menu_row
+        let page = list_page(key,alert_first(a),a.alerts.choice.selected,rows,n)
+        a.alerts.choice.first = page.first
+        a.alerts.choice.selected = page.selected
+    }
+    if key == "Up" || key == "Down" || key == "Tab" {
+        a.alerts.choice.selected = (a.alerts.choice.selected+if key == "Up" || (key == "Tab" && shift) {n-1} else {1})%n
+        reveal_alert_choice(mut a)
+    }
+}
+priv fn alert_first(a: App) -> i32 {
+    let count = inset(alert_choice_box(a),sizes(a).menu_pad).h/sizes(a).menu_row
+    let v: view AlertChoice = a.alerts.choice
+    least(v.first,most(0,v.values.len().to_i32()-count))
+}
+priv fn alert_choice_click(mut a: App,x: i32,y: i32) {
+    let s = sizes(a)
+    let b = inset(alert_choice_box(a),s.menu_pad)
+    if !b.has(x,y) {a.alerts.choice = AlertChoice {};return}
+    let n = alert_first(a)+(y-b.y)/s.menu_row
+    if a.alerts.choice.field == QUIET_LIST && x >= b.x+b.w-s.icon-2*s.gap {
+        let id = a.alerts.choice.values[n.to_u64()]
+        a.alerts.choice = AlertChoice {}
+        let v = a.alerts.prefs.pauses.get(id) ?? {return}
+        stop_quiet(mut a,v.key)
+        if a.alerts.prefs.pauses.is_empty() {a.alerts.row = 4}
+        return
+    }
+    choose_alert(mut a,n)
+}
+priv fn alert_choices(mut c: Canvas,a: App) needs {Native,std.Unsafe} {
+    let v: view AlertChoice = a.alerts.choice
+    let s = sizes(a)
+    let box = alert_choice_box(a)
+    let b = inset(box,s.menu_pad)
+    ui_menu(mut c,box)
+    let count = b.h/s.menu_row
+    let first = alert_first(a)
+    scrollbar(mut c,a,"alert",box.x+box.w,b.y,b.h,count,v.values.len().to_i32()-count,first)
+    for i in 0i32..count {
+        let row = area(b.x,b.y+i*s.menu_row,b.w,s.menu_row)
+        let n = i+first
+        let id = v.values[n.to_u64()]
+        let text = ""
+        if v.field == QUIET_LIST {
+            if id < a.alerts.prefs.pauses.len() {quiet_list_row(mut c,a,row,a.alerts.prefs.pauses[id],n == v.selected)}
+            continue
+        }
+        if quiet_field(v.field) || v.field == QUIET_DURATION {text = tr(c.lang,QUIET_CHOICES[id])}
+        else if v.field == 7 {
+            let j = a.d.rooms.get("1/$id") ?? {continue}
+            text = a.d.entries[j].row.name.clone()
+        } else if v.field >= 20 {text = clip_name(a.alerts.prefs,id)}
+        else if v.field == 10 {
+            text = tr(c.lang,bank_name(id))
+        } else {text = tr(c.lang,mode_name(id.to_u8()))}
+        dropdown_row(mut c,row,text,n == v.selected)
+    }
+}

@@ -1,0 +1,45 @@
+namespace sonora
+test "incoming voice switch and custom EQ follow settings to the helper" {
+    let a = voice_window(false,1280,800)
+    adjust_voice(mut a,V_EVEN,false)
+    assert a.audio.prefs.tone.even
+    a.alerts.page = "sounds"
+    let b = alert_row(a,11)
+    alert_click(mut a,b.x+1,b.y+1)
+    assert a.alerts.page == "equaliser"
+    alert_key(mut a,"Right",false)
+    assert a.audio.prefs.tone.preset == 1
+    let bar = band_bar(a,3)
+    alert_click(mut a,bar.x+bar.w-1,bar.y+2)
+    assert a.audio.prefs.tone.preset == 4 && a.audio.prefs.tone.mid == 9
+    assert a.audio.prefs.tone.bass == -5 && a.audio.prefs.tone.even
+    sync_voice(mut a)
+    assert a.audio.drag == 3
+    drag_voice(mut a,bar.x)
+    assert a.audio.prefs.tone.mid == -9
+    assert adjust_point(mut a,bar.x+1,bar.y+1,5) && a.audio.prefs.tone.mid == -8
+    assert adjust_point(mut a,bar.x+1,bar.y+1,0) && a.audio.prefs.tone.mid == 0
+    assert command_key(a,32,0) == "Space"
+    voice_key(mut a,command_key(a,112,0),false)
+    assert a.audio.audition && !a.audio.want_mic
+    alert_key(mut a,"Escape",false)
+    assert a.alerts.page == "sounds"
+}
+
+test "the outer padding of voice and equaliser rows activates the control it highlights" {
+    for compact in [true,false] {
+        let a = voice_window(compact,800,760)
+        let s = sizes(a)
+        reveal_voice(mut a,V_EVEN)
+        let row = voice_row(a,V_EVEN)
+        let hit = list_box(s,row)
+        assert hit.x < row.x && hit.y+hit.h+card_padding(a) <= a.height
+        voice_click(mut a,hit.x+1,hit.y+1)
+        assert a.audio.prefs.tone.even
+        a.alerts.page = "sounds"
+        let eq = list_box(s,alert_row(a,11))
+        assert eq.y+eq.h+s.line+card_padding(a)+s.gap <= a.height
+        alert_click(mut a,eq.x+1,eq.y+1)
+        assert a.alerts.page == "equaliser"
+    }
+}

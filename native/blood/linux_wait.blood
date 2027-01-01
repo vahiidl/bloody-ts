@@ -1,0 +1,113 @@
+namespace sonora
+
+// SDL owns the nonblocking pipe. Monitor readiness only, never read on
+// this thread. Closing the helper's fd removes its registration in epoll.
+// The main loop rearms after draining. Old wake events carry no authority.
+@derive(Copy) struct PipeWake { stop: i32, poller: i32 }
+priv fn pipe_worker(move task: PipeWake) -> i32 needs {Changes} {
+    let ev = Vec.filled<u64>(16,0)
+    ev[0] = PIPE_READY
+    loop {
+        let fds = [task.stop,1i32,task.poller,1i32]
+        let n = Changes.listen(mut fds,2,-1)
+        if n < 0 {continue}
+        if fds[1] != 1 {break}
+        let ready = [0u32,0u32,0u32]
+        if Changes.ready(task.poller,mut ready,1,0) == 1 {
+            let _ = Changes.post_event(mut ev.items.slice_mut(0,16))
+        }
+    }
+    0
+}
+priv fn pipe_events(mut a: App,mut c: Canvas,win: u64,listener: i32,path: str) -> u8 needs {SessionSocket,JPEG,Vault,LocalDB,std.os.Libc, Chime,ShortcutBus,Settings,std.sys.Threads,Changes,Native,Child,std.Unsafe,Unicode,std.sys.Stdio,std.sys.Fs,std.sys.Env } {
+    let poller = Native.epoll(0x80000)
+    if poller < 0 {return events(mut a,mut c,win,listener,path,-1)}
+    defer close_shared_fd(poller)
+    let stop = Changes.wake(0,0x80800)
+    if stop < 0 {return events(mut a,mut c,win,listener,path,-1)}
+    defer close_shared_fd(stop)
+    match std.sys.Thread.spawn(PipeWake {stop,poller},std.sys.Thread.Options {},pipe_worker) {
+        .Ok(thread) => {
+            let result = events(mut a,mut c,win,listener,path,poller)
+            let _ = Native.confirm(stop,1)
+            let _ = std.sys.Thread.join(move thread)
+            result
+        },
+        .Err(_) => events(mut a,mut c,win,listener,path,-1)
+    }
+}
+
+// A ready event is a hint. Only the main thread drains an input and
+// rearms it. Descriptor ownership stays with SDL or the desktop bus.
+priv fn arm_stream(poller: i32,stream: u64) -> bool needs {Native} {
+    if stream == 0 {return false}
+    let fd = Native.number(Native.io_props(stream),c"SDL.iostream.file_descriptor",-1)
+    fd >= 0 && fd <= 2147483647 && arm_descriptor(poller,fd.to_i32(),1)
+}
+priv fn arm_descriptor(poller: i32,fd: i32,mask: i32) -> bool needs {Native} {
+    // Packed epoll_event, EPOLLONESHOT plus POLLIN and/or POLLOUT.
+    let flags = [0x40000000u32 | (mask.to_u32() & 5),0,0]
+    Native.subscribe(poller,3,fd,flags) == 0 || Native.subscribe(poller,1,fd,flags) == 0
+}
+priv fn bus_wait(bus: u64,more: bool,base: i32,poller: i32,t: u64) -> i32 needs {Native,ShortcutBus} {
+    if bus == 0 {return base}
+    if more {return 0}
+    let delay = base
+    let fd = ShortcutBus.fd(bus)
+    let mask = ShortcutBus.events(bus)
+    let us = 0u64
+    if poller < 0 || fd < 0 || mask < 0 || ShortcutBus.timeout(bus,mut us) < 0 {return sooner(delay,24)}
+    // sd_bus_get_timeout uses absolute CLOCK_MONOTONIC microseconds.
+    if us <= std.u64.MAX/1000 {delay = sooner(delay,wait_ms(us*1000,t))}
+    portal_descriptor(poller,fd,mask,delay)
+}
+
+priv fn portal_descriptor(poller: i32,fd: i32,mask: i32,delay: i32) -> i32 needs {Native} {
+    // Linux POLLIN and POLLOUT match the epoll bits. Leave writes disarmed
+    // when sd-bus has no outstanding bytes, or the socket never sleeps.
+    if arm_descriptor(poller,fd,mask) {delay} else {sooner(delay,24)}
+}
+
+// One absolute CLOCK_REALTIME alarm wakes the existing epoll thread even
+// after suspend. No ticking countdown or rendering between deadlines.
+struct QuietAlarm {fd: i32 = -1, until: u64 = 0}
+priv fn close_alarm(alarm: QuietAlarm) needs {Native} {
+    if alarm.fd >= 0 {close_shared_fd(alarm.fd)}
+}
+priv fn quiet_wait(mut alarm: QuietAlarm,t: u64,poller: i32) -> i32 needs {Native} {
+    if t == alarm.until && alarm.fd >= 0 {return -1}
+    close_alarm(alarm)
+    alarm = QuietAlarm {until:t}
+    if t == 0 {return -1}
+    let current = quiet_clock()
+    if current >= t {return 0}
+    if poller >= 0 {
+        let fd = Native.timer(0,0x80800)
+        if fd >= 0 {
+            if Native.arm_timer(fd,1,[0u64,0,t,0],0) == 0 && Native.subscribe(poller,1,fd,[0x40000001u32,0,0]) == 0 {
+                alarm.fd = fd
+                return -1
+            }
+            close_shared_fd(fd)
+        }
+    }
+    wait_ms(t*1000000000,current*1000000000)
+}
+priv fn close_shared_fd(fd: i32) needs {Native} {let _ = Native.close_file(fd)}
+
+priv fn wall_time(mut ts: [u64]) -> bool needs {Native} {Native.clock(0,mut ts) == 0}
+
+priv fn now() -> u64 needs { Native } {
+    let ts = [0u64,0u64]
+    if Native.clock(1,mut ts) != 0 { return 0 }
+    ts[0]*1000000000 + ts[1]
+}
+
+// Arm both sources even when a UI timer or the other source is ready.
+priv fn desktop_wait(picker: FilePicker,notices: Notifier,base: i32,poller: i32) -> i32 needs {Native,ShortcutBus} {
+    let delay = base
+    if picker.bus.deadline != 0 {delay = sooner(delay,wait_ms(picker.bus.deadline,now()))}
+    if notices.deadline != 0 {delay = sooner(delay,wait_ms(notices.deadline,now()))}
+    delay = bus_wait(notices.bus,notices.more,delay,poller,now())
+    bus_wait(picker.bus.bus,false,delay,poller,now())
+}

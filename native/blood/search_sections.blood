@@ -1,0 +1,146 @@
+namespace sonora
+priv const SEARCH_HINT:str = "Search channels, people, messages and servers"
+priv fn tag_width(s:UiSizes,w:i32,i:u64) -> i32 {((w-4*s.tight)*[24i32,20,16,22,18][i])/100}
+// Share the existing bounded startup text batches with the shortcut list.
+// Only static labels are prepared. Searches always use the current data.
+priv fn warm_search(mut c:Canvas,a:App,start:i32) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    let w = search_box(a).w-2*s.pad
+    if start == 0 {let _ = field_metrics(mut c,tr(c.lang,SEARCH_HINT));return}
+    // Hint runs include non-ASCII glyphs in most languages. Shape the
+    // common first-selection hints in the same bounded batch as the tabs.
+    for hint in ["Enter opens   Ctrl+Enter joins","Enter chats   Ctrl+Enter details","Enter shows person"] {
+        let _ = ui_shape(mut c,w-64,tr(c.lang,hint),s.small,false)
+    }
+    for i in 0..5 {let _ = ui_shape(mut c,tag_width(s,w,i),tr(c.lang,SEARCH_TABS[i]),s.small,i == 0)}
+    let _ = ui_shape(mut c,w,tr(c.lang,"Channels, people and servers"),s.small,true)
+}
+priv fn search_tags(mut c:Canvas,a:App,b:Area) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    let m:view MessageSearch = a.finder.messages
+    let x = b.x
+    for i in 0..5 {
+        let w = tag_width(s,b.w,i)
+        let box = area(x,b.y,w,b.h)
+        let active = find_tab(a) == i
+        let label = tr(c.lang,SEARCH_TABS[i])
+        if !a.finder.query.trim().is_empty() || !m.chips.is_empty() {
+            if (i == 0 || i == 3) && m.scanning {label.push("  …")}
+            else {
+                let posts = i == 0 || i == 3
+                let n = a.finder.counts[i]+if posts {m.first+m.hits.len()} else {0u64}
+                label.push("  $n")
+                if posts && m.more {label.push("+")}
+            }
+        }
+        let over = hot(mut c,box,"")
+        if active || over {fill(mut c,box,s.row_radius,row_color(c.theme,active,over,c.ui.down,c.theme.floating))}
+        if active && a.finder.tag_focus {ui_focus(mut c,box)}
+        ui_text(mut c,box,label,s.small,active,if active {c.theme.ink} else {c.theme.dim},true)
+        c.library_view.buttons.push(LibraryHit {box,cmd:"tag",index:i})
+        x += w+s.tight
+    }
+}
+priv fn search_hint(a:App,hit:u64) -> str {
+    if hit >= FIND_POST {return tr(a.lang,"Enter opens message")}
+    if hit >= FIND_THREAD {
+        if a.chat.live.contains(a.finder.threads[hit-FIND_THREAD].key) {return tr(a.lang,"Enter chats   Ctrl+Enter details")}
+        return tr(a.lang,"Enter opens conversation")
+    }
+    if hit >= FIND_SERVER {return tr(a.lang,"Enter opens server")}
+    let e:view Entry = a.d.entries[hit]
+    if e.row.uid.is_empty() {tr(a.lang,"Enter opens   Ctrl+Enter joins")} else if e.row.uid == a.chat.uid {tr(a.lang,"Enter shows person")} else {tr(a.lang,"Enter chats   Ctrl+Enter details")}
+}
+priv fn all_tag(mut c:Canvas,a:App,b:Area,tag:u64,title:str) needs {Native,std.Unsafe} {
+    c.library_view.buttons.push(LibraryHit {box:b,cmd:"tag",index:tag})
+    let over = hot(mut c,b,"")
+    if over {fill(mut c,b,sizes(a).row_radius,row_color(c.theme,false,true,c.ui.down,c.theme.floating))}
+    ui_aligned(mut c,b,title,sizes(a).small,true,c.theme.accent,false,true)
+}
+priv fn directory_list(mut c:Canvas,a:App,l:FindLayout) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    let t = c.theme
+    let b = l.box
+    let x = b.x+s.pad
+    let w = b.w-2*s.pad
+    let preview = previewing(a)
+    let tag = a.finder.tab
+    let empty = a.finder.query.trim().is_empty()
+    let head = area(x,b.y+l.head-s.group,w,s.group)
+    let name = if tag != 0 {tr(c.lang,SEARCH_TABS[tag])} else if !empty {tr(c.lang,"Top matches")}
+        else if !a.chat.search_recent.is_empty() {tr(c.lang,"Recent and suggested")} else if a.chat.connected {tr(c.lang,"Channels, people and servers")} else {tr(c.lang,"Servers")}
+    let names = if preview {a.finder.preview} else {a.finder.results.len()}
+    let end = l.start+l.count.to_u64()
+    let count = if l.start < names {std.num.min(end,names)-l.start} else {0u64}
+    if !preview || names == 0 || count > 0 {ui_text(mut c,head,name,s.small,true,t.dim,false)}
+    if preview && count > 0 && find_matches(a) > names {
+        let right = x+w
+        for kind in [4u64,2,1] {
+            let shown = 0u64
+            for i in 0..names {
+                let hit = a.finder.results[i]
+                let k = result_kind(a,hit)
+                if k == kind {shown += 1}
+            }
+            if shown >= a.finder.counts[kind] {continue}
+            let total = a.finder.counts[kind]
+            let title = phrase(c.lang,"All {total} {ascii_lower_str}",["total","$total","ascii_lower_str","${tr(c.lang,SEARCH_TABS[kind])}"])
+            let width = least((w-100)/3,column_width(mut c,title,s.small,true)+s.gap)
+            right -= width
+            all_tag(mut c,a,area(right,head.y,width,head.h),kind,title)
+            right -= s.gap
+        }
+    }
+    if names == 0 {
+        let title = if tag == 1 {tr(c.lang,"No channels found")} else if tag == 2 {tr(c.lang,"No people found")} else if tag == 4 || !a.chat.connected {tr(c.lang,"No servers found")} else {tr(c.lang,"No matching channels, people or servers")}
+        if preview {ui_text(mut c,area(x,b.y+l.head,w,l.row),title,s.body,false,t.dim,false)}
+        else {page_prompt(mut c,a,area(x,b.y+l.head,w,l.prompt),"search",title,
+            if !a.chat.connected && (tag == 1 || tag == 2) {tr(c.lang,"Connect to a server to see its channels and people.")} else {tr(c.lang,"Try another name or a shorter search.")})}
+    }
+    let footer = b.y+b.h-s.group-s.tight
+    let list_y = b.y+l.head+s.tight
+    if l.limit > 0 {
+        let visible = a.finder.results.len().to_i32()-l.limit
+        let y = if preview {list_y-s.group} else {list_y}
+        scrollbar(mut c,a,"find",b.x+b.w,y,if preview {footer-y} else {l.count*l.row},visible,l.limit,l.start.to_i32())
+    }
+    for i in 0..count {
+        let at = l.start+i
+        let row = find_row(l,i)
+        find_result(mut c,a,row,a.finder.results[at],at == a.finder.selected)
+        c.library_view.buttons.push(LibraryHit {box:row,cmd:"result",index:at})
+    }
+    if preview && end >= names {
+        let y = if names > 0 && count == 0 {head.y} else {b.y+l.head+most(1,count.to_i32())*l.row+2*s.tight}
+        rect(mut c,x,y,w,s.hair,t.line)
+        ui_text(mut c,area(x,y,w,s.group),tr(c.lang,"Messages"),s.small,true,t.dim,false)
+        let m:view MessageSearch = a.finder.messages
+        if !m.scanning && !m.hits.is_empty() {
+            let n = m.first+m.hits.len()
+            let number = if m.more {"${number_text(c.lang,n)}+"} else {number_text(c.lang,n)}
+            let title = if !m.more {counted(c.lang,n,"{count} message","{count} messages")} else {phrase(c.lang,"All {number} messages",["number","$number"])}
+            all_tag(mut c,a,area(x+w-152,y,152,s.group),3,title)
+        }
+        y += s.group
+        if a.finder.results.len() == names {
+            let status = if m.scanning {tr(c.lang,"Searching messages…")} else if !a.library.error.is_empty() {tr(c.lang,"Message history unavailable")}
+                else if a.library.days == 0 {tr(c.lang,"No matches this session. Message history is off.")} else {tr(c.lang,"No messages found")}
+            ui_text(mut c,area(x,y,w,least(s.row,footer-y)),status,s.body,false,t.dim,false)
+        }
+        for i in l.start+count..end {
+            let h = message_height(a)
+            if y+h > footer {break}
+            library_row(mut c,a,area(x,y,w,h),i-names)
+            y += h
+        }
+    }
+    let hint = if !a.library.note.is_empty() {a.library.note.clone()} else if a.finder.selected < a.finder.results.len() {
+        search_hint(a,a.finder.results[a.finder.selected])
+    } else if preview {tr(c.lang,"Enter searches messages")} else {tr(c.lang,"Tab changes the filter")}
+    ui_text(mut c,area(x,footer,w-64,s.group),hint,s.small,false,t.dim,false)
+    if a.chat.follow.selected && !preview {
+        ui_aligned(mut c,area(x+w/2,footer,w/2,s.group),tr(c.lang,"Only followed channels show people"),s.small,false,t.dim,false,true)
+    } else if !preview && count > 0 {
+        ui_aligned(mut c,area(x+w-110,footer,110,s.group),local_digits(c.lang,"${a.finder.selected+1} / ${a.finder.results.len()}"),s.small,false,t.dim,false,true)
+    }
+}

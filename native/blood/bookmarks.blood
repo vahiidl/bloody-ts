@@ -1,0 +1,69 @@
+namespace sonora
+// The shortcut belongs only to the local bookmark. Network routes, history
+// and trust keep using the real address, server fingerprint and identity.
+priv fn bookmark_index(h:Chat,address:str,shortcut:u64) -> u64 {
+    for i in 0..h.saved.len() {
+        if h.saved[i].address == address && h.saved[i].shortcut == shortcut {return i}
+    }
+    SERVER_LIMIT
+}
+priv fn next_shortcut(h:Chat,address:str) -> u64 {
+    let n = 0u64
+    for s in h.saved {if s.address == address && s.shortcut >= n {n = s.shortcut+1}}
+    n
+}
+priv fn matching_bookmark(a:App) -> u64 {
+    let v:view StartIn = a.home.start_in
+    if !v.creating || a.home.address.is_empty() {return SERVER_LIMIT}
+    let address = preferred_address(a.chat,plain_address(a.home.address))
+    for i in 0..a.chat.saved.len() {
+        let s:view Saved = a.chat.saved[i]
+        if s.address == address && s.alias == v.alias.trim() && s.name == a.home.name &&
+           s.voice_set == v.voice_set && s.profile == chosen_profile(a) && s.startup == v.startup &&
+           s.landing.mode == v.value.mode && s.landing.id == v.value.id {return i}
+    }
+    SERVER_LIMIT
+}
+priv fn bookmark_channels(mut a:App) {
+    if !a.home.start_in.creating || a.home.start_in.cached == a.home.address {return}
+    a.home.start_in.cached = a.home.address.clone()
+    a.home.start_in.value = Landing {}
+    a.home.start_in.choices.clear()
+    let i = saved_index(a.chat,plain_address(a.home.address))
+    if i == SERVER_LIMIT {return}
+    let s:view Saved = a.chat.saved[i]
+    if a.chat.connected && a.chat.address == s.address {a.home.start_in.choices = channel_choices(a.d)}
+    else {a.home.start_in.cache_pin = s.pin.clone();a.home.start_in.loading = !s.pin.is_empty()}
+}
+priv fn bookmark_busy(a:App,i:u64) -> bool {
+    let address = a.chat.saved[i].address.clone()
+    saved_index(a.chat,address) == i && (background_open(a,address) ||
+        (a.chat.address == address && (a.chat.connected || a.chat.connecting || a.chat.retry.room != 0 || reviewable(a))))
+}
+// Address-based lookups resolve to the last selected login. Keep rail order
+// independent, just as when remember_server promotes the most recent visit.
+priv fn select_bookmark(mut a:App,i:u64) -> bool {
+    if i >= a.chat.saved.len() {return true}
+    let j = saved_index(a.chat,a.chat.saved[i].address)
+    if i == j {return true}
+    if bookmark_busy(a,j) {
+        show_home(mut a)
+        a.home.error = phrase(a.lang,"Disconnect from {name} before switching bookmarks.",["name",server_title(a.chat.saved[j])])
+        return false
+    }
+    let order = rail_indices(a.chat)
+    for k in 0..order.len() {a.chat.saved[order[k]].position = k+1}
+    let chosen = a.chat.saved[i].clone()
+    a.chat.saved[i] = a.chat.saved[j].clone()
+    a.chat.saved[j] = chosen
+    if a.deck.sets.owner == a.chat.saved[j].address {a.deck.sets.owner = ""}
+    a.home.revision += 1
+    true
+}
+priv fn rail_key(s:Saved) -> str {
+    if s.shortcut == 0 {s.address.clone()} else {"${s.address}/${s.shortcut}"}
+}
+priv fn rail_key_index(h:Chat,key:str) -> u64 {
+    for i in 0..h.saved.len() {if rail_key(h.saved[i]) == key {return i}}
+    SERVER_LIMIT
+}

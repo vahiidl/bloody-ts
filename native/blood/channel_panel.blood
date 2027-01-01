@@ -1,0 +1,250 @@
+namespace sonora
+priv fn empty_topic(topic: str) -> bool {
+    topic.is_empty() || topic == "No topic" || topic == "No topic."
+}
+priv fn codec_label(codec: str,quality: str) -> str {
+    localized_codec(Language {},codec,quality)
+}
+priv fn localized_codec(l:Language,codec:str,quality:str) -> str {
+    if quality.is_empty() {return codec.clone()}
+    if codec.is_empty() {phrase(l,"Quality {value}",["value",local_digits(l,quality)])} else {phrase(l,"{codec}, quality {value}",["codec",codec.clone(),"value",local_digits(l,quality)])}
+}
+// A details panel can inspect another room without moving the editor.
+// The captured room epoch prevents reuse after a channel is deleted.
+priv fn inspected_room(a: App) -> str {
+    if !a.chat.connected || person_panel(a) || a.hide_channel {return ""}
+    if !a.panel_room.is_empty() {
+        if a.panel_scope == scope_key(a.chat,"room",a.panel_room) {return a.panel_room.clone()}
+        return ""
+    }
+    if beside_details(a) && a.chat.kind == "room" {return a.chat.target.clone()}
+    if beside_details(a) && a.chat.kind == "server" && a.chat.joined != 0 {"${a.chat.joined}"} else {""}
+}
+priv fn show_channel(a: App) -> bool {
+    let room = inspected_room(a)
+    !room.is_empty() && a.d.rooms.contains("1/$room")
+}
+priv fn inspect_channel(mut a: App,room: str) {
+    if !a.chat.connected || !a.d.rooms.contains("1/$room") {return}
+    a.person = ""
+    a.panel_offset = 0
+    a.more_details = false
+    a.more_welcome = false
+    a.requested_room = ""
+    a.hide_channel = false
+    a.save_size = true
+    a.panel_room = room.clone()
+    a.panel_scope = scope_key(a.chat,"room",room)
+    if !beside_details(a) {
+        release_ptt(mut a.audio)
+        seal_input(mut a.input)
+        disarm(mut a)
+        a.guard.mode = "channel"
+    }
+}
+priv fn dismiss_channel(mut a: App) {
+    if a.guard.mode == "channel" {resume_editing(mut a)}
+    a.panel_room = ""
+    a.panel_scope = ""
+    a.hide_channel = true
+    a.save_size = true
+}
+// Only publish member hit positions after a successful frame. Wrapping a
+// new description can move the entire list even when the room is unchanged.
+@derive(Copy) struct PanelView {
+    top: i32 = 0, offset: i32 = 0, limit: i32 = 0, w: i32 = 0, h: i32 = 0,
+    session: u64 = 0, roster: u64 = 0, rid: u64 = 0, compact: bool = false,
+    banner: Area = Area {x:0,y:0,w:0,h:0}, welcome: Area = Area {x:0,y:0,w:0,h:0}
+}
+priv fn panel_control(a: App,b: Area) -> bool {b.w > 0 && b.y >= sizes(a).header && b.y+b.h <= person_box(a).h}
+priv fn welcoming(a: App,room: str) -> bool {room == "${a.chat.joined}" && has_greeting(a.chat.greeting)}
+
+priv fn panel_wheel(mut a: App,ev: [u64]) -> bool {
+    if !a.manager || !a.chat.teamspeak || at_start(a) {return false}
+    let mode = a.guard.mode.clone()
+    if mode != "person" && mode != "channel" && (!mode.is_empty() || !beside_details(a)) {return false}
+    if !person_panel(a) && !show_channel(a) {return false}
+    let x = coord((ev[4] >> 32).to_u32())
+    let y = coord((ev[5] & 0xffffffff).to_u32())
+    if !person_box(a).has(x,y) {return false}
+    let delta = std.f32.from_bits((ev[3] >> 32).to_u32())
+    if !delta.is_finite() {return true}
+    let pixels = std.f32.round(std.f32.clamp(delta,-96.0,96.0)*sizes(a).row.to_f32()).to_i32()
+    let dy = if (ev[4] & 0xffffffff) == 1 {pixels} else {-pixels}
+    a.panel_offset = std.num.clamp(a.panel_offset+dy,0,a.panel.limit)
+    true
+}
+priv fn panel_finish(mut c: Canvas,a: App,b: Area,below: i32,top: i32,rid: u64) {
+    let s = sizes(a)
+    let offset = a.panel_offset
+    let limit = most(0,below+offset+s.pad-b.h)
+    c.panel = PanelView {top,offset,limit,rid,w:a.width,h:a.height,session:a.chat.session,roster:a.chat.roster,compact:a.compact}
+    if limit <= 0 {return}
+    let track = b.h-s.header
+    scrollbar(mut c,a,"panel",b.x+b.w,s.header,track,track,limit,offset)
+}
+priv fn panel_copy(mut c: Canvas,x: i32,w: i32,mut y: i32,value: str,ink: u32) needs {Native,std.Unsafe} {
+    let s = density(c.ui.compact)
+    if value.is_empty() {return}
+    for l in wrapped(mut c,value,w) {
+        if y+s.line > c.clip_top && y < c.clip_bottom {
+            ui_text(mut c,area(x,y,w,s.line),value[l.start..l.end].clone(),s.body,false,ink,false)
+        }
+        y += s.line
+    }
+}
+priv fn panel_fact(mut c: Canvas,b: Area,mut y: i32,key: str,value: str) needs {Native,std.Unsafe} {
+    let s = density(c.ui.compact)
+    if value.is_empty() {return}
+    let label = most(112,column_width(mut c,key,s.body,false)+1)
+    s.fact = least(label+12,b.w-2*s.pad-64)
+    ui_text(mut c,area(b.x+s.pad,y,s.fact-12,s.line),key,s.body,false,c.theme.dim,false)
+    let w = b.w-2*s.pad-s.fact
+    if shape_text(c.fonts,value,false,true).width > w {
+        panel_copy(mut c,b.x+s.pad+s.fact,w,mut y,value,c.theme.ink)
+    } else {
+        ui_text(mut c,area(b.x+s.pad+s.fact,y,w,s.line),value,s.body,false,c.theme.ink,false)
+        y += s.line
+    }
+    y += s.fact_gap
+}
+priv fn panel_row(a: App,top: i32,i: u64) -> Area {
+    let b = person_box(a)
+    let s = sizes(a)
+    list_box(s,area(b.x+s.frame+s.pad,top+i.to_i32()*s.row,b.w-2*(s.frame+s.pad),s.row))
+}
+priv fn channel_click(mut a: App,x: i32,y: i32) {
+    if a.guard.mode == "channel" && voice_controls(a) && voice_button(a,0).has(x,y) && a.audio.want_mic {
+        voice_toggle(mut a.audio,0)
+        return
+    }
+    if !show_channel(a) || person_close(a).has(x,y) || !person_box(a).has(x,y) {dismiss_channel(mut a);return}
+    let idx = a.d.rooms.get("1/${inspected_room(a)}") ?? {return}
+    let v = a.panel
+    let s = sizes(a)
+    if v.rid != a.d.entries[idx].rid || v.session != a.chat.session || v.roster != a.chat.roster ||
+       v.w != a.width || v.h != a.height || v.compact != a.compact || v.offset != a.panel_offset || y < s.header {return}
+    if v.banner.has(x,y) && panel_control(a,v.banner) {toggle_banner(mut a);return}
+    if v.welcome.has(x,y) && panel_control(a,v.welcome) {a.more_welcome = !a.more_welcome;return}
+    if y < v.top {return}
+    let i = ((y-v.top)/s.row).to_u64()
+    if i >= a.d.entries[idx].row.count {
+        let control = panel_row(a,v.top+s.block,a.d.entries[idx].row.count)
+        if control.has(x,y) && control.y >= s.header && control.y+control.h <= a.height {
+            a.more_details = !a.more_details
+            if !a.more_details {a.panel_offset = 0}
+        }
+        return
+    }
+    let row = panel_row(a,v.top,i)
+    if !row.has(x,y) || row.y < s.header || row.y+row.h > person_box(a).h {return}
+    let uid = a.d.entries[idx+1+i].row.uid.clone()
+    if a.guard.mode == "channel" {resume_editing(mut a)}
+    inspect_person(mut a,uid)
+}
+priv fn channel_screen(mut c: Canvas,a: App) needs {Native,std.Unsafe} {
+    let b = person_box(a)
+    let t = c.theme
+    let s = sizes(a)
+    let x = b.x+s.frame+s.pad
+    let w = b.w-2*(s.frame+s.pad)
+    rect(mut c,b.x,0,b.w,b.h,t.side)
+    details_header(mut c,a,tr(c.lang,"Channel"))
+    let y = s.header+s.block
+    let room = inspected_room(a)
+    let idx = a.d.rooms.get("1/$room") ?? {
+        ui_text(mut c,area(x,y,w,s.heading),tr(c.lang,"Channel unavailable"),s.body,false,t.dim,false)
+        return
+    }
+    let e: view Entry = a.d.entries[idx]
+    let info: view ChannelInfo = e.info
+    let old_top = c.clip_top
+    let old_bottom = c.clip_bottom
+    c.clip_top = s.header; c.clip_bottom = b.h
+    y -= a.panel_offset
+    let banner = area(0,0,0,0)
+    let welcome = area(0,0,0,0)
+    let greet = welcoming(a,room)
+    if greet && !a.chat.greeting.banner.is_empty() {
+        let h = banner_height(c,a,w)
+        let at = area(x,y,w,h)
+        banner = banner_button(a,at)
+        if at.y+h > c.clip_top && at.y < c.clip_bottom {paint_banner(mut c,a,at,false)}
+        y += h+s.block
+    }
+    let topic = if empty_topic(info.topic) {""} else {without_markup(info.topic)}
+    let description = without_markup(info.description)
+    let lines = if topic.is_empty() {1} else {wrapped(mut c,topic,w).len().to_i32()}
+    let extra = if description.is_empty() {0} else {s.face_gap+wrapped(mut c,description,w).len().to_i32()*s.line}
+    let card = area(x-s.pad,y-s.pad,w+2*s.pad,s.heading+s.fact_gap+lines*s.line+extra+2*s.pad)
+    fill(mut c,card,s.card_radius,t.card)
+    ui_text(mut c,area(x,y,w,s.heading),clean_name(e.row.name),s.title,true,t.ink,false)
+    y += s.heading+s.fact_gap
+    if topic.is_empty() {
+        ui_text(mut c,area(x,y,w,s.line),tr(c.lang,"No topic"),s.body,false,t.dim,false)
+        y += s.line
+    } else {panel_copy(mut c,x,w,mut y,topic,t.ink)}
+    if !description.is_empty() {
+        y += s.face_gap
+        panel_copy(mut c,x,w,mut y,description,t.dim)
+    }
+    y += s.pad
+    if greet && !a.chat.greeting.text.is_empty() {
+        y += s.panel_gap
+        ui_text(mut c,area(x,y,w,s.line),tr(c.lang,"Server welcome"),s.body,true,t.ink,false)
+        y += s.line+s.gap
+        let text = a.chat.greeting.text.clone()
+        let lines = wrapped(mut c,text,w)
+        let long = lines.len() > 7
+        if long && !a.more_welcome {text = text[0..lines[4].end].trim().clone()}
+        panel_copy(mut c,x,w,mut y,text,t.dim)
+        if long {
+            welcome = area(x-s.row_pad,y+s.tight,w+2*s.row_pad,s.row)
+            if panel_control(a,welcome) {
+                ui_row(mut c,welcome,t.side,false,false)
+                icon(mut c,if a.more_welcome {"down"} else {"right"},x,welcome.y+(s.row-s.icon)/2,t.dim)
+                ui_text(mut c,area(x+s.indent,welcome.y,w-s.indent,s.row),if a.more_welcome {tr(c.lang,"Show less")} else {tr(c.lang,"Show more")},s.body,false,t.ink,false)
+            }
+            y = welcome.y+s.row
+        }
+    }
+    y += s.panel_gap
+    ui_text(mut c,area(x,y,w-s.tag,s.line),tr(c.lang,"People"),s.body,true,t.ink,false)
+    let label = if e.row.roster_known {badge_count(c.lang,e.row.count)} else {roster_label(a.chat,e.rid)}
+    ui_aligned(mut c,area(x+s.tag,y,w-s.tag,s.line),label,s.body,false,t.dim,false,true)
+    let top = y+s.line+s.gap
+    let first = std.num.min(e.row.count,(most(0,s.header-top)/s.row).to_u64())
+    for i in first..e.row.count {
+        let row = panel_row(a,top,i)
+        if row.y >= b.h {break}
+        let p: view Entry = a.d.entries[idx+1+i]
+        if row.y >= s.header && row.y+row.h <= b.h {ui_row(mut c,row,t.side,false,false)}
+        let talking = p.row.talking || a.audio.talking.contains(p.row.uid)
+        picture(mut c,area(x,row.y+(row.h-s.avatar)/2,s.avatar,s.avatar),p.row.name,talking,false,t.side,p.tint)
+        draw_portrait(mut c,a,p.row.uid,area(x,row.y+(row.h-s.avatar)/2,s.avatar,s.avatar))
+        let name = local_name(a.chat,p.row.uid,p.row.name)
+        if label_collision(a,p.row.uid,name) {name = actor(p.sid,p.row.uid,name)}
+        let me = p.row.uid == a.chat.uid
+        if me {ui_aligned(mut c,area(x+w-s.tag,row.y,s.tag,row.h),tr(c.lang,"You"),s.small,false,t.dim,false,true)}
+        ui_text(mut c,area(x+s.indent,row.y,w-s.indent-if me {s.tag} else {0},row.h),name,s.body,talking,t.ink,false)
+    }
+    let more = panel_row(a,top+s.block,e.row.count)
+    y = more.y+s.row
+    if more.y >= s.header && y <= b.h {
+        ui_row(mut c,more,t.side,false,false)
+        icon(mut c,if a.more_details {"down"} else {"right"},x,more.y+(s.row-s.icon)/2,t.dim)
+        ui_text(mut c,area(x+s.indent,more.y,w-s.indent,s.row),tr(c.lang,"More details"),s.body,true,t.ink,false)
+    }
+    if a.more_details {
+        y += s.gap
+        panel_fact(mut c,card,mut y,tr(c.lang,"Voice"),localized_codec(c.lang,info.codec,info.quality))
+        panel_fact(mut c,card,mut y,tr(c.lang,"Limit"),info.limit)
+        panel_fact(mut c,card,mut y,tr(c.lang,"Family limit"),info.family)
+        panel_fact(mut c,card,mut y,tr(c.lang,"Talk power"),info.power)
+        panel_fact(mut c,card,mut y,tr(c.lang,"Password"),if e.locked {tr(c.lang,"Required")} else {tr(c.lang,"No")})
+    }
+    panel_finish(mut c,a,b,y,top,e.rid)
+    c.panel.banner = banner
+    c.panel.welcome = welcome
+    c.clip_top = old_top; c.clip_bottom = old_bottom
+}

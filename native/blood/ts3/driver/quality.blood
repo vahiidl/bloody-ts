@@ -1,0 +1,31 @@
+namespace ts3
+
+@derive(std.Json) priv struct Quality {
+    event: str = "quality", session: u64, ping: u64, received: u64,
+    sent: u64, elapsed: u64, packets: u64, lost: u64, heard: bool
+}
+@derive(std.Json) priv struct QualityHistory {
+    event: str = "quality_history", session: u64, samples: Vec<Quality> = []
+}
+
+// The helper already wakes for TS3 pings. A closed panel does not add
+// a deadline or pipe traffic. Opening sends one replacement snapshot.
+priv fn remember_quality(mut h: QualityHistory,move sample: Quality) {
+    if h.samples.len() == 30 {let _ = h.samples.try_remove(0)}
+    h.samples.push(move sample)
+}
+priv fn report_quality(mut c: wire.Connection,mut h: QualityHistory,t: u64) -> bool needs {Helper} {
+    let net = wire.traffic(mut c,t)
+    remember_quality(mut h,Quality {session:h.session,ping:net.ping,received:net.received,
+        sent:net.sent,elapsed:net.elapsed,packets:net.voice,lost:net.lost,heard:net.heard})
+    !net.publishing || Helper.event(std.json.encode(h.samples[h.samples.len()-1]))
+}
+
+test "a quiet panel retains just the latest thirty intervals on this connection" {
+    let h = QualityHistory {session:7}
+    for i in 1..36 {
+        remember_quality(mut h,Quality {session:7,elapsed:2000000000,received:i,sent:0,ping:0,packets:0,lost:0,heard:false})
+    }
+    assert h.samples.len() == 30 && h.samples[0].received == 6 && h.samples[29].received == 35
+    assert h.samples[0].session == 7 && std.json.encode(h).contains("quality_history")
+}

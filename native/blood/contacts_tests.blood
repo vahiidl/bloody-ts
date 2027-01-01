@@ -1,0 +1,175 @@
+namespace sonora
+
+test "contacts follow raw UID across server pins and survive private storage" {
+    provide {Unicode,std.sys.Host} {
+        let tmp = std.r#test.TempDir.new()?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let a = tools_fixture()?
+        let uid = a.home.tools.uid.clone()
+        a.start.store = "${tmp.path()}/bloody-ts/servers.json"
+        tools_activate(mut a,FRIEND_PERSON,10)
+        assert relationship(a.chat,uid) == "friend" && a.chat.contacts_due
+        persist_contacts(mut a)
+        assert !a.chat.contacts_due && a.home.error.is_empty()
+        let b = tools_fixture()?
+        b.start.store = a.start.store.clone()
+        load_contacts(mut b)
+        let zero = "0".repeat(64)
+        let elsewhere = "$zero:${uid[65..93]}"
+        assert relationship(b.chat,elsewhere) == "friend"
+        assert relationship(b.chat,"$TEST_PIN:AAAAAAAAAAAAAAAAAAAAAAAAAAA=") == ""
+        tools_activate(mut b,BLOCK_PERSON,11)
+        assert relationship(b.chat,elsewhere) == "blocked" && blocked_people(b.chat).contains(uid)
+        persist_contacts(mut b)
+        load_contacts(mut a)
+        assert relationship(a.chat,uid) == "blocked"
+        tools_activate(mut a,BLOCK_PERSON,12)
+        assert relationship(a.chat,uid) == "" && blocked_people(a.chat).is_empty()
+        std.sys.Fs.write(contacts_path(a),std.bytes.of_str("broken"))?
+        load_contacts(mut a)
+        assert a.chat.contacts_damaged
+    }
+}
+test "blocks hide old and new messages and pokes without reading someone else's posts" {
+    provide {Unicode} {
+        let a = tools_fixture()?
+        let uid = a.home.tools.uid.clone()
+        let room = scope_key(a.chat,"room","1")
+        post(mut a.chat,Post {sender:"other",scope:room.clone(),author:"Pat",body:"Hello",at:9})
+        let e = Notice {event:"message",session:1,kind:"room",target:"1",uid:uid.clone(),author:"Kai",body:"Hi",at:10}
+        assert receive(mut a.chat,mut a.d,e)?
+        tag_mention(mut a.chat,e)
+        assert active_mentions(a.chat) == 1
+        let poke = Notice {event:"poke",session:1,uid:uid.clone(),author:"Kai",body:"Test"}
+        assert receive(mut a.chat,mut a.d,poke)?
+        assert unread_total(a.chat) == 2 && !a.chat.poke.is_empty()
+        tools_activate(mut a,BLOCK_PERSON,10)
+        assert a.chat.poke.is_empty() && unread_total(a.chat) == 1 && active_mentions(a.chat) == 0
+        assert !a.chat.posts[0].hidden && a.chat.posts[1].hidden
+        assert (a.chat.latest.get(room) ?? 0) == a.chat.posts[0].number
+        assert !receive(mut a.chat,mut a.d,poke)?
+        assert !receive(mut a.chat,mut a.d,e)?
+        e.kind = "direct"
+        e.target = uid.clone()
+        assert !receive(mut a.chat,mut a.d,e)?
+        assert a.chat.posts.len() == 2 && a.chat.poke.is_empty()
+        tools_activate(mut a,BLOCK_PERSON,11)
+        assert receive(mut a.chat,mut a.d,e)? && !a.chat.posts[1].hidden
+    }
+}
+test "contact aliases and notes remain local across nickname changes and blocking" {
+    provide {Unicode,std.sys.Host} {
+        let tmp = std.r#test.TempDir.new()?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let a = tools_fixture()?
+        a.start.store = "${tmp.path()}/servers.json"
+        let uid = a.home.tools.uid.clone()
+        close_tools(mut a)
+        let scope = chat_scope(a.chat)
+        edit_chat(mut a.chat,"unsent",false)
+        edit_contact(mut a,uid[65..93].clone(),"Kai")
+        assert bind_editor(mut a)
+        replace_text(mut a,"Friend K")
+        focus_slot(mut a,SLOT_ADDRESS)
+        assert bind_editor(mut a)
+        replace_text(mut a,"Private note")
+        contact_save(mut a,SLOT_CONNECT)
+        persist_contacts(mut a)
+        let people = read_contacts(contacts_path(a)) ?? []
+        assert people.len() == 1 && people[0].note == "Private note"
+        assert local_name(a.chat,uid,"New nickname") == "Friend K"
+        assert a.chat.outbound.is_empty() && chat_scope(a.chat) == scope && (a.chat.drafts.get(scope) ?? "") == "unsent"
+        open_tools(mut a,"direct",uid)
+        tools_activate(mut a,BLOCK_PERSON,1)
+        assert relationship(a.chat,uid) == "blocked" && a.chat.contacts[0].alias == "Friend K"
+        tools_activate(mut a,BLOCK_PERSON,2)
+        assert relationship(a.chat,uid) == "neutral" && a.chat.contacts[0].note == "Private note"
+    }
+}
+test "contacts page rejects changed tickets and never reroutes the draft during a poke" {
+    provide {Unicode,Native} {
+        let a = tools_fixture()?
+        let uid = a.home.tools.uid.clone()
+        let scope = chat_scope(a.chat)
+        edit_chat(mut a.chat,"hold",false)
+        change_contact(mut a,FRIEND_PERSON)
+        close_tools(mut a)
+        show_contacts(mut a)
+        show_servers(mut a)
+        let box = area(140,90,90,32)
+        a.home.hits = [contact_hit(a,CONTACT_ROW+1,box)]
+        server_click(mut a,145,100,false,2)
+        assert a.guard.menu.kind == "contact" && a.guard.menu.options[1].action == "poke"
+        let i = a.d.people.get("1/$uid") ?? 0
+        a.d.entries[i].ticket += 1
+        menu_accept(mut a,1,3)
+        assert a.home.page.is_empty() && a.home.book.active && a.chat.outbound.is_empty()
+        a.home.hits = [contact_hit(a,CONTACT_ROW+1,box)]
+        server_click(mut a,145,100,false,4)
+        menu_accept(mut a,1,5)
+        assert a.home.tools.kind == "poke" && a.home.tools.uid == uid
+        assert chat_scope(a.chat) == scope && (a.chat.drafts.get(scope) ?? "") == "hold"
+    }
+}
+test "contacts page supports offline edits and checks identity after reordering" {
+    let a = server_app()
+    a.chat.contacts = std.json.decode<Vec<Contact>>(r#"[{"name":"Kai","uid":"BBBBBBBBBBBBBBBBBBBBBBBBBBA=","state":"friend"}]"#)?
+    assert a.chat.contacts[0].alias.is_empty() && a.chat.contacts[0].note.is_empty()
+    show_contacts(mut a)
+    show_servers(mut a)
+    a.home.hits = [contact_hit(a,CONTACT_ROW,area(140,90,90,32))]
+    a.chat.contacts[0].uid = "AAAAAAAAAAAAAAAAAAAAAAAAAAA="
+    server_click(mut a,145,100,false,2)
+    assert a.home.page.is_empty()
+    a.home.hits = [contact_hit(a,CONTACT_ROW,area(140,90,90,32))]
+    server_click(mut a,145,100,false,3)
+    assert a.home.page == "contact"
+    a.home.book.value.alias = "K"
+    contact_save(mut a,SLOT_CONNECT)
+    assert a.home.book.active && a.chat.contacts[0].alias == "K"
+}
+test "joining a contact channel rechecks the room and forgetting requires confirmation" {
+    provide {Unicode,Native} {
+        let a = tools_fixture()?
+        let uid = a.home.tools.uid.clone()
+        change_contact(mut a,FRIEND_PERSON)
+        close_tools(mut a)
+        show_contacts(mut a)
+        show_servers(mut a)
+        let i = a.d.people.get("1/$uid") ?? 0
+        a.d.entries[i].rid = 2
+        a.home.hits = [contact_hit(a,CONTACT_ROW+1,area(140,90,90,32))]
+        server_click(mut a,145,100,false,2)
+        assert a.guard.menu.options[2].action == "join"
+        a.d.entries[i].rid = 1
+        menu_accept(mut a,2,3)
+        assert a.chat.outbound.is_empty()
+        a.d.entries[i].rid = 2
+        server_click(mut a,145,100,false,4)
+        menu_accept(mut a,4,5)
+        assert a.home.book.forget && a.start.slot == BACK_HOME && a.chat.contacts.len() == 1
+        contact_save(mut a,BACK_HOME)
+        assert a.chat.contacts.len() == 1
+        show_servers(mut a)
+        a.home.hits = [contact_hit(a,CONTACT_ROW+1,area(140,90,90,32))]
+        server_click(mut a,145,100,false,6)
+        menu_accept(mut a,2,7)
+        assert a.chat.pending.kind == "join" && a.chat.pending.target == "2"
+    }
+}
+test "contact editor maps clicks through the presented alias and note offsets" {
+    let c = Canvas {width:400,height:800,bounds:area(30,40,220,36)}
+    c.start_controls = StartControls {relay:true,name_offset:50,address_offset:120}
+    c.hits = [Stop {x:70,y:50,at:0},Stop {x:120,y:50,at:5},Stop {x:190,y:50,at:12}]
+    for owner in ["home/alias","home/note"] {
+        let e = Editor {owner:owner.clone()}
+        pointer_edit(mut e,c,70,50,false)
+        assert e.caret == (if owner == "home/alias" {5u64} else {12u64})
+    }
+}
+
+test "TeamSpeak 6 person keys are accepted beside the shorter TeamSpeak 3 ones" {
+    let long = "${"A".repeat(42)}E="
+    assert canonical_uid(long) && person_key("$TEST_PIN:$long") && !canonical_uid("${"A".repeat(42)}B=")
+    assert avatar_path("$TEST_PIN:$long").len() == 72
+}

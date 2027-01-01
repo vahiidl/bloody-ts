@@ -1,0 +1,341 @@
+namespace sonora
+priv const FILTER_NAMES: [str;5] = ["From","In","Before","After","Has link"]
+priv const FILTER_KEYS: [str;5] = ["From","In","Before","After","Has"]
+// The name is presentation only once a directory or private thread was
+// chosen. The scope of the search also includes our server-bound identity.
+struct SearchFacet {
+    kind: u64, label: str, relative:str = "", distinct: str = "", id: str = "", entry: u64 = NO_SLOT
+}
+struct FilterMenu {
+    start: u64 = 0, end: u64 = 0, selected: u64 = 0, rows: Vec<SearchFacet> = [],
+    prompt: str = ""
+}
+priv fn put_facet(mut chips: Vec<SearchFacet>,f: SearchFacet) {
+    for i in 0..chips.len() {
+        if chips[i].kind == f.kind {chips[i] = f.clone();return}
+    }
+    chips.push(f.clone())
+}
+priv fn matches_filters(a: App,item: Kept) -> bool needs {Native,Unicode} {
+    for f in a.finder.messages.chips {
+        if f.kind == 0 {
+            if !f.id.is_empty() {if item.sender != f.id {return false}}
+            else if fold(item.author) != fold(f.label) && fold(local_name(a.chat,item.sender,item.author)) != fold(f.label) {return false}
+        } else if f.kind == 1 {
+            if !f.id.is_empty() {if item.chat != f.id {return false}}
+            else if (if item.chat.starts_with("direct/") {fold(private_label(item))} else {fold(item.place)}) != fold(f.label) {return false}
+        } else if f.kind == 4 {
+            if !item.body.contains("://") {return false}
+            let p = Post {scope:"",author:"",at:0,body:item.body.clone()}
+            bare_links(mut p)
+            if p.spans.is_empty() {return false}
+        } else {
+            let date = file_date(item.at)
+            if date.is_empty() || (f.kind == 2 && date >= f.label) || (f.kind == 3 && date <= f.label) {return false}
+        }
+    }
+    true
+}
+priv fn calendar_date(s: str) -> bool {
+    if s.len() != 10 || s.byte(4) != 45 || s.byte(7) != 45 {return false}
+    let y = std.num.parse_u64(s[0..4]) ?? {return false}
+    let m = std.num.parse_u64(s[5..7]) ?? {return false}
+    let d = std.num.parse_u64(s[8..10]) ?? {return false}
+    if y < 1970 || m < 1 || m > 12 || d < 1 {return false}
+    let leap = y%4 == 0 && (y%100 != 0 || y%400 == 0)
+    let days = [31u64,if leap {29} else {28},31,30,31,30,31,31,30,31,30,31]
+    d <= days[m-1]
+}
+// Both date bounds are exclusive. Count calendar days, including leap
+// days, without converting through a daylight-saving transition.
+priv fn date_number(s: str) -> u64 {
+    if !calendar_date(s) {return 0}
+    let year = std.num.parse_u64(s[0..4]) ?? 0
+    let m = std.num.parse_u64(s[5..7]) ?? 0
+    let d = std.num.parse_u64(s[8..10]) ?? 0
+    let y = if m <= 2 {year-1} else {year}
+    let month = if m <= 2 {m+9} else {m-3}
+    365*y+y/4-y/100+y/400+(153*month+2)/5+d
+}
+priv fn empty_dates(m: MessageSearch) -> bool {
+    let before = 0u64
+    let after = 0u64
+    for f in m.chips {
+        if f.kind == 2 {before = date_number(f.label)}
+        if f.kind == 3 {after = date_number(f.label)}
+    }
+    before > 0 && after > 0 && before <= after+1
+}
+// Suggestions and typed queries share aliases. Keep byte offsets in the
+// original query because case folding and accents change the byte length.
+priv fn search_word(l:Language,text:str,key:str) -> bool needs {Unicode} {
+    let term = fold(text)
+    !term.is_empty() && (term == fold(key) || term == fold(tr(l,key)))
+}
+priv fn date_word(days:u64) -> str {
+    match days {0 => "Today",1 => "Yesterday",7 => "Last week",_ => ""}
+}
+priv fn filter_choices(a: App,k: u64,text: str) -> Vec<SearchFacet> needs {Unicode,Native} {
+    let rows: Vec<SearchFacet> = []
+    let term = fold(text)
+    if k == 4 {
+        if "link".starts_with(term) || fold(tr(a.lang,"Link")).starts_with(term) {rows.push(SearchFacet {kind:k,label:tr(a.lang,"Link")})}
+    } else if k >= 2 {
+        // Count from local noon so a clock change does not skip a date.
+        let t = next_date(quiet_clock())-43200
+        for days in [0u64,1,7,2,3,4,5,6,14,30] {
+            let date = file_date(t-std.num.min(t,days*86400))
+            let key = date_word(days)
+            let title = tr(a.lang,key)
+            if date.starts_with(text) || (!title.is_empty() && (fold(title).starts_with(term) || fold(key).starts_with(term))) {
+                rows.push(SearchFacet {kind:k,label:date.clone(),relative:key.clone(),distinct:if title.is_empty() {""} else {"$title · $date"}})
+            }
+        }
+        return rows
+    } else if !a.finder.messages.owner.is_empty() {
+        if k == 0 {
+            for hit in mention_rows(a,text,true) {
+                rows.push(SearchFacet {kind:k,label:hit.name.clone(),id:hit.uid.clone(),entry:hit.index})
+            }
+            for p in a.chat.contacts {
+                if p.state == "blocked" || p.alias.is_empty() || !fold(p.alias).contains(term) {continue}
+                let uid = "${a.chat.pin}:${p.uid}"
+                if a.d.people.lookup("1/$uid") is .Some(i) && p.alias != a.d.entries[i].row.name {
+                    rows.push(SearchFacet {kind:k,label:p.alias.clone(),id:uid})
+                }
+            }
+        } else {
+            if fold("Server chat").contains(term) {rows.push(SearchFacet {kind:k,label:"Server chat",id:"server"})}
+            for i in 0..a.d.entries.len() {
+                let e: view Entry = a.d.entries[i]
+                if e.row.uid.is_empty() && spacer(e.row.name) is .None && fold(e.row.name).contains(term) {
+                    let f = SearchFacet {kind:k,label:e.row.name.clone(),id:"room/${e.rid}",entry:i}
+                    if e.rid == a.chat.joined {rows.insert(0,f) ?? {continue}} else {rows.push(move f)}
+                    if rows.len() >= 96 {break}
+                }
+            }
+        }
+        for thread in a.chat.threads {
+            if !thread_visible(a,thread) || (k == 0 && a.d.people.contains("1/${thread.uid}")) {continue}
+            let label = thread_name(a,thread)
+            if !fold(label).contains(term) {continue}
+            rows.push(SearchFacet {kind:k,label,id:if k == 0 {thread.uid.clone()} else {"direct/${thread.uid}"}})
+        }
+    }
+    // Never silently pick one of two equal names. Disambiguate both the
+    // suggestion and the chip, keeping the opaque identity for matching.
+    let names = Set.new<str>()
+    let duplicates = Set.new<str>()
+    for r in rows {
+        let name = fold(r.label)
+        if !names.insert(name.clone()) {let _ = duplicates.insert(name)}
+    }
+    let exact = 0u64
+    for i in 0..rows.len() {
+        let name = fold(rows[i].label)
+        if duplicates.contains(name) {
+            let id = rows[i].id.clone()
+            let label = rows[i].label.clone()
+            rows[i].distinct = if k == 0 {actor(1,id,label)} else {"$label · $id"}
+        }
+        if name == term {
+            if i != exact {let first = rows[exact].clone();rows[exact] = rows[i].clone();rows[i] = first}
+            exact += 1
+        }
+    }
+    rows
+}
+priv fn filter_kind(l:Language,s:str) -> u64 needs {Unicode} {
+    for k in 0..FILTER_KEYS.len() {if search_word(l,s,FILTER_KEYS[k]) {return k}}
+    NO_SLOT
+}
+priv fn filter_text(mut a: App,q: str) {
+    a.finder.query = q.clone()
+    a.editor.caret = q.len()
+    a.editor.anchor = q.len()
+    a.editor.viewport = 0
+    a.finder.pending = true
+    a.finder.revision += 1
+}
+// Committed tokens leave the text field. A partial trailing token owns the
+// same Up / Down / Enter interaction as a mention, including pasted queries.
+priv fn parse_filters(mut a: App) needs {Native,Unicode} {
+    a.finder.messages.menu = FilterMenu {}
+    a.finder.messages.focus = -1
+    let q = a.finder.query.clone()
+    if !q.contains(":") {return}
+    let i = 0u64
+    let kept = 0u64
+    let out = ""
+    while i < q.len() {
+        if q.byte(i) == 32 {i += 1;continue}
+        let start = i
+        let end = q[i..q.len()].find(":") ?? {break}
+        let k = filter_kind(a.lang,q[i..i+end])
+        if k == NO_SLOT {while i < q.len() && q.byte(i) != 32 {i += 1};continue}
+        i += end+1
+        let quoted = i < q.len() && q.byte(i) == 34
+        if quoted {i += 1}
+        let value = i
+        while i < q.len() && q.byte(i) != (if quoted {34} else {32}) {i += 1}
+        let date = k == 2 || k == 3
+        if date && !quoted {
+            // Also accept a full multiword suggestion without quotes.
+            while i < q.len() {
+                let piece = fold(q[value..i])
+                let more = for key in ["Today","Yesterday","Last week"] {
+                    if fold(key).starts_with("$piece ") || fold(tr(a.lang,key)).starts_with("$piece ") {break true}
+                } else {false}
+                if !more {break}
+                i += 1
+                while i < q.len() && q.byte(i) != 32 {i += 1}
+            }
+        }
+        let label = q[value..i].clone()
+        let complete = i < q.len()
+        if quoted && complete {i += 1}
+        let rows = filter_choices(a,k,label)
+        if date && rows.len() == 1 && !rows[0].relative.is_empty() && search_word(a.lang,label,rows[0].relative) {
+            label = rows[0].label.clone()
+        }
+        let ambiguous = rows.len() > 1 && fold(rows[1].label) == fold(label)
+        let valid = if k == 4 {search_word(a.lang,label,"Link")} else if k >= 2 {calendar_date(label)} else {!label.is_empty() && complete}
+        if valid && !ambiguous {
+            let f = SearchFacet {kind:k,label:label.clone()}
+            if !rows.is_empty() && fold(rows[0].label) == fold(label) {f = rows[0].clone()}
+            put_facet(mut a.finder.messages.chips,f)
+            out.push(q[kept..start])
+            if i < q.len() && q.byte(i) == 32 {i += 1}
+            kept = i
+        } else if i == q.len() || ambiguous || k == 2 || k == 3 {
+            let prompt = if k == 4 {tr(a.lang,"Has link")} else if k >= 2 && rows.is_empty() {phrase(a.lang,"Unknown date · Type YYYY-MM-DD or {yesterday}",["yesterday",tr(a.lang,"Yesterday")])} else if k >= 2 {phrase(a.lang,"{filter} · Choose a date or type YYYY-MM-DD",["filter",tr(a.lang,FILTER_NAMES[k])])} else if k == 0 {tr(a.lang,"From a person")} else {tr(a.lang,"In a conversation")}
+            if k < 2 && rows.is_empty() && !label.is_empty() {rows.push(SearchFacet {kind:k,label:label.clone()})}
+            a.finder.messages.menu = FilterMenu {start:out.len()+start-kept,end:out.len()+i-kept,rows,prompt}
+            break
+        }
+    }
+    if kept > 0 {
+        out.push(q[kept..q.len()])
+        filter_text(mut a,out)
+        reset_page(mut a.finder.messages)
+    }
+}
+priv fn filter_command(mut a: App,cmd: str,i: u64) -> bool {
+    if cmd == "reset" || cmd == "dates" {
+        let n = a.finder.messages.chips.len()
+        for j in 0..n {
+            let pos = n-1-j
+            let k = a.finder.messages.chips[pos].kind
+            if cmd == "reset" || k == 2 || k == 3 {let _ = a.finder.messages.chips.try_remove(pos)}
+        }
+        reset_page(mut a.finder.messages)
+        a.finder.pending = true
+        a.finder.revision += 1
+        return true
+    }
+    if cmd != "choose" && cmd != "drop" && cmd != "facet" {return false}
+    let m: view MessageSearch = a.finder.messages
+    let q = if m.menu.prompt.is_empty() {a.finder.query.clone()} else {a.finder.query[0..m.menu.start].clone()}
+    if !m.menu.prompt.is_empty() {q.push(a.finder.query[m.menu.end..a.finder.query.len()])}
+    if cmd == "choose" {
+        if i >= m.menu.rows.len() {return true}
+        let f = m.menu.rows[i].clone()
+        put_facet(mut a.finder.messages.chips,f)
+    } else if cmd == "drop" {
+        let _ = a.finder.messages.chips.try_remove(i)
+    } else if i == 4 {
+        put_facet(mut a.finder.messages.chips,SearchFacet {kind:4,label:"Link"})
+    } else if i < 4 {
+        if !q.is_empty() && !q.ends_with(" ") {q.push(" ")}
+        q.push(if a.lang.code == "en" {std.text.ascii_lower_str(FILTER_KEYS[i])} else {tr(a.lang,FILTER_KEYS[i])})
+        q.push(":")
+        if q == a.finder.query || std.text.char_count(q) > 512 {return true}
+    }
+    a.finder.messages.menu = FilterMenu {}
+    reset_page(mut a.finder.messages)
+    filter_text(mut a,q)
+    true
+}
+priv fn filter_key(mut a: App,key: str,shift: bool,repeat: bool) -> bool needs {Native} {
+    let m: view MessageSearch = a.finder.messages
+    if !m.menu.prompt.is_empty() {
+        let n = m.menu.rows.len()
+        if key == "Escape" {
+            let q = a.finder.query[0..m.menu.start].clone()
+            q.push(a.finder.query[m.menu.end..a.finder.query.len()])
+            a.finder.messages.menu = FilterMenu {}
+            filter_text(mut a,q)
+            return true
+        }
+        if key == "Return" || key == "JoinFound" || key == "Tab" {
+            if n > 0 && !repeat {library_command(mut a,"choose",m.menu.selected)}
+            return true
+        }
+        if key == "Up" || key == "Down" {
+            if n > 0 {a.finder.messages.menu.selected = (m.menu.selected+if key == "Up" {n-1} else {1})%n}
+            a.finder.revision += 1
+            return true
+        }
+    }
+    if key == "Backspace" && a.editor.caret == 0 && a.editor.anchor == 0 && !m.chips.is_empty() {
+        if !repeat {library_command(mut a,"drop",m.chips.len()-1)}
+        return true
+    }
+    if key == "Tab" {
+        let n = m.view.buttons.len().to_i32()
+        let i = m.focus
+        for _step in 0..n+1 {
+            i = (i+1+if shift {n} else {1})%(n+1)-1
+            if i < 0 {break}
+            let cmd = m.view.buttons[i.to_u64()].cmd
+            if cmd == "facet" || cmd == "drop" || cmd == "filter" || cmd == "reset" || cmd == "dates" ||
+               cmd == "privacy" || cmd == "saved" || cmd == "older" || cmd == "newer" ||
+               cmd == "retry" || cmd == "save" || cmd == "clear_query" {break}
+        }
+        a.finder.messages.focus = i
+        a.finder.revision += 1
+        return true
+    }
+    if m.focus >= 0 && m.focus.to_u64() < m.view.buttons.len() && key == "Return" {
+        let h = m.view.buttons[m.focus.to_u64()].clone()
+        if !repeat {library_command(mut a,h.cmd,h.index)}
+        return true
+    }
+    if key == "Up" || key == "Down" {a.finder.messages.focus = -1}
+    false
+}
+
+// Result pages, transcripts and rosters can all change during one click.
+// Admit only controls whose action, query, scope and rectangle still match.
+priv fn filter_identity(a: App,b: Area) -> str {
+    let m: view MessageSearch = a.finder.messages
+    if !search_window(a) || m.detail || a.finder.pending ||
+       !a.chat.preedit.is_empty() || a.finder.session != a.chat.session || a.privacy {return ""}
+    for hit in m.view.buttons {
+        if hit.box != b {continue}
+        if hit.cmd == "tag" {return "search/tag/${find_tab(a)}/${hit.index}/${a.finder.query}"}
+        if hit.cmd == "result" && find_ready(a) && hit.index < a.finder.results.len() {
+            return "search/row/${find_tab(a)}/${a.finder.query}/${search_key(a,a.finder.results[hit.index])}"
+        }
+        if hit.cmd == "facet" || hit.cmd == "filter" || hit.cmd == "reset" || hit.cmd == "dates" || hit.cmd == "drop" {
+            let id = "filter/${hit.cmd}/${hit.index}/${m.owner}/${m.chat}/${m.group}/${a.finder.query}"
+            for f in m.chips {id.push("/${f.kind}/${f.id}/${f.label}")}
+            return id
+        }
+    }
+    ""
+}
+priv fn apply_filter_press(mut a: App,b: Area) {
+    for h in a.finder.messages.view.buttons {
+        if h.box != b {continue}
+        let cmd = h.cmd.clone()
+        let i = h.index
+        a.finder.messages.focus = -1
+        if cmd == "filter" {
+            a.finder.messages.group = if a.finder.messages.group.is_empty() {"chat"} else {""}
+            reset_page(mut a.finder.messages)
+            a.finder.pending = true
+        } else {let _ = filter_command(mut a,cmd,i)}
+        return
+    }
+}

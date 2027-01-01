@@ -1,0 +1,277 @@
+namespace sonora
+
+@derive(Copy) struct MessageHead {number:u64, row:Area, name:Area, avatar:Area}
+struct MessageRow {ink_end:i32 = 0,link:u64 = 0,quote: bool = false, box: Area, number: u64, base: u64, origin: i32, cells: Vec<Cluster>}
+@derive(Copy) struct MessagePoint {quote: bool = false, number: u64 = 0, at: u64 = 0, link: u64 = 0}
+struct MessageUI {
+    empty_room:bool = false,
+    picture:Area = area(0,0,0,0),
+    pressed_box: Area = area(0,0,0,0), pressed_toolbar: bool = false,
+    pressed: u64 = 0, symbol: str = "", hits: Vec<ReactionHit> = [],
+    reply_version: u64 = 0,
+    items: Vec<str> = [], version: u64 = 0,
+    rows: Vec<MessageRow> = [], heads: Vec<MessageHead> = [], scope: str = "", session: u64 = 0,
+    start: MessagePoint = MessagePoint {}, end: MessagePoint = MessagePoint {},
+    dragging: bool = false, moved: bool = false, x: i32 = 0, y: i32 = 0,
+    link_height: i32 = 0, refocus: u64 = 0,
+    page: u64 = 0, shown_end: u64 = 0
+}
+
+priv fn publish_messages(mut a: App,c: Canvas) {
+    if !a.chat.teamspeak {return}
+    let scope = chat_scope(a.chat)
+    let editing = a.guard.mode == "chat_reminder" || a.guard.mode == "chat_filename"
+    if a.messages.scope != scope || a.messages.session != a.chat.session || (!a.focused && !editing) || at_start(a) {
+        a.messages = MessageUI {scope,session:a.chat.session}
+        if a.guard.mode.starts_with("chat_") {close_message(mut a)}
+    }
+    a.messages.empty_room = c.anchored && c.read_index == 0 && c.message_rows.is_empty()
+    a.messages.rows = c.message_rows.clone()
+    a.messages.heads = c.message_heads.clone()
+    if a.guard.mode == "chat_picture" {a.messages.picture = c.photo_box}
+    a.messages.hits = c.reaction_hits.clone()
+    if a.shares.always {auto_picture(mut a)}
+    a.messages.shown_end = c.link_end
+    a.messages.link_height = c.link_height
+    a.messages.reply_version = c.reply_version
+}
+
+priv fn viewed_post(a: App,number: u64) -> Option<u64> {
+    if number == 0 || !a.focused || a.messages.session != a.chat.session ||
+       a.messages.scope != chat_scope(a.chat) || at_start(a) {return .None}
+    let count = a.chat.posts.len()+a.chat.earlier.rows.len()
+    for n in 0..count {
+        let i = count-1-n
+        if displayed_post(a.chat,i).number == number && displayed_post(a.chat,i).scope == a.messages.scope &&
+           !displayed_post(a.chat,i).hidden {return .Some(i)}
+    }
+    .None
+}
+
+priv fn message_line(mut c: Canvas,a: App,p: Post,line: LineRef,b: Area) needs {Native,std.Unsafe} {
+    let text = p.body[line.start..line.end].clone()
+    let s = sizes(a)
+    let emoji = emoji_size(p.emoji_px,c.text_px)
+    let key = "chat/${s.msg}/$emoji/$text"
+    if !p.spans.is_empty() {key = "inline/${a.chat.session}/${p.number}/${line.start}/${b.w}/${c.theme.canvas}/${c.theme.accent}/$key"}
+    let pen = if p.number >= EARLY_ID {mix(c.theme.ink,c.theme.canvas,24)} else {c.theme.ink}
+    if !c.message_runs.contains(key) {
+        let large = (!a.compact || c.text_px != 0) && c.styles.len() > 3
+        let font = if large {c.styles[3][0]} else {c.fonts[0]}
+        if c.chat_glyphs.face != font.face || c.chat_glyphs.size != font.size {
+            c.chat_glyphs = ChatGlyphs {enabled:true,face:font.face,size:font.size}
+        }
+        let run = if large {shape_with_cache(c.styles[3],text,false,false,true,emoji,mut c.chat_glyphs)}
+            else {shape_with_cache(c.fonts,text,false,false,true,emoji,mut c.chat_glyphs)}
+        if !p.spans.is_empty() {decorate(mut run,p,line,c.theme,s.msg,b.w)}
+        // Keep roughly two screens, evicting individual rows. Scrolling
+        // should neither discard the UI cache nor accumulate old glyphs.
+        // The oldest insertion may be the very next row while scrolling up.
+        // Prefer a distant post so a new line cannot evict the entire view.
+        while !c.message_keys.is_empty() && (c.message_cost+run.dots.len() > 110000 || c.message_keys.len() >= 192) {
+            let far = 0u64
+            let max_distance = 0u64
+            for i in 0..c.message_keys.len() {
+                let n = c.message_keys[i].number
+                let distance = if n > p.number {n-p.number} else {p.number-n}
+                if distance > max_distance {max_distance = distance;far = i}
+            }
+            let prior = c.message_keys.remove(far) ?? {break}
+            if c.message_runs.remove(prior.key) is .Some(old) {c.message_cost -= old.run.dots.len()+old.samples.len()}
+        }
+        if c.lang.rtl {inline_direction(mut run)}
+        run.ink = ink_box(run)
+        c.message_cost += run.dots.len()
+        c.message_keys.push(RasterKey {key:key.clone(),number:p.number})
+        c.message_runs.insert(key.clone(),message_raster(run,c.theme.canvas,pen))
+    }
+    let .Some(raster) = c.message_runs.get_view(key) else {return}
+    let run: view Run = raster.run
+    let origin = if c.lang.rtl {
+        if message_rtl(p.body) {b.x} else {b.x+most(0,b.w-run.width)}
+    } else {run_origin(b.x,b.w,run)}
+    let baseline = b.y+b.h/2+if c.text_px != 0 {s.msg*5/14} else {(effective_type(c).body*s.msg*5+7*s.body)/(14*s.body)}
+    let clip = area(b.x,most(b.y,c.clip_top),b.w,least(b.y+b.h,c.clip_bottom)-most(b.y,c.clip_top))
+    if clip.h <= 0 {return}
+    if a.guard.mode.is_empty() && !a.messages.dragging && hot(mut c,clip,"") {
+        c.ui.text = (!c.lang.rtl || c.ui.x >= origin) && c.ui.x < origin+run.width
+    }
+    c.message_rows.push(MessageRow {ink_end:origin+run.width,box:clip,number:p.number,base:line.start,origin,cells:run.cells.clone()})
+    highlight_message(mut c,a.messages,run,p.number,line.start,origin,clip)
+    draw_message_raster(mut c,origin,if line.tall > 0 {b.y+b.h/2+5} else {baseline},clip,pen,raster)
+    for span in p.spans {
+        if span.url.is_empty() || span.end <= line.start || span.start >= line.end {continue}
+        let left = clip.x+clip.w
+        let right = clip.x
+        for cell in run.cells {
+            if line.start+cell.start >= span.start && line.start+cell.start < span.end {
+                left = least(left,origin+least(cell.before,cell.after))
+                right = most(right,origin+most(cell.before,cell.after))
+            }
+        }
+        left = most(left,clip.x)
+        right = least(right,clip.x+clip.w)
+        if right <= left {continue}
+        let band = area(left,clip.y,right-left,clip.h)
+        if hot(mut c,band,span.url) {c.ui.text = false}
+    }
+    c.ranges.clear()
+}
+
+priv fn message_point(a: App,x: i32,y: i32) -> MessagePoint {
+    for row in a.messages.rows {
+        if !row.box.has(x,y) {continue}
+        let i = viewed_post(a,row.number) ?? {return MessagePoint {}}
+        let pt = MessagePoint {link:row.link,number:row.number,at:row.base,quote:row.quote}
+        let best = 1000000i32
+        for cell in row.cells {
+            let from = row.origin+cell.before
+            let to = row.origin+cell.after
+            let d1 = most(from-x,x-from)
+            let d2 = most(to-x,x-to)
+            if least(d1,d2) < best {
+                best = least(d1,d2)
+                pt.at = row.base+if d1 < d2 {cell.start} else {cell.end}
+            }
+            if !row.quote && x >= least(from,to) && x < most(from,to) {
+                for j in 0..displayed_post(a.chat,i).spans.len() {
+                    let span: view Inline = displayed_post(a.chat,i).spans[j]
+                    if span.start <= row.base+cell.start && row.base+cell.start < span.end && !span.url.is_empty() {pt.link = j+1}
+                }
+            }
+        }
+        return pt
+    }
+    MessagePoint {}
+}
+
+priv fn message_modal(mut a: App,mode: str) {
+    release_ptt(mut a.audio)
+    seal_input(mut a.input)
+    disarm(mut a)
+    a.guard.mode = mode.clone()
+    a.messages.page = 0
+    a.messages.shown_end = 0
+}
+
+priv fn message_pointer(mut a: App,ev: [u64]) -> bool needs {Native} {
+    if !a.chat.teamspeak {return false}
+    let kind = ev[0] & 0xffffffff
+    if lost_surface(kind) || kind == 0x403 {a.messages.dragging = false;a.messages.pressed = 0}
+    if kind != 0x401 && kind != 0x402 && kind != 0x400 {return false}
+    let x = coord((ev[3] >> 32).to_u32())
+    let y = coord((ev[4] & 0xffffffff).to_u32())
+    let button = ev[3] & 255
+    if kind == 0x400 && !a.messages.pressed_box.has(x,y) {a.messages.pressed = 0}
+    if a.chat.retry.room != 0 || (has_poke(a) && poke_box(a).has(x,y)) {
+        a.messages.dragging = false
+        return false
+    }
+    if share_modal(a) {
+        if kind == 0x401 && button == 1 && a.focused {
+            if a.guard.mode == "chat_filename" && sheet_close(sizes(a),share_dialog(a)).has(x,y) {if !keep_message_edit(mut a) {close_message(mut a)}}
+            else if share_control(a,1).has(x,y) {share_confirm(mut a,1)}
+            else if share_control(a,2).has(x,y) {share_confirm(mut a,2)}
+            else if !share_dialog(a).has(x,y) || (a.guard.mode == "chat_picture" && !a.messages.picture.has(x,y)) {if !keep_message_edit(mut a) {close_message(mut a)}}
+            else {a.guard.focus = 0}
+        }
+        return kind == 0x401
+    }
+    if a.guard.mode == "chat_emoji" {
+        if kind == 0x401 && button == 1 && a.focused {picker_click(mut a,x,y)}
+        return kind == 0x401
+    }
+    if a.guard.mode == "chat_reminder" {
+        if kind == 0x401 && button == 1 && a.focused {reminder_click(mut a,x,y)}
+        return kind == 0x401
+    }
+    if a.guard.mode == "chat_menu" {
+        if kind == 0x401 && button == 1 && a.focused {chat_menu_click(mut a,x,y)}
+        return kind == 0x401
+    }
+    if a.guard.mode == "chat_link" || a.guard.mode == "chat_preview" {
+        if kind == 0x401 && button == 1 && a.focused {
+            if a.guard.mode == "chat_preview" && (a.preview.waiting || a.preview.shown || !a.preview.error.is_empty()) {
+                if preview_close(a,a.messages.link_height).has(x,y) {close_message(mut a)}
+                return true
+            }
+            if link_control(a,1,a.messages.link_height).has(x,y) {confirm_link(mut a)}
+            else if link_control(a,0,a.messages.link_height).has(x,y) {close_message(mut a)}
+        }
+        return kind == 0x401
+    }
+    if !a.guard.mode.is_empty() || !a.focused || !a.chat.preedit.is_empty() || at_start(a) {a.messages.dragging = false;return false}
+    if kind == 0x401 && button == 1 && returning_search(a) && a.jump.scope != a.jump.origin && origin_box(a,plan(a)).has(x,y) {return_origin(mut a);return true}
+    if kind == 0x401 && button == 1 && returning_search(a) && search_back_box(a,plan(a)).has(x,y) {back_results(mut a);return true}
+    if kind == 0x401 && (a.chat.earlier.fragment || a.scroll > 0 || history_shift(a) > 0) && latest_area(a).has(x,y) {return false}
+    if (kind == 0x401 || kind == 0x402) && button == 1 && reaction_press(mut a,x,y,kind == 0x401) {return true}
+    if kind == 0x401 {
+        let pt = message_point(a,x,y)
+        if pt.number == 0 && (button == 1 || button == 3) && plan(a).chat.has(x,y) {
+            for head in a.messages.heads {
+                let person = head.name.has(x,y) || head.avatar.has(x,y)
+                if !person && !head.row.has(x,y) {continue}
+                let i = viewed_post(a,head.number) ?? {return true}
+                let uid = displayed_post(a.chat,i).sender.clone()
+                if person && a.chat.connected && a.d.people.contains("1/$uid") {
+                    inspect_person(mut a,uid)
+                    if button == 3 {panel_menu(mut a,x,y)}
+                    return true
+                }
+                if button == 3 {pt.number = head.number}
+                break
+            }
+            if button == 3 && pt.number == 0 {
+                for row in a.messages.rows {
+                    if y >= row.box.y && y < row.box.y+row.box.h && viewed_post(a,row.number).is_some() {pt.number = row.number;break}
+                }
+            }
+        }
+        a.messages.start = pt
+        a.messages.end = pt
+        a.messages.dragging = button == 1 && pt.number != 0
+        a.messages.x = x
+        a.messages.y = y
+        a.messages.moved = false
+        if button == 1 && pt.number != 0 && ((ev[3]>>16)&255) > 1 {
+            let i = viewed_post(a,pt.number) ?? {return true}
+            let r = word_range(displayed_post(a.chat,i).body,pt.at)
+            a.messages.start.at = r.x.to_u64()
+            a.messages.end.at = (r.x+r.w).to_u64()
+            a.messages.dragging = false
+            a.messages.moved = r.w > 0
+            return true
+        }
+        if button == 1 && remove_quote(mut a,x,y) {return true}
+        if button == 1 && !preview_only(a) && a.chat.kind != "past" && !(a.tree && plan(a).stacked) && picker_button(a).has(x,y) {show_picker(mut a);return true}
+        if button == 3 && pt.number != 0 {
+            a.messages.items = menu_items(a)
+            a.messages.version = draft_version(a)
+            message_modal(mut a,"chat_menu")
+            a.guard.focus = -1
+            return true
+        }
+        return a.messages.dragging
+    }
+    if !a.messages.dragging {return false}
+    if x-a.messages.x > 3 || a.messages.x-x > 3 || y-a.messages.y > 3 || a.messages.y-y > 3 {a.messages.moved = true}
+    let pt = message_point(a,x,y)
+    if pt.number != 0 {a.messages.end = pt}
+    if kind == 0x402 {
+        a.messages.dragging = false
+        let start = a.messages.start
+        if !a.messages.moved && start.quote && pt.quote && pt.number == start.number {quote_jump(mut a,start.number);return true}
+        if !a.messages.moved && start.link != 0 && pt.link == start.link && pt.number == start.number {
+            activate_link(mut a)
+        }
+    }
+    true
+}
+
+// Closing a chat popup never discards locks inherited from the editor.
+priv fn close_message(mut a: App) {
+    disarm(mut a)
+    a.guard.mode = ""
+    a.guard.returned = true
+    a.guard.edit = a.chat.serial
+}

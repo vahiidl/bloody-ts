@@ -1,0 +1,200 @@
+namespace sonora
+priv const CONTACT_ROW: u64 = 4000
+priv const CONTACT_STYLE: u64 = 80
+struct ContactBook {
+    active: bool = false, forget: bool = false, source: str = "", saved: bool = false,
+    value: Contact = Contact {uid:"",name:"",state:"neutral"}
+}
+priv fn contact_index(h: Chat,raw: str) -> u64 {
+    for i in 0..h.contacts.len() {if h.contacts[i].uid == raw {return i}}
+    h.contacts.len()
+}
+// Aliases are local display strings. Never change the roster, destinations,
+// pending message audience, or the real nickname used for a server command.
+priv fn local_name(h: Chat,uid: str,real: str) -> str {
+    if !h.contacts.is_empty() && person_key(uid) && uid.byte(64) == 58 {
+        for p in h.contacts {
+            if !p.alias.is_empty() && uid[65..uid.len()] == p.uid {return p.alias.clone()}
+        }
+    }
+    real.clone()
+}
+priv fn label_collision(a: App,uid: str,name: str) -> bool {
+    if needs_code(a.d.known_names,name) {return true}
+    if a.chat.contacts.is_empty() || !person_key(uid) {return false}
+    if a.d.known_names.first.get_view(name) is .Some(other) && other != uid {return true}
+    for p in a.chat.contacts {
+        if p.alias == name && p.uid != uid[65..uid.len()] && a.d.people.contains("1/${a.chat.pin}:${p.uid}") {return true}
+    }
+    false
+}
+priv fn live_contact(a: App,raw: str) -> Option<u64> {
+    if !a.chat.connected || !a.chat.teamspeak || a.chat.pin.len() != 64 {return .None}
+    let uid = "${a.chat.pin}:$raw"
+    if uid == a.chat.uid || !a.chat.live.contains(scope_key(a.chat,"direct",uid)) {return .None}
+    let i = a.d.people.get("1/$uid") ?? {return .None}
+    if a.d.entries[i].ticket == 0 {return .None}
+    .Some(i)
+}
+priv fn show_contacts(mut a: App) {
+    show_home(mut a)
+    a.home.book = ContactBook {active:true}
+    a.home.query = ""
+    focus_slot(mut a,if a.chat.contacts.is_empty() {FIND_CONTACT} else {SEARCH_PUBLIC})
+}
+priv fn edit_contact(mut a: App,raw: str,real: str) {
+    if a.chat.contacts_damaged || !canonical_uid(raw) {return}
+    let i = contact_index(a.chat,raw)
+    let saved = i < a.chat.contacts.len()
+    let v = if saved {a.chat.contacts[i].clone()} else {Contact {name:real.clone(),uid:raw.clone(),state:"neutral"}}
+    if !real.is_empty() {v.name = real.clone()}
+    let active = a.home.book.active && at_start(a)
+    a.home.book = ContactBook {active,saved,source:if active {"contacts"} else {"chat"},value:v}
+    home_page(mut a,"contact",SLOT_NAME)
+}
+priv fn end_contact(mut a: App) {
+    let list = a.home.book.source == "contacts"
+    home_page(mut a,"",SEARCH_PUBLIC)
+    a.home.book = ContactBook {active:list}
+    if !list && !a.d.entries.is_empty() {a.start.home = false}
+}
+priv fn contact_save(mut a: App,slot: u64) {
+    if slot == BACK_HOME {end_contact(mut a);return}
+    if slot >= CONTACT_STYLE && slot < CONTACT_STYLE+3 {
+        a.home.book.value.state = ["friend","neutral","blocked"][slot-CONTACT_STYLE].clone()
+        return
+    }
+    if slot != SLOT_CONNECT {return}
+    let v = a.home.book.value.clone()
+    v.alias = v.alias.trim().clone()
+    v.note = v.note.trim().clone()
+    if !valid_contact(v) || a.chat.contacts_damaged {a.home.error = "Check your name and note.";return}
+    let i = contact_index(a.chat,v.uid)
+    if a.home.book.saved != (i < a.chat.contacts.len()) {a.home.error = "Contact changed. Open it again.";return}
+    if a.home.book.forget || v.state == "neutral" && v.alias.is_empty() && v.note.is_empty() {
+        let _ = a.chat.contacts.try_remove(i)
+    } else if i < a.chat.contacts.len() {a.chat.contacts[i] = v}
+    else if i < 256 {a.chat.contacts.push(move v)}
+    else {a.home.error = "Remove a contact first. Limit 256.";return}
+    end_contact(mut a)
+    contacts_changed(mut a)
+}
+priv fn contact_editor(mut c: Canvas,mut f: Flow,a: App) needs {Native,std.Unsafe} {
+    let v: view Contact = a.home.book.value
+    tile(mut f,"title",v.name,NO_SLOT,most(f.line,sizes(a).heading))
+    if a.home.book.forget {
+        home_copy(mut c,mut f,tr(c.lang,"Forget this contact? This also removes the local name, note and any block."),"copy")
+        f.y += f.gap
+        action_buttons(mut f,tr(c.lang,"Forget"),true)
+        return
+    }
+    home_copy(mut c,mut f,tr(c.lang,"Only you see this name and note. They follow this TeamSpeak ID."),"copy")
+    home_copy(mut c,mut f,v.uid,"copy")
+    let labels = [tr(c.lang,"Friend"),tr(c.lang,"Neutral"),tr(c.lang,"Blocked")]
+    let kinds = ["friend","neutral","blocked"]
+    let w = (f.w+f.gap)/3
+    for i in 0..3 {
+        f.items.push(Tile {box:area(f.x+i.to_i32()*w,f.y,w-f.gap,f.ctl),slot:CONTACT_STYLE+i,kind:if v.state == kinds[i] {"primary"} else {"neutral"},text:labels[i].clone()})
+    }
+    f.y += f.ctl+2*f.gap
+    home_field(mut f,tr(c.lang,"Your name for them"),v.name,SLOT_NAME)
+    home_field(mut f,tr(c.lang,"Note"),tr(c.lang,"Optional"),SLOT_ADDRESS)
+    home_copy(mut c,mut f,if !a.editor.error.is_empty() {a.editor.error.clone()} else {a.home.error.clone()},"error")
+    action_buttons(mut f,tr(c.lang,"Save"),false)
+}
+priv fn contact_hit(a: App,slot: u64,box: Area) -> HomeHit {
+    let i = (slot-CONTACT_ROW)/2
+    let raw = a.chat.contacts[i].uid.clone()
+    let hit = HomeHit {slot,box,uid:raw.clone(),roster:a.chat.roster,revision:a.home.revision}
+    hit.routes = a.deck.friends.get(raw) ?? []
+    if live_contact(a,raw) is .Some(j) {
+        hit.ticket = a.d.entries[j].ticket
+        hit.room = a.d.entries[j].rid
+    }
+    hit
+}
+priv fn present_contact(a: App,m: ContextMenu) -> bool {
+    if !at_start(a) || !a.home.book.active || a.home.revision != m.revision ||
+       m.pos >= a.chat.contacts.len() || a.chat.contacts[m.pos].uid != m.uid ||
+       m.session != a.chat.session || m.roster != a.chat.roster || m.address != a.chat.pin {return false}
+    if m.routes != (a.deck.friends.get(m.uid) ?? []) {return false}
+    if live_contact(a,m.uid) is .Some(j) {
+        let e: view Entry = a.d.entries[j]
+        return e.ticket == m.ticket && e.rid == m.room
+    }
+    m.ticket == 0
+}
+priv fn contact_command(mut a: App,m: ContextMenu,action: str,time: u64) {
+    if !present_contact(a,m) {return}
+    let uid = "${m.address}:${m.uid}"
+    let live = live_contact(a,m.uid)
+    if action == "edit" {
+        let name = if live is .Some(i) {a.d.entries[i].row.name.clone()} else {""}
+        edit_contact(mut a,m.uid,name)
+        return
+    }
+    if action == "remove" {
+        edit_contact(mut a,m.uid,"")
+        if a.home.page == "contact" {a.home.book.forget = true;focus_slot(mut a,BACK_HOME)}
+        return
+    }
+    if action == "unblock" && a.chat.contacts[m.pos].state == "blocked" {
+        if a.chat.contacts[m.pos].alias.is_empty() && a.chat.contacts[m.pos].note.is_empty() {
+            let _ = a.chat.contacts.try_remove(m.pos)
+        } else {a.chat.contacts[m.pos].state = "neutral"}
+        contacts_changed(mut a)
+        return
+    }
+    if live is .None || a.chat.contacts[m.pos].state == "blocked" {return}
+    show_home(mut a)
+    a.start.home = false
+    if action == "message" {
+        inspect_person(mut a,uid)
+        message_person(mut a)
+        a.tree = false
+    } else if action == "poke" {
+        open_tools(mut a,"direct",uid)
+        if a.home.page == "tools" {tools_activate(mut a,POKE,time)}
+    } else if action == "join" {request_join(mut a.chat,m.room,time)}
+}
+priv fn message_friend(mut a: App,r: FriendRoute) {
+    let i = contact_index(a.chat,r.uid)
+    if i >= a.chat.contacts.len() || a.chat.contacts[i].state != "friend" {return}
+    open_connection(mut a,r.address,"")
+    a.deck.message = r.clone()
+}
+priv fn select_contact(mut a: App,slot: u64,menu: bool,time: u64) {
+    if !a.home.book.active || !a.shown_start.valid || a.shown_start.session != a.chat.session {return}
+    for hit in a.home.hits {
+        if hit.slot != slot || hit.box.h <= 0 {continue}
+        let m = ContextMenu {kind:"contact",routes:hit.routes.clone(),uid:hit.uid.clone(),address:a.chat.pin.clone(),pos:(slot-CONTACT_ROW)/2,
+            session:a.chat.session,roster:hit.roster,revision:hit.revision,ticket:hit.ticket,room:hit.room,x:hit.box.x,y:hit.box.y}
+        if !present_contact(a,m) {return}
+        let v: view Contact = a.chat.contacts[m.pos]
+        let online = m.ticket != 0 && v.state != "blocked"
+        let primary = !menu && slot%2 == 0
+        if primary && !online && m.routes.len() == 1 {message_friend(mut a,m.routes[0]);return}
+        if primary && m.routes.is_empty() {
+            contact_command(mut a,m,if online {"message"} else {"edit"},time)
+            return
+        }
+        m.title = contact_title(a,v)
+        if online {
+            let text = if m.routes.is_empty() {"Open chat"} else {phrase(a.lang,"Message on {name}",["name",a.chat.address.clone()])}
+            offer(mut m,"message",text,"person")
+        }
+        for i in 0..m.routes.len() {
+            m.options.push(MenuChoice {action:"route",text:phrase(a.lang,"Message on {name}",["name",m.routes[i].address.clone()]),icon:"person",slot:i})
+        }
+        if primary {show_commands(mut a,move m);return}
+        if online {
+            offer(mut m,"poke","Poke…","talking")
+            if m.room != a.chat.joined && a.chat.pending.kind.is_empty() {offer(mut m,"join","Join channel","join")}
+        }
+        if v.state == "blocked" {offer(mut m,"unblock","Unblock","volume")}
+        offer(mut m,"edit","Edit contact…","edit")
+        offer(mut m,"remove","Forget contact…","close")
+        show_commands(mut a,move m)
+        return
+    }
+}

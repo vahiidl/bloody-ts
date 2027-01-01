@@ -1,0 +1,215 @@
+namespace sonora
+priv const MAIL: u64 = 91
+priv const WRITE_MAIL: u64 = 92
+priv const MAIL_DELETE: u64 = 93
+priv const MAIL_READ: u64 = 94
+priv const MAIL_REPLY: u64 = 95
+priv const EDIT_MAIL: u64 = 96
+priv const MAIL_ROW: u64 = 10000
+priv const MAIL_TO: u64 = 11000
+@derive(std.Json) struct Letter {uid: str = "", subject: str = "", text: str = ""}
+struct Addressee {uid: str, name: str}
+struct MailForm {
+    initial_subject: str = "",
+    choices: Vec<Addressee> = [], letter: Letter = Letter {}, name: str = "", page: str = ""
+}
+priv fn sender_label(a: App,r: AdminItem) -> str {
+    if !canonical_uid(r.uid) {return r.actor.clone()}
+    let uid = "${a.chat.pin}:${r.uid}"
+    if a.d.people.lookup("1/$uid") is .Some(i) {return local_name(a.chat,uid,a.d.entries[i].row.name)}
+    let i = contact_index(a.chat,r.uid)
+    if i < a.chat.contacts.len() {return local_name(a.chat,uid,a.chat.contacts[i].name)}
+    if r.actor == r.uid {"Unknown sender"} else {r.actor.clone()}
+}
+priv fn mail_choices(a: App) -> Vec<Addressee> {
+    let list: Vec<Addressee> = []
+    let seen = Set.new<str>()
+    for p in a.chat.contacts {
+        if p.state == "blocked" || "${a.chat.pin}:${p.uid}" == a.chat.uid {continue}
+        let _ = seen.insert(p.uid.clone())
+        list.push(Addressee {uid:p.uid.clone(),name:if p.alias.is_empty() {p.name.clone()} else {p.alias.clone()}})
+    }
+    for e in a.d.entries {
+        let uid = e.row.uid.clone()
+        if uid == a.chat.uid || !person_key(uid) || !uid.starts_with("${a.chat.pin}:") || relationship(a.chat,uid) == "blocked" {continue}
+        let raw = uid[65..uid.len()].clone()
+        if canonical_uid(raw) && seen.insert(raw.clone()) {list.push(Addressee {uid:raw,name:e.row.name.clone()})}
+    }
+    list
+}
+priv fn mail_page(mut a: App,page: str,slot: u64) {
+    home_page(mut a,"tools",slot)
+    a.home.tools.kind = "mail"
+    a.home.tools.mail.page = page.clone()
+}
+priv fn mail_loaded(a: App,kind: str) -> bool {
+    let v: view AdminView = a.chat.admin
+    v.id != 0 && v.id == a.home.tools.request && v.kind == kind && v.done && v.error.is_empty()
+}
+priv fn mail_request(mut a: App,kind: str,item: u64,time: u64) {
+    let t: view ServerTools = a.home.tools
+    if !current_tools(a,t) || t.scope != server_scope(a.chat) {return}
+    if !a.chat.pending.kind.is_empty() || !a.chat.outbound.is_empty() {a.home.error = "Wait for the server and try again.";return}
+    let q = AdminRequest {session:t.session,id:0,kind:kind.clone()}
+    if kind == "send_mail" {
+        if t.mail.page != "confirm" || !canonical_uid(t.mail.letter.uid) || !valid(t.mail.letter.subject) ||
+           t.mail.letter.text.trim().is_empty() {return}
+        q.body = std.json.encode(t.mail.letter)
+    } else if kind != "inbox" {
+        if !mail_loaded(a,if kind == "read_mail" {"inbox"} else {"read_mail"}) || item == 0 || item > a.chat.admin.records.len() {return}
+        q.snapshot = t.request
+        q.item = item
+    }
+    if !reserve_request(mut a.chat) {a.home.error = a.chat.status.clone();return}
+    q.id = a.chat.sequence
+    let mail_id = if item == 0 {0u64} else {a.chat.admin.records[item-1].key}
+    a.chat.admin = AdminView {id:q.id,kind:kind.clone(),mail_id}
+    a.chat.pending = Outgoing {kind:"action",target:q.kind.clone(),id:q.id,session:q.session,deadline:time+patience(a.chat,false)}
+    a.chat.outbound = std.json.encode(q)
+    a.home.tools.request = q.id
+    mail_page(mut a,"",if kind == "inbox" {WRITE_MAIL} else {MAIL})
+}
+priv fn mail_activate(mut a: App,slot: u64,time: u64) {
+    let t: view ServerTools = a.home.tools
+    let page = t.mail.page.clone()
+    if slot == BACK_HOME {
+        if page == "confirm" {mail_page(mut a,"compose",SLOT_NAME)}
+        else if !page.is_empty() {mail_page(mut a,"",MAIL)}
+        else {close_tools(mut a)}
+        return
+    }
+    if !current_tools(a,t) || t.scope != server_scope(a.chat) {return}
+    if slot == MAIL {
+        a.home.tools.kind = "mail"
+        mail_request(mut a,"inbox",0,time)
+    } else if page == "compose" && slot == SLOT_CONNECT {
+        let letter: view Letter = t.mail.letter
+        if !valid(letter.subject) || letter.subject.len() > 128 || letter.text.trim().is_empty() || letter.text.len() > 1024 {
+            a.home.error = "Enter a subject up to 128 bytes and a message up to 1024 bytes."
+            return
+        }
+        mail_page(mut a,"confirm",BACK_HOME)
+    } else if page == "confirm" && slot == SLOT_CONNECT {
+        if relationship(a.chat,"${a.chat.pin}:${t.mail.letter.uid}") == "blocked" {
+            a.home.error = "Unblock this person before sending a message."
+            return
+        }
+        mail_request(mut a,"send_mail",0,time)
+    }
+    else if page == "delete" && slot == SLOT_CONNECT {mail_request(mut a,"delete_mail",1,time)}
+    else if page == "pick" && slot >= MAIL_TO && slot-MAIL_TO < t.mail.choices.len() {
+        let person = t.mail.choices[slot-MAIL_TO].clone()
+        a.home.tools.mail = MailForm {name:person.name,letter:Letter {uid:person.uid}}
+        mail_page(mut a,"compose",SLOT_NAME)
+    } else if page.is_empty() {
+        if slot == EDIT_MAIL && t.request == a.chat.admin.id && a.chat.admin.kind == "send_mail" &&
+            a.chat.admin.done && !a.chat.admin.error.is_empty() && !t.mail.letter.uid.is_empty() {
+            mail_page(mut a,"compose",SLOT_ADDRESS)
+        } else if slot == WRITE_MAIL {
+            let choices = mail_choices(a)
+            a.home.tools.mail = MailForm {choices}
+            mail_page(mut a,"pick",if a.home.tools.mail.choices.is_empty() {BACK_HOME} else {MAIL_TO})
+        } else if slot >= MAIL_ROW && slot < MAIL_ROW+256 {mail_request(mut a,"read_mail",slot-MAIL_ROW+1,time)}
+        else if mail_loaded(a,"read_mail") && a.chat.admin.records.len() == 1 {
+            let r = a.chat.admin.records[0].clone()
+            if slot == MAIL_DELETE {mail_page(mut a,"delete",BACK_HOME)}
+            else if slot == MAIL_READ {mail_request(mut a,"mark_read",1,time)}
+            else if slot == MAIL_REPLY && canonical_uid(r.uid) && relationship(a.chat,"${a.chat.pin}:${r.uid}") != "blocked" {
+                a.home.tools.mail = MailForm {name:sender_label(a,r),initial_subject:"Re · ${r.title}",letter:Letter {uid:r.uid,subject:"Re · ${r.title}"}}
+                mail_page(mut a,"compose",SLOT_ADDRESS)
+            }
+        }
+    }
+}
+priv fn mail_dialog(mut c: Canvas,mut f: Flow,a: App) needs {Native,std.Unsafe} {
+    let t: view ServerTools = a.home.tools
+    let m: view MailForm = t.mail
+    let v: view AdminView = a.chat.admin
+    let s = sizes(a)
+    tile(mut f,"title",tr(c.lang,"Offline messages"),NO_SLOT,most(f.line,s.heading))
+    home_copy(mut c,mut f,phrase(c.lang,"Kept on {title} until deleted.",["title","${t.title}"]),"copy")
+    if !current_tools(a,t) {
+        home_copy(mut c,mut f,tr(c.lang,"Reconnect to open this inbox."),"error")
+    } else if m.page == "pick" {
+        home_copy(mut c,mut f,tr(c.lang,"Choose a recipient"),"section")
+        if m.choices.is_empty() {home_copy(mut c,mut f,tr(c.lang,"No other people or saved contacts."),"copy")}
+        let seen = Set.new<str>()
+        let ambiguous = Set.new<str>()
+        for p in m.choices {if !seen.insert(p.name.clone()) {let _ = ambiguous.insert(p.name.clone())}}
+        for i in 0..m.choices.len() {
+            let p: view Addressee = m.choices[i]
+            let name = if ambiguous.contains(p.name) {actor(0,p.uid,p.name)} else {p.name.clone()}
+            home_button(mut f,MAIL_TO+i,name,"neutral")
+        }
+    } else if m.page == "compose" || m.page == "confirm" {
+        home_copy(mut c,mut f,phrase(c.lang,"To {name}",["name",m.name.clone()]),"section")
+        if m.page == "confirm" {home_copy(mut c,mut f,phrase(c.lang,"Recipient ID · {uid}",["uid","${m.letter.uid}"]),"copy")}
+        if m.page == "compose" {
+            home_field(mut f,tr(c.lang,"Subject"),tr(c.lang,"Subject"),SLOT_NAME)
+            tile(mut f,"section",tr(c.lang,"Message"),NO_SLOT,f.line)
+            f.y += f.label_gap-f.gap
+            tile(mut f,"field",tr(c.lang,"Write a message"),SLOT_ADDRESS,s.composer+4*f.line)
+            f.y += f.gap
+            home_copy(mut c,mut f,a.editor.error,"error")
+        } else {
+            home_copy(mut c,mut f,m.letter.subject,"section")
+            home_copy(mut c,mut f,m.letter.text,"copy")
+        }
+        home_copy(mut c,mut f,a.home.error,"error")
+        form_pair(mut f,BACK_HOME,if m.page == "compose" {tr(c.lang,"Cancel")} else {tr(c.lang,"Edit")},SLOT_CONNECT,if m.page == "compose" {tr(c.lang,"Review")} else {tr(c.lang,"Send")},false)
+        return
+    } else {
+        if m.page == "delete" && mail_loaded(a,"read_mail") && v.records.len() == 1 {
+            home_copy(mut c,mut f,phrase(c.lang,"Delete “{title}” from this server?",["title","${v.records[0].title}"]),"section")
+            home_copy(mut c,mut f,a.home.error,"error")
+            action_buttons(mut f,tr(c.lang,"Delete"),true)
+            return
+        }
+        if t.request == 0 || v.done {
+            let h = most(f.line+s.tight,s.small_button)
+            let label = if v.kind == "inbox" {tr(c.lang,"Refresh")} else {tr(c.lang,"Inbox")}
+            let left = least(most(s.close_width,column_width(mut c,label,s.body,true)+2*s.btn_small_pad),(f.w-s.gap)/2)
+            let right = least(s.title_width,f.w-s.gap-left)
+            f.items.push(Tile {slot:MAIL,box:area(f.x,f.y,left,h),text:label,kind:"neutral"})
+            f.items.push(Tile {slot:WRITE_MAIL,box:area(f.x+f.w-right,f.y,right,h),text:tr(c.lang,"New message…"),kind:"primary"})
+            f.y += h+s.block
+        }
+        if t.request != 0 && t.request == v.id {
+            if !v.done {home_copy(mut c,mut f,tr(c.lang,"Waiting for the server…"),"copy")}
+            else if !v.error.is_empty() {
+                home_copy(mut c,mut f,v.error,"error")
+                if v.kind == "send_mail" && !m.letter.uid.is_empty() {home_button(mut f,EDIT_MAIL,tr(c.lang,"Edit message"),"neutral")}
+            }
+            else if v.kind == "inbox" {
+                if v.records.is_empty() {home_copy(mut c,mut f,tr(c.lang,"No offline messages."),"copy")}
+                for i in 0..v.records.len() {
+                    tile(mut f,"mail_row","",MAIL_ROW+i,most(s.list_row,2*f.line+s.gap))
+                    f.y -= f.gap
+                }
+                f.y += f.gap
+            } else if v.kind == "read_mail" && v.records.len() == 1 {
+                let r: view AdminItem = v.records[0]
+                home_copy(mut c,mut f,r.title,"section")
+                home_copy(mut c,mut f,phrase(c.lang,"From {sender_label}",["sender_label","${sender_label(a,r)}"]),"copy")
+                home_copy(mut c,mut f,r.note,"body")
+                mail_actions(mut f,a,r)
+            } else {home_copy(mut c,mut f,admin_success(v.kind),"section")}
+        }
+        home_copy(mut c,mut f,a.home.error,"error")
+    }
+    f.x += f.w-s.close_width
+    f.w = s.close_width
+    home_button(mut f,BACK_HOME,if m.page.is_empty() {tr(c.lang,"Close")} else {tr(c.lang,"Back")},"neutral")
+}
+priv fn open_inbox(mut a: App,time: u64) {
+    if mail_total(a.chat) == 0 {return}
+    open_tools(mut a,"server","")
+    if a.home.page == "tools" {tools_activate(mut a,MAIL,time)}
+}
+priv fn mail_total(h: Chat) -> u64 {
+    if h.connected && h.teamspeak {std.num.max(h.mail_count,h.unread_mail.len())} else {0u64}
+}
+priv fn mail_area(a: App,p: Plan) -> Area {
+    let s = sizes(a)
+    area(p.server.x,p.server.y+p.server.h,p.width-s.inset-p.server.x,p.server.h)
+}

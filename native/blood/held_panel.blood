@@ -1,0 +1,96 @@
+namespace sonora
+
+priv fn unavailable_edit(a:App) -> bool {
+    a.chat.teamspeak && a.guard.item.kind == "Draft" && !available_target(a.chat,a.guard.item.key) &&
+        !a.chat.failures.contains(a.guard.item.key) && !a.guard.resend && !a.guard.handling
+}
+priv fn held_panel(a: App) -> bool {
+    a.chat.teamspeak && a.guard.item.kind == "Unassigned input" && a.guard.item.key.starts_with("input/")
+}
+priv fn can_put_back(a: App) -> bool {
+    let v:view Item = a.guard.item
+    if v.route.starts_with("direct/") {
+        let prefix = "direct/${v.session}/"
+        if !v.route.starts_with(prefix) || v.ticket == 0 {return false}
+        let uid = v.route[prefix.len()..v.route.len()].clone()
+        let pos = a.d.people.lookup("1/$uid") ?? {return false}
+        if a.d.entries[pos].ticket != v.ticket {return false}
+    }
+    !v.route.is_empty() && a.chat.session == v.session && a.chat.connected && a.chat.retry.room == 0 &&
+    available_target(a.chat,v.route) && (a.chat.labels.get(v.route) ?? "") == v.audience &&
+    (a.chat.drafts.get(v.route) ?? "").len()+v.body.len() <= 8192 && !a.chat.quotes.contains(v.route)
+}
+priv fn forget_held(mut a: App,i: u64) {
+    a.input.bytes -= a.input.held[i].body.len()
+    let _ = a.input.held.try_remove(i)
+    a.input.sequence += 1
+    a.input.overflow = false
+}
+priv fn put_back(mut a: App) {
+    if !can_put_back(a) {return}
+    let pos = for i in 0..a.input.held.len() {
+        if a.input.held[i].id == a.guard.item.id && a.input.held[i].body == a.guard.item.body {break i}
+    } else {return}
+    let scope = a.guard.item.route.clone()
+    if !open_scope(mut a,scope) {return}
+    let serial = a.chat.serial
+    let draft = a.chat.drafts.get(scope) ?? ""
+    draft.push(a.guard.item.body)
+    save_edit(mut a.chat,scope,draft)
+    if a.chat.serial == serial {return}
+    forget_held(mut a,pos)
+    a.tree = false
+    a.draft_focus = true
+    resume_editing(mut a)
+}
+priv fn held_box(a: App) -> Area {
+    let s = sizes(a)
+    let w = least(if unavailable_edit(a) {480} else {530},a.width-2*s.gap)
+    let h = least(a.height-2*s.gap,2*s.dialog_pad+s.heading+8*s.line+2*s.button+3*s.gap)
+    area((a.width-w)/2,(a.height-h)/2,w,h)
+}
+priv fn held_action(a: App,i: i32) -> Area {
+    let s = sizes(a)
+    if i == 3 {return sheet_close(s,held_box(a))}
+    let b = inset(held_box(a),s.dialog_pad)
+    let actions = guard_actions(a)
+    let count = actions.len().to_i32()-1
+    let pos = for j in 0..actions.len() {if actions[j] == i {break j.to_i32()}} else {0i32}
+    let columns = if count > 2 && b.w < count*110 {2} else {most(1,count)}
+    let w = least(if a.guard.armed {168} else {most(112,s.primary)},(b.w+s.gap)/columns-s.gap)
+    let index = count-1-pos
+    area(b.x+b.w-w-index%columns*(w+s.gap),b.y+b.h-s.button-index/columns*(s.button+s.gap),w,s.button)
+}
+priv fn held_screen(mut c: Canvas,a: App) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    let t = c.theme
+    let v:view Item = a.guard.item
+    let box = held_box(a)
+    let b = inset(box,s.dialog_pad)
+    ui_veil(mut c)
+    ui_dialog(mut c,box)
+    let title = if unavailable_edit(a) {if a.guard.armed {tr(c.lang,"Discard draft?")} else {tr(c.lang,"Unsent draft")}} else if a.guard.armed {tr(c.lang,"Discard all held text?")} else {tr(c.lang,"Held text")}
+    ui_text(mut c,area(b.x,b.y,b.w-s.icon_button,s.heading),title,s.title,true,t.ink,false)
+    let y = b.y+s.heading+s.block
+    let to = if unavailable_edit(a) {v.audience.clone()} else if a.guard.armed {tr(c.lang,"Chat drafts will stay.")} else if v.audience.is_empty() {tr(c.lang,"Destination unknown · Copy to use this text")} else {v.audience.clone()}
+    ui_text(mut c,area(b.x,y,b.w,s.line),to,s.small,false,t.dim,false)
+    y += s.line+s.gap
+    let parts = lines(c.fonts,v.body,b.w)
+    let count = most(1,(held_action(a,guard_actions(a)[0]).y-y-s.line)/s.line).to_u64()
+    let page = review_page(a.guard,parts,count)
+    scrollbar(mut c,a,"review",b.x+b.w+bar_width(a),y,count.to_i32()*s.line,count.to_i32(),page.limit.to_i32(),page.top.to_i32())
+    c.review_page = page
+    let end = std.num.min(parts.len(),page.top+count)
+    for i in page.top..end {
+        let part:view TextLine = parts[i]
+        review_text(mut c,area(b.x,y,b.w,s.line),v.body[part.start..part.end].clone(),false,t.ink)
+        y += s.line
+    }
+    if page.limit != 0 {ui_text(mut c,area(b.x,y,b.w,s.line),local_digits(c.lang,"${page.top+1}–$end / ${parts.len()}"),s.small,false,t.dim,true)}
+    for i in guard_actions(a) {
+        let hit = held_action(a,i)
+        if i == 3 {ui_icon(mut c,hit,"close",tr(c.lang,"Close"),"",a.guard.focus == i);continue}
+        let label = if i == 0 {if !unavailable_edit(a) && a.guard.copied_input == v.id {tr(c.lang,"Done")} else {tr(c.lang,"Next")}} else if i == 1 {tr(c.lang,"Copy")} else if i == 6 {tr(c.lang,"Put back")} else if a.guard.armed {tr(c.lang,"Confirm discard")} else if unavailable_edit(a) {tr(c.lang,"Discard")} else {tr(c.lang,"Discard all")}
+        ui_button(mut c,hit,label,if i == 6 {"primary"} else if i == 2 {"danger"} else {""},a.guard.focus == i)
+    }
+}

@@ -1,0 +1,116 @@
+namespace sonora
+
+priv fn tone_name(i:u8) -> str {
+    ["Flat","Clear voices","Less bass","Night","Custom"][std.num.min(i,4).to_u64()].clone()
+}
+priv fn tone_row(a:App,i:i32) -> Area {
+    let s = sizes(a)
+    let top = settings_top(a,s.button)
+    let h = least(setting_height(a),(a.height-top-4*s.gap-s.button)/7)
+    area(settings_x(a),top+i*h+if i == 6 {s.gap+card_padding(a)} else {0},settings_width(a),h)
+}
+priv fn tone_button(a:App,i:i32) -> Area {
+    let s = sizes(a)
+    if i == 7 {
+        let x = if side_width(a) > 0 {settings_x(a)-s.card_inside} else {s.margin}
+        return area(x-(s.icon_button-s.large_icon)/2,(s.header-s.icon_button)/2,s.icon_button,s.icon_button)
+    }
+    let b = tone_row(a,if i == 0 {0} else {6})
+    let w = least(b.w/2-s.gap,most(170,s.add_width))
+    let h = least(b.h-s.tight,s.button)
+    area(b.x+b.w-w+if i == 6 {s.card_inside} else {0},b.y+(b.h-h)/2,w,h)
+}
+priv fn band_bar(a:App,i:i32) -> Area {
+    let b = tone_row(a,i)
+    let s = sizes(a)
+    let x = b.w/3
+    area(b.x+x,b.y,b.w-x-s.percent-2*s.gap,b.h)
+}
+priv fn equaliser_screen(mut c:Canvas,a:App) needs {Native,std.Unsafe} {
+    settings_page(mut c,a,PAGE_SOUNDS)
+    let t = c.theme
+    let s = sizes(a)
+    let top = tone_row(a,0)
+    settings_rows(mut c,a,top.y,tone_row(a,5).y+top.h)
+    let tone = a.audio.prefs.tone
+    let values = clips.bands(tone)
+    ui_text(mut c,top,tr(c.lang,"Preset"),s.body,true,t.ink,false)
+    ui_button(mut c,tone_button(a,0),"${tr(c.lang,tone_name(tone.preset))}  ›","neutral",a.alerts.row == 0)
+    for i in 1i32..6 {
+        let b = tone_row(a,i)
+        setting_line(mut c,b)
+        let k = (i-1).to_u64()
+        let n = values[k]
+        let rail = band_bar(a,i)
+        ui_text(mut c,b,["100 Hz","350 Hz","1 kHz","3 kHz","9 kHz"][k],s.body,false,t.ink,false)
+        ui_slider(mut c,rail,(n+9)*100/18,a.alerts.row == i,true)
+        ui_text(mut c,area(rail.x+rail.w+s.gap,b.y,s.percent+s.gap,b.h),unit_value(c.lang,"{n} dB","$n"),s.small,false,t.dim,true)
+    }
+    ui_button(mut c,tone_button(a,6),tr(c.lang,"Test sound"),if a.audio.prefs.sound {"neutral"} else {"disabled"},a.alerts.row == 6)
+    let note = if !a.audio.prefs.sound {tr(c.lang,"Turn on sound to listen.")} else if a.alerts.silent {tr(c.lang,"Check your playback device.")} else {tr(c.lang,"Moving a band switches to Custom.")}
+    let b = tone_row(a,6)
+    ui_text(mut c,area(b.x-s.card_inside,b.y+b.h,b.w+2*s.card_inside,s.line),note,s.small,false,t.dim,false)
+}
+priv fn tone_change(mut a:App,i:i32,n:i32) {
+    a.alerts.row = i
+    if i == 7 {a.alerts.page = "sounds";a.alerts.row = 13;return}
+    if i == 6 {a.audio.audition = a.audio.prefs.sound;return}
+    let t = a.audio.prefs.tone
+    if i == 0 {t.preset = ((t.preset.to_i32()+5+n)%5).to_u8()}
+    else {
+        let b = clips.bands(t)
+        b[(i-1).to_u64()] = std.num.clamp(n,-9,9)
+        t = clips.Tone {even:t.even,preset:4,bass:b[0],warm:b[1],mid:b[2],presence:b[3],high:b[4]}
+    }
+    a.audio.prefs.tone = t
+    a.audio.save = true
+    audio_command(mut a.audio,"gain",true)
+}
+priv fn band_drag(mut a:App,i:i32,x:i32) {
+    let b = band_bar(a,i)
+    tone_change(mut a,i,((x-b.x)*18+b.w/2)/most(1,b.w)-9)
+}
+priv fn tone_click(mut a:App,x:i32,y:i32) {
+    for i in [0i32,6,7] {if tone_button(a,i).has(x,y) {tone_change(mut a,i,1);return}}
+    for i in 1i32..6 {
+        if band_bar(a,i).has(x,y) {a.audio.drag = i;band_drag(mut a,i,x);return}
+    }
+}
+priv fn tone_key(mut a:App,key:str,shift:bool) {
+    let i = a.alerts.row
+    if key == "Escape" {tone_change(mut a,7,0)}
+    else if key == "P" {tone_change(mut a,6,0)}
+    else if key == "Tab" || key == "Up" || key == "Down" {a.alerts.row = (i+if key == "Up" || shift {7} else {1})%8}
+    else if key == "Return" || key == "Space" || key == "Left" || key == "Right" {
+        let delta = if key == "Left" {-1i32} else {1}
+        if i >= 1 && i <= 5 {
+            let b = clips.bands(a.audio.prefs.tone)
+            tone_change(mut a,i,b[(i-1).to_u64()]+delta)
+        } else {tone_change(mut a,i,delta)}
+    }
+}
+
+// Generate the audition on the UI thread, never in the render loop.
+priv fn tone_preview(mut a:App,mut player:Player,t:u64) needs {Chime,std.Unsafe} {
+    if !a.audio.audition {
+        if !a.audio.prefs.sound || t >= player.close_at {close_player(mut player)}
+        return
+    }
+    a.audio.audition = false
+    close_player(mut player)
+    if !a.audio.prefs.sound {return}
+    let pcm = Vec.new<i16>()
+    let o = clips.Output {}
+    for block in 0..60 {
+        let buf = [0i32;960]
+        let hz = [100u64,350,1000,3000,9000][block/12]
+        for j in 0..960 {
+            let pos = block%12*960+j
+            let env = std.f64.sin(pos.to_f64()*3.141592653589793/11520.0)
+            buf[j] = (env*30.0*a.audio.prefs.output_gain.to_f64()*std.f64.sin((pos*hz).to_f64()*6.283185307179586/48000.0)).to_i32()
+        }
+        clips.process(mut o,a.audio.prefs.tone,mut buf,1)
+        for x in buf {pcm.push(x.to_i16())}
+    }
+    a.alerts.silent = !play_samples(mut player,a.audio.prefs.output,0,0,t,move pcm)
+}

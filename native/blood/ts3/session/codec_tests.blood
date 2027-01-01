@@ -1,0 +1,23 @@
+namespace ts3session
+
+test "command values round trip without introducing fields, records or commands" {
+    let original = "あ 😺/\\ |x=y\n\r\t"
+    assert escape(original) == "あ\\s😺\\/\\\\\\s\\px=y\\n\\r\\t"
+    assert unescape(escape(original))? == original
+    let cmd = parse("channellist cid=1 channel_name=A\\sB flag|cid=2 channel_name=x=y")?
+    assert cmd.rows.len() == 2 && get(cmd.rows[0],"channel_name") == "A B"
+    assert get(cmd.rows[1],"channel_name") == "x=y" && cmd.rows[0].fields.contains("flag")
+}
+
+test "reject malformed command framing and duplicate fields" {
+    for s in ["", " a", "x ", "a  k", "a |", "a k|", "a k||v", "a k=1 k", "a v=\\z",
+              "a v=\\", "a v=\n", "a v=\r", "a v=\0", "a /x"] {
+        let _ = parse(s) ?? { continue }
+        assert false
+    }
+    let data = std.bytes.Bytes.new()
+    data.push_str("x k=")
+    data.push_byte(255)
+    let _ = parse(data) ?? { return }
+    assert false
+}

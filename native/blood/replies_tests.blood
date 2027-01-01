@@ -1,0 +1,83 @@
+namespace sonora
+test "reply is visible plain text, preserves the existing draft and survives failure" {
+    provide {Unicode,Native} {
+        let a = message_fixture()?
+        let scope = chat_scope(a.chat)
+        save_edit(mut a.chat,scope,"**Yes**")
+        a.messages.version = draft_version(a)
+        a.messages.start = MessagePoint {number:3}
+        message_modal(mut a,"chat_menu")
+        message_command(mut a,"Reply")
+        assert a.chat.drafts.get(scope)? == "> Sam: two\n**Yes**" && a.chat.outbound.is_empty()
+        send_chat(mut a.chat,1,false)
+        let q = std.json.decode<Send>(a.chat.outbound)?
+        assert q.body == "> Sam: two\n[b]Yes[/b]"
+        assert a.chat.posts[3].body == "Sam: two\nYes"
+        fail_request(mut a.chat,"Denied",false)
+        let failed = a.chat.failures.get(scope)?
+        assert failed.body == "> Sam: two\n**Yes**"
+    }
+}
+test "reply cancellation is scoped to the displayed revision" {
+    provide {Unicode,Native} {
+        let a = message_fixture()?
+        let scope = chat_scope(a.chat)
+        save_edit(mut a.chat,scope,"> Sam: hello\nMy draft")
+        a.chat.quotes.insert(scope.clone(),"> Sam: hello\n")
+        a.messages.reply_version = draft_version(a)
+        let b = reply_close(reply_box(a,plan(a)))
+        assert remove_quote(mut a,b.x,b.y) && a.chat.drafts.get(scope)? == "My draft"
+        save_edit(mut a.chat,scope,"> Alex: new\nChanged")
+        assert !remove_quote(mut a,b.x,b.y)
+        a.input.await_intent = true
+        a.messages.start = MessagePoint {number:1}
+        a.messages.version = draft_version(a)
+        message_modal(mut a,"chat_menu")
+        message_command(mut a,"Reply")
+        assert a.chat.drafts.get(scope)? == "> Alex: new\nChanged"
+    }
+}
+test "reply clips a long UTF-8 excerpt and cannot inject a tag or extra line" {
+    let p = Post {author:"[url=x]Sam\n",body:"*test* 🚀".repeat(90),at:0,scope:""}
+    let line = quote_line(p)
+    assert line.len() <= 300 && line.ends_with("…") && !line.contains("[") && !line.contains("\n")
+    assert format_send("$line\n*ok*") == "$line\n[i]ok[/i]"
+}
+test "composer exposes only the reply body and repeated Reply replaces its excerpt" {
+    provide {Unicode,Native} {
+        let a = message_fixture()?
+        let scope = chat_scope(a.chat)
+        save_edit(mut a.chat,scope,"Keep")
+        a.messages.version = draft_version(a)
+        a.messages.start = MessagePoint {number:3}
+        message_modal(mut a,"chat_menu")
+        message_command(mut a,"Reply")
+        let _ = bind_editor(mut a)
+        assert current_text(a) == "Keep" && a.editor.caret == 4
+        replace_text(mut a," this")
+        assert a.chat.drafts.get(scope)? == "> Sam: two\nKeep this"
+        a.messages.version = draft_version(a)
+        a.messages.start = MessagePoint {number:1}
+        message_modal(mut a,"chat_menu")
+        message_command(mut a,"Reply")
+        assert a.chat.drafts.get(scope)? == "> Sam: one 🚀\nKeep this"
+        assert composer_words(a.chat) == "Keep this"
+        save_edit(mut a.chat,scope,"> Sam: plain paste\nwords")
+        assert composer_words(a.chat) == "> Sam: plain paste\nwords"
+    }
+}
+test "person menu follows the same ticket across roster changes and closes on replacement" {
+    provide {Unicode} {
+        let a = tools_fixture()?
+        close_tools(mut a)
+        let row = chat_row(a,1)
+        context_at(mut a,row.x+72,row.y+1)
+        assert a.guard.mode == "menu" && !close_stale_menu(mut a)
+        a.chat.roster += 1
+        assert close_stale_menu(mut a) && a.guard.mode == "menu" && current_menu(a,a.guard.menu)
+        let i = a.d.people.get("1/${a.guard.menu.uid}")?
+        a.d.entries[i].ticket += 1
+        a.chat.roster += 1
+        assert close_stale_menu(mut a) && a.guard.mode.is_empty() && a.chat.outbound.is_empty()
+    }
+}

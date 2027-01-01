@@ -1,0 +1,379 @@
+namespace sonora
+struct Editor {
+    transient:str = "", pre_cursor:u64 = NO_SLOT, pre_end:u64 = NO_SLOT,
+    mention_space:u64 = 0,
+    restored: bool = false, ready: DisplayedDraft = DisplayedDraft {},
+    shown_since: u64 = 0,
+    viewport: u64 = 0, saved_view: u64 = 0, line: u64 = 0, affinity: i32 = -1,
+    press_x: i32 = 0, press_y: i32 = 0,
+    ime_x: i32 = -1, ime_y: i32 = -1, ime_h: i32 = 0, dragging: bool = false, owner: str = "", caret: u64 = 0, anchor: u64 = 0,
+    active: bool = false, reset: bool = false, error: str = "", escape: bool = false,
+    previous: str = "", saved: u64 = 0, selection: u64 = 0
+}
+priv fn owner(a: App) -> str {
+    if a.privacy || a.discard {return ""}
+    if a.focused && a.guard.mode == "files" && file_input(a.files.form) && a.files.pending.is_empty() {return "files"}
+    if a.focused && a.guard.mode == "chat_emoji" {return "picker"}
+    if a.focused && a.guard.mode == "find" && a.finder.confirm.is_empty() && !inbox_active(a) && a.finder.messages.page != "privacy" && !a.finder.messages.detail {return "find"}
+    if !a.focused || !a.guard.mode.is_empty() { return "" }
+    if a.manager {
+        if server_page(a) {return server_owner(a)}
+        if a.chat.kind == "past" {return if hidden_draft(a) {""} else {offline_key(a)}}
+        if a.d.entries.is_empty() {
+            if !a.start.primary && !a.chat.connecting && !a.chat.address.is_empty() { return "name" }
+        } else if (a.draft_focus || tree_typing(a)) && !hidden_draft(a) { return "chat/${a.chat.session}/${chat_scope(a.chat)}" }
+    } else {
+        if a.search.open { return "search" }
+        if a.draft_focus { return "r/${a.d.entries[a.d.current].row.key}" }
+    }
+    ""
+}
+priv fn current_text(a: App) -> str {
+    if a.editor.owner.starts_with("offline/") {return offline_words(a)}
+    if a.editor.owner == "files" {return a.files.value.clone()}
+    if a.editor.owner == "picker" {return a.picker.query.clone()}
+    if a.editor.owner.is_empty() { return "" }
+    if a.editor.owner == "find" {return a.finder.query.clone()}
+    if a.editor.owner == "home/subject" {return a.home.tools.mail.letter.subject.clone()}
+    if a.editor.owner == "home/letter" {return a.home.tools.mail.letter.text.clone()}
+    if a.editor.owner.starts_with("home/policy/") {return policy_text(a.home.tools.policy,a.start.slot)}
+    if a.editor.owner.starts_with("home/form/") {return form_value(a.home.tools,a.start.slot)}
+    if a.editor.owner == "home/quick" {return a.home.quick.clone()}
+    if a.editor.owner == "home/address" { return a.home.address.clone() }
+    if a.editor.owner == "home/local_name" {return a.home.start_in.alias.clone()}
+    if a.editor.owner == "home/alias" {return a.home.book.value.alias.clone()}
+    if a.editor.owner == "home/note" {return a.home.book.value.note.clone()}
+    if a.editor.owner == "home/action" {return a.home.tools.value.clone()}
+    if a.editor.owner == "home/password" {return a.home.password.value.clone()}
+    if a.editor.owner == "home/file" {return a.home.identity.file.clone()}
+    if a.editor.owner == "home/name" { return a.home.name.clone() }
+    if a.editor.owner == "home/search" { return a.home.query.clone() }
+    if a.editor.owner == "name" { return a.chat.name.clone() }
+    if a.editor.owner == "address" { return a.chat.address.clone() }
+    if a.editor.owner == "search" { return a.search.query.clone() }
+    if a.manager { return composer_words(a.chat) }
+    a.d.drafts.get(a.editor.owner) ?? ""
+}
+priv fn bind_editor(mut a: App) -> bool {
+    let next = owner(a)
+    let change = next != a.editor.owner
+    if !change && !a.editor.reset {
+        if a.editor.caret > 0 || a.editor.anchor > 0 {
+            let text = current_text(a)
+            if a.editor.caret > text.len() || a.editor.anchor > text.len() {
+                a.editor.caret = text.len()
+                a.editor.anchor = text.len()
+            }
+        }
+        return false
+    }
+    if change {
+        if next != a.input.selected {a.input.selected_at = 0}
+        a.finder.focus_time = 0
+        a.suggest_scan = 0
+        if !a.suggest.field.is_empty() {a.suggest = Suggestions {}}
+        depart_draft(mut a)
+    }
+    a.chat.preedit = ""
+    a.editor.mention_space = 0
+    a.editor.reset = false
+    if change {
+        a.editor.dragging = false
+        if !a.editor.owner.is_empty() && a.editor.owner != "search" && a.editor.owner != "picker" && a.editor.owner != "find" && a.editor.owner != "files" {
+            a.editor.previous = a.editor.owner.clone()
+            a.editor.saved_view = a.editor.viewport
+            a.editor.saved = a.editor.caret
+            a.editor.selection = a.editor.anchor
+        }
+        a.editor.owner = next.clone()
+        a.input.waiting = next.starts_with("chat/")
+        let returning = next.starts_with("chat/") && displayed_draft(a)
+        if next.starts_with("chat/") && !returning {a.editor.restored = a.chat.drafts.contains(chat_scope(a.chat))}
+        if next.starts_with("chat/") && !returning {a.editor.ready = DisplayedDraft {}}
+        a.editor.error = ""
+        a.save_error = false
+        let text = current_text(a)
+        let restore = a.editor.owner == a.editor.previous
+        a.editor.affinity = -1
+        a.editor.viewport = if restore {a.editor.saved_view} else {0u64}
+        a.editor.caret = if restore { text.floor_char_boundary(std.num.min(text.len(),a.editor.saved)) } else { text.len() }
+        a.editor.anchor = if restore { text.floor_char_boundary(std.num.min(text.len(),a.editor.selection)) } else { text.len() }
+        if next == "find" && search_window(a) {
+            if a.finder.restore_cursor is .Some(pos) {
+                a.editor.caret = text.floor_char_boundary(std.num.min(pos,text.len()))
+                a.editor.anchor = a.editor.caret
+                a.finder.restore_cursor = .None
+            }
+        }
+        if next == "home/name" && a.home.prefilled {
+            a.editor.anchor = 0
+            a.editor.caret = text.len()
+            a.home.prefilled = false
+        }
+    }
+    restore_add_caret(mut a)
+    true
+}
+priv fn sync_editor(mut a: App,win: u64) needs { Native } {
+    let field = short_target(a)
+    if !field.is_empty() || !a.editor.transient.is_empty() {
+        if field == a.editor.transient && !a.editor.reset {return}
+        depart_draft(mut a)
+        mark_queue(mut a.input)
+        let _ = Native.cancel(win)
+        let _ = Native.stop_text(win)
+        a.editor.ime_x = -1
+        a.editor.transient = field.clone()
+        a.chat.preedit = ""
+        a.editor.active = !field.is_empty()
+        a.editor.reset = !a.editor.active
+        a.input.suspended = true
+        if a.editor.active {let _ = Native.start(win);return}
+    }
+    if !a.guard.mode.is_empty() && a.guard.mode != "chat_emoji" && a.guard.mode != "find" && a.guard.mode != "files" &&
+       !(a.guard.mode == "appearance" && a.guard.language_row >= 0) {
+        depart_draft(mut a)
+        a.editor.dragging = false
+        if a.editor.active {
+            a.input.suspended = true
+            mark_queue(mut a.input)
+            let _ = Native.cancel(win)
+            let _ = Native.stop_text(win)
+            a.editor.active = false
+        }
+        return
+    }
+    let previous = a.editor.active
+    if !bind_editor(mut a) && previous == a.focused { return }
+    if a.input.suspended && a.focused && a.editor.owner.starts_with("chat/") { a.input.waiting = true }
+    if a.editor.shown_since != 0 { seal_input(mut a.input) }
+    if previous || a.input.suspended { mark_queue(mut a.input); a.input.suspended = false }
+    a.editor.active = a.focused
+    let _ = Native.cancel(win)
+    let _ = Native.stop_text(win)
+    // SDL generates key text while pumping events, before Ctrl+K or Tab
+    // has been dispatched. Keep text generation active in the focused
+    // window. text_event rejects input without an explicit editor.
+    if a.focused { let _ = Native.start(win) }
+    a.editor.ime_x = -1
+}
+// SDL expects window coordinates. Updating the candidate rectangle should
+// not tear down the input session or cancel its current composition.
+priv fn position_ime(mut a: App,c: Canvas,win: u64) needs { Native } {
+    if !a.editor.active || (a.editor.owner.is_empty() && a.editor.transient.is_empty()) || c.caret_x < 0 { return }
+    let w = 0i32
+    let h = 0i32
+    if !Native.logical_size(win,mut w,mut h) || w <= 0 || h <= 0 { return }
+    let x = screen_x(c,c.caret_x,2)*w/c.width
+    let y = c.caret_y*h/c.height
+    let height = most(1,c.caret_h*h/c.height)
+    if a.editor.ime_x == x && a.editor.ime_y == y && a.editor.ime_h == height { return }
+    if Native.text_area(win,[x,y,2,height],0) {
+        a.editor.ime_x = x
+        a.editor.ime_y = y
+        a.editor.ime_h = height
+    }
+}
+priv fn replace_text(mut a: App,insert: str) needs { Unicode } {
+    if a.editor.owner.is_empty() || owner(a) != a.editor.owner { return }
+    if a.editor.owner == "picker" {return}
+    let previous_revision = edit_revision(a)
+    if !a.extra.replaying && insert == ":" && complete_emoji(mut a) {return}
+    let text = current_text(a)
+    let lo = std.num.min(a.editor.anchor,a.editor.caret)
+    let hi = std.num.max(a.editor.anchor,a.editor.caret)
+    if hi > text.len() { return }
+    // Only the separator supplied by completion can be replaced.
+    if lo > 0 && lo == hi && lo == a.editor.mention_space && text.byte(lo-1) == 32 &&
+        !insert.is_empty() && mention_punctuation(insert,0) {lo -= 1}
+    a.editor.mention_space = 0
+    let value = text[0..lo].clone()
+    value.push(insert)
+    value.push(text[hi..text.len()].clone())
+    if value.contains("\0") || value.len() > 8192 { a.editor.error = "Edit refused. Maximum 8192 bytes."; return }
+    let next = lo+insert.len()
+    // Inserting before a combining mark can merge previously separate
+    // graphemes. Reconcile the insertion point before moving the value.
+    if next > 0 && next < value.len() && value.byte(next) >= 128 {
+        let start = std.text.prev_grapheme(value,next)
+        next = std.text.next_grapheme(value,start)
+    }
+    if a.editor.owner.starts_with("offline/") {
+        if !store_offline(mut a,value) {a.editor.error = "Draft storage full.";return}
+    } else if a.editor.owner == "files" {
+        if value.len() > 4096 || value.contains("\n") || value.contains("\r") {return}
+        a.files.focus = -1
+        a.files.browse = false
+        a.files.submit = false
+        a.files.value = value
+        a.files.error = ""
+    } else if a.editor.owner == "find" {
+        let limit = if search_window(a) {512u64} else {64u64}
+        if std.text.char_count(value) > limit || value.contains("\n") || value.contains("\r") {a.editor.error = phrase(a.lang,"Use one line up to {count} characters.",["count",number_text(a.lang,limit)]); return}
+        a.finder.tag_focus = false
+        a.finder.messages.focus = -1
+        a.finder.query = value
+        a.finder.pending = true
+    } else if a.editor.owner == "home/subject" || a.editor.owner == "home/letter" {
+        let subject = a.editor.owner == "home/subject"
+        if (subject && value.contains("\n")) || value.contains("\r") || value.len() > (if subject {128u64} else {1024u64}) {
+            a.editor.error = if subject {"Use a single line up to 128 bytes."} else {"Shorten the message to 1024 bytes."}
+            return
+        }
+        if subject {a.home.tools.mail.letter.subject = value}
+        else {a.home.tools.mail.letter.text = value}
+        a.home.error = ""
+    } else if a.editor.owner.starts_with("home/policy/") {
+        if !policy_replace(mut a,value) {return}
+    } else if a.editor.owner.starts_with("home/form/") {
+        if a.editor.owner != "home/form/${a.start.slot}" || value.contains("\n") || value.contains("\r") {a.editor.error = "Use a single line.";return}
+        set_form_value(mut a.home.tools,a.start.slot,value)
+        a.home.error = ""
+    } else if a.editor.owner.starts_with("home/") {
+        let address = a.editor.owner == "home/address" || a.editor.owner == "home/quick"
+        if value.contains("\n") || value.contains("\r") || value.len() > (if address || a.editor.owner == "home/file" {1024u64} else if a.editor.owner == "home/password" || a.editor.owner == "home/action" || a.editor.owner == "home/note" {256u64} else {64u64}) {
+            a.editor.error = "Use a shorter, single line value."
+            return
+        }
+        if a.editor.owner == "home/quick" {a.home.quick = value}
+        else if address {
+            a.home.address = value
+            if !a.home.invite.ask_address {a.home.invite = Invitation {}}
+            a.chat.changed = false
+        }
+        else if a.editor.owner == "home/local_name" {a.home.start_in.alias = value}
+        else if a.editor.owner == "home/alias" {a.home.book.value.alias = value}
+        else if a.editor.owner == "home/note" {a.home.book.value.note = value}
+        else if a.editor.owner == "home/action" {a.home.tools.value = value}
+        else if a.editor.owner == "home/password" {a.home.password.value = value}
+        else if a.editor.owner == "home/file" {a.home.identity.file = value}
+        else if a.editor.owner == "home/search" { a.home.query = value; a.home.revision += 1 }
+        else { a.home.name = value }
+        a.home.error = ""
+        if a.home.page != "add" {a.home.attempt = false}
+    } else if a.editor.owner == "search" {
+        if std.text.char_count(value) > 64 || value.contains("\n") { a.editor.error = "Search limit is 64 characters."; return }
+        a.search.query = value
+        reload(mut a,0,false)
+    } else if a.editor.owner == "name" {
+        if value.len() > 64 || value.contains("\n") { a.editor.error = "Name limit is 64 bytes."; return }
+        a.chat.name = value
+        if a.chat.teamspeak { a.chat.status = "" }
+        if a.chat.status == NAME_WARNING && valid_display_name(a.chat.name) { a.chat.status = "" }
+    } else if a.editor.owner == "address" {
+        if value.len() > 300 || value.contains("\n") { a.editor.error = "That address is too long."; return }
+        a.chat.address = value
+        a.chat.status = ""
+        a.chat.changed = false
+    } else if a.manager {
+        let scope = chat_scope(a.chat)
+        if !a.chat.drafts.contains(scope) && a.chat.drafts.len() >= 128 { a.editor.error = "Draft storage full."; return }
+        if !save_words(mut a.chat,value) {a.editor.error = "Edit refused. Maximum 8192 bytes.";return}
+        if a.chat.connected && a.chat.pending.kind.is_empty() { a.chat.status = "" }
+    } else {
+        store(mut a.d,a.editor.owner,value) ?? { a.editor.error = "Draft storage full."; return }
+    }
+    if a.editor.owner != "home/password" {
+        log_step(mut a,history_key(a),text,current_text(a),lo,hi,previous_revision,edit_revision(a))
+    }
+    if a.editor.owner.starts_with("home/") && !a.home.page.is_empty() && !a.home.identity.mode.starts_with("backup_") {a.unsaved = true;a.discard = false}
+    a.editor.error = ""
+    a.editor.dragging = false
+    a.editor.affinity = -1
+    if hi <= a.editor.viewport { a.editor.viewport = a.editor.viewport-(hi-lo)+insert.len() }
+    else if lo < a.editor.viewport { a.editor.viewport = lo }
+    a.editor.caret = next
+    a.editor.anchor = a.editor.caret
+}
+priv fn clipboard_text(mut e: Editor) -> str needs { Native,std.Unsafe } {
+    let p = Native.paste()
+    if p == 0 { return "" }
+    let buf = std.bytes.Bytes.new()
+    for i in 0..8193 {
+        let v = byte_at(p+i)
+        if v == 0 { break }
+        buf.push_byte(v)
+    }
+    Native.free_text(p)
+    if buf.len() > 8192 { e.error = "Paste exceeds 8192 bytes."; return "" }
+    let value = buf.to_str() ?? {return ""}
+    value
+}
+priv fn edit_key(mut a: App,key: str,shift: bool) -> bool needs { Native,std.Unsafe,Unicode } {
+    if a.editor.owner == "home/quick" && a.start.slot != SLOT_ADDRESS {return false}
+    if a.editor.owner.is_empty() || (hidden_draft(a) && a.editor.owner != "find" && a.editor.owner != "files") { return false }
+    let text = current_text(a)
+    let at = a.editor.caret
+    let lo = std.num.min(at,a.editor.anchor)
+    let hi = std.num.max(at,a.editor.anchor)
+    if hi > text.len() { return true }
+    if a.lang.rtl && visual_move(mut a.editor,a.arrow_stops,text,key,shift) {
+        a.editor.dragging = false
+        return true
+    }
+    if key != "Copy" { a.editor.affinity = -1; a.editor.dragging = false }
+    if key == "Undo" || key == "Redo" {
+        if key == "Redo" {restore_edit(mut a,true)} else {undo_edit(mut a)}
+        return true
+    }
+    if key.starts_with("Word") {word_command(mut a,key,shift);return true}
+    if key == "Select" { a.editor.anchor = 0; a.editor.caret = text.len(); return true }
+    if key == "Copy" || key == "Cut" {
+        if a.editor.owner == "home/password" {return true}
+        if hi > lo {
+            provide { std.mem.Arena } {
+                let v = std.ffi.CStr.from_str(text[lo..hi].clone()) ?? {return true}
+                if !Native.copy(v) { a.editor.error = "Copy failed."; return true }
+                feedback(mut a,"Copied")
+            }
+            if key == "Cut" { replace_text(mut a,"") }
+        }
+        return true
+    }
+    if key == "Paste" {
+        if paste_picture(mut a) {return true}
+        let value = clipboard_text(mut a.editor)
+        if stage_uris(mut a,value,false) {return true}
+        if (a.editor.owner == "home/address" || a.editor.owner == "home/quick" ||
+            (a.editor.owner == "home/name" && (a.home.page == "add" || (a.home.page.is_empty() && welcome_fields(a))))) &&
+            invite_url(value.trim()) {
+            if a.home.page == "bookmark" {replace_text(mut a,plain_address(value));return true}
+            review_invitation(mut a,value)
+            return true
+        }
+        if a.editor.owner == "home/letter" {value = value.replace("\r\n","\n").replace("\r","\n")}
+        // Copied addresses often end in a line break.
+        if a.editor.owner == "address" || a.editor.owner == "home/address" || a.editor.owner == "home/quick" { value = value.trim().clone() }
+        if !value.is_empty() { replace_text(mut a,value) }
+        return true
+    }
+    if key == "Return" && (a.editor.owner == "home/letter" || (policy_typing(a) && (a.start.slot == POLICY_INPUT+1 || a.start.slot == POLICY_INPUT+2))) {
+        replace_text(mut a,"\n")
+        return true
+    }
+    if key == "Return" && shift && !server_page(a) && a.editor.owner != "name" && a.editor.owner != "address" && a.editor.owner != "search" && a.editor.owner != "picker" {
+        replace_text(mut a,"\n")
+        return true
+    }
+    if key == "Backspace" || key == "Delete" {
+        if hi == lo {
+            a.extra.batch = EditBatch {kind:key.clone(),stamp:now()}
+            if key == "Backspace" && at > 0 { a.editor.anchor = std.text.prev_grapheme(text,at) }
+            if key == "Delete" && at < text.len() { a.editor.anchor = std.text.next_grapheme(text,at) }
+        }
+        replace_text(mut a,"")
+        a.extra.batch = EditBatch {}
+        return true
+    }
+    if key == "Home" { a.editor.caret = 0 }
+    else if key == "End" { a.editor.caret = text.len() }
+    else if key == "Left" {
+        if !shift && hi > lo { a.editor.caret = lo }
+        else if at > 0 { a.editor.caret = std.text.prev_grapheme(text,at) }
+    } else if key == "Right" {
+        if !shift && hi > lo { a.editor.caret = hi }
+        else if at < text.len() { a.editor.caret = std.text.next_grapheme(text,at) }
+    } else { return false }
+    if !shift { a.editor.anchor = a.editor.caret }
+    true
+}

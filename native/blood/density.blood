@@ -1,0 +1,263 @@
+namespace sonora
+// Design dimensions are logical pixels. Canvas and App keep the same
+// preference so the renderer and hit tests can look up identical sizes.
+struct UiSizes {
+    inbox_width:i32 = 620, ask_max:i32 = 480, key_row:i32 = 40,
+    frame:i32 = 8, min_chat:i32 = 600, dock_ear:i32 = 24, tile_min:i32 = 300, tile_height:i32 = 132,
+    menu_inside:i32 = 10, card_inside:i32 = 24, intro_max:i32 = 720, date_lead:i32 = 40,
+    row_pad: i32 = 12, row_space: i32 = 1, card_pad: i32 = 8, section_before: i32 = 40, section_after: i32 = 12,
+    rail: i32 = 64, side: i32 = 264, details: i32 = 304, side_large: i32 = 304,
+    details_large: i32 = 344, header: i32 = 48, link: i32 = 52, self_row: i32 = 56,
+    pad: i32 = 16, margin: i32 = 24, inset: i32 = 8, large_icon: i32 = 20,
+    indent: i32 = 28, page_pad: i32 = 32, panel_gap: i32 = 24, block: i32 = 16,
+    group_gap: i32 = 16, menu_pad: i32 = 6, row: i32 = 32, group: i32 = 28,
+    here: i32 = 4, find: i32 = 32, list_row: i32 = 56, opt: i32 = 64,
+    menu_row: i32 = 32, avatar: i32 = 20, message: i32 = 40, face_gap: i32 = 12,
+    dock_avatar: i32 = 36, profile: i32 = 72, rail_badge: i32 = 40, rail_gap: i32 = 10,
+    badge: i32 = 20, msg_gap: i32 = 14, run_gap: i32 = 2,
+    stamp: i32 = 40, name_col: i32 = 0, max_message: i32 = 960, composer: i32 = 52,
+    comp_pad: i32 = 16, comp_gap: i32 = 24, banner: i32 = 40, button: i32 = 36,
+    btn_pad: i32 = 16, small_button: i32 = 30, btn_small_pad: i32 = 12, icon_button: i32 = 32,
+    voice_button: i32 = 36, field: i32 = 40, field_pad: i32 = 12, item: i32 = 6,
+    knob: i32 = 16, menu: i32 = 256, menu_head: i32 = 52, dialog: i32 = 480,
+    dialog_pad: i32 = 24, gutter: i32 = 12, label: i32 = 232, col_nick: i32 = 144,
+    col_visit: i32 = 168, col_action: i32 = 92, page_max: i32 = 1040, fact: i32 = 112,
+    fact_gap: i32 = 8, body: i32 = 14, line: i32 = 20, msg: i32 = 15,
+    msg_line: i32 = 22, small: i32 = 12, sub: i32 = 16, title: i32 = 22,
+    heading: i32 = 28, row_radius: i32 = 6, radius: i32 = 8, card_radius: i32 = 12,
+    rail_radius: i32 = 12, logo: i32 = 28, caption: i32 = 16, icon: i32 = 16,
+    badge_wide: i32 = 30, gap: i32 = 8, tight: i32 = 4, join: i32 = 72,
+    review: i32 = 76, retry: i32 = 96, code: i32 = 76, tag: i32 = 28,
+    marker: i32 = 3, switch_w: i32 = 36, switch_h: i32 = 20, switch_hit: i32 = 44,
+    latest: i32 = 120, max_indent: i32 = 84, primary: i32 = 98, dot: i32 = 2,
+    hair: i32 = 1, focus: i32 = 2, narrow_name: i32 = 80, head_line: i32 = 24,
+    joined: i32 = 56, percent: i32 = 52, source_width: i32 = 560, add_width: i32 = 124,
+    list_full: i32 = 640, list_actions: i32 = 520, list_short: i32 = 440, welcome: i32 = 210,
+    panel_min: i32 = 280, title_width: i32 = 180, max_form: i32 = 504, voice_max: i32 = 760, voice_label: i32 = 112,
+    voice_stack: i32 = 620, voice_step: i32 = 72, level_h: i32 = 24, close_width: i32 = 100, result_h: i32 = 58
+}
+const LARGE: i32 = 1920
+const NARROW: i32 = 720
+const DETAILS_WIDTH: i32 = 1100
+const SHORT: i32 = 480
+const MAX_LINES: i32 = 8
+const EDIT_INSET: i32 = 32
+const SEND_SPACE: i32 = 46
+const CHECK_LANE: i32 = 34
+const RECOVERY_WRAP: i32 = 520
+const RELAY_TOP: i32 = 96
+priv fn density(compact: bool) -> UiSizes {
+    if !compact {return UiSizes {}}
+    UiSizes {
+        inbox_width:520,key_row:32,
+        frame:4, dock_ear:20, voice_max:680, menu_inside:8, card_inside:16, intro_max:600, date_lead:32,
+        row_pad:8, row_space:1, card_pad:4, section_before:28, section_after:8,
+        rail:48, side:216, details:248, side_large:240, details_large:288, header:40,
+        link:40, self_row:36, pad:12, margin:16, inset:4, large_icon:16,
+        indent:24, page_pad:20, panel_gap:16, block:12, group_gap:8, menu_pad:4,
+        row:24, group:24, here:2, find:24, list_row:32, opt:44,
+        menu_row:24, avatar:16, message:24, face_gap:8, dock_avatar:24, profile:48,
+        rail_badge:32, rail_gap:6, badge:16, msg_gap:0, run_gap:0,
+        stamp:40, name_col:112, max_message:960, composer:36, comp_pad:12, comp_gap:12,
+        banner:32, button:28, btn_pad:12, small_button:24, btn_small_pad:8, icon_button:28,
+        voice_button:28, field:32, field_pad:8, item:4, knob:12, menu:216,
+        menu_head:36, dialog:400, dialog_pad:16, gutter:8, label:176, col_nick:112,
+        col_visit:152, col_action:80, fact:96, fact_gap:4, line:18,
+        msg:14, msg_line:18, sub:14, title:18, heading:24, row_radius:4,
+        radius:6, card_radius:8, rail_radius:8, logo:24, badge_wide:26, join:60,
+        review:68, retry:88, latest:104, max_indent:72, primary:88, result_h:44
+    }
+}
+@derive(Copy) struct ColumnWidths {
+    spacing:i32 = 100, dock_name:i32 = 0, self_tag:i32 = 0,
+    font: u64 = 0, config: u32 = 0, stamp: i32 = 0, joined: i32 = 0, test_label: i32 = 0, open_tile:i32 = 0, connect:i32 = 0,
+    unmute:i32 = 0, dock_status:i32 = 0, invite:i32 = 0, check_mic:i32 = 0, change: i32 = 0
+}
+// Keep input geometry and drawn text in the same coordinate system.
+priv fn measure_columns(mut a: App,c: Canvas) needs {Native,std.Unsafe} {
+    let s = density(a.compact)
+    if !c.styles.is_empty() && !c.styles[0].is_empty() && (a.columns.font != c.styles[0][0].hb || a.columns.config != c.appearance.config_id) {
+        a.columns = ColumnWidths {font:c.styles[0][0].hb,config:c.appearance.config_id,
+            stamp:shape_text(c.styles[0],"00:00",false,true).width+2,
+            joined:shape_text(c.styles[0],tr(c.lang,"Joined"),false,true).width+2,
+            self_tag:shape_text(c.styles[0],tr(c.lang,"You"),false,true).width+1,
+            invite:shape_text(c.fonts,tr(c.lang,"Copy invite link"),true,true).width,
+            check_mic:shape_text(c.fonts,tr(c.lang,"Check my mic"),true,true).width,
+            connect:shape_text(c.fonts,tr(c.lang,"Connect"),true,true).width,
+            open_tile:shape_text(c.fonts,tr(c.lang,"Open"),true,true).width,
+            test_label:shape_text(c.fonts,tr(c.lang,"Hear myself"),true,true).width,
+            change:shape_text(c.fonts,tr(c.lang,"Change"),true,true).width}
+        a.guard.menu.width = 0
+    }
+    if a.columns.spacing != c.appearance.spacing {
+        a.columns.spacing = c.appearance.spacing
+        a.guard.menu.width = 0
+    }
+    if a.guard.mode == "menu" {
+        let n = a.guard.menu.parent.len()
+        a.guard.menu.first = least(a.guard.menu.first,a.guard.menu.options.len().to_i32()-menu_count(a))
+        a.guard.menu.scroll = least(a.guard.menu.scroll,n.to_i32()-menu_rows(a,n))
+    }
+    if a.guard.mode == "menu" && a.guard.menu.width == 0 {
+        let w = if a.guard.menu.header {0i32} else {s.menu}
+        for opt in a.guard.menu.options {
+            let arrow = if menu_switch(opt.action) {s.switch_w+s.gap} else if submenu(opt.action) {s.icon} else {0i32}
+            w = most(w,shape_text(c.fonts,tr(c.lang,opt.text),false,true).width+2*s.menu_pad+s.icon+3*s.gap+arrow)
+        }
+        if a.guard.menu.about && !c.styles.is_empty() {
+            w = most(w,shape_text(c.styles[0],a.guard.menu.address,true,true).width+2*(s.menu_pad+s.gap)+s.code+s.indent)
+            if a.guard.menu.pos < a.chat.saved.len() {
+                w = most(w,shape_text(c.styles[0],a.chat.saved[a.guard.menu.pos].server,true,true).width+2*(s.menu_pad+s.gap))
+            }
+        }
+        if follow_menu(a.guard.menu) {w = most(w,shape_text(c.fonts,follow_note(c.lang),false,true).width+2*(s.menu_pad+s.gap))}
+        a.guard.menu.width = w
+    }
+    // A replacement page needs Back. A flyout already has its parent.
+    if a.guard.mode == "menu" && !a.guard.menu.parent.is_empty() && !a.guard.menu.options.is_empty() {
+        let back = a.guard.menu.options[0].action == "parent"
+        if beside_parent(a) && back {
+            let _ = a.guard.menu.options.remove(0) ?? {return}
+            a.guard.focus = most(0,a.guard.focus-1)
+            a.guard.menu.first = most(0,a.guard.menu.first-1)
+        } else if !beside_parent(a) && !back {
+            a.guard.menu.options.insert(0,MenuChoice {action:"parent",text:tr(c.lang,"Back"),icon:"left"}) ?? {return}
+            a.guard.focus += 1
+        }
+    }
+}
+priv fn sizes(a: App) -> UiSizes {
+    let s = density(a.compact)
+    if a.columns.spacing != 100 {space_layout(mut s,a.columns.spacing,a.height)}
+    if a.extra.text_px != 0 {
+        s.msg = a.extra.text_px
+    }
+    s.stamp = most(s.stamp,a.columns.stamp)
+    s.joined = most(s.joined,a.columns.joined)
+    s.tag = most(s.tag,a.columns.self_tag)
+    if a.width < NARROW {s.frame = 0}
+    s.header += 2*s.frame
+    if a.width >= LARGE {s.page_pad = most(s.page_pad,a.height*6/100)}
+    if a.width >= LARGE {s.side = s.side_large; s.details = s.details_large}
+    if a.width >= NARROW {
+        if a.extra.side >= 200 && a.extra.side <= 400 {s.side = a.extra.side}
+        if a.extra.details >= 200 && a.extra.details <= 400 {s.details = a.extra.details}
+        s.side = least(s.side,most(200,a.width-s.rail-360))
+        if a.width >= DETAILS_WIDTH {s.side = least(s.side,a.width-s.rail-s.details-360)}
+        else {s.details = least(s.details,a.width-s.rail-s.side)}
+    }
+    if a.height < 920 {
+        s.section_before = least(s.section_before,most(10,(a.height-610)/8))
+        s.section_after = least(s.section_after,8)
+    }
+    if a.width < NARROW {s.margin = s.pad; if a.compact {s.name_col = s.narrow_name}}
+    s
+}
+priv fn dock_link(a: App) -> i32 {link_height(a,sizes(a))}
+priv fn link_height(a: App,s: UiSizes) -> i32 {
+    let base = s.link
+    if a.audio.recorder.state != 0 {base += s.dock_ear}
+    if !a.audio.whisper.incoming.is_empty() {base += s.dock_ear}
+    if !multiple_calls(a) {return base}
+    let extra = 0i32
+    for b in a.deck.badges {if b.listening && b.address != a.deck.listening {extra += s.dock_ear}}
+    if a.deck.listening.is_empty() && extra > 0 {return base+extra}
+    base+s.icon_button+extra
+}
+priv fn dock_self(a: App) -> i32 {let s = sizes(a);s.self_row+s.frame}
+priv fn face_size_chat(a: App,s: UiSizes) -> i32 {
+    if a.extra.text_px == 0 {s.message} else {least(s.message*s.msg/15,most(s.line,a.metrics.line)+history_step(a))}
+}
+priv fn message_size(a: App) -> i32 {face_size_chat(a,sizes(a))}
+// Compact reserves the same total width but puts time on the far edge.
+priv fn message_lead(a: App) -> i32 {
+    if a.compact && a.lang.rtl {sizes(a).name_col+12} else {message_indent(a)}
+}
+priv fn message_indent(a: App) -> i32 {
+    let s = sizes(a)
+    if a.compact {s.stamp+s.name_col+20} else {face_size_chat(a,s)+s.face_gap}
+}
+priv fn edge_pad(s: UiSizes) -> i32 {s.pad-(s.icon_button-s.large_icon)/2}
+priv fn side_width(a: App) -> i32 {if a.width < NARROW {0} else {sizes(a).rail+sizes(a).side}}
+priv fn server_options(a: App,p: Plan) -> Area {
+    let s = sizes(a)
+    area(p.width-edge_pad(s)-s.icon_button,(s.header-s.icon_button)/2,s.icon_button,s.icon_button)
+}
+@derive(Copy,std.Json) struct InterfacePrefs {language:u64 = 0,keep_bar:bool = false,always_pictures:bool = false,text_px:i32 = 0,spacing:i32 = 0,side: i32 = 0,details: i32 = 0,page: i32 = 0,hide_panel: bool = false,compact: bool = false, reduce: bool = false, width: i32 = 0, height: i32 = 0, scheme: i32 = 0}
+priv fn saved_interface(a: App) -> InterfacePrefs {
+    InterfacePrefs {language:a.lang.choice,keep_bar:a.bar.keep,always_pictures:a.shares.always,text_px:a.extra.text_px,spacing:a.extra.spacing,side:a.extra.side,details:a.extra.details,page:a.extra.page,hide_panel:a.hide_channel,compact:a.compact,reduce:a.reduce,width:a.width,height:a.height,scheme:a.scheme}
+}
+priv fn interface_path(a: App) -> str {
+    let dir = std.path.parent(a.start.store) ?? {return ""}
+    if std.path.is_abs_in(std.path.host_flavor(),dir) {"$dir/interface.json"} else {""}
+}
+priv fn interface_prefs(path: str) -> InterfacePrefs needs {std.sys.Fs} {
+    let data = std.sys.Fs.read_regular_bounded(path,4096) ?? {return InterfacePrefs {}}
+    let prefs = std.json.decode_bytes<InterfacePrefs>(data) ?? {return InterfacePrefs {}}
+    if prefs.text_px < 12 || prefs.text_px > 22 {prefs.text_px = 0}
+    prefs.spacing = std.num.clamp(prefs.spacing,0,10)
+    if prefs.scheme > 2 || prefs.scheme < 0 {prefs.scheme = 0}
+    prefs
+}
+priv fn load_compact(path: str) -> bool needs {std.sys.Fs} {interface_prefs(path).compact}
+priv fn store_compact(path: str,compact: bool) -> bool needs {std.sys.Fs} {
+    let prefs = interface_prefs(path)
+    prefs.compact = compact
+    save_interface(path,prefs)
+}
+priv fn save_interface(path: str,prefs: InterfacePrefs) -> bool needs {std.sys.Fs} {
+    let dir = std.path.parent(path) ?? {return false}
+    if !std.path.is_abs_in(std.path.host_flavor(),dir) {return false}
+    let temp = "$path.new"
+    try {
+        std.sys.Fs.make_dir_all(dir)?
+        std.sys.Fs.write(temp,std.bytes.of_str(std.json.encode(prefs)))?
+        std.sys.Fs.rename(temp,path)?
+        true
+    } catch {std.sys.IoError {..} => false}
+}
+priv fn open_appearance(mut a: App) {
+    release_ptt(mut a.audio)
+    seal_input(mut a.input)
+    disarm(mut a)
+    a.alerts.page = ""
+    a.extra.page = PAGE_APPEARANCE
+    a.guard.mode = "appearance"
+    a.guard.focus = if a.compact {1} else {0}
+}
+
+// Retain the untouched middle of the canvas for the tile damage tracker.
+// Only the two short caps and the vertical edges need paint.
+priv fn content_frame(mut c:Canvas,a:App,right:i32) {
+    sheet_rim(mut c,a,right,c.theme.side,c.theme.rim,c.theme.canvas)
+}
+// Home dialogs shade their empty paper before adding the frame. Marking
+// a full-width band for a one-pixel rim would shade all its blank tiles.
+priv fn sheet_rim(mut c:Canvas,a:App,right:i32,ground:u32,edge:u32,paper:u32) {
+    let s = sizes(a)
+    if s.frame == 0 || a.height > c.height || a.width > c.width {return}
+    let x = s.rail+s.side
+    let w = right-x-if right == a.width {s.frame} else {0}
+    let y = s.frame
+    let r = s.card_radius
+    let h = a.height-2*y
+    if w <= 2*r || h <= 2*r {return}
+    let lo = c.clip_top
+    let hi = c.clip_bottom
+    if right == a.width {rect(mut c,x+w,0,s.frame,a.height,ground)}
+    rect(mut c,x,0,w,y,ground)
+    rect(mut c,x,y+h,w,y,ground)
+    for left in [x,x+w-1] {
+        cover(mut c,area(left,y+r,1,h-2*r))
+        for line in most(lo,y+r)..least(hi,y+h-r) {c.pixels[(line*c.width+screen_x(c,left,1)).to_u64()] = edge}
+    }
+    for top in [y,y+h-r] {
+        c.clip_top = most(lo,top)
+        c.clip_bottom = least(hi,top+r)
+        rect(mut c,x,top,w,r,ground)
+        let at = if top == y {top} else {top-r-1}
+        rounded(mut c,x,at,w,2*r+1,r,edge)
+        rounded(mut c,x+1,at+1,w-2,2*r-1,r-1,paper)
+    }
+    c.clip_top = lo;c.clip_bottom = hi
+}

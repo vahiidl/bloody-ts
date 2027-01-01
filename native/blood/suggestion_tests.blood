@@ -1,0 +1,131 @@
+namespace sonora
+priv fn typed_token(mut a: App,value: str) needs {Unicode} {
+    for ch in value.chars() {
+        a.suggest_key = ch.to_u64()
+        text_event(mut a,std.text.from_scalar(ch),false)
+    }
+    a.suggest.shown = suggestion_layout(a,area(12,420,360,36),12)
+}
+test "mentions prefer this channel, select real names and leave the destination untouched" {
+    provide {Unicode,Native,std.Unsafe} {
+        let a = find_fixture()?
+        let _ = bind_editor(mut a)
+        let key = chat_scope(a.chat)
+        typed_token(mut a,"hey @caf")
+        assert a.suggest.rows.len() == 2 && a.suggest.rows[0].name == "Café Central"
+        key_event(mut a,"Down",false,false,true,5)
+        key_event(mut a,"Return",false,false,true,6)
+        assert current_text(a) == "hey @caf" && a.suggest.rows[1].private_offer
+        key_event(mut a,"Up",false,false,true,6)
+        key_event(mut a,"Return",false,false,true,6)
+        assert current_text(a) == "hey @Café Central " && a.suggest.rows.is_empty()
+        key_event(mut a,"Return",false,true,true,7)
+        assert a.chat.outbound.is_empty() && chat_scope(a.chat) == key
+        undo_edit(mut a)
+        assert current_text(a) == "hey @caf"
+        restore_edit(mut a,true)
+        assert current_text(a) == "hey @Café Central "
+    }
+}
+test "emoji suggestions require two letters and prefer recency over frequency" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        let _ = bind_editor(mut a)
+        used_emoji(mut a.picker,"smile");used_emoji(mut a.picker,"smile")
+        used_emoji(mut a.picker,"smirk")
+        typed_token(mut a,"x :s")
+        assert a.suggest.rows.is_empty()
+        typed_token(mut a,"m")
+        assert a.suggest.shown.count == 6 && a.suggest.rows[0].name == "smirk"
+        assert suggestion_key(mut a,"Up",false)
+        assert a.suggest.selected == a.suggest.rows.len()-1
+        assert suggestion_key(mut a,"Down",false) && suggestion_key(mut a,"Tab",false)
+        assert current_text(a) == "x 😏 " && a.chat.outbound.is_empty()
+        undo_edit(mut a)
+        assert current_text(a) == "x :sm"
+    }
+}
+test "mail addresses, paste, preedit and unmatched words never own Enter" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        let _ = bind_editor(mut a)
+        typed_token(mut a,"me@caf http:sm @xyz")
+        assert !suggestion_key(mut a,"Return",false)
+        text_event(mut a," @",false)
+        assert a.suggest.rows.is_empty()
+        text_event(mut a," ",false)
+        text_event(mut a,"@",true)
+        text_event(mut a,"@",false)
+        assert a.suggest.rows.is_empty()
+        typed_token(mut a," @")
+        let before = current_text(a)
+        assert suggestion_key(mut a,"Escape",false) && current_text(a) == before
+        assert !suggestion_key(mut a,"Return",false)
+    }
+}
+test "a press follows the same published suggestion through unrelated updates only" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        let _ = bind_editor(mut a)
+        typed_token(mut a,"@")
+        let b = find_row(a.suggest.shown,0)
+        let ev = center_event(b)
+        let g = Gesture {}
+        let c = Canvas {}
+        suggestion_press(mut g,mut a,c,ev)
+        ev[0] = 0x402
+        a.chat.roster += 1
+        a.copy_post += 1
+        assert release_matches(g,a,c.ui,ev)
+        a.suggest.rows[0].ticket += 1
+        assert !release_matches(g,a,c.ui,ev)
+        a.suggest.rows[0].ticket -= 1
+        destination(mut a.chat,"server","")
+        assert !release_matches(g,a,c.ui,ev)
+        select_suggestion(mut a,0)
+        assert a.chat.outbound.is_empty() && composer_words(a.chat).is_empty()
+    }
+}
+test "offline drafts, letters, pokes and away messages share completion without touching credentials" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        let uid = "$TEST_PIN:BBBBBBBBBBBBBBBBBBBBBBBBBBA="
+        let key = scope_key(a.chat,"direct",uid)
+        a.chat.threads.push(Thread {uid,key:key.clone(),owner:a.chat.uid.clone(),name:"Rae",online:false})
+        destination(mut a.chat,"past",key)
+        let _ = bind_editor(mut a)
+        typed_token(mut a,":roc")
+        assert suggestion_key(mut a,"Tab",false) && offline_words(a) == "🚀 "
+        for kind in ["mail","poke","away","key","nickname"] {
+            let b = find_fixture()?
+            b.start.home = true
+            b.home.page = "tools"
+            b.home.tools.kind = kind.clone()
+            b.start.slot = if kind == "mail" {SLOT_ADDRESS} else {SLOT_NAME}
+            let _ = bind_editor(mut b)
+            typed_token(mut b,"@ca")
+            if kind == "key" || kind == "nickname" {assert b.suggest.rows.is_empty()}
+            else {
+                assert suggestion_key(mut b,"Tab",false)
+                assert current_text(b) == "@Café Central "
+                undo_edit(mut b)
+                assert current_text(b) == "@ca"
+            }
+        }
+    }
+}
+test "losing the final candidate is never a background-only Enter or queued click" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        let _ = bind_editor(mut a)
+        typed_token(mut a,"@central")
+        assert a.suggest.rows.len() == 1
+        let shown = target(a)
+        let i = a.suggest.rows[0].index
+        a.d.entries[i].index = "different"
+        a.chat.roster += 1
+        refresh_suggestions(mut a)
+        assert a.suggest.rows.is_empty() && !background_only(shown,target(a))
+        assert current_text(a) == "@central" && a.chat.outbound.is_empty()
+    }
+}

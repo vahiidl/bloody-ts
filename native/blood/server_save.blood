@@ -1,0 +1,38 @@
+namespace sonora
+
+// Only an immutable snapshot crosses threads. The event loop orders it
+// before the next write, identity change, backup or shutdown.
+priv struct ServerSnapshot {path:str, json:str}
+priv fn server_snapshot(a:App) -> ServerSnapshot {
+    ServerSnapshot {path:a.start.store.clone(),json:std.json.encode(a.chat.saved)}
+}
+priv fn store_servers(move s:ServerSnapshot) -> bool needs {std.sys.Fs} {
+    let dir = std.path.parent(s.path) ?? {return false}
+    let next = "${s.path}.new"
+    try {
+        std.sys.Fs.make_dir_all(dir)?
+        std.sys.Fs.write(next,std.bytes.of_str(s.json))?
+        std.sys.Fs.rename(next,s.path)?
+    } catch {std.sys.IoError {..} => {return false}}
+    true
+}
+priv fn server_write_error(mut a:App) {
+    a.home.error = "Could not save servers or identities."
+    a.chat.status = a.home.error.clone()
+}
+priv fn finish_servers(mut a:App,move old:Option<std.sys.Thread<bool>>) -> bool {
+    if move old is .Some(thread) && !std.sys.Thread.join(move thread) {
+        server_write_error(mut a)
+        return false
+    }
+    true
+}
+priv fn save_arrival(mut a:App,move prior:Option<std.sys.Thread<bool>>) -> Option<std.sys.Thread<bool>> needs {std.sys.Threads,std.sys.Fs} {
+    let _ = finish_servers(mut a,move prior)
+    if a.start.store.is_empty() {save_servers(mut a);return .None}
+    let result = std.sys.Thread.spawn(server_snapshot(a),std.sys.Thread.Options {},store_servers)
+    match move result {
+        .Ok(thread) => {a.chat.save_due = false;.Some(move thread)},
+        .Err(_) => {save_servers(mut a);.None}
+    }
+}

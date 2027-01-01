@@ -1,0 +1,62 @@
+namespace sonora
+priv fn guest_dialog(mut c: Canvas,mut f: Flow,a: App) needs {Native,std.Unsafe} {
+    let t: view ServerTools = a.home.tools
+    let v: view GuestPage = t.guest
+    let list: view AdminView = a.chat.admin
+    let title = match v.page {"edit"=>tr(c.lang,"New guest password"),"pick"=>tr(c.lang,"Start channel"),"remove"=>tr(c.lang,"Remove guest password?"),_=>tr(c.lang,"Guest passwords")}
+    tile(mut f,"title",title,NO_SLOT,most(f.line,sizes(a).heading))
+    if a.chat.guest_rights == 0 || !current_tools(a,t) {
+        home_copy(mut c,mut f,tr(c.lang,"Guest passwords are no longer available."),"error")
+        home_button(mut f,BACK_HOME,tr(c.lang,"Close"),"neutral")
+        return
+    }
+    if !v.feedback.is_empty() {home_copy(mut c,mut f,v.feedback,"copy")}
+    if !list.done && t.request != 0 {
+        home_copy(mut c,mut f,tr(c.lang,"Waiting for the server…"),"copy")
+        home_button(mut f,BACK_HOME,tr(c.lang,"Close"),"neutral")
+        return
+    }
+    home_copy(mut c,mut f,list.error,"error")
+    home_copy(mut c,mut f,a.home.error,"error")
+    if v.page == "pick" {
+        home_button(mut f,GUEST_BACK,tr(c.lang,"Back"),"neutral")
+        home_button(mut f,GUEST_START,tr(c.lang,"Server default"),"neutral")
+        for i in 0..a.d.entries.len() {
+            if a.d.entries[i].row.uid.is_empty() {home_button(mut f,GUEST_START+i+1,channel_path_title(a.d.entries[i].row),"neutral")}
+        }
+    } else if v.page == "edit" {
+        home_field(mut f,tr(c.lang,"Description"),tr(c.lang,"Friday rehearsal"),SLOT_NAME)
+        home_field(mut f,tr(c.lang,"Guest password"),tr(c.lang,"Type a new password"),ROOM_PASSWORD)
+        home_copy(mut c,mut f,a.editor.error,"error")
+        tile(mut f,"section",tr(c.lang,"Valid for"),NO_SLOT,f.line)
+        let labels = ["15 min","1 hour","1 day","7 days"]
+        let w = (f.w-3*f.gap)/4
+        for i in 0..4 {
+            f.items.push(Tile {box:area(f.x+i.to_i32()*(w+f.gap),f.y,w,f.ctl),kind:if v.period == i {"tab_selected"} else {"tab"},text:labels[i].clone(),slot:GUEST_LENGTH+i})
+        }
+        f.y += f.ctl+2*f.gap
+        tile(mut f,"section",tr(c.lang,"Start channel"),NO_SLOT,f.line)
+        home_button(mut f,GUEST_ROOM,if v.target.id == 0 {tr(c.lang,"Server default")} else {v.target.name.clone()},"neutral")
+        f.y += f.gap
+        form_pair(mut f,GUEST_BACK,tr(c.lang,"Cancel"),SLOT_CONNECT,tr(c.lang,"Create"),false)
+    } else if v.page == "remove" {
+        if v.selection > 0 && v.selection <= list.records.len() {home_copy(mut c,mut f,list.records[v.selection-1].title,"section")}
+        home_copy(mut c,mut f,tr(c.lang,"The invitation will stop working."),"copy")
+        form_pair(mut f,GUEST_BACK,tr(c.lang,"Cancel"),GUEST_REMOVE,tr(c.lang,"Remove"),true)
+    } else {
+        home_copy(mut c,mut f,tr(c.lang,"An invitation includes the password. Share it only with your guests."),"copy")
+        form_pair(mut f,GUEST_LIST,tr(c.lang,"Refresh"),GUEST_NEW,tr(c.lang,"New password"),false)
+        if list.records.is_empty() && list.error.is_empty() {home_copy(mut c,mut f,tr(c.lang,"No active guest passwords."),"copy")}
+        for i in 0..list.records.len() {
+            let r: view AdminItem = list.records[i]
+            let name = tr(c.lang,"Server default")
+            if r.related > 0 {name = a.chat.live.get(scope_key(a.chat,"room","${r.related}")) ?? phrase(c.lang,"Channel {related}",["related","${r.related}"])}
+            f.y += f.gap
+            home_copy(mut c,mut f,r.title,"section")
+            let end = if r.stamp == 0 {tr(c.lang,"Expiry unknown")} else {phrase(c.lang,"Ends {visit_time}, {stamp}",["visit_time","${local_visit(c.lang,r.stamp)}","stamp","${local_digits(c.lang,stamp(r.stamp))}"])}
+            home_copy(mut c,mut f,"$name · $end","copy")
+            if !r.disabled {form_pair(mut f,GUEST_COPY+i,tr(c.lang,"Copy invitation"),GUEST_DROP+i,tr(c.lang,"Remove…"),false)}
+        }
+        home_button(mut f,BACK_HOME,tr(c.lang,"Close"),"neutral")
+    }
+}

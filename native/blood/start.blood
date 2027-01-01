@@ -1,0 +1,452 @@
+namespace sonora
+// A frame owns its control rectangles until the surface update succeeds.
+// Input only uses the last published controls, including their mode.
+@derive(Copy) struct StartControls {
+    valid: bool = false, relay: bool = false, enabled: bool = false,
+    session: u64 = 0, revealed: bool = false, offset: i32 = 0, limit: i32 = 0,
+    name_offset: i32 = 0, back: Area = Area {x:0,y:0,w:0,h:0},
+    primary: Area = Area {x:0,y:0,w:0,h:0}, field: Area = Area {x:0,y:0,w:0,h:0},
+    server: bool = false, address_offset: i32 = 0, address: Area = Area {x:0,y:0,w:0,h:0},
+    trust: Area = Area {x:0,y:0,w:0,h:0}, sample: Area = Area {x:0,y:0,w:0,h:0},
+    saved: Area = Area {x:0,y:0,w:0,h:0}, saved_n: i32 = 0
+}
+priv fn can_park(a: App) -> bool {
+    !a.manager && a.sample && a.start.from_home && a.focused && !a.search.open &&
+    a.guard.mode.is_empty() && a.chat.preedit.is_empty() && a.input.held.is_empty() && !a.input.overflow
+}
+priv fn park_sample(mut a: App) {
+    if !can_park(a) {return}
+    a.shown_start = StartControls {}
+    a.draft_focus = false
+    a.editor.dragging = false
+    a.manager = true
+    a.start.parked = true
+    a.start.follow = true
+}
+priv fn at_start(a: App) -> bool { a.manager && (a.d.entries.is_empty() || a.start.parked || a.start.home) }
+priv fn ready_start(a: App) -> bool {
+    let v = a.shown_start
+    at_start(a) && v.valid && v.enabled && a.focused && a.guard.mode.is_empty() &&
+    v.session == a.chat.session && v.relay == !a.chat.address.is_empty() &&
+    !a.chat.connecting && !a.chat.connected && a.chat.preedit.is_empty()
+}
+priv fn activate_start(mut a: App,time: u64) {
+    if !ready_start(a) { return }
+    a.shown_start.valid = false
+    if a.start.parked {a.manager = false; a.start.parked = false; return}
+    if a.shown_start.relay {
+        a.start.follow = true
+        let prior = a.chat.session
+        connect_next(mut a.chat,time)
+        if a.chat.connecting && a.chat.session != prior {
+            a.start.attempts += 1
+            a.start.request = a.chat.session
+        }
+    }
+    else { a.preview_request = true }
+}
+
+test "manager actions cannot precede surface publication or cross modes" {
+    let a = App {manager:true,d:Directory {}}
+    let c = Canvas {}
+    let prior = suspend_display(mut c)
+    c.start_controls = StartControls {valid:true,enabled:true}
+    activate_start(mut a,1)
+    assert !a.preview_request
+    rollback_display(mut a,mut c,move prior)
+    assert !c.start_controls.valid && !ready_start(a)
+    let next = suspend_display(mut c)
+    c.start_controls = StartControls {valid:true,enabled:true}
+    let _ = accept_display(mut a,c,next,true)
+    a.chat.address = "127.0.0.1:1234"
+    assert !ready_start(a)
+    a.chat.address = ""
+    activate_start(mut a,1)
+    assert a.preview_request && !ready_start(a)
+}
+
+struct StartPage {
+    attempts: u64 = 0, request: u64 = 0,
+    primary: bool = false, scroll: i32 = 0, follow: bool = true,
+    parked: bool = false, from_home: bool = false,
+    // The TeamSpeak page: focused control, return from a closed session
+    // and the file that keeps server identities.
+    slot: u64 = 0, home: bool = false, store: str = ""
+}
+// Only decorate the failure of the request actually started here. An edit
+// error may temporarily cover it, and other status text has its own meaning.
+struct StartStatus { text: str, tone: i32 = 3, failure: bool = false, retry: bool = false }
+priv fn start_status(a: App) -> StartStatus {
+    let h: view Chat = a.chat
+    if !a.editor.error.is_empty() {return StartStatus {text:tr(a.lang,a.editor.error)}}
+    if h.connecting {return StartStatus {text:tr(a.lang,h.status),tone:2}}
+    if !h.connected && a.start.attempts > 0 && a.start.request == h.session &&
+       !h.connect_error.is_empty() && h.connect_error == h.status {
+        if a.start.attempts == 1 {return StartStatus {text:tr(a.lang,h.status),failure:true}}
+        return StartStatus {text:phrase(a.lang,"Attempt {number} · {reason}",["number",local_digits(a.lang,"${a.start.attempts}"),"reason",tr(a.lang,h.status)]),failure:true,retry:true}
+    }
+    StartStatus {text:tr(a.lang,h.status)}
+}
+priv fn start_scroll(mut a: App,step: i32) {
+    if !a.shown_start.valid {return}
+    a.start.scroll = std.num.clamp(a.shown_start.offset+step,0,a.shown_start.limit)
+    a.start.follow = false
+    a.editor.dragging = false
+}
+priv fn start_key(mut a: App,key: str,time: u64) {
+    if key == "Return" {activate_start(mut a,time);return}
+    if key == "Tab" && !a.chat.address.is_empty() && !a.chat.connecting {
+        a.start.primary = !a.start.primary
+        a.start.follow = true
+    }
+    let step = a.metrics.line
+    if key == "Up" || key == "Down" {start_scroll(mut a,if key == "Up" {-step} else {step})}
+    if key == "PageUp" || key == "PageDown" {
+        let page = most(step,a.shown_start.primary.y-2*step-36)
+        start_scroll(mut a,if key == "PageUp" {-page} else {page})
+    }
+}
+priv fn start_click(mut a: App,x: i32,y: i32,double: bool,time: u64) {
+    let v = a.shown_start
+    if !ready_start(a) {return}
+    if v.field.has(x,y) { a.start.primary = false; a.start.follow = true }
+    else if !double && v.primary.has(x,y) { activate_start(mut a,time) }
+}
+struct CopyLine { text: str, top: i32, tone: i32 }
+priv fn paragraph(mut c: Canvas,mut rows: Vec<CopyLine>,text: str,y: i32,w: i32,line: i32,tone: i32) -> i32 needs {Native,std.Unsafe} {
+    let next = y
+    for part in wrapped(mut c,text,w) {
+        rows.push(CopyLine {text:text[part.start..part.end].clone(),top:next,tone})
+        next += line
+    }
+    next
+}
+priv fn name_clip(b: Area) -> Area {
+    Area {x:b.x+12,y:b.y+2,w:b.w-24,h:b.h-4}
+}
+// Keep the caret clear of both continued edges in visual coordinates.
+// A shorter line (deletion, reflow or cancelled preedit) can reduce the
+// maximum offset even when the caret itself has not moved.
+priv fn name_scroll(previous: i32,caret: i32,extent: i32,width: i32) -> i32 {
+    let margin = least(40,(width-2)/2)
+    let offset = std.num.clamp(previous,caret+2+margin-width,caret-margin)
+    std.num.clamp(offset,0,most(0,extent-width))
+}
+priv fn name_fade(mut c: Canvas,clip: Area,left: bool) {
+    cover(mut c,clip)
+    let n = least(20,clip.w/2)
+    for col in 0..n.to_u64() {
+        let i = col.to_i32()
+        let x = clip.x+if left {i} else {clip.w-1-i}
+        let alpha = ((n-i)*256/n).to_u32()
+        for row in 0..clip.h.to_u64() {
+            let at = ((clip.y+row.to_i32())*c.width+screen_x(c,x,1)).to_u64()
+            c.pixels[at] = blend(c.pixels[at],c.theme.raised,alpha)
+        }
+    }
+}
+priv fn startup_field(mut c: Canvas,a: App,b: Area,active: bool) needs {Native,std.Unsafe} {
+    c.start_controls.name_offset = text_field(mut c,a,b,active,a.chat.name,c.start_controls.name_offset)
+}
+priv fn text_field(mut c: Canvas,a: App,b: Area,active: bool,body: str,scroll: i32) -> i32 needs {Native,std.Unsafe} {
+    let t = c.theme
+    if a.chat.teamspeak {ui_field(mut c,b,active,false,true)} else {
+        rounded(mut c,b.x,b.y,b.w,b.h,8,if active {t.accent} else {t.control})
+        rounded(mut c,b.x+2,b.y+2,b.w-4,b.h-4,6,t.raised)
+    }
+    let e: view Editor = a.editor
+    let at = if active {body.floor_char_boundary(std.num.min(e.caret,body.len()))} else {body.len()}
+    let pre = if active && a.editor.owner == "home/password" {"*".repeat(a.chat.preedit.len())} else if active {a.chat.preedit.clone()} else {""}
+    let span = preedit_range(e,body,at,pre.len())
+    let text = body[0..span.lo].clone()
+    text.push(pre); text.push(body[span.tail..body.len()].clone())
+    let cursor = span.cursor
+    // The mask keeps byte offsets. Only the original grapheme edges
+    // are valid for selection, even though each star is ASCII.
+    let legal = if active && secret_field(a) && pre.is_empty() {boundaries(a.home.password.value)} else {boundaries(text)}
+    while cursor < text.len() && legal[cursor] == 0 {cursor += 1}
+    let clip = name_clip(b)
+    let x = clip.x
+    let w = clip.w
+    let y = b.y+b.h/2+a.metrics.body*5/14
+    c.bounds = b
+    c.view_start = 0
+    c.hits = []
+    let run = shape_full(c.fonts,text,false,false,true)
+    if c.lang.rtl {inline_direction(mut run)}
+    // positions reserves two pixels for the caret at the right edge.
+    // RTL text ends on the left and already aligns to that right edge.
+    let extent = most(w,run.width+if run.rtl {0} else {2})
+    let anchor = if active && pre.is_empty() {e.anchor} else {span.lo}
+    let origin = x+if run.rtl {extent-run.width} else {0}
+    let affinity = e.affinity
+    if !pre.is_empty() {
+        // At a bidi boundary the paragraph's primary stop may be on
+        // the far side of the line from the text being composed.
+        for cell in run.cells {
+            if cell.end == cursor {affinity = least(x+extent-2,origin+cell.after); break}
+        }
+    }
+    let caret = positions(mut c,run,0,x,y,extent,std.num.min(span.lo,anchor),std.num.max(span.lo,anchor),cursor,legal,affinity)
+    let offset = std.num.clamp(scroll,0,extent-w)
+    if active || !a.shown_start.valid {offset = name_scroll(offset,caret-x,extent,w)}
+    let top = b.y+(b.h-a.metrics.line)/2
+    for i in 0..c.ranges.len() {
+        let r = c.ranges[i]
+        let left = most(x,r.x-offset)
+        let right = least(x+w,r.x+r.w-offset)
+        c.ranges[i] = Area {x:left,y:top,w:most(0,right-left),h:a.metrics.line}
+        if right > left {rect(mut c,left,top,right-left,a.metrics.line,t.selection)}
+    }
+    draw_run_in(mut c,origin-offset,y,clip,t.ink,run)
+    if offset > 0 {name_fade(mut c,clip,true)}
+    if offset+w < extent {name_fade(mut c,clip,false)}
+    if active {
+        c.caret_x = caret-offset
+        c.caret_y = top; c.caret_h = a.metrics.line
+        rect(mut c,c.caret_x,c.caret_y,2,a.metrics.line,t.accent)
+        for r in c.ranges {
+            let left = most(r.x,c.caret_x)
+            let right = least(r.x+r.w,c.caret_x+2)
+            if right > left {rect(mut c,left,c.caret_y,right-left,a.metrics.line,t.on_selection)}
+        }
+        if !pre.is_empty() {underline_preedit(mut c,run,span,0,origin-offset,x,w,b.y+b.h-5)}
+    }
+    c.ranges = []
+    offset
+}
+
+priv fn sample_description(a: App) -> str {
+    if a.sample && a.start.from_home && a.start.parked && a.d.drafts.len() > 0 {
+        return "Your local draft is kept until you close the app. Nothing is sent. Back or Esc returns here."
+    }
+    "Explore rooms and write a local draft. Nothing is sent. Back or Esc returns here."
+}
+
+priv fn sample_action(fonts: [Font],parked: bool,width: i32) -> str needs { Native,std.Unsafe } {
+    let labels = if parked {["Resume offline sample","Resume sample","Resume"]}
+                 else {["Explore offline sample","Open sample","Open"]}
+    for text in labels {
+        if shape_text(fonts,text,true,true).width <= width {return text.clone()}
+    }
+    ""
+}
+
+// Reserve three warning lines above a one-line address, label and field.
+// Keep the 6 px above and 4 px below the field. Tighten the notice
+// padding and address gap first, then the gap before the name label.
+@derive(Copy) struct RelaySpace { pad: i32 = 9, address: i32 = 14, label: i32 = 14 }
+priv fn relay_space(view: i32,line: i32,ctl: i32) -> RelaySpace {
+    let free = std.num.clamp(view-5*line-ctl-10,14,37)
+    let label = least(14,free-8)
+    let pad = least(9,(free-label)/2)
+    RelaySpace {pad,address:free-label-pad,label}
+}
+
+// Until everything fits, pin the action below the scroll area. Spend
+// the first 12 spare pixels on its gap, then center the whole group.
+@derive(Copy) struct StartFit { inset: i32, gap: i32 }
+priv fn start_fit(view: i32,content: i32) -> StartFit {
+    let free = most(0,view-content)
+    let extra = least(12,free)
+    StartFit {inset:(free-extra)/2,gap:12+extra}
+}
+
+priv fn manager_screen(mut c: Canvas,a: App) needs { Native,std.Unsafe } {
+    let h: view Chat = a.chat
+    let t = c.theme
+    let u = units(a.metrics,a.width,a.height)
+    let line = u.line
+    let relay = !h.address.is_empty()
+    let wide = a.width >= most(850,em(a.metrics,620)) && a.height >= 8*line+120
+    let split = if wide {a.width*42/100} else {0i32}
+    let w = least(most(400,em(a.metrics,390)),a.width-split-2*u.edge)
+    let x = (a.width+split-w)/2
+    let top = 12i32
+    let view = a.height-u.ctl-18-top-12
+    if wide {
+        rect(mut c,0,0,split,a.height,t.side)
+        let left = split/8
+        let mid = a.height/2
+        logo_at(mut c,area(left,mid-118,92,92),t.ink)
+        heading(mut c,left,mid+u.tall,split-left-10,"Bloody TS")
+        label(mut c,left,mid+u.tall+line+8,split-left-10,tr(c.lang,"Private test build"),t.dim,false)
+    }
+    let rows: Vec<CopyLine> = []
+    let y = 0i32
+    if !wide {
+        y = most(38,line+4)
+    }
+    let title = if relay {tr(c.lang,"Local chat")} else {tr(c.lang,"Your servers")}
+    let title_top = y
+    let title_run = Run {}
+    shape(mut title_run,c.fonts[6],title,false)
+    let tall = u.tall <= a.height/6 && title_run.width <= w
+    y += if tall {u.tall+12} else {line+12}
+    let warning = y
+    let compact = relay && w < em(a.metrics,230)
+    let status = start_status(a)
+    let space = if compact {relay_space(view,line,u.ctl)} else {RelaySpace {}}
+    if compact {
+        y = paragraph(mut c,mut rows,tr(c.lang,"Voice off."),y+9,w-24,line,1)
+        y = paragraph(mut c,mut rows,tr(c.lang,"Local tests only."),y,w-24,line,1)
+        y = paragraph(mut c,mut rows,tr(c.lang,"TeamSpeak unavailable."),y,w-24,line,1)+space.pad
+    } else if w < em(a.metrics,230) {
+        y = paragraph(mut c,mut rows,tr(c.lang,"TeamSpeak unavailable."),y+9,w-24,line,1)
+        y = paragraph(mut c,mut rows,tr(c.lang,"Local tests only."),y,w-24,line,1)
+        y = paragraph(mut c,mut rows,tr(c.lang,"Voice off."),y,w-24,line,1)+9
+    } else {
+        y = paragraph(mut c,mut rows,tr(c.lang,"TeamSpeak is unavailable. Local tests only. Voice is off."),y+9,w-24,line,1)+9
+    }
+    let warning_end = y
+    y += space.address
+    if relay {
+        let full = phrase(c.lang,"Test relay  {address}",["address","${h.address}"])
+        let context = status.text.is_empty() || status.text.contains("test relay") || status.text.contains("Test relay")
+        let brief = compact && context && shape_text(c.fonts,full,false,true).width > w
+        y = paragraph(mut c,mut rows,if brief {h.address.clone()} else {full},y,w,line,0)
+    } else {
+        y = paragraph(mut c,mut rows,tr(c.lang,"No saved servers"),y,w,line,0)+8
+        y = paragraph(mut c,mut rows,sample_description(a),y,w,line,2)
+    }
+    let err_top = y+8
+    if !status.text.is_empty() { y = paragraph(mut c,mut rows,status.text,err_top,w,line,status.tone) }
+    let field_y = y+space.label+line+6
+    if relay {
+        rows.push(CopyLine {text:tr(c.lang,"Display name"),top:y+space.label,tone:0})
+        y = field_y+u.ctl+4
+    }
+    let limit = most(0,y-view)
+    let offset = std.num.clamp(a.start.scroll,0,limit)
+    // A denied update leaves shown_start untouched. Once the failure has
+    // actually been shown, later manual scrolling belongs to the reader.
+    let prior = a.shown_start
+    let revealed = relay && prior.valid && prior.relay && prior.revealed && prior.session == h.session &&
+                   a.start.request == h.session
+    let reveal = relay && status.failure && !revealed && a.guard.mode.is_empty()
+    if reveal {offset = least(err_top,limit)}
+    else if a.start.follow || a.shown_start.limit != limit {
+        if !status.text.is_empty() && (status.retry || !relay || a.start.primary || y-err_top <= view) {offset = least(err_top,limit)}
+        else if relay && !a.start.primary {offset = reveal_focus(offset,view,y,field_y-line-6,y)}
+        else {offset = 0}
+    }
+    let group = start_fit(view,y)
+    let origin = top+group.inset-offset
+    let b = Area {x,y:top+group.inset+least(y,view)+group.gap,w,h:u.ctl}
+    let entry = Area {x,y:origin+field_y,w,h:u.ctl}
+    let visible = relay && entry.y >= top && entry.y+entry.h <= top+view
+    c.start_controls = StartControls {valid:true,session:h.session,relay,revealed,enabled:!h.connecting,
+        primary:b,offset,limit,field:if visible {entry} else {Area {x,y:0,w:0,h:0}}}
+    // A vertical scroll can temporarily hide the field. Its horizontal
+    // position still belongs to the last accepted relay page.
+    if relay && prior.valid && prior.relay && prior.session == h.session {
+        c.start_controls.name_offset = prior.name_offset
+    }
+    if !wide && origin >= top {
+        logo_at(mut c,area(x,origin,30,30),t.ink)
+        label(mut c,x+40,origin+most(30,line)/2+u.body*5/14,w-40,"Bloody TS",t.ink,true)
+    }
+    let base = line/2+u.body*5/14
+    if origin+title_top >= top {
+        if tall {draw_run(mut c,x,origin+title_top+u.tall/2+a.metrics.title*5/14,w,t.ink,title_run)}
+        else {label(mut c,x,origin+title_top+base,w,title,t.ink,true)}
+    }
+    let high = most(top,origin+warning)
+    let low = least(top+view,origin+warning_end)
+    let show_notice = !compact
+    if compact {
+        for r in rows {
+            if r.tone == 1 && origin+r.top >= top && origin+r.top+line <= top+view {show_notice = true; break}
+        }
+    }
+    if low > high && show_notice {
+        rounded(mut c,x,high,w,low-high,8,t.notice)
+        rect(mut c,x,high,3,low-high,t.warn)
+    }
+    for r in rows {
+        let start = origin+r.top
+        if start < top || start+line > top+view {continue}
+        let inset = if r.tone == 1 {12i32} else {0i32}
+        let ink = if r.tone == 3 {t.alert} else if r.tone == 2 {t.dim} else {t.ink}
+        label(mut c,x+inset,start+base,w-2*inset,r.text,ink,false)
+        if reveal && r.top == err_top {c.start_controls.revealed = true}
+    }
+    if visible { startup_field(mut c,a,entry,a.focused && !a.start.primary && !h.connecting && a.guard.mode.is_empty()) }
+    if limit > 0 {
+        scrollbar(mut c,a,"home",x+w+12,top,view,view,limit,offset)
+    }
+    let action = if relay {
+        let full = if h.connecting {tr(c.lang,"Connecting…")} else {tr(c.lang,"Connect to test relay")}
+        let brief = if h.connecting {tr(c.lang,"Wait")} else {tr(c.lang,"Connect")}
+        let size = shape_text(c.fonts,full,true,true).width
+        let small = shape_text(c.fonts,brief,true,true).width
+        let slots = place([size+24],[small+24],w,0)
+        if slots.is_empty() || slots[0].fallback {""} else if slots[0].short {brief.clone()} else {full.clone()}
+    } else {sample_action(c.fonts,a.start.parked,w-24)}
+    let ink = if h.connecting {t.dim} else {t.on_accent}
+    if a.focused && (!relay || a.start.primary) && !h.connecting {
+        rounded(mut c,x-5,b.y-5,w+10,b.h+10,12,t.accent)
+        rounded(mut c,x-3,b.y-3,w+6,b.h+6,10,t.canvas)
+    }
+    rounded(mut c,x,b.y,w,b.h,8,if h.connecting {t.raised} else {t.accent})
+    if action.is_empty() {
+        icon(mut c,if !relay && a.start.parked {"retry"} else {"right"},x+w/2-8,b.y+b.h/2-8,ink)
+    } else {
+        let left = (w-shape_text(c.fonts,action,true,true).width)/2
+        label(mut c,x+left,b.y+b.h/2+u.body*5/14,w-left,action,ink,true)
+    }
+}
+
+test "manager scroll uses the visible rail and preserves the pinned action" {
+    let a = App {manager:true,d:Directory {}}
+    a.chat.address = "127.0.0.1:8000"
+    a.shown_start = StartControls {valid:true,enabled:true,relay:true,limit:190,offset:190,
+        primary:Area {x:12,y:324,w:296,h:58}}
+    let track = area(308,12,12,300)
+    a.bars.push(ScrollBar {kind:"home",track,thumb:bar_shape(track,300,190,190),limit:190})
+    let ev = [0x401u64,0,9,(314.0f32.to_bits().to_u64()<<32)|0x10001,12.0f32.to_bits().to_u64()]
+    assert bar_event(mut a,ev,true)
+    assert a.start.scroll == 0 && !a.start.follow && !a.chat.connecting
+    ev[0] = 0x402;ev[4] = 311.0f32.to_bits().to_u64()
+    assert bar_event(mut a,ev,false)
+    assert a.start.scroll == 190
+    start_key(mut a,"Tab",3)
+    assert a.start.primary && owner(a).is_empty()
+    start_key(mut a,"Tab",4)
+    assert !a.start.primary && owner(a) == "name" && a.start.follow
+    a.chat.preedit = "候補"
+    start_click(mut a,120,351,false,5)
+    assert !a.chat.connecting
+    a.chat.preedit = ""
+    a.chat.session = 4
+    start_click(mut a,120,351,false,6)
+    assert !a.chat.connecting
+}
+
+test "resuming the parked sample keeps its original local draft" {
+    let a = App {manager:true,d:Directory {}}
+    a.d.drafts.insert("r/1/1","  saved é  ")
+    a.start.parked = true
+    a.shown_start = StartControls {valid:true,enabled:true}
+    start_key(mut a,"Return",1)
+    assert !a.manager && !a.start.parked && !a.preview_request
+    assert a.d.drafts.get("r/1/1")? == "  saved é  "
+}
+
+test "correcting the manager name clears only its validation warning" {
+    provide { Unicode } {
+        let a = App {manager:true,d:Directory {}}
+        a.chat.address = "127.0.0.1:8000"
+        a.chat.name = ""
+        let _ = bind_editor(mut a)
+        begin_session(mut a.chat,1,1)
+        assert !a.chat.status.is_empty()
+        replace_text(mut a," ")
+        assert !a.chat.status.is_empty()
+        replace_text(mut a,"Riley")
+        assert a.chat.status.is_empty()
+        a.chat.status = "Test relay unavailable"
+        replace_text(mut a,"x")
+        assert a.chat.status == "Test relay unavailable"
+    }
+}

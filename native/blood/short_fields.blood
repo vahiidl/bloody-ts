@@ -1,0 +1,140 @@
+namespace sonora
+// Short fields use their own selection and undo history. Route committed
+// text to the exact field that started the active SDL text session.
+priv fn short_bind(mut a: App,field: str,value: str) {
+    if a.extra.field == field && a.extra.short_value == value {return}
+    a.extra.field = field.clone()
+    a.extra.short_value = value.clone()
+    a.extra.short = Editor {caret:value.len(),anchor:value.len()}
+    a.extra.selected = false
+    if field == "record" && a.audio.recorder.replace {a.extra.short.anchor = 0;a.extra.selected = true}
+}
+priv fn short_move(mut a: App,pos: u64,extend: bool) {
+    a.extra.short.affinity = -1
+    a.extra.short.caret = pos
+    if !extend {a.extra.short.anchor = pos}
+    a.extra.selected = pos != a.extra.short.anchor
+}
+priv fn short_history(a: App,field: str) -> str {
+    if field.starts_with("list/") {return "short/$field/${a.audio.whisper.slot}"}
+    "short/$field"
+}
+priv fn short_insert(mut a: App,mut value: str,insert: str,limit: u64) {
+    let lo = std.num.min(a.extra.short.caret,a.extra.short.anchor)
+    let hi = std.num.max(a.extra.short.caret,a.extra.short.anchor)
+    if hi > value.len() || value.len()-(hi-lo)+insert.len() > limit {return}
+    // IME commits, direct input and paste use the same validation.
+    if a.extra.field == "record" {
+        for ch in insert.chars() {if ch < 32 || (ch >= 127 && ch <= 159) {return}}
+    } else if !insert.is_empty() && insert != " " && !valid(insert) {return}
+    let next = value[..lo].clone()
+    next.push(insert)
+    next.push(value[hi..value.len()].clone())
+    log_step(mut a,short_history(a,a.extra.field),value,next,lo,hi,0,0)
+    value = move next
+    a.extra.short_value = value.clone()
+    short_move(mut a,step_end(value,lo+insert.len()),false)
+}
+priv fn short_key(mut a: App,mut value: str,field: str,key: str,repeat: bool,shift: bool) -> bool needs {Native} {
+    short_bind(mut a,field,value)
+    if a.lang.rtl && visual_move(mut a.extra.short,a.arrow_stops,value,key,shift) {
+        a.extra.selected = a.extra.short.caret != a.extra.short.anchor
+        return true
+    }
+    let at = a.extra.short.caret
+    let lo = std.num.min(at,a.extra.short.anchor)
+    let hi = std.num.max(at,a.extra.short.anchor)
+    if key == "Select" {a.extra.short.anchor = 0;short_move(mut a,value.len(),true);return true}
+    if key == "Undo" || key == "Redo" {
+        if repeat {return true}
+        let id = short_history(a,field)
+        let h = a.extra.edits.remove(id) ?? {return true}
+        if h.session != a.chat.session || h.value != value {return true}
+        let pos = travel(mut h,key == "Redo")
+        value = h.value.clone()
+        a.extra.short_value = value.clone()
+        short_move(mut a,step_end(value,pos),false)
+        a.extra.edits.insert(id,move h)
+        return true
+    }
+    if key == "Copy" || key == "Cut" {
+        if lo == hi {return true}
+        provide {std.mem.Arena} {
+            let v = std.ffi.CStr.from_str(value[lo..hi].clone()) ?? {return true}
+            if !Native.copy(v) {return true}
+            feedback(mut a,"Copied")
+        }
+        if key == "Copy" {return true}
+    }
+    let cut = key == "Cut" || key.ends_with("Delete") || key.ends_with("Backspace")
+    let left = key.ends_with("Left") || key.ends_with("Backspace")
+    let pos = if key == "Home" {0u64} else if key == "End" {value.len()}
+        else if key.starts_with("Word") {word_edge(value,at,left,true)}
+        else if !shift && !cut && lo != hi && (key == "Left" || key == "Right") {if left {lo} else {hi}}
+        else if left {if at > 0 {std.text.prev_grapheme(value,at)} else {0u64}}
+        else if key == "Right" || cut {if at < value.len() {std.text.next_grapheme(value,at)} else {at}}
+        else {return false}
+    if cut {
+        if lo == hi {a.extra.short.anchor = pos}
+        if lo == hi && (key == "Backspace" || key == "Delete") {a.extra.batch = EditBatch {kind:key.clone(),stamp:now()}}
+        short_insert(mut a,mut value,"",4096)
+        a.extra.batch = EditBatch {}
+    } else {short_move(mut a,pos,shift)}
+    true
+}
+priv fn short_edit(mut a: App,mut value: str,field: str,physical: u64,mods: u64,repeat: bool,key: str,limit: u64) needs {Native,std.Unsafe} {
+    if short_key(mut a,mut value,field,key,repeat,mods&3 != 0) {return}
+    let text = ""
+    if key == "Paste" && !repeat {text = clipboard_text(mut a.editor)}
+    else if key.is_empty() && a.editor.transient.is_empty() && (mods & 3264) == 0 {
+        let c = Native.printable((physical & 0xffffffff).to_i32(),mods.to_u16(),false)
+        if c < 32 || c > 0x10ffff || (c >= 0xd800 && c <= 0xdfff) {return}
+        text = std.text.from_scalar(c)
+    }
+    if text.is_empty() {return}
+    if key.is_empty() {a.extra.batch = EditBatch {kind:"type",stamp:now()}}
+    short_insert(mut a,mut value,text,limit)
+    a.extra.batch = EditBatch {}
+}
+
+priv fn short_field(mut c: Canvas,a: App,b: Area,field: str,value: str,hint: str) needs {Native,std.Unsafe} {
+    let e = if a.extra.field == field && a.extra.short_value == value {a.extra.short.clone()}
+        else {Editor {caret:value.len(),anchor:if field == "record" && a.audio.recorder.replace {0u64} else {value.len()}}}
+    c.ui.short = field.clone()
+    c.ui.value = value.clone()
+    if b.has(c.ui.x,c.ui.y) {c.ui.text = true}
+    let active = a.editor.transient == field || (field == "picker" && a.editor.owner == field)
+    e.pre_cursor = a.editor.pre_cursor
+    e.pre_end = a.editor.pre_end
+    composer_text(mut c,b,e,value,true,if active {a.chat.preedit.clone()} else {""},hint)
+}
+priv fn short_drag(mut a: App,c: Canvas,ev: [u64]) -> bool {
+    let kind = ev[0]&0xffffffff
+    let id = c.ui.short.clone()
+    if id.is_empty() || !a.chat.preedit.is_empty() || !a.focused || a.privacy || lost_surface(kind) ||
+       (if id == "setting" {!a.guard.filtering} else if id == "reminder" {a.guard.mode != "chat_reminder"} else if id == "attachment" {a.guard.mode != "chat_filename"} else if id == "picker" {a.guard.mode != "chat_emoji"} else {a.guard.mode != "voice"}) {
+        a.extra.short.dragging = false
+        return false
+    }
+    if kind == 0x400 && ev[3]&1 == 0 {a.extra.short.dragging = false;return false}
+    let start = kind == 0x401 && (ev[3]&255) == 1
+    if !start && (!a.extra.short.dragging || (kind != 0x400 && kind != 0x402)) {return false}
+    let x = coord((ev[3] >> 32).to_u32())
+    let y = coord((ev[4]&0xffffffff).to_u32())
+    if start && !c.bounds.has(x,y) {return false}
+    short_bind(mut a,id,c.ui.value)
+    let stop = hit(c.hits,x,y,0)
+    let pos = stop.at
+    if pos > c.ui.value.len() || boundaries(c.ui.value)[pos] == 0 {return false}
+    short_move(mut a,pos,!start)
+    if a.lang.rtl {a.extra.short.affinity = stop.x;a.extra.short.line = stop.line}
+    let count = (ev[3]>>16)&255
+    a.extra.short.dragging = kind != 0x402
+    if start && count >= 2 {
+        let r = word_range(c.ui.value,pos)
+        a.extra.short.anchor = if count == 2 {r.x.to_u64()} else {0u64}
+        short_move(mut a,if count == 2 {(r.x+r.w).to_u64()} else {c.ui.value.len()},true)
+        a.extra.short.dragging = false
+    }
+    true
+}

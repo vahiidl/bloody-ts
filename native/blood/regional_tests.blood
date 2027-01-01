@@ -1,0 +1,126 @@
+namespace sonora
+test "regional locale names prefer the specific catalogue and keep country rules" {
+    let ids = ["pt","ar","pt-BR","zh-CN","ko","ja"]
+    assert match_locale("pt_BR.UTF-8",ids) == "pt-BR"
+    assert match_locale("pt-br",ids) == "pt-BR"
+    assert match_locale("pt_PT",ids) == "pt"
+    assert match_locale("pt_BR",["pt"]) == "pt"
+    for tag in ["zh_CN","zh_SG.UTF-8","zh-Hans-CN","zh"] {assert match_locale(tag,ids) == "zh-CN"}
+    assert match_locale("zh_TW",ids) == "en"
+    assert match_locale("ar_EG@arab",ids) == "ar"
+    assert plural("pt",0) == "other" && plural("pt-BR",0) == "one"
+    assert plural("pt-BR",1000000) == "many"
+    for code in ["zh-CN","ja","ko"] {assert plural(code,1) == "other"}
+    assert plural("ar",0) == "zero" && plural("ar",1) == "one" && plural("ar",2) == "two"
+    assert plural("ar",103) == "few" && plural("ar",111) == "many" && plural("ar",102) == "other"
+    assert number_text(Language {code:"ar"},12345) == "١٢٬٣٤٥"
+}
+test "CJK wraps keep brackets with words and use cached regional glyphs" {
+    provide { Native,std.Unsafe } {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        for code in ["zh-CN","ja","ko"] {
+            let c = Canvas {library:lib}
+            defer close_fonts(c)
+            c.lang.code = code.clone()
+            assert acquire_type(mut c,"Liberation Sans","",Type {body:14,title:26,line:20},800,760)
+            if missing_script(c) {continue}
+            let text = "漢字「設定」次の行。音声、連絡先"
+            for part in lines(c.fonts,text,49) {
+                assert !trailing_mark(first_letter(text[part.start..part.end]))
+                assert !opening_mark(first_letter(text[std.text.prev_grapheme(text,part.end)..part.end]))
+            }
+            let cache = ChatGlyphs {enabled:true}
+            let han = ""
+            for i in 0..640 {han.push(std.text.from_scalar(0x4e00+i.to_u32()))}
+            let first = shape_with_cache(c.fonts,han,false,false,false,14,mut cache)
+            if first.missing == 0 && c.fonts.len() >= 9 {
+                assert cache.shapes.len() > 500
+                assert same_ink(first,shape_with_cache(c.fonts,han,false,false,false,14,mut cache))
+            }
+        }
+    }
+}
+test "fresh IME intent needs no physical key and cancellation keeps the selected draft" {
+    provide {Native,std.Unsafe,Unicode} {
+        let a = ingress_window()?
+        a.chat.teamspeak = true
+        a.editor.active = true
+        input_frame(mut a.input,a.chat.session,1000000)
+        assert publish_draft(mut a,test_field(),true,2000000)
+        deliver_text(mut a,"候補",true,false,5000000,6000000)
+        assert a.chat.preedit == "候補"
+        assert preedit_key(mut a,"Return") && current_text(a).is_empty()
+        deliver_text(mut a,"猫",false,false,7000000,8000000)
+        assert current_text(a) == "猫"
+        a.editor.anchor = 0
+        deliver_text(mut a,"か",true,false,9000000,10000000)
+        assert preedit_key(mut a,"Escape") && current_text(a) == "猫" && a.editor.anchor == 0
+        assert pre_index("a猫語",2) == 4
+        a.editor.transient = "attachment"
+        a.guard.mode = "chat_filename"
+        a.guard.focus = 0
+        a.chat.preedit = "遅"
+        depart_draft(mut a)
+        assert !paused_input(a)
+        a.guard.mode = ""
+        depart_draft(mut a)
+        assert paused_input(a)
+        a.editor.transient = ""
+        a.chat.preedit = ""
+        resume_field(mut a,11000000)
+        deliver_text(mut a,"遅",false,true,12000000,13000000)
+        assert current_text(a) == "猫"
+    }
+}
+test "temporary hits and anchors from another editor cannot edit a UTF8 field" {
+    let a = App {d:Directory {},focused:true}
+    a.guard.filtering = true
+    let c = Canvas {bounds:area(0,0,100,30),hits:[Stop {x:10,y:15,at:1}]}
+    c.ui.short = "setting"
+    c.ui.value = "猫"
+    a.chat.preedit = "a"
+    assert !short_drag(mut a,c,center_event(c.bounds))
+    a.chat.preedit = ""
+    assert !short_drag(mut a,c,center_event(c.bounds))
+    a.editor.anchor = 23
+    assert preedit_range(a.editor,"",0,3).tail == 0
+    a.editor.transient = "setting"
+    short_commit(mut a,"音声")
+    assert a.guard.setting == "音声"
+}
+test "IME commits reach the active short field only" {
+    let a = App {d:Directory {},focused:true}
+    a.guard.mode = "voice"
+    a.audio.whisper.page = true
+    a.audio.whisper.editing = true
+    a.audio.whisper.field = 0
+    a.editor.transient = short_target(a)
+    short_commit(mut a,"名前")
+    a.audio.whisper.field = 2
+    a.editor.transient = short_target(a)
+    short_commit(mut a,"搜索")
+    a.audio.whisper.page = false
+    a.audio.board.page = true
+    a.audio.board.rename = 1
+    a.editor.transient = short_target(a)
+    short_commit(mut a,"음악")
+    a.audio.board.page = false
+    a.audio.recorder.editing = true
+    a.audio.recorder.replace = true
+    a.audio.recorder.path = "old"
+    a.editor.transient = short_target(a)
+    short_commit(mut a,"녹음")
+    a.audio.recorder.editing = false
+    a.alerts.editing = true
+    a.editor.transient = short_target(a)
+    short_commit(mut a,"こんにちは")
+    a.guard.mode = "chat_filename"
+    a.guard.focus = 0
+    a.editor.transient = short_target(a)
+    short_commit(mut a,"截图.png")
+    assert a.audio.whisper.draft.name == "名前" && a.audio.whisper.query == "搜索"
+    assert a.audio.board.text == "음악" && a.audio.recorder.path == "녹음"
+    assert a.alerts.buffer == "こんにちは" && a.shares.value == "截图.png"
+}

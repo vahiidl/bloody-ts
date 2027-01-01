@@ -1,0 +1,282 @@
+namespace sonora
+priv fn visible_person(a: App) -> bool {
+    a.chat.connected && a.person_session == a.chat.session && !a.person.is_empty() && a.d.people.contains("1/${a.person}")
+}
+// Keep the panel when a roster entry disappears. Only visible_person
+// authorizes live commands, and local actions use the captured identity.
+priv fn person_panel(a:App) -> bool {
+    a.chat.connected && a.person_session == a.chat.session && !a.person.is_empty() &&
+    (!a.person_name.is_empty() || visible_person(a))
+}
+priv fn former_thread(a:App) -> Option<u64> {
+    for i in 0..a.chat.threads.len() {
+        let t:view Thread = a.chat.threads[i]
+        if t.uid != a.person || !thread_visible(a,t) || t.key == chat_scope(a.chat) {continue}
+        if t.restored {return .Some(i)}
+        for post in a.chat.posts {if post.scope == t.key && !post.hidden {return .Some(i)}}
+    }
+    .None
+}
+priv fn former_contact(a:App) -> bool {
+    editable_contact(a,a.person)
+}
+priv fn former_body(a:App) -> Area {
+    let b = person_box(a)
+    let s = sizes(a)
+    area(b.x+s.pad,s.header,b.w-2*s.pad,b.h-s.header-s.button-s.gap)
+}
+priv fn former_action(a:App,history:bool) -> Area {
+    let b = prompt_button(a,former_body(a))
+    if history && former_contact(a) {b.y += b.h+sizes(a).gap}
+    b
+}
+priv fn former_screen(mut c:Canvas,a:App) needs {Native,std.Unsafe} {
+    let hidden = a.chat.partial_roster || a.chat.follow.selected
+    let name = local_name(a.chat,a.person,a.person_name)
+    page_prompt(mut c,a,former_body(a),"person",name,if hidden {tr(c.lang,"Not visible here")} else {tr(c.lang,"No longer connected")})
+    if former_contact(a) {
+        let saved = contact_index(a.chat,a.person[65..a.person.len()]) < a.chat.contacts.len()
+        ui_button(mut c,former_action(a,false),if saved {tr(c.lang,"Edit contact and note")} else {tr(c.lang,"Add contact or note")},"",a.nav == "contact")
+    }
+    if former_thread(a) is .Some(_) {ui_button(mut c,former_action(a,true),tr(c.lang,"Last messages"),"primary",a.nav == "history")}
+}
+priv fn person_toggle(a: App,p: Plan) -> Area {
+    let s = sizes(a)
+    area(header_end(a)-s.margin-(s.icon_button+s.large_icon)/2,(s.header-s.icon_button)/2,s.icon_button,s.icon_button)
+}
+priv fn dedicated_details(a: App) -> bool {
+    a.width < NARROW
+}
+priv fn details_header(mut c: Canvas,a: App,title: str) needs {Native,std.Unsafe} {
+    let b = person_box(a)
+    let s = sizes(a)
+    let back = dedicated_details(a)
+    let offset = if back {s.icon_button} else {0i32}
+    ui_text(mut c,area(b.x+s.frame+s.pad+offset,0,b.w-2*(s.pad+s.frame)-s.icon_button,s.header),title,s.body,true,c.theme.ink,false)
+    ui_icon(mut c,person_close(a),if back {"left"} else {"close"},if back {tr(c.lang,"Back")} else {tr(c.lang,"Close")},"",false)
+}
+priv fn person_box(a: App) -> Area {
+    let w = if dedicated_details(a) {a.width-side_width(a)} else {sizes(a).details+if beside_details(a) {sizes(a).frame} else {0}}
+    area(a.width-w,0,w,a.height-if a.width < NARROW {plan(a).dock} else {0})
+}
+priv fn person_close(a: App) -> Area {
+    let s = sizes(a)
+    area(if dedicated_details(a) {side_width(a)+edge_pad(s)} else {a.width-edge_pad(s)-s.icon_button},(s.header-s.icon_button)/2,s.icon_button,s.icon_button)
+}
+priv fn person_card(a:App) -> Area {
+    let b = person_box(a)
+    let s = sizes(a)
+    let h = if a.height < s.list_full {s.block+s.profile} else {s.panel_gap+s.profile+s.gutter+s.heading+s.line}
+    if a.person != a.chat.uid {h += s.block+s.button}
+    area(b.x+s.frame,s.header-a.panel_offset,b.w-2*s.frame,h+s.block)
+}
+priv fn person_message(a: App) -> Area {
+    let s = sizes(a)
+    let b = person_card(a)
+    area(b.x+s.pad,b.y+b.h-s.block-if a.person == a.chat.uid {0} else {s.button},s.primary,s.button)
+}
+priv fn person_more(a: App) -> Area {
+    let s = sizes(a)
+    if a.person == a.chat.uid {
+        return area(a.width-s.pad-s.icon_button,s.header+s.block+(s.profile-s.icon_button)/2-a.panel_offset,s.icon_button,s.icon_button)
+    }
+    let m = person_message(a)
+    area(a.width-s.frame-s.pad-s.icon_button,m.y+(m.h-s.icon_button)/2,s.icon_button,s.icon_button)
+}
+priv fn person_poke(a:App) -> Area {
+    let s = sizes(a)
+    let m = person_message(a)
+    area(m.x+m.w+s.gap,m.y,s.join,m.h)
+}
+priv fn show_person_poke(a:App) -> bool {
+    if !a.chat.teamspeak || a.person == a.chat.uid || a.profile_ticket == 0 {return false}
+    let i = a.d.people.get("1/${a.person}") ?? {return false}
+    let button = person_poke(a)
+    a.d.entries[i].ticket == a.profile_ticket && button.x+button.w+sizes(a).gap <= person_more(a).x
+}
+priv fn panel_poke(mut a:App,focus:i32) {
+    a.home.tools.panel = true
+    a.home.tools.panel_focus = focus
+    a.home.tools.offset = a.panel_offset
+    a.home.tools.nav = a.nav.clone()
+}
+priv fn inspect_person(mut a: App,uid: str) {
+    if !a.chat.connected || uid.is_empty() || !a.d.people.contains("1/$uid") {return}
+    a.panel_offset = 0
+    a.person = uid.clone()
+    a.person_session = a.chat.session
+    a.profile_due = 0
+    if a.d.people.lookup("1/$uid") is .Some(i) {
+        a.profile_ticket = a.d.entries[i].ticket
+        a.person_name = a.d.entries[i].row.name.clone()
+    }
+    if !beside_details(a) {
+        release_ptt(mut a.audio)
+        seal_input(mut a.input)
+        disarm(mut a)
+        a.guard.mode = "person"
+    }
+}
+priv fn dismiss_person(mut a: App) {
+    if a.guard.mode == "person" {resume_editing(mut a)}
+    a.panel_offset = 0
+    a.person = ""
+}
+priv fn message_person(mut a: App) {
+    if !visible_person(a) || a.person == a.chat.uid {return}
+    let uid = a.person.clone()
+    let i = a.d.people.get("1/$uid") ?? {return}
+    dismiss_person(mut a)
+    a.chat.peer = a.d.entries[i].row.name.clone()
+    a.d.current = a.d.entries[i].room
+    destination(mut a.chat,"direct",uid)
+    jump_latest(mut a)
+}
+priv fn person_level(a: App,i: i32) -> Area {
+    let b = person_card(a)
+    let s = sizes(a)
+    let y = b.y+b.h+s.card_pad+s.pad+s.line
+    let x = b.x+s.pad
+    if i == 0 {return area(x,y,b.w-2*s.pad,s.small_button)}
+    area(x,y+s.small_button,b.w-2*s.pad,s.voice_button)
+}
+priv fn can_mix(a: App) -> bool {
+    can_adjust_voice(a) && visible_person(a) && a.person != a.chat.uid
+}
+priv fn person_click(mut a: App,x: i32,y: i32) {
+    if a.guard.mode == "person" && voice_controls(a) && voice_button(a,0).has(x,y) && a.audio.want_mic {
+        voice_toggle(mut a.audio,0)
+        return
+    }
+    if !person_panel(a) || person_close(a).has(x,y) || !person_box(a).has(x,y) {dismiss_person(mut a);return}
+    if !visible_person(a) {
+        if former_contact(a) && former_action(a,false).has(x,y) {
+            let uid = a.person[65..a.person.len()].clone()
+            let name = a.person_name.clone()
+            dismiss_person(mut a)
+            edit_contact(mut a,uid,name)
+        } else if former_action(a,true).has(x,y) && former_thread(a) is .Some(i) {
+            let thread = a.chat.threads[i].clone()
+            dismiss_person(mut a)
+            open_thread(mut a,thread)
+        }
+        return
+    }
+    if y < sizes(a).header || a.panel_offset != a.panel.offset {return}
+    if person_more(a).has(x,y) {panel_menu(mut a,x,y);return}
+    if a.person != a.chat.uid && person_message(a).has(x,y) {message_person(mut a);return}
+    if show_person_poke(a) && person_poke(a).has(x,y) {
+        let focus = a.guard.focus
+        if a.guard.mode == "person" {resume_editing(mut a)}
+        let uid = a.person.clone()
+        open_tools(mut a,"direct",uid)
+        if a.home.page == "tools" {panel_poke(mut a,focus);tools_activate(mut a,POKE,0)}
+        return
+    }
+    if !can_mix(a) || !a.focused {return}
+    let l = level_for(a.audio,a.person)
+    let b = person_level(a,0)
+    if b.has(x,y) {l.volume = ((x-b.x)*200/(b.w-1)).to_u8()}
+    else if person_level(a,1).has(x,y) {l.muted = !l.muted}
+    else {return}
+    store_level(mut a.audio,move l)
+}
+priv fn person_screen(mut c: Canvas,a: App) needs {Native,std.Unsafe} {
+    let b = person_box(a)
+    let t = c.theme
+    let s = sizes(a)
+    let card = person_card(a)
+    let x = card.x+s.pad
+    let w = card.w-2*s.pad
+    rect(mut c,b.x,0,b.w,b.h,t.side)
+    details_header(mut c,a,tr(c.lang,"Person"))
+    let stack = a.height >= s.list_full
+    let y = card.y+if stack {s.panel_gap} else {s.block}
+    if !visible_person(a) {if person_panel(a) {former_screen(mut c,a)};return}
+    let i = a.d.people.get("1/${a.person}") ?? {return}
+    let e: view Entry = a.d.entries[i]
+    let old_top = c.clip_top
+    let old_bottom = c.clip_bottom
+    c.clip_top = s.header; c.clip_bottom = b.h
+    let name = local_name(a.chat,e.row.uid,e.row.name)
+    let talking = e.row.talking || a.audio.talking.contains(a.person)
+    fill(mut c,card,s.card_radius,t.profile[e.tint])
+    picture(mut c,area(x,y,s.profile,s.profile),name,talking,false,t.profile[e.tint],e.tint)
+    draw_portrait(mut c,a,e.row.uid,area(x,y,s.profile,s.profile))
+    let left = if stack {x} else {x+s.profile+s.pad}
+    let mid = if stack {y+s.profile+s.gutter+s.heading} else {y+s.profile/2}
+    let end = if a.person == a.chat.uid {person_more(a).x-s.tight} else {x+w}
+    ui_text(mut c,area(left,mid-s.heading,end-left,s.heading),name,s.title,true,t.ink,false)
+    let channel = clean_name(a.d.entries[e.room].row.name)
+    let shared = a.person != a.chat.uid && e.rid != 0 && e.rid == a.chat.joined
+    if talking {icon(mut c,"talking",left,mid+s.tight,t.live);left += s.icon+s.tight}
+    ui_text(mut c,area(left,mid,end-left,s.line+s.tight),if shared {if talking {tr(c.lang,"Talking with you")} else {tr(c.lang,"In your channel")}} else if talking {phrase(c.lang,"Talking in {channel}",["channel","$channel"])} else {channel.clone()},s.body,false,if talking {t.live} else {t.dim},false)
+    let message = person_message(a)
+    if a.person != a.chat.uid {ui_button(mut c,message,tr(c.lang,"Open chat"),"primary",false)}
+    if show_person_poke(a) {ui_button(mut c,person_poke(a),tr(c.lang,"Poke"),"",false)}
+    ui_icon(mut c,person_more(a),"more",tr(c.lang,"More actions"),"",false)
+    let rule = card.y+card.h+s.card_pad
+    if can_mix(a) {
+        let l = level_for(a.audio,a.person)
+        let slider = person_level(a,0)
+        let toggle = person_level(a,1)
+        fill(mut c,area(card.x,rule,card.w,toggle.y+toggle.h+s.gap-rule),s.card_radius,t.here)
+        let status = if !a.audio.key_error.is_empty() {a.audio.key_error.clone()} else if a.audio.save_failed {tr(c.lang,"Settings could not be saved.")} else {""}
+        ui_text(mut c,area(x,slider.y-s.line,w-s.percent,s.line),tr(c.lang,"Volume for you"),s.body,true,t.ink,false)
+        ui_text(mut c,area(x+w-s.percent,slider.y-s.line,s.percent,s.line),unit_value(c.lang,"{n}%","${l.volume}"),s.body,false,t.dim,true)
+        ui_slider(mut c,slider,l.volume.to_i32()/2,false,true)
+        ui_text(mut c,area(x,toggle.y,w-s.switch_hit,toggle.h),tr(c.lang,"Mute voice for me"),s.body,false,t.ink,false)
+        ui_switch(mut c,area(x+w-s.switch_w,toggle.y+(toggle.h-s.switch_h)/2,s.switch_w,s.switch_h),l.muted,false,true)
+        rule = toggle.y+toggle.h+s.gap
+        if !status.is_empty() {
+            ui_text(mut c,area(x,rule,w,s.line),status,s.small,false,t.warn,false)
+            rule += s.line+s.gap
+        }
+    }
+    let profile: view Profile = e.profile
+    rule += s.pad
+    if !profile.description.is_empty() {
+        panel_copy(mut c,x,w,mut rule,profile.description,t.ink)
+        rule += s.gap
+    }
+    if e.away {panel_fact(mut c,card,mut rule,tr(c.lang,"Away"),if e.note.is_empty() {tr(c.lang,"Yes")} else {e.note.clone()})}
+    if name != e.row.name {panel_fact(mut c,card,mut rule,tr(c.lang,"On server"),e.row.name)}
+    if shared {
+        panel_fact(mut c,card,mut rule,tr(c.lang,"Channel"),channel)
+    }
+    if !e.badges.is_empty() {
+        let pos = x
+        for id in e.badges {
+            if pos+16 > x+w {pos = x;rule += 20}
+            group_badge(mut c,a,id,pos,rule)
+            pos += 20
+        }
+        rule += 22
+    }
+    panel_fact(mut c,card,mut rule,tr(c.lang,"Groups"),profile.groups)
+    panel_fact(mut c,card,mut rule,tr(c.lang,"Channel group"),profile.role)
+    panel_fact(mut c,card,mut rule,tr(c.lang,"Country"),profile.country)
+    if !profile.online.is_empty() {panel_fact(mut c,card,mut rule,tr(c.lang,"Online"),profile_time(c.lang,profile.online))}
+    if !profile.idle.is_empty() {panel_fact(mut c,card,mut rule,tr(c.lang,"Idle"),profile_time(c.lang,profile.idle))}
+    panel_fact(mut c,card,mut rule,"ID",badge(e.sid,e.row.uid))
+    if person_key(a.person) {
+        let pos = contact_index(a.chat,a.person[65..a.person.len()])
+        if pos < a.chat.contacts.len() {
+            let item:view Contact = a.chat.contacts[pos]
+            rule += s.gap
+            rect(mut c,x,rule,w,s.hair,t.line)
+            rule += s.pad
+            ui_text(mut c,area(x,rule,w,s.line),tr(c.lang,"Only you"),s.body,true,t.ink,false)
+            rule += s.line+s.item
+            if item.state != "neutral" {panel_fact(mut c,card,mut rule,tr(c.lang,"Contact"),if item.state == "friend" {tr(c.lang,"Friend")} else {tr(c.lang,"Blocked")})}
+            panel_fact(mut c,card,mut rule,tr(c.lang,"Nickname"),item.alias)
+            if !item.note.is_empty() {
+                ui_text(mut c,area(x,rule,w,s.line),tr(c.lang,"Note"),s.body,false,t.dim,false)
+                rule += s.line
+                panel_copy(mut c,x,w,mut rule,item.note,t.ink)
+            }
+        }
+    }
+    panel_finish(mut c,a,b,rule,0,0)
+    c.clip_top = old_top; c.clip_bottom = old_bottom
+}

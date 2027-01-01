@@ -1,0 +1,45 @@
+namespace sonora
+priv fn place_speaker(mut a: App,x: i32,y: i32) {
+    let l = selected_level(a.audio)
+    l.x = std.num.clamp(x,-100,100)
+    l.y = std.num.clamp(y,-100,100)
+    l.placed = true
+    a.audio.row = 5
+    set_level(mut a.audio,move l)
+}
+
+priv fn position_map(mut c: Canvas,a: App,l: PeerLevel) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    let t = c.theme
+    let row = speaker_control(a,4)
+    ui_text(mut c,row,tr(c.lang,"3D sound"),s.body,false,t.ink,false)
+    ui_switch(mut c,area(row.x+row.w-s.switch_w,row.y+(row.h-s.switch_h)/2,s.switch_w,s.switch_h),l.placed,a.audio.row == 4,true)
+    let b = speaker_control(a,5)
+    fill(mut c,b,s.row_radius,t.canvas)
+    ui_row(mut c,b,t.canvas,false,a.audio.row == 5)
+    let pos = inset(b,least(12,b.h/4))
+    let cx = pos.x+pos.w/2
+    let cy = pos.y+pos.h/2
+    rect(mut c,pos.x,cy,pos.w,1,t.line)
+    rect(mut c,cx,pos.y,1,pos.h,t.line)
+    if b.h > 4*s.line {
+        ui_text(mut c,area(pos.x,pos.y,pos.w,s.caption),tr(c.lang,"Front"),s.small,false,t.dim,true)
+        ui_text(mut c,area(pos.x,pos.y+pos.h-s.caption,pos.w,s.caption),tr(c.lang,"Behind"),s.small,false,t.dim,true)
+        ui_text(mut c,area(pos.x,cy-s.caption,s.icon,s.caption),"L",s.small,true,t.dim,true)
+        ui_text(mut c,area(pos.x+pos.w-s.icon,cy-s.caption,s.icon,s.caption),"R",s.small,true,t.dim,true)
+    }
+    if !l.placed || l.x < -8 || l.x > 8 || l.y < -20 || l.y > 20 {
+        fill(mut c,area(cx-7,cy-7,14,14),7,t.dim)
+    }
+    ui_text(mut c,area(cx-32,cy+9,64,s.caption),tr(c.lang,"You"),s.small,false,t.dim,true)
+    if l.placed {
+        let x = pos.x+(l.x+100)*pos.w/200
+        let y = pos.y+(l.y+100)*pos.h/200
+        fill(mut c,area(x-10,y-10,20,20),10,t.canvas)
+        fill(mut c,area(x-8,y-8,16,16),8,t.accent)
+        let w = least(pos.w,s.latest)
+        let left = std.num.clamp(x-w/2,pos.x,pos.x+pos.w-w)
+        let top = if y-pos.y < s.caption+10 || (y >= cy+15 && y+s.caption+10 <= pos.y+pos.h) {y+10} else {y-10-s.caption}
+        ui_text(mut c,area(left,top,w,s.caption),a.audio.peer_name,s.small,true,t.ink,true)
+    }
+}

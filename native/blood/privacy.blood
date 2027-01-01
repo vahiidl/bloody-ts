@@ -1,0 +1,158 @@
+namespace sonora
+
+// Keep the cover independent of the current modal and connection. A
+// reconnect, alert, or replacement of the roster must never lift it.
+priv fn hide_private(mut a: App) {
+    release_ptt(mut a.audio)
+    a.audio.mute_hold = MuteHold {}
+    stop_board(mut a.audio)
+    disarm(mut a)
+    seal_input(mut a.input)
+    a.alerts.popups.clear()
+    a.chat.retry.mic_device = ""
+    a.privacy = true
+    a.messages = MessageUI {}
+    a.finder = Finder {}
+    a.files.outbound = ""
+    a.files.submit = false
+    a.guard.mode = "privacy"
+    a.guard.focus = 2
+    a.editor.dragging = false
+}
+
+priv fn private_box(a: App) -> Area {
+    let s = sizes(a)
+    let w = least(s.dialog,a.width-2*s.inset)
+    let h = least(a.height-2*s.inset,2*s.dialog_pad+s.heading+s.line+s.banner+2*s.block+2*s.button+s.gap+4*s.row)
+    area((a.width-w)/2,(a.height-h)/2,w,h)
+}
+
+priv fn private_button(a: App,i: i32) -> Area {
+    let s = sizes(a)
+    let b = private_box(a)
+    let x = b.x+s.dialog_pad
+    let w = b.w-2*s.dialog_pad
+    let y = b.y+b.h-s.dialog_pad-s.button
+    let half = (w-s.gap)/2
+    if i == 2 {return area(x,y,w,s.button)}
+    if i == 3 {return area(x,y-s.button-s.gap,w,s.button)}
+    area(x+i*(half+s.gap),y-s.button-s.gap,half,s.button)
+}
+
+priv fn private_actions(a: App) -> Vec<i32> {
+    if a.guard.mode == "reveal" {return [2,3]}
+    let list: Vec<i32> = []
+    if voice_controls(a) {list.push(0);list.push(1)}
+    list.push(2)
+    if a.audio.recorder.state == 1 || a.audio.recorder.state == 2 {list.push(4)}
+    list
+}
+
+priv fn private_record(a: App) -> Area {
+    let s = sizes(a)
+    let b = private_box(a)
+    area(b.x+s.dialog_pad,b.y+s.dialog_pad+s.heading+s.line+s.block,b.w-2*s.dialog_pad,s.banner)
+}
+
+priv fn private_action(mut a: App,i: i32) {
+    if !a.privacy || !private_actions(a).contains(i) {return}
+    if i == 3 && a.guard.mode == "reveal" {
+        a.privacy = false
+        resume_editing(mut a)
+    } else if i == 2 {
+        a.guard.mode = if a.guard.mode == "reveal" {"privacy"} else {"reveal"}
+        a.guard.focus = 2
+    } else if i == 4 {record_stop(mut a.audio)}
+    else if i == 0 || i == 1 {voice_toggle(mut a.audio,i)}
+}
+
+priv fn privacy_event(mut a: App,ev: [u64]) needs {Native} {
+    let kind = ev[0] & 0xffffffff
+    let queued = kind >= 0x300 && kind <= 0x303 && a.input.remaining > 0
+    if queued {a.input.remaining -= 1}
+    let code = ev[3] >> 32
+    let mods = ev[4] & 65535
+    if kind == 0x301 {
+        if keyboard(code,mods) == "Return" {a.enter_down = false}
+        if code == 27 {a.editor.escape = false}
+    }
+    if queued || !a.focused {return}
+    let actions = private_actions(a)
+    if kind == 0x401 && (ev[3] & 255) == 1 && ((ev[3] >> 16) & 255) == 1 {
+        let x = coord(code.to_u32())
+        let y = coord((ev[4] & 0xffffffff).to_u32())
+        if a.guard.mode == "close" {guard_click(mut a,x,y);return}
+        for i in actions {
+            let b = if i == 4 {private_record(a)} else {private_button(a,i)}
+            if b.has(x,y) {private_action(mut a,i);return}
+        }
+    }
+    if kind != 0x300 || ((ev[4] >> 40) & 255) != 0 {return}
+    let key = command_key(a,code,mods)
+    if key == "Return" {
+        if a.enter_down {return}
+        a.enter_down = true
+    }
+    if key == "Quit" {request_close(mut a);return}
+    if key == "Mic" && a.audio.want_mic {voice_toggle(mut a.audio,0);return}
+    if a.guard.mode == "close" {guard_key(mut a,key,(mods & 3) != 0);return}
+    if key == "Escape" {a.privacy = false;resume_editing(mut a);return}
+    if key == "Tab" || key == "Down" || key == "Up" {
+        let step = if key == "Up" || (mods & 3) != 0 {actions.len()-1} else {1u64}
+        for i in 0..actions.len() {
+            if actions[i] == a.guard.focus {a.guard.focus = actions[(i+step)%actions.len()];return}
+        }
+        a.guard.focus = actions[0]
+    } else if key == "Return" {private_action(mut a,a.guard.focus)}
+    else if voice_controls(a) && a.guard.mode == "privacy" {
+        if key == "Mic" || key == "Sound" {voice_toggle(mut a.audio,if key == "Mic" {0} else {1})}
+        else if code == talk_code(a.audio.prefs).to_u64() && key_mods(mods) == a.audio.prefs.mods &&
+                a.audio.binding.is_empty() && !a.audio.held {
+            start_hold(mut a.audio,false)
+            if a.audio.held {a.audio.scan = (ev[3] & 0xffffffff).to_u32()}
+        }
+    }
+}
+
+// Only local strings and counts may enter this renderer. Free text,
+// including server errors, can contain names, addresses or invitation URLs.
+priv fn privacy_screen(mut c: Canvas,a: App) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    let t = c.theme
+    rect(mut c,0,0,c.width,c.height,t.canvas)
+    let b = private_box(a)
+    ui_dialog(mut c,b)
+    let status = private_record(a)
+    let x = status.x
+    let w = status.w
+    let top = b.y+s.dialog_pad
+    let reveal = a.guard.mode == "reveal"
+    ui_text(mut c,area(x,top,w,s.heading),if reveal {tr(c.lang,"Show private details?")} else {tr(c.lang,"Private details hidden")},s.title,true,t.ink,false)
+    ui_text(mut c,area(x,top+s.heading,w,s.line),if reveal {tr(c.lang,"People watching will see names and messages.")} else {tr(c.lang,"Names, addresses, IDs and chat are hidden.")},s.small,false,t.dim,false)
+    let v: view VoicePanel = a.audio
+    let state = if !a.chat.connected && !voice_controls(a) {tr(c.lang,"Disconnected")} else if !voice_controls(a) {tr(c.lang,"Voice off")} else if !v.error.is_empty() {tr(c.lang,"Audio unavailable")} else if v.warning {tr(c.lang,"Mic live · Under 10 s")} else if !v.whisper.sending.is_empty() {if v.whisper.empty {tr(c.lang,"Mic paused")} else {tr(c.lang,"Whispering")}} else if v.mic && (v.held || v.prefs.activation) {tr(c.lang,"Mic live")} else {tr(c.lang,"Connected")}
+    let recording = v.recorder.state != 0
+    if !recording || reveal || v.recorder.state == 3 {
+        fill(mut c,status,s.radius,t.raised)
+        ui_text(mut c,status,if recording {phrase(c.lang,"Recording · {state}",["state","$state"])} else {state.clone()},s.body,true,if recording {t.alert} else {t.ink},true)
+    }
+    let y = status.y+status.h+s.gap
+    let n = 0i32
+    if a.deck.listening.is_empty() && a.chat.connected && a.chat.joined != 0 {
+        for e in a.d.entries {
+            if e.rid != a.chat.joined || e.row.uid.is_empty() {continue}
+            if y+s.row > private_button(a,0).y-s.gap {break}
+            let me = e.row.uid == a.chat.uid
+            let live = (!me || v.mic) && (e.row.talking || v.talking.contains(e.row.uid))
+            if !me {n += 1}
+            icon_at(mut c,if live {"talking"} else if me && !v.mic {"mic-off"} else {"person"},x,y+(s.row-s.large_icon)/2,s.large_icon.to_u64(),if live {t.speak} else if me && !v.mic {t.stop} else {t.dim})
+            ui_text(mut c,area(x+s.indent,y,w-s.indent,s.row),if me {tr(c.lang,"You")} else {phrase(c.lang,"Participant {count}",["count","$n"])},s.body,live,if live {t.live} else {t.ink},false)
+            y += s.row
+        }
+    }
+    for i in private_actions(a) {
+        let title = if i == 4 {tr(c.lang,"Recording · Stop")} else if i == 3 {tr(c.lang,"Show details")} else if i == 2 {if reveal {tr(c.lang,"Keep hidden")} else {tr(c.lang,"Show details…")}} else if i == 0 {if v.want_mic {tr(c.lang,"Mute mic")} else {tr(c.lang,"Enable mic")}} else if v.prefs.sound {tr(c.lang,"Mute sound")} else {tr(c.lang,"Enable sound")}
+        let button = if i == 4 {status} else {private_button(a,i)}
+        ui_button(mut c,button,title,if i == 4 {"danger"} else {"neutral"},a.focused && a.guard.focus == i)
+    }
+}

@@ -1,0 +1,299 @@
+namespace sonora
+test "Everything keeps the directory stable during a message scan and returns to the chosen post" {
+    provide {LocalDB,std.os.Libc,std.sys.Host,Native,std.Unsafe,Unicode} {
+        let tmp = std.r#test.TempDir.new()?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let a = find_fixture()?
+        a.start.store = "${tmp.path()}/bloody-ts/servers.json"
+        let _ = service_library(mut a)
+        let e = Notice {event:"message",session:1,kind:"room",target:"1",uid:"Kai",author:"Kai",body:"Cafe today",at:90}
+        assert receive(mut a.chat,mut a.d,e)?
+        retain_accepted(mut a,e)
+        destination(mut a.chat,"server","")
+        find_open(mut a)
+        let _ = bind_editor(mut a)
+        replace_text(mut a,"cafe")
+        let _ = service_library(mut a)
+        find_refresh(mut a)
+        a.finder.shown = a.finder.revision
+        assert a.finder.counts[2] == 2 && a.finder.counts[4] == 1 && a.finder.messages.scanning
+        let box = find_row(find_layout(a),0)
+        let c = Canvas {}
+        c.ui.layer = find_layout(a).box
+        c.ui.items.push(box)
+        a.finder.messages.view.buttons.push(LibraryHit {box,cmd:"result",index:0})
+        let g = Gesture {}
+        let ev = center_event(box)
+        assert press_action(mut g,a,c,ev) && g.action.starts_with("search/row/")
+        a.finder.messages.resume = 0
+        assert service_library(mut a)
+        a.finder.shown = a.finder.revision
+        ev[0] = 0x402
+        assert release_matches(g,a,c.ui,ev)
+        assert a.finder.results.len() == 4 && a.finder.results[3] == FIND_POST
+        a.finder.results[0] = a.finder.results[1]
+        assert !release_matches(g,a,c.ui,ev)
+        search_activate(mut a,3,false,0)
+        assert returning_search(a) && a.jump.everything
+        back_results(mut a)
+        let _ = service_library(mut a)
+        find_refresh(mut a)
+        assert find_tab(a) == 0 && a.finder.selected == 3 && a.finder.query == "cafe"
+    }
+}
+test "Search tabs exclude dividers and keep literal emoji and punctuation" {
+    provide {Unicode,Native,std.Unsafe} {
+        let a = find_fixture()?
+        a.d.entries[0].row.count = 0
+        a.d.entries[0].info.limit = "0"
+        a.d.entries[0].row.name = "[spacer1]🎧"
+        a.d.entries[1].row.name = "Jazz 🎧"
+        find_query(mut a,"🎧")
+        assert a.finder.results == [1u64]
+        find_key(mut a,"Tab",false,false,0)
+        assert find_tab(a) == 1
+        find_key(mut a,"Right",false,false,0)
+        assert find_tab(a) == 2
+        find_key(mut a,"Ctrl+K",false,false,0)
+        assert a.guard.mode.is_empty()
+        find_open(mut a)
+        assert find_tab(a) == 0
+        find_key(mut a,"SearchMessages",false,false,0)
+        assert a.guard.mode.is_empty()
+    }
+}
+test "Home searches live messages and clearing a partial filter releases its prompt" {
+    provide {LocalDB,std.os.Libc,std.sys.Host,Native,std.Unsafe,Unicode} {
+        let tmp = std.r#test.TempDir.new()?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let a = find_fixture()?
+        a.start.store = "${tmp.path()}/bloody-ts/servers.json"
+        let _ = service_library(mut a)
+        let e = Notice {event:"message",session:1,kind:"room",target:"1",uid:"Kai",author:"Kai",body:"Sunrise",at:90}
+        assert receive(mut a.chat,mut a.d,e)?
+        retain_accepted(mut a,e)
+        a.start.home = true
+        find_open(mut a)
+        let _ = bind_editor(mut a)
+        replace_text(mut a,"sunrise")
+        let _ = service_library(mut a)
+        find_refresh(mut a)
+        a.finder.messages.resume = 0
+        let _ = service_library(mut a)
+        assert a.finder.messages.owner.is_empty() && a.finder.results == [FIND_POST]
+        a.editor.anchor = 0
+        replace_text(mut a,"from:")
+        let _ = service_library(mut a)
+        assert find_tab(a) == 3 && !a.finder.messages.menu.prompt.is_empty()
+        a.editor.anchor = 0
+        replace_text(mut a,"")
+        let _ = service_library(mut a)
+        assert a.finder.messages.menu.prompt.is_empty()
+        find_key(mut a,"Escape",false,false,0)
+        assert a.guard.mode.is_empty()
+    }
+}
+test "Search keeps both legacy custom bindings editable in one row" {
+    let a = server_app()
+    let x = Chord {code:0x40000040,mods:4}
+    let y = Chord {code:0x40000041,mods:4}
+    apply_assignments(mut a,[Assignment {action:"Ctrl+K",chord:x},Assignment {action:"SearchMessages",chord:y}])
+    assert binding(a,3) == x && binding(a,15) == y
+    keys_open(mut a)
+    keys_select(mut a,6)
+    keys_key(mut a,"Right",false)
+    keys_key(mut a,"Return",false)
+    keys_capture(mut a,0x40000042,0,false)
+    assert binding(a,3) == x && binding(a,15).code == 0x40000042
+}
+test "typing during Search keeps both slots exact outside the moving dialog" {
+    provide {Native,std.Unsafe} {
+        let w = 521i32; let h = 219i32
+        let full = area(0,0,w,h)
+        let layer = area(95,40,331,142)
+        let n = (w*h).to_u64()
+        let pixels = Vec.filled<u32>(n,0)
+        for i in 0..n {pixels[i] = ((i*2711) & 0xffffff).to_u32()}
+        let left = Native.zero(n,4)
+        let right = Native.zero(n,4)
+        assert left != 0 && right != 0
+        defer Native.free_text(left)
+        defer Native.free_text(right)
+        let state = SharedWindow {frames:2,fade:Fade {damage:full,layer,whole:true,quick_veil:true}}
+        let old = left;let out = right
+        let outside = [full].to_vec()
+        outside_slide(mut outside,layer)
+        for part in [254i32,155,122,98,60,30,0,0] {
+            state.fade.part = part
+            if state.fade.older == 0 && state.fade.prior == 0 {
+                state.fade.damage = layer
+                pixels[50*521+150] += 1
+            }
+            state.patch = state.fade.damage
+            let areas = write_slot(mut state,old,out,pixels,w,h)
+            if part <= 122 {
+                for b in outside {
+                    for y in b.y..b.y+b.h {
+                        let j = (y*w+b.x).to_u64()
+                        assert Native.same_pixels(out+4*j,pixels[j..j+b.w.to_u64()],4*b.w.to_u64()) == 0
+                    }
+                }
+            }
+            if part == 60 {assert areas == [layer].to_vec()}
+            if part == 0 {assert Native.same_pixels(out,pixels,4*n) == 0}
+            state.previous = move areas
+            state.frames += 1
+            let swap = old;old = out;out = swap
+        }
+        end_fade(mut state.fade)
+    }
+}
+test "Everything reserves three posts and lends unused space without shifting the ranked prefix" {
+    provide {Unicode} {
+        for compact in [false,true] {
+            for tall in [false,true] {
+                for hits in [0u64,1,3,12] {
+                    let a = find_fixture()?
+                    a.compact = compact
+                    a.width = if tall {2560} else if compact {800} else {1152}
+                    a.height = if tall {1440} else if compact {600} else {740}
+                    for i in 0..24 {
+                        let room = a.d.entries[0].clone()
+                        room.row.name = "Studio $i"
+                        room.index = fold(room.row.name)
+                        a.d.entries.push(room)
+                    }
+                    find_query(mut a,"studio")
+                    let prefix = a.finder.results.clone()
+                    assert prefix.len() == (if tall {9u64} else {6u64})
+                    assert a.finder.counts[1] == 24
+                    let before = find_layout(a)
+                    a.finder.messages.query = a.finder.query.clone()
+                    for i in 0..hits {
+                        a.finder.messages.hits.push(Kept {body:"Studio"})
+                        a.finder.messages.locations.push(MatchLocation {number:i+1})
+                    }
+                    append_previews(mut a)
+                    let l = find_layout(a)
+                    for i in 0..prefix.len() {
+                        assert find_row(before,i) == find_row(l,i)
+                        assert prefix[i] == a.finder.results[i]
+                    }
+                    assert l.count.to_u64() == a.finder.preview+std.num.min(hits,3u64)
+                    if hits < 3 {assert a.finder.preview > prefix.len()}
+                    if hits == 12 {
+                        assert l.limit > 0
+                        find_scroll(mut a,100)
+                        let last = find_layout(a)
+                        assert last.start+last.count.to_u64() == a.finder.results.len()
+                        find_scroll(mut a,-100)
+                        find_move(mut a,100)
+                        assert find_layout(a).start == last.start
+                        find_move(mut a,-100)
+                        assert find_layout(a).start == 0
+                    }
+                }
+            }
+        }
+    }
+}
+test "Everything gives spare name space to messages and reveals a restored result" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        a.width = 1152;a.height = 740
+        find_query(mut a,"private needle")
+        a.finder.messages.query = a.finder.query.clone()
+        a.finder.messages.restore = MatchLocation {number:7}
+        for i in 1..13 {
+            a.finder.messages.hits.push(Kept {body:"private needle"})
+            a.finder.messages.locations.push(MatchLocation {number:i})
+        }
+        append_previews(mut a)
+        let l = find_layout(a)
+        assert a.finder.preview == 0 && l.count > 3 && a.finder.selected == 6
+        assert l.start > 0 && l.start+l.count.to_u64() > 6
+    }
+}
+test "repainting Search preserves rounded corners without retaining the opaque body" {
+    provide {Native} {
+        let a = server_app();a.width = 1152;a.height = 740
+        a.guard.mode = "find"
+        let box = search_box(a)
+        let c = Canvas {width:a.width,height:a.height,pixels:Vec.filled<u32>(852480,0x776655)}
+        let r = sizes(a).rail_radius
+        save_search_corners(mut c,box,r)
+        assert c.backdrop.pixels.len() == (4*r*r).to_u64()
+        ui_dialog(mut c,box)
+        let first = c.pixels.clone()
+        assert restore_backdrop(mut c,a)
+        ui_dialog(mut c,box)
+        assert c.pixels == first
+        a.finder.confirm = "Switch server"
+        assert !restore_backdrop(mut c,a)
+    }
+}
+test "Everything adapts to a live resize and keeps the best person after a full channel bucket" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        a.width = 800;a.height = 600
+        for i in 0..35 {
+            let room = a.d.entries[0].clone()
+            room.index = "cafe $i"
+            a.d.entries.push(room)
+        }
+        let person = a.d.entries[a.d.people.get("1/Kai")?].clone()
+        person.index = "cafe workshop"
+        a.d.entries[a.d.people.get("1/Mae")?].index = "cave"
+        a.d.entries[a.d.people.get("1/Kai")?].index = "cave"
+        a.d.entries.push(person)
+        find_query(mut a,"cafe")
+        assert a.finder.preview == 5 && a.finder.results.contains(a.d.entries.len()-1)
+        a.width = 2560;a.height = 1440
+        find_refresh(mut a)
+        assert a.finder.preview == 9 && a.finder.results.contains(a.d.entries.len()-1)
+    }
+}
+test "typing with unchanged top matches keeps identical search pixels and actions" {
+    provide {Native,std.Unsafe,Unicode} {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {library:lib,width:1152,height:740,pixels:Vec.filled<u32>(852480,0x776655)}
+        defer close_fonts(c)
+        assert acquire_type(mut c,"system-ui","",Type {body:14,title:16,line:20},1152,740)
+        let a = find_fixture()?
+        a.width = 1152;a.height = 740
+        find_query(mut a,"cafe ce")
+        a.finder.messages.scanning = true
+        find_screen(mut c,a)
+        find_query(mut a,"cafe cen")
+        a.finder.messages.scanning = true
+        assert c.backdrop.pending.valid && !c.backdrop.pending.ids.is_empty()
+        assert restore_backdrop(mut c,a) && c.backdrop.retained
+        find_screen(mut c,a)
+        let picture = c.pixels.clone()
+        let hits = c.library_view.buttons.clone()
+        let items = c.ui.items.clone()
+        a.finder.messages.scanning = false
+        assert restore_backdrop(mut c,a) && !c.backdrop.retained
+        a.finder.messages.scanning = true
+        find_screen(mut c,a)
+        assert c.pixels == picture && c.ui.items == items && c.library_view.buttons.len() == hits.len()
+        for i in 0..hits.len() {
+            assert c.library_view.buttons[i].box == hits[i].box && c.library_view.buttons[i].cmd == hits[i].cmd &&
+                c.library_view.buttons[i].index == hits[i].index
+        }
+        c.ui.x = c.backdrop.box.x+25;c.ui.y = c.backdrop.box.y+120
+        assert !same_pending(c,a,c.backdrop.box)
+    }
+}
+test "ranking repeated prefixes keeps suffix matches including a missing first letter" {
+    for q in ["flute","flté","flût","🎵abc","fluit","lamp"] {
+        let term = Term {text:q.clone(),chars:chars(q)}
+        let previous = RankedWord {}
+        for word in ["lute","flut","ltue","lûte","flte","1234","lu te","abc","lamp room",""] {
+            let name = "studio $word"
+            assert word_rank(mut previous,name,term) == find_rank(name,term)
+        }
+    }
+}

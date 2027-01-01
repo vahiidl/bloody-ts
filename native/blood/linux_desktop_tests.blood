@@ -1,0 +1,64 @@
+namespace sonora
+test "fallback fonts find usable faces and flag a missing emoji font" {
+    provide { Native,std.Unsafe } {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {}
+        defer close_fonts(c)
+        assert !font_warning([]).is_empty()
+        assert fonts(mut c,lib)
+        let missing = Native.glyph_id(c.fonts[4].face,0x1f642) == 0
+        assert font_warning(c.fonts).contains("Emoji") == missing
+        let changed = c.fonts.clone()
+        changed[4] = changed[0]
+        if Native.glyph_id(changed[0].face,0x1f642) == 0 {assert font_warning(changed).contains("Emoji")}
+    }
+}
+
+test "Plasma applies only one text scale and respects point and pixel font sizes" {
+    assert plasma_session("KDE:Plasma","")
+    assert !plasma_session("GNOME","true")
+    let globals = "[General]\nfont=Noto Sans,10.5,-1,5,50,0,0,0,0,0\n[KScreen]\nScaleFactor=1.5"
+    let x = plasma_type(globals,"",true)
+    assert x.font == "Noto Sans 10.5" && x.scale == 1.5
+    assert plasma_type(globals,"[General]\nforceFontDPI=120",true).scale == 1.25
+    assert plasma_type(globals,"[General]\nforceFontDPI=120",false).scale == 1.0
+    assert plasma_type(globals,"[General]\nforceFontDPIWayland=144",false).scale == 1.5
+    assert plasma_type("[General]\nfont=Sans,-1,16,5,50,0","",false).font == "Sans 16px"
+    assert plasma_type("[General]\nfont=Broken","",true).bad_font
+    assert plasma_type(globals,"[General]\nforceFontDPI=invalid",true).bad_scale
+}
+
+test "the notification page recovers without changing desktop alert preferences" {
+    provide {Native,ShortcutBus,std.Unsafe} {
+        let a = voice_window(false,1152,740)
+        adjust_voice(mut a,V_NOTIFICATIONS,false)
+        let n = Notifier {checked:true,probe:7,deadline:1}
+        assert desktop_events(mut n,mut a,0)
+        assert a.alerts.desktop_missing && a.alerts.prefs.desktop && n.probe == 0
+        assert !desktop_events(mut n,mut a,0)
+        n.missing = false
+        assert desktop_events(mut n,mut a,0)
+        assert !a.alerts.desktop_missing
+    }
+}
+
+test "X11 refreshes exposed and resized windows and keeps focused push to talk" {
+    for kind in [0x202u64,0x204,0x206,0x207,0x20b,0x213,0x214] {assert x11_repaint(kind)}
+    for kind in [0x300u64,0x303,0x400,0x403] {assert !x11_repaint(kind)}
+    provide {Native,ShortcutBus,std.Unsafe} {
+        let v = VoicePanel {room:1,want_mic:true,mic:true,focused:true}
+        let p = ShortcutPortal {}
+        v.prefs.global_ptt = true
+        assert prepare_bindings(p,v)
+        v.prefs.global_ptt = false
+        v.portal_note = SHORTCUT_MISSING
+        assert !shortcuts(mut p,mut v,1)
+        assert voice_value(v,V_GLOBAL) == SHORTCUT_MISSING && !v.global_ready
+        start_hold(mut v,false)
+        assert v.held && !v.background
+        voice_focus(mut v,false)
+        assert !v.held
+    }
+}

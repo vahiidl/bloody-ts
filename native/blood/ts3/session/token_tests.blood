@@ -1,0 +1,13 @@
+namespace ts3session
+test "privilege list exposes descriptions and binds removal to its snapshot" {
+    let s = new()
+    online(mut s,1)
+    dispatch(mut s,Request {op:"admin",session:1,id:18,kind:"tokens"})
+    assert transmit(mut s,1) == "tokenlist return_code=18"
+    receive(mut s,1,"notifytokenlist token=fixture token_id1=7 token_id2=0 token_description=Workshop",100)
+    receive(mut s,1,OK,100)
+    let line = next_event(mut s)
+    assert line.contains("Workshop") && !line.contains("fixture")
+    dispatch(mut s,Request {op:"admin",session:1,id:19,kind:"token_delete",item:1,snapshot:18})
+    assert transmit(mut s,1).starts_with("tokendelete ")
+}

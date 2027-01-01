@@ -1,0 +1,74 @@
+namespace sonora
+
+// Scope is a TS3 wire value. Show narrower choices before server-wide ones.
+priv const WHISPER_SCOPES: [u8;5] = [1,2,6,4,0]
+priv fn whisper_area(scope: u8) -> str {
+    match scope {
+        1 => "This channel", 2 => "Parent channel", 6 => "Subchannels",
+        4 => "Channel family", 0 => "Entire server", _ => "Unavailable"
+    }
+}
+priv fn whisper_heading(t: WhisperTarget) -> str {
+    match t.group {
+        "server" => "Server groups", "channel" => "Channel groups",
+        "" => if t.room == 0 {"People"} else {"Channels"}, _ => "Listeners"
+    }
+}
+priv fn group_name(l:Language,t: WhisperTarget) -> str {
+    let name = match t.group {
+        "server" => phrase(l,"{name} (server group)",["name",t.name.clone()]), "channel" => phrase(l,"{name} (channel group)",["name",t.name.clone()]),
+        "commanders" => tr(l,"Channel Commanders"), _ => tr(l,"Everyone")
+    }
+    name
+}
+priv fn group_caption(l:Language,t: WhisperTarget) -> str {
+    "${tr(l,whisper_area(t.scope))} · ${group_name(l,t)}"
+}
+priv fn group_sentence(l:Language,t: WhisperTarget) -> str {
+    let key = match t.scope {
+        1 => "{group} in this channel will hear you.", 2 => "{group} in the parent channel will hear you.",
+        6 => "{group} in subchannels will hear you.", 4 => "{group} in this channel family will hear you.",
+        _ => "{group} on this server will hear you."
+    }
+    phrase(l,key,["group",group_name(l,t)])
+}
+priv fn current_group(h: Chat,t: WhisperTarget) -> bool {
+    if !t.uid.is_empty() || t.room != 0 || whisper_area(t.scope) == "Unavailable" {return false}
+    if t.group == "everyone" || t.group == "commanders" {return t.group_id == 0}
+    if t.group != "server" && t.group != "channel" {return false}
+    for g in h.whisper_groups {
+        if g.server == (t.group == "server") && g.id == t.group_id && g.name == t.name {return true}
+    }
+    false
+}
+priv fn group_choices(h: Chat) -> Vec<WhisperTarget> {
+    let choices: Vec<WhisperTarget> = [WhisperTarget {group:"commanders",name:"Channel Commanders"},WhisperTarget {group:"everyone",name:"Everyone"}]
+    for g in h.whisper_groups {
+        choices.push(WhisperTarget {group:if g.server {"server"} else {"channel"},group_id:g.id,name:g.name.clone()})
+    }
+    choices
+}
+priv fn switch_recipients(mut p: WhisperPanel,groups: bool) {
+    if p.groups == groups {return}
+    p.groups = groups
+    p.row = 2
+    p.query = ""
+    p.first = 0
+    p.alternate = std.mem.replace(mut p.choices,std.mem.take(mut p.alternate))
+    p.previous = std.mem.replace(mut p.draft.targets,std.mem.take(mut p.previous))
+}
+priv fn scope_box(a: App) -> Area {
+    let s = sizes(a)
+    let h = WHISPER_SCOPES.len().to_i32()*s.menu_row+2*s.menu_pad
+    let body = voice_body(a)
+    for hit in whisper_rows(a) {
+        if hit.row == 2 {return area(hit.b.x,least(hit.b.y+hit.b.h+s.tight,a.height-h-s.gutter),hit.b.w,h)}
+    }
+    area(body.x,body.y,body.w,h)
+}
+priv fn choose_scope(mut p: WhisperPanel,i: i32) {
+    p.scope_menu = -1
+    if i < 0 || i >= WHISPER_SCOPES.len().to_i32() {return}
+    p.scope = WHISPER_SCOPES[i.to_u64()]
+    if !p.draft.targets.is_empty() {p.draft.targets[0].scope = p.scope}
+}

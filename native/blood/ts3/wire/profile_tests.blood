@@ -1,0 +1,73 @@
+namespace wire
+
+test "client INI and SEC1 round trip preserve UID, offset and a valid key pair" {
+    provide {Native} {
+        assert Native.init()
+        let id = Identity {}
+        assert create(mut id)
+        let encoded = packed(id)
+        let copy = Identity {}
+        assert read_export(mut copy,"[Identity]\r\nid=Test\r\nidentity=\"$encoded\"\r\nnickname=User\r\n")
+        assert copy.uid == id.uid && copy.encoded == id.encoded && copy.offset == id.offset
+        assert security(copy.encoded,copy.offset) >= 8 && packed(copy) == encoded
+        assert !read_export(mut copy,"identity=$encoded\nidentity=$encoded")
+        assert !read_export(mut copy,"identity=\"0VAA==\"")
+        let raw: [u8] = id.secret
+        let bad = private_der(raw[56..],[0u8;32])
+        assert !unpack_der(mut copy,bad)
+        erase(mut id.secret)
+    }
+}
+test "security uses low bits first and stops on a sufficient offset" {
+    assert bits([0u8,4,0]) == 10 && bits([128u8]) == 7
+    let work = Search {key:"fixture",offset:0,best:0}
+    assert advance(mut work,8) && work.best == security(work.key,work.offset)
+    let count = work.attempts
+    assert advance(mut work,8) && work.attempts == count
+}
+test "private identity store rejects damage without repair or accidental export replacement" {
+    provide {std.sys.Host,Native} {
+        provide {std.os.Libc} {
+            assert Native.init()
+            std.test.with_temp_dir("profile",{ dir =>
+                let path = "$dir/key"
+                let id = Identity {}
+                assert load_locked(mut id,path,true).is_empty()
+                let st = std.os.lstat(path)?
+                assert std.sys.stat_mode(st) & 511 == 384
+                assert !install(path,"duplicate",false)
+                let old = read_file(path,true).text
+                assert install(path,"${old}damage",true)
+                assert load_locked(mut id,path,true) == DAMAGED
+                assert read_file(path,true).text == "${old}damage"
+                std.sys.Fs.write(path,[])?
+                assert load_locked(mut id,path,true) == DAMAGED
+                assert std.sys.stat_size(std.os.lstat(path)?) == 0
+                erase(mut id.secret)
+            })?
+        }
+    }
+}
+
+// Synthetic public test key with scalar 1, independently serialized
+// using Python cryptography's P-256 point and the TS3 INI specification.
+test "independent TeamSpeak INI fixture with short scalar" {
+    provide {Native} {
+        assert Native.init()
+        let id = Identity {}
+        // Use the public P-256 generator and check against the independent
+        // export digest. Never store an importable identity in the tree.
+        let point = [4u8,107,23,209,242,225,44,66,71,248,188,230,229,99,164,64,242,119,3,125,129,45,235,51,160,244,161,57,69,216,152,194,150,79,227,66,226,254,26,127,155,142,231,235,74,124,15,158,22,43,206,51,87,107,49,94,206,203,182,64,104,55,191,81,245]
+        let scalar = [0u8;32]
+        scalar[31] = 1
+        id.secret = sec1(scalar,point)
+        id.offset = 987654
+        let fixture = packed(id)
+        erase(mut id.secret)
+        assert std.enc.hex_str(std.crypto.sha256(fixture)) == "8eb6d2f0a6a738b6851f310330c5bde26bcab420ba79f9873cc98af9f5a110ff"
+        assert read_export(mut id,"[Identity]\nid=Fixture\nidentity=\"$fixture\"\nnickname=Test\n")
+        assert id.uid == "6Gj4WmRDl6pf8IWg27Gh0E2Wq2Q=" && id.offset == 987654
+        assert packed(id) == fixture
+        erase(mut id.secret)
+    }
+}

@@ -1,0 +1,115 @@
+namespace sonora
+@derive(Copy) struct MessageHover {
+    post: u64 = NO_SLOT, box: Area = area(0,0,0,0), bar: Area = area(0,0,0,0)
+}
+priv fn action_cell(compact: bool) -> i32 {if compact {24} else {30}}
+// Position only after shaping. Neither the pointer nor a toolbar reserves
+// wrap width, and text on adjacent lines participates in the collision test.
+priv fn local_actions(c:Canvas,a:App,v:MessageHover,viewbox:Area) -> Area {
+    let s = sizes(a)
+    let cell = action_cell(a.compact)
+    let w = 6*cell+14
+    let h = if a.compact {28i32} else {32}
+    let b = v.box
+    let n = displayed_post(a.chat,v.post).number
+    let row = b
+    for r in c.message_rows {
+        if r.number == n && r.ink_end > 0 {row = r.box}
+    }
+    let y = std.num.clamp(row.y+(least(row.h,h)-h)/2,viewbox.y,most(viewbox.y,viewbox.y+viewbox.h-h))
+    let strip = area(viewbox.x,y,viewbox.w,h)
+    let right = viewbox.x+message_lead(a)
+    for line in c.message_rows {
+        if bar_covers(strip,line.box) {
+            right = most(right,if line.ink_end > 0 {line.ink_end} else {line.box.x+line.box.w})
+        }
+    }
+    for head in c.message_heads {
+        if bar_covers(strip,head.row) {right = most(right,head.name.x+head.name.w+s.stamp+s.tag+2*s.gap)}
+    }
+    for hit in c.reaction_hits {if bar_covers(strip,hit.box) {right = most(right,hit.box.x+hit.box.w)}}
+    let limit = viewbox.x+viewbox.w-if c.lang.rtl {s.stamp+s.gap} else {0}
+    if right+12+w <= limit && strip.h <= viewbox.h {return area(right+12,y,w,h)}
+    if right+12+h <= limit && h <= viewbox.h {return area(right+12,y,h,h)}
+    // A long last line can still leave the avatar or time column free.
+    let slot = if a.compact {24i32} else {32}
+    let more = area(viewbox.x,y+(h-slot)/2,slot,slot)
+    for line in c.message_rows {
+        if bar_covers(more,line.box) && line.origin < more.x+more.w {return area(0,0,0,0)}
+    }
+    if more.h <= viewbox.h {more} else {area(0,0,0,0)}
+}
+priv fn hovered_post(mut c: Canvas,a: App,viewbox: Area,rows: [LineRef],cursor: i32,gap: i32,head: i32,step: i32) -> MessageHover {
+    if !a.guard.mode.is_empty() || !a.home.page.is_empty() || a.messages.dragging {return MessageHover {}}
+    let y = cursor
+    let best = MessageHover {}
+    let reach = density(a.compact).row_pad
+    let top = most(viewbox.y,c.clip_top)
+    let bottom = least(viewbox.y+viewbox.h,c.clip_bottom)
+    let n = rows.len()
+    let raised = 0u64
+    for hit in a.messages.hits {
+        if hit.toolbar && inset(hit.box,-1).has(c.ui.x,c.ui.y) {raised = hit.number;break}
+    }
+    while n > 0 {
+        let i = rows[n-1].index
+        let start = y
+        while n > 0 && rows[n-1].index == i {
+            n -= 1
+            if rows[n].space || rows[n].start == NEW_LINE {start += row_height(rows[n],gap,head,step)}
+            else if y == start {start += rows[n].pad}
+            y += row_height(rows[n],gap,head,step)
+        }
+        let end = if rows[n].start == RECONNECTED {y-step} else {y}
+        let b = area(viewbox.x-reach,most(top,start),viewbox.w+2*reach,least(bottom,end)-most(top,start))
+        if b.h <= 0 {continue}
+        c.ui.items.push(b)
+        let over = b.has(c.ui.x,c.ui.y)
+        if !over && raised == 0 {continue}
+        if raised != 0 && displayed_post(a.chat,i).number == raised {return MessageHover {post:i,box:b}}
+        if over {best = MessageHover {post:i,box:b}}
+    }
+    best
+}
+
+priv fn alarm_width(w: i32,index: u64) -> i32 {
+    if index == NO_SLOT {0} else if w < 185 {26} else {92}
+}
+priv fn reminder_mark(mut c: Canvas,a: App,number: u64,i: u64,b: Area) needs {Native,std.Unsafe} {
+    let r: view Reminder = a.deck.reminders.rows[i]
+    let ink = if r.fired && !r.opened {c.theme.alert} else {c.theme.accent}
+    if hot(mut c,b,tr(c.lang,"Change time or remove reminder")) {
+        fill(mut c,b,sizes(a).row_radius,if c.ui.down {c.theme.chosen} else {c.theme.hover})
+    }
+    icon(mut c,"bell",b.x+4,b.y+(b.h-16)/2,ink)
+    if b.w > 26 {ui_text(mut c,area_for_time(b.x+4,b.y,b.w,b.h),if r.opened {tr(c.lang,"Opened")} else if r.fired {tr(c.lang,"Overdue")} else {local_digits(c.lang,stamp(r.due))},sizes(a).small,false,ink,false)}
+    c.reaction_hits.push(ReactionHit {box:b,number,name:"@reminder"})
+}
+priv fn bar_covers(b: Area,t: Area) -> bool {
+    b.x < t.x+t.w && b.y < t.y+t.h && b.x+b.w > t.x && b.y+b.h > t.y
+}
+// Do not arm a new action under a stationary pointer.
+priv fn bar_clear(c: Canvas,a: App,v: MessageHover,start: u64) -> bool {
+    let b = v.bar
+    if b.h < 16 {return false}
+    if b.has(c.ui.x,c.ui.y) {
+        let n = displayed_post(a.chat,v.post).number
+        let shown = for hit in a.messages.hits {
+            if hit.toolbar && hit.number == n && inset(hit.box,-1).has(c.ui.x,c.ui.y) {break true}
+        } else {false}
+        if !shown {return false}
+    }
+    for head in c.message_heads {
+        if bar_covers(b,head.avatar) || bar_covers(b,head.name) {return false}
+    }
+    for h in c.reaction_hits {if bar_covers(b,h.box) {return false}}
+    for j in start..c.ui.items.len() {
+        let hit = c.ui.items[j]
+        if !bar_covers(b,hit) {continue}
+        let text = for row in c.message_rows {
+            if !row.quote && row.box == hit {break true}
+        } else {false}
+        if !text {return false}
+    }
+    true
+}

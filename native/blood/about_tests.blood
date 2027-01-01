@@ -1,0 +1,17 @@
+namespace sonora
+test "About uses only fixed diagnostic fields and supports keyboard and pointer" {
+    let a = voice_window(false,900,740)
+    a.chat.address = "private.invalid"
+    a.chat.name = "Secret name"
+    let tab = settings_tab(a,PAGE_ABOUT)
+    voice_click(mut a,tab.x+1,tab.y+1)
+    assert a.alerts.page == "about"
+    voice_key(mut a,"Return",false)
+    assert a.alerts.about.action == 0
+    assert report_details(a) == "Bloody TS $RELEASE_VERSION (unofficial)\nLinux x86-64 · Wayland\nInterface: Default\nProtocol: TeamSpeak 3"
+    let licences = about_button(a,1)
+    voice_click(mut a,licences.x+1,licences.y+1)
+    assert a.alerts.about.action == 1
+    voice_key(mut a,"Escape",false)
+    assert a.guard.mode.is_empty()
+}

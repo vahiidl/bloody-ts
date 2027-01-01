@@ -1,0 +1,62 @@
+namespace voice
+
+// Packet field sources and interoperability notes in README.md.
+pub const opus_voice: u8 = 4
+pub const opus_music: u8 = 5
+
+pub struct Frame {
+    pub id: u16, pub sender: u16, pub codec: u8, pub whisper: bool,
+    pub data: std.bytes.Bytes
+}
+
+pub fn encrypted(server_mode: u8, channel_unencrypted: bool) -> Option<bool> {
+    match server_mode {
+        0 => .Some(!channel_unencrypted),
+        1 => .Some(false),
+        2 => .Some(true),
+        _ => .None
+    }
+}
+
+// List whispers have type 1, group whispers 0x21. The flag is not present
+// in the audio payload. No target information is sent back to listeners.
+pub fn channel(id: u16, codec: u8, data: [u8]) -> Option<std.bytes.Bytes> {
+    if codec > opus_music || data.len() > 484 { return .None }
+    let b = std.bytes.Bytes.new()
+    b.push_u16_be(id)
+    b.push_byte(codec)
+    b.push_bytes(data)
+    .Some(move b)
+}
+
+pub fn whisper(id: u16, codec: u8, rooms: [u64], peers: [u16], data: [u8]) -> Option<std.bytes.Bytes> {
+    if rooms.len() > 60 || peers.len() > 241 || (rooms.is_empty() && peers.is_empty()) ||
+        data.len() > 482 || rooms.len()*8 + peers.len()*2 + data.len() > 482 { return .None }
+    let b = channel(id,codec,"")?
+    b.push_byte(rooms.len().to_u8())
+    b.push_byte(peers.len().to_u8())
+    for room in rooms { if room == 0 { return .None }; b.push_u64_be(room) }
+    for peer in peers { if peer == 0 { return .None }; b.push_u16_be(peer) }
+    b.push_bytes(data)
+    .Some(move b)
+}
+
+pub fn group_whisper(id: u16, codec: u8, group: u8, target: u8, value: u64, data: [u8]) -> Option<std.bytes.Bytes> {
+    if data.len() > 474 { return .None }
+    let b = channel(id,codec,"")?
+    b.push_byte(group)
+    b.push_byte(target)
+    b.push_u64_be(value)
+    b.push_bytes(data)
+    .Some(move b)
+}
+
+pub fn decode(kind: u8, payload: [u8]) -> Option<Frame> {
+    if kind > 1 || payload.len() < 5 || payload.len() > 489 || payload[4] > opus_music { return .None }
+    let id = payload[0].to_u16()*256 + payload[1].to_u16()
+    let sender = payload[2].to_u16()*256 + payload[3].to_u16()
+    if sender == 0 { return .None }
+    let data = std.bytes.Bytes.new()
+    data.push_bytes(payload[5..])
+    .Some(Frame {id,sender,codec:payload[4],whisper:kind==1,data})
+}

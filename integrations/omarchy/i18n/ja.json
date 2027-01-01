@@ -1,0 +1,23 @@
+{
+  "start": "Bloody TSを起動",
+  "offline": "未接続",
+  "online": "接続済み",
+  "desktopMic": "デスクトップのマイクがオンです",
+  "micWarning": "あと10秒以内にマイクが閉じます。いったん離して押し直してください。",
+  "micClosed": "マイクを閉じました。話すにはもう一度押してください。",
+  "micOff": "マイクオフ",
+  "soundOff": "サウンドオフ",
+  "mic": "マイク",
+  "sound": "サウンド",
+  "talking": "発言中",
+  "away": "離席中",
+  "back": "戻る",
+  "volume": "音量",
+  "open": "開く",
+  "leave": "切断",
+  "recent": "ブックマーク",
+  "empty": "ここに接続するには、Bloody TSでブックマークを保存してください。",
+  "unread": {
+    "other": "未読メッセージ%1件"
+  }
+}

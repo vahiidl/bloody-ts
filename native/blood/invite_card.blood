@@ -1,0 +1,31 @@
+namespace sonora
+
+// Only a standalone link gets a card. Text containing a link keeps its
+// character positions for selection, copy, search and quoting.
+priv fn invite_span(p:Post) -> u64 {
+    if p.spans.is_empty() || p.body.len() < 12 || !invite_url(p.body) {return 0}
+    for i in 0..p.spans.len() {
+        let v:view Inline = p.spans[i]
+        if v.start == 0 && v.end == p.body.len() && v.url == p.body &&
+           invitation_target(v.url).is_some() && valid_server(plain_address(v.url)) {return i+1}
+    }
+    0
+}
+priv fn draw_invite(mut c:Canvas,a:App,p:Post,b:Area,slot:u64,full:bool) needs {Native,std.Unsafe} {
+    let v = invitation_target(p.body) ?? {return}
+    let s = sizes(a)
+    let target = plain_address(p.body)
+    let host = if explicit_port(target) {target.clone()} else {"$target:9987"}
+    let name = if !v.path.is_empty() {v.path.clone()} else if v.id > 0 {phrase(c.lang,"Channel #{id}",["id","${v.id}"])} else {tr(c.lang,"Server invitation")}
+    let address = preferred_address(a.chat,target)
+    if a.chat.connected && a.chat.address == address {name.push(" · ${quiet_server(a)}")}
+    let box = area(b.x,b.y,least(b.w,s.dialog),b.h)
+    let hover = full && hot(mut c,box,tr(c.lang,"Review invitation"))
+    fill(mut c,box,s.radius,if hover {if c.ui.down {c.theme.chosen} else {c.theme.hover}} else {c.theme.raised})
+    let label = tr(c.lang,"Review")
+    let width = column_width(mut c,label,s.small,true)+s.gap
+    ui_text(mut c,area(box.x+s.gap,box.y,box.w-2*s.gap,b.h/2),name,s.body,true,c.theme.ink,false)
+    ui_text(mut c,area(box.x+s.gap,box.y+b.h/2,box.w-width-2*s.gap,b.h/2),host,s.small,false,c.theme.dim,false)
+    ui_text(mut c,area(box.x+box.w-width-s.gap,box.y+b.h/2,width,b.h/2),label,s.small,true,c.theme.accent,true)
+    if full {c.message_rows.push(MessageRow {box,number:p.number,base:0,origin:b.x,cells:[],link:slot})}
+}

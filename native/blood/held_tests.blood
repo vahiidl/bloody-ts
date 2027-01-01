@@ -1,0 +1,206 @@
+namespace sonora
+test "notice and shortcut start at the oldest held text while ordinary Review prefers the saved draft" {
+    provide { Native,std.Unsafe,Unicode } {
+        let a = ingress_window()?
+        a.width = 1152; a.height = 740
+        text_event(mut a,"D2・保存",false)
+        let rev = a.chat.serial
+        hold_input(mut a,"m")
+        hold_input(mut a,"i")
+        let p = plan(a)
+        assert p.held.h > 0
+        chat_click(mut a,p.held.x+1,p.held.y+1,false,10)
+        assert a.guard.item.body == "m" && a.guard.item.audience.is_empty() && !retry_item(a)
+        assert a.guard.focus == 0 && !a.guard.armed
+        review_next(mut a)
+        assert a.guard.item.body == "i"
+        review_next(mut a)
+        assert a.guard.item.kind == "Draft" && a.guard.item.body == "D2・保存"
+        resume_editing(mut a)
+        review_next(mut a)
+        assert a.guard.item.kind == "Draft"
+        resume_editing(mut a)
+        key_event(mut a,"Unsent",false,false,true,20)
+        assert a.guard.item.body == "m" && a.guard.item.id == a.input.held[0].id
+        let box = review_area(a,2)
+        review_click(mut a,box.x,box.y)
+        assert a.guard.armed && a.guard.focus == 3 && a.input.held.len() == 2
+        review_click(mut a,box.x,box.y)
+        assert a.input.held.len() == 1 && a.input.bytes == 1
+        review_input(mut a)
+        assert a.guard.item.body == "i"
+        resume_editing(mut a)
+        assert current_text(a) == "D2・保存" && a.chat.serial == rev && a.chat.outbound.is_empty()
+    }
+}
+
+test "the first queue completes a waiting prefix once even across another paint" {
+    provide { Native,std.Unsafe,Unicode } {
+        let a = ingress_window()?
+        a.editor.active = true
+        input_frame(mut a.input,a.chat.session,1000000)
+        deliver_text(mut a,"m",false,false,3000000,4000000)
+        let before = loss_state(a)
+        let id = a.input.held[0].id
+        let c = Canvas {bounds:Area {x:0,y:0,w:200,h:50},caret_x:30,caret_y:10,caret_h:20}
+        assert publish_draft(mut a,c,true,5000000)
+        a.input.remaining = 3
+        finish_prefix(mut a)
+        assert !publish_draft(mut a,c,true,6000000)
+        for t in ["i","n","t"] {
+            a.input.remaining -= 1
+            deliver_text(mut a,t,false,true,3000000,7000000)
+            finish_prefix(mut a)
+        }
+        assert !a.input.waiting && a.input.held.len() == 1 && a.input.bytes == 4
+        assert before != loss_state(a) && a.input.held[0].id == id && a.input.held[0].body == "mint"
+        deliver_text(mut a,"遅",false,false,8000000,8100000)
+        assert a.input.held.len() == 2 && a.input.held[1].body == "遅"
+        admitted_edit(mut a,[0x300u64,9400000,0,(122u64 << 32) | 29,0])
+        deliver_text(mut a,"z",false,false,9600000,9700000)
+        assert current_text(a) == "z" && a.chat.outbound.is_empty()
+    }
+}
+test "visits separate on departure even for the same recipient and exposed bodies stay immutable" {
+    provide { Native,std.Unsafe,Unicode } {
+        let a = ingress_window()?
+        a.editor.active = true
+        let body = ""
+        for i in 0..200 {hold_input(mut a,"x");body.push("x")}
+        assert a.input.held.len() == 1 && a.input.held[0].body == body
+        open_rooms(mut a)
+        assert bind_editor(mut a)
+        chat_key(mut a,"Tab",false,6300000)
+        assert bind_editor(mut a)
+        hold_input(mut a,"2")
+        a.chat.session += 1
+        assert bind_editor(mut a)
+        hold_input(mut a,"3")
+        a.focused = false
+        assert bind_editor(mut a)
+        a.focused = true
+        assert bind_editor(mut a)
+        hold_input(mut a,"4")
+        assert a.input.held.len() == 4 && a.input.held[1].body == "2" && a.input.held[2].body == "3"
+        review_input(mut a)
+        for i in 0..3 {review_next(mut a)}
+        assert a.guard.item.body == "4"
+        hold_input(mut a,"5")
+        assert a.guard.item.body == "4" && a.input.held[3].body == "4" && a.input.held[4].body == "5"
+        request_close(mut a)
+        a.guard.armed = true
+        hold_input(mut a,"6")
+        assert refresh_close(mut a) && !a.guard.armed && !a.guard.quit
+        assert a.input.held.len() == 6 && current_text(a).is_empty() && a.chat.outbound.is_empty()
+    }
+}
+test "held UTF-8 deliveries are atomic at item, byte and count limits" {
+    provide { Native,std.Unsafe,Unicode } {
+        let a = ingress_window()?
+        a.editor.active = true
+        let page = ""
+        for i in 0..8191 {page.push("x")}
+        hold_input(mut a,page)
+        hold_input(mut a,"雪")
+        hold_input(mut a,"🙂")
+        assert a.input.held.len() == 2 && a.input.held[0].body == page && a.input.held[1].body == "雪🙂"
+        hold_input(mut a,"${page}雪")
+        assert a.input.overflow && a.input.bytes == 8198
+        hold_input(mut a,"next")
+        assert a.input.held.len() == 3 && a.input.held[2].body == "next"
+        page.push("x")
+        let b = ingress_window()?
+        b.editor.active = true
+        for i in 0..32 {hold_input(mut b,page)}
+        assert b.input.bytes == 262144 && !b.input.overflow
+        hold_input(mut b,"雪")
+        assert b.input.overflow && b.input.bytes == 262144 && b.input.held.len() == 32
+        assert b.input.held[0].body == page && b.input.held[31].body == page
+        let d = ingress_window()?
+        for i in 0..128 { hold_input(mut d,"🙂") }
+        assert !d.input.overflow
+        hold_input(mut d,"x")
+        assert d.input.overflow && d.input.bytes == 512 && d.input.held.len() == 128
+        assert d.input.held[0].id == 1 && d.input.held[127].id == 128
+    }
+}
+
+test "questions ignore typed letters and held chat text restores together without overwriting" {
+    provide {Unicode,Native} {
+        let a = find_fixture()?
+        let _ = bind_editor(mut a)
+        a.editor.active = true
+        a.discard = true
+        deliver_text(mut a,"m",false,false,12,16)
+        a.discard = false
+        a.guard.mode = "close"
+        deliver_text(mut a,"s",false,true,12,16)
+        assert a.input.held.is_empty() && a.chat.drafts.is_empty()
+        resume_editing(mut a)
+        let scope = chat_scope(a.chat)
+        save_edit(mut a.chat,scope,"Keep ")
+        hold_input(mut a,"my")
+        seal_input(mut a.input)
+        hold_input(mut a," text")
+        assert a.input.held.len() == 1
+        review_input(mut a)
+        assert held_panel(a) && can_put_back(a)
+        let button = guard_area(a,6)
+        review_click(mut a,button.x+1,button.y+1)
+        assert a.input.held.is_empty() && a.input.bytes == 0 && a.chat.outbound.is_empty()
+        assert (a.chat.drafts.get(scope) ?? "") == "Keep my text"
+    }
+}
+
+test "discard all held text leaves offline drafts and rejects changed destinations" {
+    provide {Unicode,Native} {
+        let a = find_fixture()?
+        let _ = bind_editor(mut a)
+        a.editor.active = true
+        hold_input(mut a,"one")
+        seal_input(mut a.input)
+        a.chat.session += 1
+        hold_input(mut a,"two")
+        a.input.held.push(Item {kind:"Unassigned input",id:9,key:"offline/own/peer",body:"draft"})
+        a.input.bytes += 5
+        review_input(mut a)
+        assert !can_put_back(a)
+        let hit = guard_area(a,2)
+        review_click(mut a,hit.x,hit.y)
+        assert a.guard.armed && a.input.held.len() == 3
+        review_click(mut a,hit.x,hit.y)
+        assert a.input.held.len() == 1 && a.input.bytes == 5 && a.input.held[0].body == "draft"
+    }
+}
+
+priv fn hold_input(mut a: App,text: str) {
+    keep_input(mut a,text,true)
+}
+test "a stale commit cannot acquire the current recipient by arriving after a switch" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        let _ = bind_editor(mut a)
+        a.editor.active = true
+        a.input.field = a.editor.owner.clone()
+        input_frame(mut a.input,a.chat.session,3000000)
+        a.input.foreign_key = false
+        deliver_text(mut a,"before",false,false,1000000,4000000)
+        assert a.input.held.len() == 1 && a.input.held[0].route.is_empty()
+        seal_input(mut a.input)
+        hold_input(mut a,"after")
+        assert a.input.held.len() == 2 && !a.input.held[1].route.is_empty()
+    }
+}
+
+test "Copy is first for one unknown destination and Done clears just that item" {
+    provide {Native,Unicode} {
+        let a = find_fixture()?
+        keep_input(mut a,"Held",false)
+        review_input(mut a)
+        assert !guard_actions(a).contains(0) && a.guard.focus == 1
+        a.guard.copied_input = a.guard.item.id
+        let hit = held_action(a,0)
+        review_click(mut a,hit.x,hit.y)
+        assert a.input.held.is_empty() && !at_risk(a)
+    }
+}

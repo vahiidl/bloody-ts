@@ -1,0 +1,164 @@
+namespace sonora
+priv fn policy_text(p: PolicyPage,slot: u64) -> str {
+    if slot == POLICY_SEARCH {return p.query.clone()}
+    if slot == POLICY_VALUE {return p.change.value.clone()}
+    if slot == POLICY_NAME {return p.name.clone()}
+    if slot >= POLICY_INPUT && slot-POLICY_INPUT < p.patch.values.len() {return p.patch.values[slot-POLICY_INPUT].clone()}
+    ""
+}
+priv fn policy_typing(a: App) -> bool {
+    if !policy_active(a) {return false}
+    let slot = a.start.slot
+    let page = a.home.tools.policy.page.clone()
+    if page == "rules" || page == "overview" {return slot == POLICY_SEARCH}
+    if page == "edit" {return slot == POLICY_VALUE}
+    if page == "role" {return slot == POLICY_NAME}
+    page == "settings" && slot >= POLICY_INPUT && slot < POLICY_SEARCH && slot != POLICY_INPUT+3 &&
+        (slot < POLICY_INPUT+6 || slot > POLICY_INPUT+8)
+}
+priv fn policy_replace(mut a: App,value: str) -> bool {
+    if !policy_typing(a) || secret_field(a) {return false}
+    let slot = a.start.slot
+    let multi = slot == POLICY_INPUT+1 || slot == POLICY_INPUT+2
+    if value.contains("\r") || (!multi && value.contains("\n")) ||
+       value.len() > (if slot == POLICY_INPUT+1 {8192u64} else if slot >= POLICY_SEARCH {128u64} else {1024u64}) {
+        a.editor.error = "Use a shorter value without extra lines."
+        return false
+    }
+    if slot == POLICY_SEARCH {a.home.tools.policy.query = value.clone();a.home.revision += 1}
+    else if slot == POLICY_VALUE {a.home.tools.policy.change.value = value.clone()}
+    else if slot == POLICY_NAME {a.home.tools.policy.name = value.clone()}
+    else {a.home.tools.policy.patch.values[slot-POLICY_INPUT] = value.clone()}
+    a.home.error = ""
+    a.home.tools.policy.note = ""
+    true
+}
+priv fn policy_confirm(mut a: App,time: u64) {
+    let p = a.home.tools.policy.clone()
+    if p.page == "settings" {
+        let v = p.patch.clone()
+        if !a.home.password.value.is_empty() {
+            if v.clear {a.home.error = "Clear the new password before removing the old one.";return}
+            v.values[5] = std.enc.base64_str(std.crypto.sha1(a.home.password.value),.Standard)
+        }
+        let changed = v.clear || !v.values[5].is_empty()
+        for r in p.options {
+            if r.key > 14 || r.key == 6 {continue}
+            let value = v.values[r.key-1].clone()
+            if value == r.note {continue}
+            changed = true
+            if r.key == 1 && (!valid(value) || value.len() > 64) {a.home.error = "Enter a server name up to 64 bytes.";return}
+            if r.key == 5 && (!numeric_setting(value,65535) || value.is_empty() || value == "0") {a.home.error = "Enter a whole number from 1 to 65535.";return}
+            if r.key >= 10 && r.key != 12 && !value.is_empty() && !value.starts_with("https://") && !value.starts_with("http://") {
+                a.home.error = "Links must start with https:// or http://."
+                return
+            }
+        }
+        if !changed {a.home.error = "There are no changes to save.";return}
+        policy_send(mut a,"save_settings",0,std.json.encode(v),time)
+    } else if p.page == "role" {
+        let create = p.operation == "role_create"
+        if p.operation != "role_delete" && (!valid(p.name) || p.name.len() > 30) {a.home.error = "Enter a group name up to 30 bytes.";return}
+        policy_send(mut a,p.operation,if create {0u64} else {p.target.key},p.name,time)
+    } else if p.page == "edit" || p.page == "remove" {
+        if p.rule >= p.rules.len() {return}
+        let r: view AdminItem = p.rules[p.rule]
+        if p.page == "remove" {policy_send(mut a,"rule_clear",r.key,"",time);return}
+        let n = std.num.parse_i64(p.change.value) ?? {a.home.error = "Enter a whole number.";return}
+        if n < -2147483648 || n > 2147483647 || "$n" != p.change.value {a.home.error = "Enter a signed 32-bit whole number.";return}
+        policy_send(mut a,"rule_set",r.key,std.json.encode(p.change),time)
+    }
+}
+priv fn policy_activate(mut a: App,slot: u64,time: u64) {
+    if !current_tools(a,a.home.tools) || slot == BACK_HOME {close_tools(mut a);return}
+    if a.home.tools.kind.is_empty() {policy_open(mut a,if slot == POLICY_SETTINGS {"settings"} else {"server"},time);return}
+    let p = a.home.tools.policy.clone()
+    if p.page == "loading" && !a.chat.admin.done {return}
+    if slot == POLICY_RULES || slot == POLICY_SETTINGS || slot == POLICY_REFRESH {
+        let scope = if slot == POLICY_REFRESH {p.scope.clone()} else if slot == POLICY_SETTINGS {"settings"} else {"server"}
+        policy_open(mut a,scope,time)
+        return
+    }
+    if slot == POLICY_TARGET {
+        if p.page == "role" {policy_go(mut a,"targets",POLICY_REFRESH)}
+        else if p.page == "edit" || p.page == "remove" {policy_go(mut a,"rules",POLICY_RULE+p.rule)}
+        else if p.page == "choice" {policy_go(mut a,"settings",POLICY_INPUT+p.choice)}
+        else {policy_targets(mut a,time)}
+        return
+    }
+    if slot == POLICY_SAVE {
+        policy_confirm(mut a,time)
+        if !a.home.error.is_empty() {a.start.scroll = 0;focus_slot(mut a,POLICY_SAVE)}
+        return
+    }
+    if p.page == "settings" {
+        if slot == POLICY_CLEAR {a.home.tools.policy.patch.clear = !p.patch.clear;return}
+        if slot == POLICY_INPUT+3 || (slot >= POLICY_INPUT+6 && slot <= POLICY_INPUT+8) {
+            a.home.tools.policy.choice = slot-POLICY_INPUT
+            policy_go(mut a,"choice",POLICY_TARGET)
+        }
+        return
+    }
+    if p.page == "choice" && slot >= POLICY_CHOICE {
+        let i = slot-POLICY_CHOICE
+        let key = p.choice
+        let value = ""
+        if key == 3 && i < 4 {value = "$i"}
+        else if i < p.options.len() && p.options[i].actor == (if key == 6 {"server"} else {"channel"}) {value = "${p.options[i].related}"}
+        else {return}
+        a.home.tools.policy.patch.values[key] = value
+        a.home.tools.policy.note = ""
+        policy_go(mut a,"settings",POLICY_INPUT+key)
+        return
+    }
+    if p.page == "targets" && slot >= POLICY_SCOPE && slot < POLICY_SCOPE+4 {
+        a.home.tools.policy.targets.clear()
+        a.home.tools.policy.page = ""
+        a.home.tools.policy.scope = SCOPES[slot-POLICY_SCOPE].clone()
+        a.home.tools.policy.note = ""
+        policy_targets(mut a,time)
+        return
+    }
+    if p.page == "targets" {
+        if slot == ROLE_NEW && policy_groups(p) {
+            a.home.tools.policy.operation = "role_create"
+            a.home.tools.policy.name = ""
+            policy_go(mut a,"role",POLICY_NAME)
+            return
+        }
+        if slot < POLICY_ROW {return}
+        let i = (slot-POLICY_ROW)/4
+        let action = (slot-POLICY_ROW)%4
+        if i >= p.targets.len() {return}
+        if p.scope == "room" && p.version != a.chat.channel_version {a.home.error = "Channels changed. Refresh first.";return}
+        let selected = p.targets[i].clone()
+        a.home.tools.policy.target = selected.clone()
+        a.home.tools.policy.note = ""
+        if action == 0 || !policy_groups(p) {
+            a.home.tools.policy.query = ""
+            a.home.tools.policy.only = true
+            policy_send(mut a,if action == 1 {"${p.scope}_overview"} else {"${p.scope}_rules"},selected.key,"",time)
+        } else if policy_groups(p) {
+            a.home.tools.policy.operation = if action == 1 {"role_copy"} else if action == 2 {"role_rename"} else {"role_delete"}
+            a.home.tools.policy.name = if action == 2 {selected.title.clone()} else {""}
+            policy_go(mut a,"role",if action == 3 {POLICY_TARGET} else {POLICY_NAME})
+        }
+    } else if p.page == "overview" && slot == OVERVIEW_EDIT {
+        if p.scope == "room" && p.version != a.chat.channel_version {a.home.error = "Channels changed. Refresh first.";return}
+        a.home.tools.policy.query = ""
+        a.home.tools.policy.only = false
+        policy_send(mut a,"${p.scope}_rules",p.target.key,"",time)
+    } else if p.page == "rules" {
+        if slot == POLICY_ONLY {a.home.tools.policy.only = !p.only;a.home.revision += 1;focus_slot(mut a,slot);return}
+        if slot < POLICY_RULE || slot-POLICY_RULE >= p.rules.len() {return}
+        let i = slot-POLICY_RULE
+        let r = p.rules[i].clone()
+        a.home.tools.policy.rule = i
+        a.home.tools.policy.change = RuleChange {value:r.note,skip:r.selected,negate:r.disabled}
+        policy_go(mut a,"edit",POLICY_VALUE)
+    } else if p.page == "edit" {
+        if slot == POLICY_SKIP {a.home.tools.policy.change.skip = !p.change.skip}
+        if slot == POLICY_NEGATE {a.home.tools.policy.change.negate = !p.change.negate}
+        if slot == POLICY_DROP {policy_go(mut a,"remove",POLICY_TARGET)}
+    }
+}

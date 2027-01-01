@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+out=$(realpath -m "${1:?usage: test SCRATCH_OUT}")
+cd "$(dirname "$0")"
+export BLOOD_CALLS=off BLOOD_TOOLCHAIN_AUTO=0 BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1
+blood check
+blood lint
+blood test --release
+./build "$out"
+"$out/check-ts3-session"

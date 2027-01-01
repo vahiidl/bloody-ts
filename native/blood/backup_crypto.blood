@@ -1,0 +1,48 @@
+namespace sonora
+
+// v1 uses Argon2id with libsodium's interactive limits and authenticated
+// XSalsa20-Poly1305. Salt and nonce are fresh for each export.
+extern service Vault {
+    @indirect fn init(fp:u64) -> i32;
+    @indirect fn random(fp:u64,@ptr mut buf:[u8],n:u64);
+    @indirect fn derive(fp:u64,@ptr mut key:[u8],n:u64,@ptr pass:[u8],length:u64,@ptr salt:[u8],ops:u64,memory:u64,alg:i32) -> i32;
+    @indirect fn box(fp:u64,@ptr mut dst:[u8],@ptr src:[u8],length:u64,@ptr nonce:[u8],@ptr key:[u8]) -> i32;
+    @indirect fn wipe(fp:u64,@ptr mut buf:[u8],n:u64);
+    fn unload(lib:u64) = "SDL_UnloadObject";
+}
+@derive(std.Json) struct Envelope {version:u64, salt:str, nonce:str, data:str}
+priv fn vault(text:str,password:str,opening:bool) -> str needs {Native,Vault} {
+    let h = backup_library()
+    if h == 0 {return ""}
+    defer Vault.unload(h)
+    let init = Native.symbol(h,c"sodium_init")
+    let rand = Native.symbol(h,c"randombytes_buf")
+    let derive = Native.symbol(h,c"crypto_pwhash")
+    let wipe = Native.symbol(h,c"sodium_memzero")
+    let op = if opening {Native.symbol(h,c"crypto_secretbox_open_easy")} else {Native.symbol(h,c"crypto_secretbox_easy")}
+    if init == 0 || rand == 0 || derive == 0 || wipe == 0 || op == 0 || Vault.init(init) < 0 {return ""}
+    let salt:Vec<u8> = []
+    let nonce:Vec<u8> = []
+    let data:Vec<u8> = []
+    if opening {
+        let item = std.json.decode<Envelope>(text) ?? {return ""}
+        if item.version != 1 {return ""}
+        salt = std.enc.base64_decode_vec(item.salt,.Standard) ?? {return ""}
+        nonce = std.enc.base64_decode_vec(item.nonce,.Standard) ?? {return ""}
+        data = std.enc.base64_decode_vec(item.data,.Standard) ?? {return ""}
+        if salt.len() != 16 || nonce.len() != 24 || data.len() <= 16 {return ""}
+    } else {
+        salt = Vec.filled<u8>(16,0)
+        nonce = Vec.filled<u8>(24,0)
+        Vault.random(rand,mut salt,16)
+        Vault.random(rand,mut nonce,24)
+        data = std.bytes.of_str(text)
+    }
+    let key = [0u8;32]
+    defer Vault.wipe(wipe,mut key,32)
+    if Vault.derive(derive,mut key,32,std.bytes.of_str(password),password.len(),salt,2,67108864,2) != 0 {return ""}
+    let result = Vec.filled<u8>(if opening {data.len()-16} else {data.len()+16},0)
+    if Vault.box(op,mut result,data,data.len(),nonce,key) != 0 {return ""}
+    if opening {return (std.bytes.to_str(result) ?? {return ""}).clone()}
+    return std.json.encode(Envelope {version:1,salt:std.enc.base64_str(salt,.Standard),nonce:std.enc.base64_str(nonce,.Standard),data:std.enc.base64_str(result,.Standard)})
+}

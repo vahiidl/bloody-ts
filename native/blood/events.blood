@@ -1,0 +1,1488 @@
+namespace sonora
+priv fn key_event(mut a: App,key: str,shift: bool,repeat: bool,down: bool,time: u64) needs { Native,std.Unsafe,Unicode } {
+    if a.discard && down && a.focused {
+        if repeat {return}
+        if key == "Tab" || key == "Left" || key == "Right" {a.drop_edits = !a.drop_edits}
+        else if key == "Return" || key == "Escape" {resolve_edits(mut a,key == "Return" && a.drop_edits)}
+        return
+    }
+    if down && preedit_key(mut a,key) {return}
+    if down && !a.suggest.rows.is_empty() && suggestion_key(mut a,key,repeat) {return}
+    if down && draft_visit(a) && paused_input(a) &&
+       (key == "Undo" || key == "Redo" || key.starts_with("Word") || key == "Return" || key == "Paste" || key == "Cut" || key == "Delete" || key == "Backspace") {return}
+    if key == "Return" {
+        if !down { a.enter_down = false; return }
+        if repeat || a.enter_down { return }
+        a.enter_down = true
+        if !a.chat.preedit.is_empty() && a.guard.mode.is_empty() {return}
+        // Exiting a dialog returns to the previous destination. Neither a burst of
+        // Enter presses nor a slow repaint should activate it accidentally.
+        if !shift && a.guard.mode.is_empty() && a.guard.returned && a.guard.edit == a.chat.serial {return}
+    }
+    if key == "Escape" {
+        if !down { a.editor.escape = false; return }
+        if repeat || a.editor.escape { return }
+        a.editor.escape = true
+        if a.focused && a.chat.preedit.is_empty() && protect_form(mut a) {return}
+        if a.guard.mode.is_empty() && !a.chat.preedit.is_empty() { a.editor.reset = true; return }
+    }
+    if !down || !a.focused { return }
+    if key == "Undo" && !repeat && restore_removed(mut a) {feedback(mut a,"Restored");return}
+    if share_keys(mut a,key,shift,repeat) {return}
+    if message_key(mut a,key,shift,repeat) {return}
+    if key == "Quit" { if !repeat { request_close(mut a) }; return }
+    if a.chat.retry.room != 0 && a.guard.mode.is_empty() {
+        if key == "Escape" && !repeat {stop_retry(mut a.chat)}
+        return
+    }
+    if key == "Keys" && !repeat && a.guard.mode != "keys" {keys_open(mut a);return}
+    if a.guard.mode == "files" {file_key(mut a,key,shift,repeat);return}
+    if a.guard.mode == "find" {find_key(mut a,key,shift,repeat,time);return}
+    if !a.guard.mode.is_empty() {
+        if !repeat { guard_key(mut a,key,shift) }
+        return
+    }
+    if !a.chat.preedit.is_empty() { return }
+    if key == "Escape" && returning_search(a) {back_results(mut a);return}
+    if key == "GroupToggle" {if !repeat && !at_start(a) {use_group_shortcut(mut a,time)};return}
+    if key == "Inbox" && !repeat {inbox_open(mut a,false);return}
+    if (key == "SearchMessages" || key == "Ctrl+K") && a.chat.teamspeak && a.manager {if !repeat {find_open(mut a)};return}
+    if nav_key(mut a,key,shift,repeat,time) {return}
+    if key == "Appearance" && a.chat.teamspeak && !repeat {open_appearance(mut a);return}
+    if key == "Unsent" && !repeat && reviewable(a) { review_input(mut a); return }
+    if key == "Reconnect" && !at_start(a) && !repeat && a.manager && !a.chat.connected && !a.chat.address.is_empty() {
+        a.chat.name = login_nickname(a.chat)
+        connect_next(mut a.chat,time)
+        return
+    }
+    if a.manager && !at_start(a) && a.chat.kind == "past" && !a.tree {
+        if key == "Return" && !offline_key(a).is_empty() {return}
+        if (key == "Copy" && !repeat && offline_key(a).is_empty()) || (key == "Return" && !a.chat.teamspeak && !archive_review(a.chat)) { copy_post(mut a); return }
+    }
+    if !a.manager && a.start.from_home && key == "Escape" && !a.draft_focus && !a.search.open {
+        park_sample(mut a); return
+    }
+    if at_start(a) && key == "Tab" && repeat {return}
+    if at_start(a) && key != "Up" && key != "Down" && key != "PageUp" && key != "PageDown" {a.start.follow = true}
+    if a.manager && a.chat.teamspeak && !at_start(a) && a.draft_focus && !shift && composer_words(a.chat).is_empty() {
+        if key == "End" {jump_latest(mut a);return}
+        if key == "Home" {reset_history(mut a);a.scroll = 100000;return}
+        if key == "PageUp" || key == "PageDown" {
+            let b = plan(a).chat
+            chat_wheel(mut a,b.x+1,b.y+b.h/2,most(1,b.h/history_step(a)-1).to_f32(),key == "PageDown")
+            return
+        }
+    }
+    if !tree_typing(a) && edit_key(mut a,key,shift) {
+        if key == "Backspace" {suggest_edit(mut a,false,false)}
+        return
+    }
+    if a.manager {
+        chat_key(mut a,key,shift,time)
+    }
+    else { dispatch(mut a,key,"") }
+}
+priv fn text_event(mut a: App,text: str,composing: bool) needs { Unicode } {
+    a.messages.moved = false
+    a.shares.focus = -1
+    if a.nav == "send" || a.nav == "emoji" {a.nav = ""}
+    if a.editor.owner.is_empty() || owner(a) != a.editor.owner { return }
+    if a.editor.owner == "home/quick" && !text.is_empty() {focus_slot(mut a,SLOT_ADDRESS)}
+    if a.guard.mode.is_empty() && (tree_typing(a) || a.editor.owner.starts_with("offline/")) && !text.is_empty() {
+        a.nav = "";a.nav_shown = "";a.tree = false;a.highlight = "";a.draft_focus = true
+    }
+    if at_start(a) {a.start.follow = true}
+    let physical = !composing && physical_text(a.suggest_key,text) && a.chat.preedit.is_empty()
+    a.suggest_key = 0
+    if !physical && !a.suggest.field.is_empty() {a.suggest = Suggestions {}}
+    if composing { a.editor.dragging = false; a.editor.affinity = -1; a.chat.preedit = text.clone(); return }
+    a.chat.preedit = ""
+    if !text.is_empty() {
+        let attached = text == ":" && a.editor.mention_space != 0 && a.editor.mention_space == a.editor.caret && a.editor.caret == a.editor.anchor
+        replace_text(mut a,text)
+        if physical && a.editor.error.is_empty() {suggest_edit(mut a,text == "@" || text == ":",attached)}
+    }
+}
+// Some Wayland seats report only pointer leave on a workspace switch.
+// Never keep an action armed across focus loss. A typed reminder must
+// stay on its field, not default to the first preset on the next Enter.
+priv fn disarm_surface(mut a: App) {
+    let field = a.guard.mode == "chat_reminder" && a.guard.focus == 3
+    disarm(mut a)
+    if field {a.guard.focus = 3}
+}
+priv fn lost_surface(kind: u64) -> bool {
+    kind == 0x203 || kind == 0x209 || kind == 0x20d || kind == 0x20f ||
+    kind == 0x216 || kind == 0x103 || kind == 0x104
+}
+// This only predicts presentation demand. Even a skipped release or
+// printable key must update the latch and queued-input bookkeeping.
+priv fn paint_input(a: App,ev: [u64]) -> bool needs { std.Unsafe } {
+    let kind = ev[0] & 0xffffffff
+    if kind == 0x301 { return false }
+    if kind == 0x300 && a.guard.filtering {return true}
+    if kind == 0x300 && a.guard.mode == "chat_filename" {return true}
+    if kind == 0x300 && a.guard.mode == "keys" && a.keys.picking {return true}
+    if kind == 0x300 && a.guard.mode == "chat_reminder" && a.guard.focus == 3 {return true}
+    if kind == 0x300 && a.guard.mode == "voice" && (a.alerts.editing || a.audio.board.rename >= 0 || a.audio.recorder.editing || a.audio.whisper.field >= 0) {return true}
+    if kind == 0x300 && voice_hotkey(a,ev[3] >> 32) { return ((ev[4] >> 40) & 255) == 0 }
+    if kind == 0x300 { return !command_key(a,ev[3] >> 32,ev[4] & 65535).is_empty() }
+    if kind == 0x302 && !a.input.foreign_preedit && a.chat.preedit.is_empty() && ev[3] != 0 && byte_at(ev[3]) == 0 { return false }
+    true
+}
+priv fn process_event(mut a: App,ev: [u64]) needs { Native,std.Unsafe,Unicode } {
+    let kind = ev[0] & 0xffffffff
+    if kind == 0x300 || kind == 0x301 || kind == 0x302 || lost_surface(kind) {a.keys.echo = 0}
+    if kind == 0x401 && a.guard.mode.is_empty() && !a.nav.is_empty() &&
+       home_at(a,coord((ev[3] >> 32).to_u32()),coord((ev[4] & 0xffffffff).to_u32())) != RAIL_ADD {
+        a.nav = "";a.nav_shown = ""
+    }
+    if a.guard.mode == "keys" && lost_surface(kind) {a.keys.picking = false}
+    if a.guard.mode == "menu" && (lost_surface(kind) || kind == 0x206 || kind == 0x207 || kind == 0x214) {resume_editing(mut a)}
+    if lost_surface(kind) || ((a.guard.resend || a.guard.handling || (a.guard.mode == "review" && a.guard.armed)) && (kind == 0x206 || kind == 0x207 || kind == 0x214)) { disarm_surface(mut a) }
+    if (a.guard.resend || a.guard.handling) && (kind == 0x303 || kind == 0x302 || (kind == 0x300 && keyboard(ev[3] >> 32,ev[4] & 65535).is_empty() && ev[3] >> 32 < 128)) {
+        disarm(mut a)
+    }
+    if kind == 0x300 && !a.chat.retry.mic_device.is_empty() && command_key(a,ev[3] >> 32,ev[4] & 65535) == "Mic" {
+        a.chat.retry.mic_device = ""
+        if a.input.remaining > 0 {a.input.remaining -= 1}
+        return
+    }
+    if a.privacy && ((kind >= 0x300 && kind <= 0x303) || kind == 0x401 || kind == 0x403) {
+        privacy_event(mut a,ev)
+        return
+    }
+    if kind == 0x401 && (ev[3]&255) >= 4 {side_press(mut a,ev[3]&255,Native.held_mods().to_u64());return}
+    if a.guard.mode == "appearance" && a.guard.language_row < 0 && type_slider(mut a,ev) {return}
+    if slider_event(mut a,ev) {return}
+    if kind == 0x303 && a.audio.offer_desktop {answer_desktop(mut a,false)}
+    if kind == 0x401 && a.audio.offer_desktop && a.focused {
+        let x = coord((ev[3] >> 32).to_u32())
+        let y = coord((ev[4] & 0xffffffff).to_u32())
+        let b = desktop_offer(a)
+        if b.has(x,y) {
+            for yes in [false,true] {
+                if (ev[3] & 255) == 1 && offer_choice(a,b,yes).has(x,y) {answer_desktop(mut a,yes)}
+            }
+            return
+        }
+        if b.w > 0 {answer_desktop(mut a,false)}
+    }
+    if kind == 0x401 && a.audio.hint.until != 0 && mic_card_press(mut a,ev) {return}
+    if message_pointer(mut a,ev) {return}
+    let queued = kind >= 0x300 && kind <= 0x303 && a.input.remaining > 0
+    if queued { a.input.remaining -= 1 }
+    if kind == 0x300 || kind == 0x301 {
+        let code = ev[3] >> 32
+        let key = command_key(a,code,ev[4] & 65535)
+        if kind == 0x300 && !queued && preedit_key(mut a,key) {return}
+        if kind == 0x300 && !queued && a.audio.offer_desktop && offer_key(mut a,key) {return}
+        if kind == 0x300 && a.focused && a.manager && a.chat.teamspeak && code >= 32 && code <= 0x10ffff &&
+            a.chat.preedit.is_empty() && !key.is_empty() && (ev[4] & 4032) != 0 {a.keys.echo = code}
+        if kind == 0x300 && !queued && a.focused && a.guard.filtering && key != "Quit" && !(key == "Mic" && a.audio.want_mic) {
+            setting_key(mut a,key,ev)
+            return
+        }
+        if kind == 0x300 && !queued && a.focused && a.guard.mode == "chat_reminder" && a.guard.focus == 3 &&
+           key != "Escape" && key != "Return" && key != "Tab" && key != "Up" && key != "Down" && key != "Quit" {
+            let value = std.mem.take(mut a.deck.reminders.text)
+            let mods = ev[4]&65535
+            short_edit(mut a,mut value,"reminder",ev[3],mods,((ev[4] >> 40)&255) != 0,layout_key(a,ev[3] >> 32,mods),32)
+            a.deck.reminders.text = move value
+            a.deck.reminders.error = ""
+            return
+        }
+        if kind == 0x300 && !queued && a.focused && share_modal(a) && key != "Quit" {
+            share_dialog_key(mut a,key,ev)
+            return
+        }
+        if kind == 0x300 && a.guard.mode == "keys" && a.keys.picking {
+            if !queued && !(key == "Mic" && a.audio.want_mic) {
+                keys_capture(mut a,code,ev[4] & 65535,((ev[4] >> 40) & 255) != 0)
+                return
+            }
+        }
+        if kind == 0x300 && a.focused && (key == "Bigger" || key == "Smaller" || key == "ResetSize") {message_zoom(mut a,key);return}
+        if kind == 0x300 && !queued && a.focused && a.guard.mode == "voice" && a.audio.board.page && a.audio.board.rename >= 0 && !(key == "Mic" && a.audio.want_mic) {
+            rename_key(mut a,ev[3],ev[4] & 65535,((ev[4] >> 40) & 255) != 0)
+            return
+        }
+        if kind == 0x300 && !queued && a.focused && a.guard.mode == "voice" && a.audio.whisper.page && a.audio.whisper.field >= 0 && !(key == "Mic" && a.audio.want_mic) {
+            whisper_text(mut a,ev[3],ev[4] & 65535,((ev[4] >> 40) & 255) != 0)
+            return
+        }
+        if kind == 0x300 && !queued && a.focused && a.guard.mode == "voice" && a.audio.recorder.editing &&
+           !(key == "Mic" && a.audio.want_mic) && key != "Voice" && key != "Quit" {
+            record_path_key(mut a,ev[3],ev[4] & 65535,((ev[4] >> 40) & 255) != 0)
+            return
+        }
+        if kind == 0x300 && !queued && a.focused && a.guard.mode == "voice" && a.alerts.editing &&
+           !(key == "Mic" && a.audio.want_mic) && key != "Voice" && key != "Quit" {
+            keyword_key(mut a,ev[3],ev[4] & 65535,((ev[4] >> 40) & 255) != 0)
+            return
+        }
+        if kind == 0x300 && !queued && !key.is_empty() && extra_voice_key(mut a,key,((ev[4] >> 40)&255) != 0,now()) {
+            if a.audio.held && !a.audio.background && a.audio.scan == 0 {a.audio.scan = (ev[3]&0xffffffff).to_u32()}
+            return
+        }
+        if kind == 0x300 && !queued && command_voice(mut a,key,code,ev[4] & 65535,((ev[4] >> 40) & 255) != 0) {
+            if key == "Mini" && (ev[4] >> 40) == 0 {feedback(mut a,if a.audio.prefs.mini {"Small voice window on when you switch apps"} else {"Small voice window off"})}
+            if (ev[4] & 4032) != 0 && a.chat.preedit.is_empty() {a.keys.echo = code}
+            if a.audio.held && !a.audio.background && a.audio.scan == 0 { a.audio.scan = (ev[3] & 0xffffffff).to_u32() }
+            return
+        }
+        // This latch grants no ingress authority. Only matching ordinary
+        // text after an admitted physical press can open suggestions.
+        a.suggest_scan = 0
+        if !queued && kind == 0x300 && key.is_empty() && a.chat.preedit.is_empty() && !a.editor.owner.is_empty() {
+            a.suggest_scan = (ev[3]&0xffffffff) | ((ev[4]&65535)<<32)
+        }
+        if queued {
+            a.input.printable = 0
+            if kind == 0x300 && key == "Return" {
+                a.enter_down = true
+                return
+            }
+            if kind == 0x300 && key.is_empty() && (ev[4] & 192) == 0 {
+                // SDL's event key can be unshifted. Resolve the character
+                // with this event's modifiers and the current layout.
+                let scan = (ev[3] & 0xffffffff).to_i32()
+                a.input.printable = Native.printable(scan,(ev[4] & 65535).to_u16(),false).to_u64()
+            }
+        }
+        if key == "Return" && kind == 0x300 && !a.suggest.rows.is_empty() && (ev[4]&192) != 0 {key = "PrivateOffer"}
+        if key == "Return" && kind == 0x300 && a.guard.mode == "find" && (ev[4] & 192) != 0 {
+            if a.enter_down {return}
+            a.enter_down = true
+            key = "JoinFound"
+        }
+        if !key.is_empty() { key_event(mut a,key,(ev[4] & 3) != 0,((ev[4] >> 40) & 255) != 0,kind == 0x300,now()) }
+    } else if (kind == 0x303 || kind == 0x302) && ev[3] != 0 {
+        if a.home.page == "portrait" && !a.home.identity.manual && a.guard.mode.is_empty() {return}
+        let scan = a.suggest_scan
+        a.suggest_scan = 0
+        let b = std.bytes.Bytes.new()
+        for i in 0..8193 {
+            let v = byte_at(ev[3]+i)
+            if v == 0 { break }
+            if i == 8192 { a.input.tail_id = 0; a.editor.error = "Input too large. Draft unchanged."; return }
+            b.push_byte(v)
+        }
+        let text = b.to_str() ?? { a.input.tail_id = 0; return }
+        if a.guard.mode == "appearance" && a.guard.language_row >= 0 {
+            if kind == 0x303 && !queued && a.focused {language_prefix(mut a,text,ev[1])}
+            return
+        }
+        if placement_open(a) {
+            if kind == 0x303 && a.home.page == "bookmark" {start_prefix(mut a,text,ev[1])}
+            return
+        }
+        if kind == 0x303 && shortcut_echo(mut a.keys,text) {return}
+        if kind == 0x303 {a.extra.batch = EditBatch {kind:"type",stamp:ev[1]}}
+        defer {a.extra.batch = EditBatch {}}
+        if kind == 0x302 {
+            a.editor.pre_cursor = pre_index(text,ev[4]&0xffffffff)
+            a.editor.pre_end = pre_index(text,(ev[4]&0xffffffff)+(ev[4]>>32))
+        }
+        if !a.editor.transient.is_empty() {
+            if !queued && a.focused && a.editor.transient == short_target(a) {
+                if kind == 0x302 {a.chat.preedit = text.clone()}
+                else {a.chat.preedit = "";short_commit(mut a,text)}
+            }
+            return
+        }
+        if a.guard.mode == "chat_emoji" {
+            picker_input(mut a,text,kind == 0x302,queued)
+            return
+        }
+        // Resolve the keyboard layout only for a possible completion.
+        if scan != 0 && kind == 0x303 && (text == "@" || text == ":" || !a.suggest.field.is_empty()) {
+            a.suggest_key = Native.printable((scan&0xffffffff).to_i32(),(scan>>32).to_u16(),false).to_u64()
+        }
+        let previous = a.chat.serial
+        deliver_text(mut a,text,kind == 0x302,queued,ev[1],Native.ticks_ns())
+        a.suggest_key = 0
+        if kind == 0x303 && a.chat.serial != previous {
+            if a.library.days > 0 {a.library.typing_until = now()+700000000}
+            if !queued {composing(mut a,now())}
+        }
+    } else if kind == 0x401 && (ev[3] & 255) == 3 && a.guard.mode.is_empty() && a.focused && a.chat.preedit.is_empty() {
+        context_at(mut a,coord((ev[3] >> 32).to_u32()),coord((ev[4] & 0xffffffff).to_u32()))
+    } else if kind == 0x401 && (ev[3] & 255) == 1 {
+        let x = coord((ev[3] >> 32).to_u32())
+        let y = coord((ev[4] & 0xffffffff).to_u32())
+        if !a.guard.mode.is_empty() {
+            if ((ev[3] >> 16) & 255) == 1 && a.focused { guard_click(mut a,x,y) }
+            return
+        }
+        if !a.chat.preedit.is_empty() {
+            if a.audio.want_mic && voice_controls(a) && voice_button(a,0).has(x,y) {
+                voice_toggle(mut a.audio,0)
+            }
+            return
+        }
+        if a.manager {
+            let session = a.chat.session
+            chat_click(mut a,x,y,((ev[3] >> 16) & 255) == 2,now())
+            if a.chat.teamspeak && a.chat.connected && a.chat.session == session && a.guard.mode.is_empty() {
+                let field = owner(a)
+                if field != a.editor.owner && field.starts_with("chat/") && !paused_input(a) {
+                    a.input.selected = field
+                    a.input.selected_ticket = displayed_ticket(a)
+                    a.input.selected_at = ev[1]
+                }
+            }
+        }
+        else if !a.search.open && a.shown_start.back.has(x,y) {
+            if ((ev[3] >> 16) & 255) == 1 {park_sample(mut a)}
+            return
+        }
+        else if !a.search.open && preview_notice(a).has(x,y) && reviewable(a) { review_input(mut a) }
+        else { click(mut a,x,y) }
+    } else if kind == 0x403 && a.guard.mode == "voice" && a.audio.board.page {
+        let d = std.f32.from_bits((ev[3] >> 32).to_u32())
+        if d.is_finite() && d != 0.0 {board_scroll(mut a,if (d < 0.0) != ((ev[4] & 0xffffffff) == 1) {1} else {-1})}
+    } else if kind == 0x403 && a.guard.mode == "voice" && a.audio.whisper.page {
+        let d = std.f32.from_bits((ev[3] >> 32).to_u32())
+        if d.is_finite() && d != 0.0 {whisper_scroll(mut a,if (d < 0.0) != ((ev[4] & 0xffffffff) == 1) {1} else {-1})}
+    } else if kind == 0x403 && a.guard.mode == "voice" && a.alerts.choice.field != 0 {
+        let delta = std.f32.from_bits((ev[3] >> 32).to_u32())
+        if delta.is_finite() && delta != 0.0 {alert_scroll(mut a,if (delta < 0.0) != ((ev[4] & 0xffffffff) == 1) {1} else {-1})}
+    } else if kind == 0x403 && a.guard.mode == "keys" && !a.keys.picking {
+        let d = std.f32.from_bits((ev[3] >> 32).to_u32())
+        wheel_input(mut a,0,0,d,(ev[4]&0xffffffff) == 1,ev.len() > 6 && ev[6]&0xffffffff != 0,now())
+    } else if kind == 0x403 && a.guard.mode == "welcome" {
+        let d = std.f32.from_bits((ev[3] >> 32).to_u32())
+        if d.is_finite() && d != 0.0 {greeting_scroll(mut a,if (d < 0.0) != ((ev[4] & 0xffffffff) == 1) {2} else {-2})}
+    } else if kind == 0x403 && a.guard.mode == "files" {
+        let d = std.f32.from_bits((ev[3] >> 32).to_u32())
+        if d.is_finite() && d != 0.0 {file_scroll(mut a.files,if (d < 0.0) != ((ev[4] & 0xffffffff) == 1) {2} else {-2})}
+    } else if kind == 0x403 && a.guard.mode == "find" {
+        let delta = std.f32.from_bits((ev[3] >> 32).to_u32())
+        if delta.is_finite() && delta != 0.0 {find_scroll(mut a,if (delta < 0.0) != ((ev[4] & 0xffffffff) == 1) {1} else {-1})}
+    } else if kind == 0x403 && a.guard.mode == "chat_emoji" {
+        picker_wheel(mut a,std.f32.from_bits((ev[3] >> 32).to_u32()),(ev[4] & 0xffffffff) == 1)
+    } else if kind == 0x403 && a.guard.mode == "voice" && a.audio.menu >= 0 {
+        let delta = std.f32.from_bits((ev[3] >> 32).to_u32())
+        if delta.is_finite() && delta != 0.0 {device_scroll(mut a,if (delta < 0.0) != ((ev[4] & 0xffffffff) == 1) {1} else {-1})}
+    } else if kind == 0x403 && a.guard.mode == "voice" && a.alerts.page.is_empty() && !a.audio.recorder.page && !a.audio.whisper.page && !a.audio.board.page && a.audio.peer.is_empty() {
+        let d = std.f32.from_bits((ev[3] >> 32).to_u32())
+        if d.is_finite() && coord((ev[4] >> 32).to_u32()) >= side_width(a) {
+            let pixels = std.f32.clamp(d,-96.0,96.0)*setting_height(a).to_f32()
+            voice_scroll(mut a,if (ev[4]&0xffffffff) == 1 {pixels.to_i32()} else {0-pixels.to_i32()})
+        }
+    } else if kind == 0x403 && a.guard.mode == "appearance" && a.guard.language_row >= 0 {
+        let delta = std.f32.from_bits((ev[3] >> 32).to_u32())
+        if delta != 0.0 {
+            let step = if (delta < 0.0) != ((ev[4]&0xffffffff) == 1) {3} else {-3}
+            a.guard.language_top = std.num.clamp(a.guard.language_top+step,0,language_count()-language_visible(a))
+        }
+    } else if kind == 0x403 && panel_wheel(mut a,ev) {
+        return
+    } else if kind == 0x403 && a.guard.mode == "menu" {
+        menu_scroll(mut a,std.f32.from_bits((ev[3] >> 32).to_u32()),(ev[4] & 0xffffffff) == 1)
+    } else if kind == 0x403 && a.guard.mode == "review" {
+        let delta = std.f32.from_bits((ev[3] >> 32).to_u32())
+        let x = coord((ev[4] >> 32).to_u32())
+        let y = coord((ev[5] & 0xffffffff).to_u32())
+        review_wheel(mut a,x,y,delta,(ev[4] & 0xffffffff) == 1)
+    } else if kind == 0x403 && a.guard.mode.is_empty() {
+        let x = coord((ev[4] >> 32).to_u32())
+        let y = coord((ev[5] & 0xffffffff).to_u32())
+        let delta = std.f32.from_bits((ev[3] >> 32).to_u32())
+        let flipped = (ev[4] & 0xffffffff) == 1
+        if a.manager || (!a.search.open && (a.width < 720 || x >= 319) && x < layout(a).roster) { wheel_input(mut a,x,y,delta,flipped,ev.len() > 6 && ev[6]&0xffffffff != 0,now()) }
+        else { wheel(mut a,x,y,delta,flipped) }
+    } else if kind == 0x20e || kind == 0x20f {
+        a.focused = kind == 0x20e
+        if !a.focused {a.chat.reading = ""}
+        if a.focused {a.messages.refocus = ev[1]}
+        voice_focus(mut a.audio,a.focused)
+        a.input.published = 0
+        if !a.focused {
+            depart_draft(mut a)
+            a.enter_down = false
+            a.editor.escape = false
+            if a.guard.mode.is_empty() { a.chat.preedit = "" }
+        }
+    }
+}
+priv fn timely_submit(stamp: u64,ticks: u64,since: u64) -> bool {
+    stamp > since && stamp <= ticks && ticks-stamp < 100000000
+}
+
+priv fn service_chat(mut a: App,mut helper: Helper,mut ready: SendReadiness) -> bool needs { Native,Child,Unicode,std.Unsafe } {
+    if helper.process != 0 && ((!a.chat.connecting && !a.chat.connected) || a.chat.last.due != 0) {
+        stop(mut helper)
+        if helper.process != 0 {return false}
+    }
+    let advanced = a.chat.last.until != 0 && service_last(mut a.chat,now())
+    if advanced && !a.chat.connecting {stop(mut helper);return true}
+    if a.chat.last.due != 0 {return false}
+    let ticked = (helper.process == 0 && advance_retry(mut a.chat,now())) || advanced
+    if a.chat.connecting && helper.process == 0 {
+        if a.chat.teamspeak {
+            if !start_server(mut helper,a.chat.pin,a.chat.profile) { offline(mut a.chat,"Cannot start bloody-ts-helper. Reinstall Bloody TS."); return true }
+        } else if !start(mut helper,a.chat.address) { offline(mut a.chat,"Cannot start bloody-ts-transport."); return true }
+    }
+    sync_voice(mut a)
+    if helper.process == 0 { return ticked }
+    let leaving = a.chat.teamspeak && a.chat.pending.kind == "disconnect"
+    let was_online = a.chat.connected && a.chat.pending.kind != "disconnect" && a.chat.retry.room == 0
+    let had_voice = was_online && voice_live(a) && a.audio.want_mic && a.audio.mic
+    let pending = a.chat.pending.id
+    let fresh = a.chat.connecting
+    let intro = fresh && a.chat.teamspeak && a.chat.retry.room == 0 && first_voice(a.chat)
+    let limit = a.chat.last.until
+    let login = fresh && a.chat.pending.kind == "connect"
+    let known = fresh && limit == 0 && a.chat.retry.room == 0 && a.chat.pin.len() == 64 && a.chat.pin == known_pin(a.chat,a.chat.address)
+    let joining = a.chat.pending.kind == "join" && a.chat.kind == "room" && a.chat.target == a.chat.pending.target
+    if !a.chat.pending.body.is_empty() && a.chat.pending.submitted == 0 {
+        let ts = [0u64,0u64]
+        if wall_time(mut ts) { a.chat.pending.submitted = ts[0] }
+    }
+    let changed = try { pump(mut helper,mut a)? } catch {
+        Invalid {why} => { offline(mut a.chat,why); true }
+    }
+    // An intervening read (even an incomplete or ignored notice) retires
+    // a recovered gesture. Never defer the activation until a later turn.
+    let at = now()
+    if login && alternate_login(mut a.chat,at) {stop(mut helper);return true}
+    if login && wait_last(mut a.chat,limit,at) {stop(mut helper);return true}
+    if had_voice && !a.chat.connected {remember_retry_mic(mut a)}
+    let device = if retry_mic(a) {a.chat.retry.mic_device.clone()} else {""}
+    restore_channel(mut a.chat,mut a.d,at)
+    if fresh && a.chat.connected {
+        if a.chat.teamspeak {
+            joined_server(mut a)
+            if a.chat.fallback_login == a.chat.session {feedback(mut a,phrase(a.lang,"Nickname taken · Connected as {name}",["name",a.chat.name.clone()]))}
+            if a.deck.listening.is_empty() {select_mic(mut a,known)}
+        }
+        a.start.home = false; a.start.parked = false; a.sample = false
+        jump_latest(mut a)
+        if !a.chat.teamspeak && a.chat.connection > 1 { a.draft_focus = false }
+    }
+    if joining && !at_start(a) && a.chat.connected && a.chat.pending.kind.is_empty() && a.chat.target == "${a.chat.joined}" && a.highlight.is_empty() {
+        a.draft_focus = true; a.tree = false
+    }
+    if a.chat.kind == "past" { a.draft_focus = false; if fresh { a.highlight = "" } }
+    if a.home.progress {
+        a.home.progress = false
+        if a.chat.connecting {a.chat.pending.deadline = now()+patience(a.chat,true)}
+    }
+    if expire(mut a.chat,now()) {
+        if a.chat.connected { let reason = a.chat.status.clone(); offline(mut a.chat,reason) }
+        changed = true
+    }
+    resolved_send(mut ready,a.chat,pending)
+    sync_voice(mut a)
+    if intro && a.chat.connected && voice_live(a) {a.audio.hint = MicHint {requested:true,intro:true}}
+    if !device.is_empty() && voice_live(a) {
+        a.audio.mic_device = move device
+        voice_toggle(mut a.audio,0)
+        a.chat.status = "Reconnected"
+        helper.quiet = false
+    }
+    if !a.chat.connected && !a.chat.connecting {
+        a.alerts.welcome = false
+        if leaving && !a.home.switching {left_server(mut a)}
+        if was_online {queue_cue(mut a,LOST)}
+        stop(mut helper)
+        if a.chat.retry.room != 0 {
+            a.start.home = false
+            a.draft_focus = false
+            a.chat.preedit = ""
+            a.editor.reset = true
+            let _ = advance_retry(mut a.chat,now())
+        }
+        if a.home.switching { finish_switch(mut a,now()); changed = true }
+    } else if a.home.switching && a.chat.pending.kind != "disconnect" {
+        a.home.switching = false
+        a.home.error = "Could not disconnect. Try again."
+        changed = true
+    }
+    changed || ticked
+}
+// A published Open or Resume can put the editor beneath the next press
+// of the same SDL click sequence. Keep its original target across repaints.
+struct SamplePress {
+    source: u64 = 0, target: Area = Area {x:0,y:0,w:0,h:0}
+}
+priv fn repeated_sample_press(mut press: SamplePress,ev: [u64]) -> bool {
+    if press.target.w == 0 {return false}
+    let clicks = (ev[3] >> 16) & 255
+    if clicks > 1 && (ev[3] & 255) == 1 && ev[2] == press.source &&
+       press.target.has(coord((ev[3] >> 32).to_u32()),coord((ev[4] & 0xffffffff).to_u32())) {
+        return true
+    }
+    press = SamplePress {}
+    false
+}
+
+// Wayland can cancel a grab without a button release. SDL then emits
+// button-up *before* window-leave. Validate live state and the rest of
+// the batch, without consuming the window events needed by the UI.
+priv fn pointer_live(a: App,win: u64,identity: u64) -> bool needs { Native } {
+    Native.pump_input()
+    let w = 0i32
+    let h = 0i32
+    Native.mouse_focus() == win && Native.focused() == win &&
+    Native.window_id(win) == (identity & 0xffffffff).to_u32() &&
+    Native.logical_size(win,mut w,mut h) && w == a.width && h == a.height &&
+    Native.peep(0,0,1,0x203,0x219) == 0 && Native.peep(0,0,1,APPEARANCE.to_u32(),APPEARANCE.to_u32()) == 0
+}
+
+// A grab can end at stale local coordinates when the window moved.
+// After pointer_live pumps SDL, check logical window coordinates and
+// veto contradictory motion even if the pointer has already come back.
+// Peek only. A full sample cannot prove the rest of the queue is safe.
+priv fn release_inside(area: Area,identity: u64) -> bool needs { Native } {
+    let x = 0u32
+    let y = 0u32
+    let buttons = Native.mouse_state(mut x,mut y)
+    if (buttons & 1) != 0 || !area.has(coord(x),coord(y)) { return false }
+    let pending = Vec.filled<u64>(128,0)
+    let count = Native.peek_motion(mut pending.items.slice_mut(0,128),8,1,0x400,0x400)
+    if count < 0 || count == 8 { return false }
+    for i in 0..count.to_u64() {
+        let base = i*16
+        if pending[base+2] != identity ||
+           !area.has(coord((pending[base+3] >> 32).to_u32()),coord((pending[base+4] & 0xffffffff).to_u32())) { return false }
+    }
+    true
+}
+
+// Tab to the wide roster leaves the same composer visible. Only an
+// accepted hit inside that field may place the caret while switching back.
+priv fn same_point_target(before: Target,a: App,c: Canvas,x: i32,y: i32,drag: bool) -> bool {
+    if before.manager != a.manager || before.session != a.chat.session || before.room != a.d.current ||
+       before.kind != a.chat.kind || before.dest != a.chat.target || before.search != a.search.open ||
+       a.editor.owner.is_empty() || !a.guard.mode.is_empty() { return false }
+    if before.tree == a.tree { return drag || c.bounds.has(x,y) }
+    !drag && a.manager && before.tree && !before.field && !a.tree && a.draft_focus &&
+        !stacked_chat(before.w) && before.w == c.width && before.h == c.height &&
+        before.w == a.width && before.h == a.height && a.editor.owner == owner(a) &&
+        c.bounds.has(x,y) && composer(a).has(x,y)
+}
+
+priv fn events(mut a: App,mut c: Canvas,win: u64,listener: i32,path: str,poller: i32) -> u8 needs { SessionSocket,JPEG,Vault,LocalDB,std.os.Libc,Chime,std.sys.Threads,Changes,ShortcutBus,Settings,Native,Child,std.Unsafe,Unicode,std.sys.Stdio,std.sys.Fs,std.sys.Env } {
+    if a.chat.teamspeak && welcome_fields(a) && !a.start.store.is_empty() && !a.privacy {
+        ts_scan(mut a,ts_roots(std.os.env("HOME") ?? "",config_root()))
+    }
+    let ev = Vec.filled<u64>(16,0)
+    let mini = Mini {}
+    defer end_mini(mini)
+    let main_id = Native.window_id(win).to_u64()
+    let inbox = LaunchInbox {listener,polling:listener >= 0 && !subscribe_launch(poller,listener)}
+    defer close_inbox(inbox)
+    let helper = Helper { path:path.clone() }
+    let bar_task = Helper {}
+    defer stop(mut bar_task)
+    let cache = ShareCache {}
+    let queued_files = Helper {path:path.clone()}
+    let transfer = Helper {path:path.clone()}
+    let portrait = Helper {path:path.clone()}
+    let web = Helper {}
+    let banner = Helper {}
+    let picker = FilePicker {}
+    defer close_picker(mut picker)
+    let portal = ShortcutPortal {login:login_path(std.os.env("XDG_SESSION_ID") ?? "")}
+    let hyprland = on_hyprland()
+    let follow_corners = hyprland && paths().hypr
+    let corners = Helper {}
+    defer stop(mut corners)
+    let hypr = Helper {}
+    defer stop(mut hypr)
+    let player = Player {}
+    let audition = Player {}
+    let local_monitor = LocalAudio {}
+    defer close_local(mut local_monitor)
+    let cleanup: Option<std.sys.Thread<i32>> = .None
+    let window_save: Option<std.sys.Thread<bool>> = .None
+    let changed_again = false
+    let saving: Option<std.sys.Thread<bool>> = .None
+    let notices = Notifier {}
+    if a.chat.teamspeak {a.alerts.prefs = load_alerts(alert_path(a))}
+    let title_language = a.lang.choice
+    let showing_live = false
+    let warning = false
+    let lock = if a.chat.teamspeak {mic_lock(voice_path(a))} else {-1i32}
+    if a.chat.teamspeak {a.audio.prefs = load_voice(voice_path(a))}
+    if lock >= 0 {a.deck.mics = claim_mics(voice_path(a))}
+    let benchmark = std.os.env("BLOODY_TS_BENCHMARK") ?? ""
+    if a.chat.teamspeak || (a.sample && !benchmark.is_empty()) {
+        let prefs = interface_prefs(interface_path(a))
+        a.extra.text_px = prefs.text_px
+        a.extra.spacing = prefs.spacing
+        a.reduce = prefs.reduce
+        if listener >= 0 && !(std.os.env("OMARCHY_PATH") ?? "").is_empty() && bar_available() {
+            a.bar.available = true
+            a.bar.installed = bar_installed()
+            a.bar.keep = prefs.keep_bar && a.bar.installed
+        }
+        a.extra.page = prefs.page
+        a.extra.side = prefs.side;a.extra.details = prefs.details
+        a.hide_channel = prefs.hide_panel
+        a.compact = if a.chat.teamspeak {prefs.compact} else {benchmark == "compact"}
+        if a.chat.teamspeak {a.scheme = prefs.scheme;a.shares.always = prefs.always_pictures}
+        if a.compact != c.ui.compact || a.scheme != c.ui.scheme {
+            c.ui.scheme = a.scheme
+            c.ui.compact = a.compact
+            apply_appearance(mut c)
+        }
+    }
+    if a.chat.teamspeak {load_contacts(mut a);load_emoji(mut a);load_keys(mut a);load_sets(mut a);load_signals(mut a)}
+    let others: Vec<Background> = []
+    let ready = SendReadiness {}
+    connect_at_launch(mut a,mut helper,mut ready,mut others,now())
+    refresh_profile(mut a)
+    for i in 0..others.len() {refresh_profile(mut others[i].state)}
+    sync_editor(mut a,win)
+    let gate = Gate {}
+    let opening = SamplePress {}
+    let series = ClickSeries {}
+    let under = UnderPointer {}
+    let captured = false
+    let press = Gesture {}
+    let return_nav = ""
+    let cursors = Cursors {hand:Native.system_cursor(11),text:Native.system_cursor(1),resize:Native.system_cursor(7)}
+    defer drop_cursors(cursors)
+    if a.chat.teamspeak {a.deck.reminders = load_reminders(reminder_path(a))}
+    let next_quiet = quiet_deadline(a.alerts.prefs)
+    let alarm = QuietAlarm {}
+    defer close_alarm(alarm)
+    let published = reading(a)
+    let intent = published
+    let first = true
+    loop {
+        // A failed surface gets another chance even with no incoming events.
+        // Once it recovers an idle disconnected client blocks indefinitely.
+        let wake = sooner(event_timeout(a,helper,gate,poller,c.shm.busy),library_wait(a,now()))
+        if a.bar.busy {wake = sooner(wake,50)}
+        let deadline = next_alarm(next_quiet,next_alarm(a.deck.reminders.deadline,a.deck.remote.deadline))
+        if alarm.until != 0 || deadline != 0 {wake = sooner(wake,quiet_wait(mut alarm,deadline,poller))}
+        if transfer_ready(a) {wake = sooner(wake,0)}
+        if queued_files.process != 0 || !a.transfers.work.outbound.is_empty() {wake = sooner(wake,12)}
+        wake = sooner(wake,files_wait(a,transfer,portrait,now()))
+        wake = sooner(wake,signal_wait(a,now()))
+        if reminder_ready(a) || !a.deck.remote.command.is_empty() {wake = 0}
+        if a.deck.fold_end != 0 {wake = sooner(wake,wait_ms(a.deck.fold_end,now()))}
+        if a.chat.read_until != 0 {wake = sooner(wake,wait_ms(a.chat.read_until,now()))}
+        if saved_visible(a) && a.audio.recorder.hide_at != 0 {wake = sooner(wake,wait_ms(a.audio.recorder.hide_at,now()))}
+        if a.library.saved_until != 0 {wake = sooner(wake,wait_ms(a.library.saved_until,now()))}
+        if a.jump.expires != 0 {wake = sooner(wake,wait_ms(a.jump.expires,now()))}
+        if a.audio.hint.until != 0 {wake = sooner(wake,wait_ms(a.audio.hint.until,now()))}
+        if a.jump.until != 0 {wake = sooner(wake,wait_ms(a.jump.until,now()))}
+        if hypr.process != 0 || corners.process != 0 {wake = sooner(wake,10)}
+        if local_monitor.next != 0 {wake = sooner(wake,wait_ms(local_monitor.next,now()))}
+        if audition.stream != 0 {
+            wake = sooner(wake,wait_ms(audition.close_at,now()))
+            if a.audio.board.quick {wake = sooner(wake,40)}
+        }
+        let idle = sooner(wake,sound_wait(a.alerts,player,now()))
+        let timeout = sooner(sooner(idle,retry_wait(a.chat,now())),voice_wait(a.audio,portal,poller,now()))
+        let timers = sooner(sooner(profile_wait(a,now()),action_wait(a.chat,now())),background_wait(mut others,poller,now()))
+        if a.guard.mode == "menu" && a.guard.menu.ping_due != 0 {timers = sooner(timers,wait_ms(a.guard.menu.ping_due,now()))}
+        if a.shares.undo_until != 0 {timers = sooner(timers,wait_ms(a.shares.undo_until,now()))}
+        if a.deck.left.pending {timers = 0}
+        if a.deck.left.until != 0 {timers = sooner(timers,wait_ms(a.deck.left.until,now()))}
+        if a.extra.until != 0 {timers = sooner(timers,wait_ms(a.extra.until,now()))}
+        if a.extra.glide.next != 0 && !c.motion.hidden {timers = sooner(timers,wait_ms(a.extra.glide.next,now()))}
+        if c.motion.tick != 0 || c.motion.tip != 0 || c.motion.manage != 0 {timers = sooner(timers,motion_wait(c.motion,now()))}
+        if !first && !c.motion.hidden && c.motion.warm >= 0 {timers = 0}
+        if inbox.polling {timers = sooner(timers,100)}
+        let wait = desktop_wait(picker,notices,sooner(timeout,timers),poller)
+        let available = !first && Native.timeout(mut ev.items.slice_mut(0,16),wait)
+        if available && a.lang.rtl {
+            let width = if secondary_event(ev,main_id) {mini.w} else {a.width}
+            mirror_pointer(mut ev.items.slice_mut(0,16),width)
+            if ev[0]&0xffffffff == 0x300 && (ev[3]>>32 == 0x4000004f || ev[3]>>32 == 0x40000050) {
+                a.arrow_stops = if gate.skipped {[]} else {c.hits.clone()}
+            }
+        }
+        let quiet_ended = alarm.until != 0 && quiet_clock() >= alarm.until && expire_quiet(mut a,quiet_clock())
+        let mini_changed = false
+        if available && secondary_event(ev,main_id) {
+            // fence_input counts SDL events across all windows.
+            let _ = blocked_press(mut gate,ev[0] & 0xffffffff,"",false)
+            // Focus may already have returned before SDL delivers the
+            // queued activation. Retire this overlay without using its hit.
+            mini_changed = (mini.id != 0 && Native.focused() == win) || mini_event(mut mini,mut a,mut others,win,ev)
+            available = false
+        }
+        if mini.win != 0 && mini.layer.memory != 0 && ptr(mini.layer.memory+8) == 2 && a.audio.prefs.mini {
+            toggle_mini(mut a)
+            mini_changed = true
+        }
+        a.ordinary_voice = !a.x11 && (!c.shm.layers || (mini.win != 0 && !mini.overlay))
+        if available {
+            let code = ev[0]&0xffffffff
+            motion_event(mut c,code)
+            a.extra.system_reduce = c.motion.system_reduce
+            if a.extra.glide.next != 0 && (c.motion.hidden || lost_surface(code) || (code >= 0x300 && code <= 0x303) ||
+                code == 0x401 || code == 0x206 || code == 0x207) {a.extra.glide = Glide {}}
+        }
+        if captured && a.bar_drag.kind.is_empty() && a.extra.split == 0 {let _ = Native.capture_mouse(false);captured = false}
+        let incoming = ev[0] & 0xffffffff
+        let form = a.home.page.clone()
+        let tool = a.home.tools.kind.clone()
+        let before = target(a)
+        let serial = a.chat.serial
+        let notice = false
+        // The current model may already differ from the last successful
+        // frame, even when this particular turn receives no new notices.
+        let deferred = before.rows != a.published_rows
+        if gate.skipped { restore_reading(mut a,intent) }
+        let resend = a.guard.resend || a.guard.handling
+        let loss = a.guard.loss.clone()
+        let managing = !a.guard.menu.parent.is_empty()
+        let mode = a.guard.mode.clone()
+        let old_item = a.guard.item.id
+        let old_kind = a.guard.item.kind.clone()
+        let old_key = a.guard.item.key.clone()
+        let cancelled = a.guard.cancelled
+        let armed = a.guard.armed
+        let choice = a.guard.focus
+        let dirty = quiet_ended || mini_changed || first || gate.skipped || gate.modal || deferred
+        first = false
+        let point = false
+        let drag = false
+        if available {device_release(mut a.audio,incoming,ev[3]&255)}
+        if available && incoming == 0x301 {local_release(mut a.audio,ev[3],ev[4] & 65535)}
+        if available {
+            let kind = ev[0] & 0xffffffff
+            let key = if kind == 0x300 { command_key(a,ev[3] >> 32,ev[4] & 65535) } else { "" }
+            if kind == 0x300 {c.ui.keyboard = keyboard_focus(c.ui.keyboard,key)}
+            if kind == 0x401 || lost_surface(kind) || (!key.is_empty() && key != "Backspace" && key != "Delete") {
+                a.extra.sequence += 1
+            }
+            if kind == 0x103 {close_desktop_hold(mut a.audio)}
+            if kind == 0x20f || kind == 0x203 || kind == 0x209 { voice_focus(mut a.audio,false) }
+            let stale = deferred
+            if !press.event.is_empty() && (lost_surface(kind) || kind == APPEARANCE || kind == 0x206 || kind == 0x207 ||
+                kind == 0x214 || (kind >= 0x300 && kind <= 0x303) || kind == 0x401 || kind == 0x403 ||
+                (kind == 0x400 && !gesture_inside(press,ev) && press.uid.is_empty())) {press = Gesture {};a.extra.drop = area(0,0,0,0)}
+            if kind == 0x401 {a.guard.held_button = true}
+            if kind == 0x402 {a.guard.held_button = false}
+            if lost_surface(kind) {a.guard.held_button = false}
+            let choosing = !a.suggest.rows.is_empty()
+            if lost_surface(kind) || kind == 0x300 || kind == 0x301 || kind == 0x302 || kind == 0x401 {a.suggest_scan = 0}
+            let submitting = !choosing && kind == 0x300 && key == "Return" && (ev[4]&3) == 0 && eligible(a)
+            let submitted_version = if submitting {draft_version(a)} else {0u64}
+            let voice_down = kind == 0x300 && voice_hotkey(a,ev[3] >> 32) && ((ev[4] >> 40) & 255) == 0
+            if (kind == 0x300 && (!key.is_empty() || voice_down)) || kind == 0x401 || (kind == 0x402 && !press.event.is_empty()) {
+                if signal_tick(mut a,now()) {dirty = true;c.backdrop = Backdrop {}}
+                dock_panel(mut a,mut others,true)
+                let updated = service_chat(mut a,mut helper,mut ready)
+                dock_panel(mut a,mut others,false)
+                if updated {
+                    notice = true
+                    refresh_review(mut a)
+                    dirty = true
+                    stale = stale || before != target(a) || loss != a.guard.loss
+                }
+                if Native.focused() != win {
+                    if a.focused { dirty = true }
+                    disarm_surface(mut a)
+                    stale = true
+                }
+                if resend && !a.guard.resend && !a.guard.handling { gate.modal = true }
+            }
+            // Age is only a veto. A delayed ordinary down never parks the
+            // revision. The next fresh press still needs all other checks.
+            let ticks = Native.ticks_ns()
+            let send_point = !choosing && a.extra.menu.owner.is_empty() && a.guard.mode.is_empty() && !at_start(a) && kind == 0x401 && (ev[3] & 255) == 1 && a.manager &&
+                !a.d.entries.is_empty() && !(a.tree && plan(a).stacked) && composer_send_visible(a) &&
+                plan(a).submit.has(coord((ev[3] >> 32).to_u32()),coord((ev[4] & 0xffffffff).to_u32()))
+            let attempt = send_point || (!choosing && kind == 0x300 && key == "Return" && (ev[4] & 3) == 0 && eligible(a))
+            if attempt && a.guard.mode.is_empty() && a.focused && a.chat.preedit.is_empty() &&
+               !timely_submit(ev[1],ticks,0) && (send_point || !unchanged_enter(a,ev[1],ticks)) {
+                stale = true
+                if !paused_input(a) && !gate.skipped && !gate.modal {
+                    a.guard.late = owner(a)
+                    a.guard.late_version = draft_version(a)
+                    dirty = true
+                }
+            }
+            let queued_action = gate.actions > 0
+            let queued_click = gate.clicks > 0
+            let draft_enter = submitting && (stale || queued_action) && !deferred && loss == a.guard.loss &&
+                enter_after_background(a,gate,before,submitted_version,ev[1],ticks)
+            let blocked = blocked_press(mut gate,kind,key,stale && !draft_enter)
+            if draft_enter {blocked = false}
+            if blocked && kind == 0x401 && !send_point && !gate.modal && !gate.skipped &&
+               (!queued_click || gate.background_clicks) && a.focused && loss == a.guard.loss &&
+               (if choosing {suggestion_current(a) && fresh_send(a.suggest.since,ev[1],ticks)}
+                else {context_down(a,under,ev) || fixed_down(a,c.ui,ev,!queued_click || gate.same_threads)}) && (!stale || background_button(before.clone(),target(a))) {blocked = false}
+            if key == "Return" && a.manager && a.tree && a.guard.mode.is_empty() &&
+               !fresh_send(gate.roster_since,ev[1],ticks) { blocked = true }
+            // Retire repeat lineage even when another gate rejected the press.
+            if (kind == 0x401 || key == "Return" || key == "Tab") && (kind == 0x300 || kind == 0x401) &&
+               ((choosing && !fresh_send(a.suggest.since,ev[1],ticks)) ||
+                (!choosing && a.suggest_closed != 0 && !fresh_send(a.suggest_closed,ev[1],ticks))) {blocked = true}
+            if foreign_press(mut a,ev,ticks) { blocked = true }
+            if kind == 0x401 && !send_point && !choosing && !gate.modal && !gate.skipped {
+                field_press(mut a,c,ev,ticks)
+            }
+            // Escape only dismisses this informational panel. It can be
+            // queued during login, before the first connected frame.
+            if kind == 0x300 && key == "Escape" && dismiss_welcome(a,ev,mode) && Native.focused() == win {
+                blocked = false
+            }
+            // A focus click can predate the first foreground frame. Only
+            // open a menu on its published message. Never replay a press.
+            if blocked && !stale && !gate.skipped && !gate.modal && kind == 0x401 &&
+               (ev[3] & 255) == 3 && a.guard.mode.is_empty() && a.focused &&
+               a.messages.refocus > 0 && ticks >= a.messages.refocus && ev[1] <= ticks && ticks-ev[1] < 250000000 && ticks-a.messages.refocus < 250000000 &&
+               Native.focused() == win && Native.mouse_focus() == win {
+                a.messages.refocus = 0
+                if message_pointer(mut a,ev) {dirty = true}
+            }
+            if kind == 0x300 && draft_key_blocked(mut a,key,ev[1],ticks) { blocked = true }
+            if send_point && draft_visit(a) && !current_visit(a,ev[1],ticks) { blocked = true }
+            if !choosing && !blocked && (kind == 0x401 || key == "Return") && stale_send(ready,a,ev,key,ticks) { blocked = true }
+            // Escape explicitly restores the untouched controls outside a modal.
+            // A second mouse click through a closing control remains fenced.
+            if kind == 0x300 && key == "Escape" && !blocked && c.ui.layer.w > 0 && !c.ui.layer.has(c.ui.x,c.ui.y) {under = UnderPointer {}}
+            if moved_under_pointer(under,ev) {blocked = true}
+            if kind == 0x401 && repeated_sample_press(mut opening,ev) {blocked = true}
+            if lost_surface(kind) {opening = SamplePress {}}
+            // Reset has its own displayed boundary. Do not let a queued
+            // Escape fall through to the roster, or the click to Review.
+            let resume = a.input.await_intent && !blocked && !queued_action && !gate.skipped &&
+                         !stale && !gate.modal && Native.focused() == win
+            if draft_visit(a) && paused_input(a) && (send_point || key == "Return") {blocked = true}
+            if send_point && resume {blocked = true}
+            if typing_cue(a) && a.chat.preedit.is_empty() {
+                let escape = key == "Escape"
+                let click = kind == 0x401 && (ev[3] & 255) == 1 &&
+                    typing_area(a,plan(a)).has(coord((ev[3] >> 32).to_u32()),coord((ev[4] & 0xffffffff).to_u32()))
+                if click || (escape && (a.input.boundary != 0 || queued_action || a.editor.escape)) {
+                    if !blocked && !gate.skipped && !gate.modal && !stale && Native.focused() == win && recovery_ready(a,ev[1],ticks) &&
+                       same_band(a.input.band,typing_area(a,plan(a))) &&
+                       ((escape && !queued_action && !a.editor.escape && ((ev[4] >> 40) & 255) == 0) ||
+                        (click && ((ev[3] >> 16) & 255) == 1)) {
+                        reset_composition(mut a)
+                        dirty = true
+                    }
+                    if escape {a.editor.escape = true}
+                    blocked = true
+                }
+            } else if a.input.await_intent && key == "Escape" && (queued_action || gate.skipped || stale) {
+                blocked = true
+            }
+            if kind == 0x402 || lost_surface(kind) { a.editor.dragging = false; a.audio.drag = -1;a.extra.type_drag = 0;a.pictures.edit.drag = 0 }
+            let allowed = !blocked && !stale && !gate.skipped && !gate.modal && !a.privacy && a.focused && a.extra.menu.owner.is_empty()
+            let scrolling = pointer_capture(mut a,c.ui,ev,allowed)
+            if scrolling {
+                blocked = true;dirty = true;press = Gesture {};a.extra.glide = Glide {}
+                if !captured && (!a.bar_drag.kind.is_empty() || a.extra.split != 0) {let _ = Native.capture_mouse(true);captured = true}
+            }
+            if captured && a.bar_drag.kind.is_empty() && a.extra.split == 0 {let _ = Native.capture_mouse(false);captured = false}
+            if a.home.page == "portrait" && !blocked && !stale && !a.privacy && a.guard.mode.is_empty() && !gate.skipped {
+                if kind == 0x1000 && a.pictures.edit.pending.is_empty() {
+                    a.home.identity.file = dropped_path(ev[5])
+                    a.pictures.edit.work = "load"
+                    blocked = true
+                } else if kind == 0x300 && a.focused && (!a.home.identity.manual || key == "Paste") {
+                    blocked = portrait_key(mut a.pictures.edit,if a.lang.rtl {keyboard(ev[3] >> 32,ev[4]&65535)} else {key.clone()},ev[3] >> 32)
+                } else if kind == 0x400 || kind == 0x401 || kind == 0x403 {
+                    blocked = portrait_pointer(mut a,ev,kind,c.ui.x,c.ui.y)
+                }
+                if blocked {dirty = true;point = false}
+            }
+            if !blocked && kind == 0x400 && a.extra.type_drag > 0 && a.guard.mode == "appearance" && type_slider(mut a,ev) {dirty = true}
+            if !blocked && kind == 0x400 && a.guard.mode == "voice" && a.audio.drag >= 0 && (ev[3] & 1) != 0 {
+                drag_voice(mut a,coord((ev[3] >> 32).to_u32()))
+                dirty = true
+            }
+            if kind == APPEARANCE || kind == 0x108 || kind == 0x206 || kind == 0x207 || kind == 0x214 {
+                a.editor.dragging = false
+                a.editor.affinity = -1
+            }
+            drag = !blocked && kind == 0x400 && a.editor.dragging && (ev[3] & 1) != 0
+            point = !blocked && (drag || (kind == 0x401 && (ev[3] & 255) == 1)) && (a.guard.mode.is_empty() || a.guard.mode == "find" || a.guard.mode == "files") && a.chat.preedit.is_empty()
+            if a.guard.mode == "menu" && a.guard.menu.adjusting >= 0 {
+                if kind == 0x402 || kind == 0x403 || (kind == 0x400 && (ev[3] & 1) == 0) {a.guard.menu.adjusting = -1}
+                else if !blocked && kind == 0x400 {menu_volume(mut a,coord((ev[3] >> 32).to_u32()),0);dirty = true}
+            }
+            if drag { dirty = true }
+            if kind == 0x300 || kind == 0x401 {c.motion.manage = 0;c.motion.candidate = -1}
+            if kind == 0x400 && !scrolling {
+                if a.guard.menu.shield && ev[3]&1 == 0 && (c.ui.x != coord((ev[3]>>32).to_u32()) || c.ui.y != coord((ev[4]&0xffffffff).to_u32())) {
+                    a.guard.menu.shield = false
+                    dirty = true
+                }
+                menu_motion(mut c,a,coord((ev[3]>>32).to_u32()),coord((ev[4]&0xffffffff).to_u32()),ev[3]&1 != 0,now())
+            }
+            if choosing && kind == 0x400 && !blocked {
+                let row = suggestion_at(a,coord((ev[3] >> 32).to_u32()),coord((ev[4] & 0xffffffff).to_u32()))
+                if row < a.suggest.rows.len() {
+                    if a.suggest.selected != row || c.ui.keyboard {dirty = true}
+                    c.ui.keyboard = false
+                    a.suggest.selected = row
+                }
+            }
+            if !drag && ui_motion(mut c.ui,ev) {
+                c.motion.tip = 0;c.ui.tips = false
+                c.motion.hover = true
+                dirty = true
+            }
+            if scrolling {c.motion.hover = false}
+            if a.manager && a.chat.teamspeak && !blocked && !drag && (kind == 0x400 || kind == 0x20d) {
+                let hover = if kind == 0x20d {NO_SLOT} else {home_at(a,coord((ev[3] >> 32).to_u32()),coord((ev[4] & 0xffffffff).to_u32()))}
+                if hover != a.home.hover { a.home.hover = hover; dirty = true }
+            }
+            if kind == APPEARANCE || kind == 0x108 {
+                apply_appearance(mut c)
+                if kind == APPEARANCE && c.custom && follow_corners {request_corners(mut corners,mut c)}
+                dirty = true
+            }
+            if c.motion.repair && !c.motion.hidden && (kind == 0x202 || kind == 0x204 || kind == 0x20b || kind == 0x20c || kind == 0x20e) {
+                c.backdrop = Backdrop {}
+                c.shm.frames = 0;c.presented_pixels = 0
+                c.motion.repair = false
+                dirty = true
+            }
+            if c.x11_surface && x11_repaint(kind) {c.presented_pixels = 0;dirty = true}
+            if kind == 0x214 { invalidate_text(mut c) }
+            if kind == 0x100 || kind == 0x101 {
+                // SDL maps SIGTERM to QUIT. An interactive window close is
+                // handled separately and can still be cancelled.
+                save_shutdown(mut a)
+                for i in 0..others.len() {save_shutdown(mut others[i].state)}
+                break
+            }
+            if kind == 0x210 {
+                if !a.bar.keep || !bar_installed() || !SessionSocket.hide(win) {request_close(mut a)}
+                dirty = true
+            }
+            if a.privacy || blocked || lost_surface(kind) {a.deck.drag = "";a.deck.over = ""}
+            if kind == 0x1000 && !a.privacy && a.guard.mode == "voice" && a.alerts.page == "sounds" {
+                pack_folder(mut a,dropped_path(ev[5]))
+                dirty = true
+                blocked = true
+            }
+            if kind == 0x1000 && !blocked && !stale && !gate.modal && !gate.skipped {
+                if drop_upload(mut a,dropped_path(ev[5])) || a.chat.kind != "room" {dirty = true;point = false}
+            }
+            if !a.extra.menu.owner.is_empty() && (lost_surface(kind) || kind == 0x206 || kind == 0x207 || kind == APPEARANCE) {
+                a.extra.menu = EditPopup {};dirty = true
+            }
+            if choosing && kind == 0x401 && !blocked {
+                suggestion_press(mut press,mut a,c,ev)
+                point = false;dirty = true;blocked = true
+            }
+            if kind == 0x401 && !blocked && !send_point && ev[3]&255 == 1 {count_click(mut series,a,c,mut ev)}
+            else if kind == 0x401 || lost_surface(kind) || kind == 0x403 || kind == 0x300 {series = ClickSeries {}}
+            if blocked || stale || gate.skipped || gate.modal {a.extra.short.dragging = false}
+            else if short_drag(mut a,c,ev) {dirty = true;blocked = true;point = false}
+            if !press.uid.is_empty() && (kind == 0x400 || kind == 0x402) && (press.moved || !gesture_inside(press,ev)) {
+                press.moved = true
+                if blocked || (stale && (deferred || loss != a.guard.loss || !background_only(before.clone(),target(a)))) || gate.skipped || gate.modal || !drag_member(mut a,mut press,ev,now()) || kind == 0x402 {
+                    press = Gesture {};a.extra.drop = area(0,0,0,0)
+                }
+                dirty = true;blocked = true;point = false
+            }
+            if kind == 0x402 && !press.event.is_empty() {
+                if !blocked && (!stale || (!press.send && !press.action.is_empty() && loss == a.guard.loss)) &&
+                    !gate.modal && !gate.skipped && release_matches(press,a,c.ui,ev) &&
+                    Native.focused() == win && !stale_send(ready,a,press.event,"",ticks) &&
+                    (!press.send || (!paused_input(a) && pointer_live(a,win,ev[2]) &&
+                     release_inside(screen_area(c,plan(a).submit),ev[2]) && timely_submit(ev[1],ticks,0))) {
+                    series.pending = false
+                    if a.discard {
+                        let drop = discard_button(a,c.ui.layer,true)
+                        if press.box == drop || press.box == discard_button(a,c.ui.layer,false) {resolve_edits(mut a,press.box == drop)}
+                    }
+                    else if press.action == "rejoin" {if a.deck.left.until > now() {rejoin_left(mut a)}}
+                    else if press.action.starts_with("filter/") {apply_filter_press(mut a,press.box)}
+                    else if press.action.starts_with("suggest/") {
+                        select_suggestion(mut a,suggestion_at(a,c.ui.x,c.ui.y))
+                    }
+                    else if !a.extra.menu.owner.is_empty() {let _ = edit_menu_event(mut a,c,press.event,"")}
+                    else if press.outside || c.ui.close.has(c.ui.x,c.ui.y) {dismiss_layer(mut a)}
+                    else if c.ui.clear.has(c.ui.x,c.ui.y) && a.guard.mode == "chat_emoji" {
+                        let query = std.mem.take(mut a.picker.query)
+                        short_bind(mut a,"picker",query)
+                        a.extra.short.anchor = 0;a.extra.short.caret = query.len()
+                        short_insert(mut a,mut query,"",24)
+                        a.picker.query = move query
+                        picker_text(mut a,"")
+                    }
+                    else if c.ui.clear.has(c.ui.x,c.ui.y) && a.editor.owner == "find" && owner(a) == "find" {
+                        a.editor.anchor = 0;a.editor.caret = a.finder.query.len()
+                        replace_text(mut a,"")
+                    }
+                    else {process_event(mut a,press.event)}
+                    dirty = true
+                }
+                press = Gesture {}
+                blocked = true
+            }
+            if !blocked && (kind == 0x300 || (kind == 0x401 && (ev[3]&255) == 3) || kind == 0x403) &&
+                a.input.remaining == 0 && edit_menu_event(mut a,c,ev,key) {dirty = true;blocked = true;point = false}
+            if !a.privacy && !blocked && a.extra.menu.owner.is_empty() && (rail_page(a,c.ui) || !a.deck.drag.is_empty()) && rail_gesture(mut a,ev,now()) {blocked = true;dirty = true;point = false}
+            if !choosing && !a.privacy && !blocked && a.extra.menu.owner.is_empty() && (kind == 0x400 || kind == 0x402) && message_pointer(mut a,ev) {dirty = true;point = false}
+            if (kind >= 0x300 && kind <= 0x303) || kind == 0x401 || kind == 0x403 ||
+               kind == 0x20e || lost_surface(kind) || kind == 0x204 || kind == 0x206 || kind == 0x207 || kind == 0x214 {
+                if !blocked {
+                    if kind == 0x401 && !resume && press_action(mut press,a,c,ev) {
+                        series.pending = true
+                        press.send = send_point
+                        point = false
+                        if Native.peep(0,0,1,0x402,0x402) > 0 && !gate.skipped && !gate.modal && !stale {dirty = false}
+                    } else {
+                        dirty = dirty || paint_input(a,ev)
+                        if resume && (kind == 0x300 || kind == 0x401) {
+                            waiting_edit(mut a,key,ev,ticks,win)
+                            resume_input(mut a,ev,ticks)
+                            if !a.input.await_intent {dirty = true}
+                        }
+                        process_event(mut a,ev)
+                        if !gate.skipped && !stale && !gate.modal && (mode.is_empty() || ((mode == "find" || mode == "files") && a.guard.mode == mode)) && !send_point { admitted_edit(mut a,ev) }
+                    }
+                } else if kind == 0x300 {
+                    if a.input.remaining > 0 { a.input.remaining -= 1 }
+                    a.input.printable = 0
+                    if key == "Return" {
+                        // A queued activation fenced off after a recovered edit
+                        // never runs through key_event. Explain it on that editor.
+                        if !paused_input(a) && !stale && !a.enter_down && ((ev[4] >> 40) & 255) == 0 &&
+                           (ev[4] & 3) == 0 && a.focused && a.chat.preedit.is_empty() &&
+                           eligible(a) && owner(a) == a.editor.owner && !gate.modal {
+                            a.guard.late = owner(a)
+                            a.guard.late_version = draft_version(a)
+                            dirty = true
+                        }
+                        a.enter_down = true
+                    }
+                    if key == "Escape" { disarm(mut a); dirty = true }
+                }
+            }
+        }
+        finish_prefix(mut a)
+        if listener >= 0 && (inbox.polling || (available && incoming == PIPE_READY)) {
+            let count = inbox.reviews.len()
+            drain_launches(mut inbox,poller,win)
+            if serve_controls(mut inbox.bus,mut a,mut others,win) {dirty = true}
+            if count != inbox.reviews.len() && !launch_ready(a) && !a.privacy {
+                if a.home.page == "add" && a.home.invite.active && a.home.invite_index == 0 {a.home.invite_index = 1}
+                a.home.invite_total = a.home.invite_index+inbox.reviews.len()
+                feedback(mut a,"$LAUNCH_WAIT · ${inbox.reviews.len()}")
+                dirty = true
+            }
+        }
+        if a.guard.quit {
+            if !a.library.writes.is_empty() {let _ = service_library(mut a)}
+            break
+        }
+        if !a.deck.inbox.action.is_empty() {inbox_service(mut a,mut others);dirty = true;c.backdrop = Backdrop {}}
+        if reminder_ready(a) {
+            open_reminder(mut a,others)
+            dirty = true
+        }
+        if a.deck.left.pending {after_leave(mut a,others,now())}
+        if a.deck.left.until != 0 && now() >= a.deck.left.until {a.deck.left = LeftCall {};dirty = true;c.backdrop = Backdrop {}}
+        let previous_images = if !a.deck.target.is_empty() {a.pictures.loaded.clone()} else {[]}
+        apply_visible_levels(a,mut helper)
+        dock_panel(mut a,mut others,true)
+        if connection_switch(mut a,mut helper,mut ready,mut others,now()) {
+            stop(mut portrait)
+            stop(mut queued_files);stop(mut transfer)
+            stop(mut web)
+            stop(mut banner)
+            let _ = c.images.remove("portrait-source")
+            let _ = c.images.remove("portrait-detail")
+            let _ = c.images.remove("portrait-preview")
+            for name in previous_images {let _ = c.images.remove(name)}
+            let _ = c.images.remove("web")
+            gate = Gate {modal:true}
+            mark_queue(mut a.input)
+            point = false
+            published = reading(a)
+            intent = published
+            c.transcript_wraps = TranscriptWraps {}
+            c.backdrop = Backdrop {}
+            dirty = true
+        }
+        refresh_profile(mut a)
+        if a.preview_request {
+            a.preview_request = false
+            let root = executable_path() ?? ""
+            let bytes = std.sys.Fs.read_regular_bounded("$root.demo.json",8388608) ?? std.bytes.Bytes.new()
+            try {
+                a.d = load(bytes)?
+                a.sample = true
+                a.start.from_home = true
+                a.manager = false
+            } catch { Invalid {why} => { a.chat.status = why.clone() } }
+        }
+        if a.manager {opening = SamplePress {}}
+        else if before.manager && point && !drag && a.sample && a.start.from_home {
+            // Only a successful pointer transition can arm this. Activation
+            // invalidates the previous controls but retains their geometry.
+            opening = SamplePress {source:ev[2],target:a.shown_start.primary}
+        }
+        if available && (incoming == 0x400 || lost_surface(incoming)) &&
+           hold_threads(mut a,c.ui.x,c.ui.y) {dirty = true;c.backdrop = Backdrop {}}
+        if signal_tick(mut a,now()) {dirty = true;c.backdrop = Backdrop {}}
+        if a.guard.menu.ping_due != 0 {query_ping(mut a,now())}
+        if a.alerts.request is .Some(_) {apply_quiet(mut a);dirty = true}
+        let explicit_save = a.chat.save_due
+        if service_chat(mut a,mut helper,mut ready) { notice = true;c.backdrop = Backdrop {}; refresh_review(mut a); dirty = true }
+        if close_stale_menu(mut a) {dirty = true}
+        if a.deck.closing_folder != 0 {
+            if a.deck.fold_end == 0 {a.deck.fold_end = now()+110000000}
+            if a.reduce || c.motion.system_reduce || c.motion.hidden || now() >= a.deck.fold_end {
+                a.deck.closing_folder = 0
+                a.deck.fold_end = 0
+                dirty = true
+            }
+        }
+        if a.chat.read_until != 0 && now() >= a.chat.read_until {a.chat.read_until = 0;a.chat.read_boundary = 0;dirty = true;c.backdrop = Backdrop {}}
+        if a.library.saved_until != 0 && expire_saved(mut a,now()) {dirty = true;c.backdrop = Backdrop {}}
+        if a.deck.inbox.jump is .Some(_) {inbox_arrive(mut a,now());dirty = true}
+        if a.jump.session != 0 && (!returning_search(a) || (!a.jump.quote && !a.jump.inbox && now() >= a.jump.expires)) {a.jump = SearchJump {};dirty = true;c.backdrop = Backdrop {}}
+        if a.jump.until != 0 && now() >= a.jump.until {a.jump.until = 0;dirty = true;c.backdrop = Backdrop {}}
+        if run_background(mut a,mut others,!available || incoming == PIPE_READY) {
+            c.backdrop = Backdrop {}
+            dirty = true
+        }
+        if route_voice(mut a,helper,mut others) {helper.quiet = false;dirty = true}
+        if mix_servers(mut a,mut helper,mut others) {dirty = true}
+        if resume_mic(mut a) {helper.quiet = false;dirty = true}
+        dock_panel(mut a,mut others,false)
+        if local_audio(mut local_monitor,mut a,now()) {dirty = true}
+        if !a.audio.whisper.missed.is_empty() {
+            let name = std.mem.take(mut a.audio.whisper.missed)
+            let empty = phrase(a.lang,"Nobody is in {name} now",["name",name.clone()])
+            feedback(mut a,empty)
+            dirty = true
+        }
+        if token_page(a) && token_update(mut a,now()) {dirty = true}
+        if (guest_active(a) || !a.chat.guest_link.is_empty()) && guest_update(mut a,now()) {dirty = true}
+        if file_service(mut picker,mut a) {dirty = true}
+        request_profile(mut a,now())
+        if !a.chat.confirmation.is_empty() && a.chat.confirm_until == 0 && !a.chat.confirm_error && a.chat.status == a.chat.confirmation {
+            let note = a.chat.confirmation.clone()
+            feedback(mut a,note)
+        }
+        if expire_action(mut a.chat,now()) {dirty = true}
+        a.audio.inhibit = a.privacy || a.keys.picking || a.audio.picking || a.audio.whisper.picking || a.audio.board.picking >= 0 || !voice_controls(a)
+        if prepare_bindings(portal,a.audio) {
+            a.audio.desktop.hyprland = hyprland
+            a.audio.triggers = desktop_setup(a)
+        }
+        if a.chat.teamspeak && shortcuts(mut portal,mut a.audio,now()) { dirty = true }
+        if corners.process != 0 && read_corners(mut corners,mut c) {dirty = true}
+        if (hypr.process != 0 || a.audio.desktop.lookup) && hypr_read(mut hypr,mut a.audio,now()) {dirty = true}
+        if a.audio.desktop.edit {hypr_edit(mut a.audio.desktop);dirty = true}
+        if a.alerts.about.action >= 0 {about_action(mut a);dirty = true}
+        if !a.keys.copy_line.is_empty() {
+            let line = std.mem.replace(mut a.keys.copy_line,"")
+            copy_message(mut a,line)
+        }
+        if (a.audio.hint.requested || a.audio.hint.until != 0) && hint_tick(mut a.audio,now()) {dirty = true;c.backdrop = Backdrop {}}
+        let voice_changed = showing_live != (a.audio.mic && (a.audio.prefs.activation || a.audio.held)) || warning != a.audio.warning
+        let live = a.audio.mic && (a.audio.prefs.activation || a.audio.held)
+        if voice_changed || (live && title_language != a.lang.choice) {
+            title_language = a.lang.choice
+            warning = a.audio.warning
+            showing_live = live
+            provide {std.mem.Arena} {
+                let title = if warning {tr(a.lang,"Bloody TS · MIC LIVE · Under 10 s left")} else if live {tr(a.lang,"Bloody TS · MIC LIVE")} else {"Bloody TS"}
+                let text = std.ffi.CStr.from_str(title) ?? c"Bloody TS"
+                let _ = ShortcutBus.title(win,text)
+            }
+            dirty = true
+        }
+        if a.chat.save_due && !explicit_save && before.connected && a.chat.connected && before.session == a.chat.session &&
+           before.joined != a.chat.joined && a.extra.bookmark is .None && a.home.identity.action.is_empty() {
+            saving = save_arrival(mut a,move saving)
+        } else {
+            if saving is .Some(t) && (a.chat.save_due || !a.home.identity.action.is_empty() || std.sys.Thread.is_finished(t)) {
+                if !finish_servers(mut a,move saving) {dirty = true}
+                saving = .None
+            }
+            if a.chat.save_due {
+                if a.extra.bookmark is .Some(_) && a.extra.hint.is_empty() {feedback(mut a,"Server removed · Ctrl+Z to undo")}
+                save_servers(mut a)
+            }
+        }
+        if a.home.page == "bookmark" {bookmark_channels(mut a)}
+        if a.chat.arrival.cache || a.home.start_in.loading {channel_cache(mut a)}
+        if a.chat.contacts_due {update_parked_contacts(mut a,mut others);persist_contacts(mut a)}
+        if a.signals.save {save_signals(mut a,mut others)}
+        if a.picker.changed {save_emoji(mut a)}
+        if !a.deck.reminders.change.is_empty() || (a.deck.reminders.deadline != 0 && quiet_clock() >= a.deck.reminders.deadline) {
+            if service_reminders(mut a,quiet_clock()) {dirty = true}
+        }
+        if a.deck.remote.epoch != a.deck.change || !a.deck.remote.command.is_empty() ||
+           (a.deck.remote.deadline != 0 && quiet_clock() >= a.deck.remote.deadline) {
+            if sync_other_alarms(mut a,mut others) {dirty = true}
+        }
+        if desktop_events(mut notices,mut a,win) {dirty = true}
+        if !a.deck.reminders.change.is_empty() {dirty = service_reminders(mut a,quiet_clock()) || dirty}
+        if a.home.dismiss_invites {
+            inbox.reviews.clear()
+            a.home.dismiss_invites = false
+        }
+        if inbox.reviews.is_empty() && (a.home.page != "add" || !a.home.invite.active) && a.home.invite_total != 0 {
+            a.home.invite_total = 0
+            a.home.invite_index = 0
+        }
+        if !inbox.reviews.is_empty() && launch_ready(a) {
+            if inbox.reviews.try_remove(0) is .Some(request) {
+                a.home.invite_index += 1
+                a.home.invite_total = a.home.invite_index+inbox.reviews.len()
+                present_launch(mut a,request)
+                mark_queue(mut a.input)
+                press = Gesture {}
+                point = false
+                drag = false
+                gate.modal = true
+                c.backdrop = Backdrop {}
+                dirty = true
+            }
+        }
+        let cue_time = now()
+        if a.audio.audition || (a.alerts.page == "equaliser" && audition.stream != 0) {tone_preview(mut a,mut audition,cue_time)}
+        else if (audition.stream != 0 || a.audio.board.preview >= 0) && local_preview(mut a,mut audition,cue_time) {dirty = true}
+        if a.bar.available && !a.bar.busy && a.guard.mode == "appearance" && mode != "appearance" {
+            a.bar.installed = bar_installed()
+            if !a.bar.installed {a.bar.keep = false}
+        }
+        if (a.bar.change || a.bar.busy) && bar_manage(mut a,mut bar_task) {dirty = true}
+        if player.stream != 0 && cue_time >= player.close_at && a.alerts.queue.is_empty() {
+            finish_cue(move cleanup)
+            cleanup = retire_cue(mut player)
+        } else if (!a.alerts.queue.is_empty() || a.alerts.preview < CUE_COUNT) && player.stream == 0 {
+            finish_cue(move cleanup)
+            cleanup = .None
+        }
+        if play_cues(mut a,mut player,cue_time) {dirty = true}
+        if a.deck.sets.dirty || !a.deck.sets.active.is_empty() {save_sets(mut a)}
+        if a.alerts.save && !others.is_empty() {refresh_badges(mut a,others)}
+        if a.alerts.save {
+            if inbox_active(a) {a.finder.pending = true}
+            next_quiet = quiet_deadline(a.alerts.prefs)
+            a.alerts.save = false
+            a.alerts.failed = !save_alerts(alert_path(a),default_alerts(a))
+        }
+        if a.migration.scan {
+            a.migration.scan = false
+            ts_scan(mut a,ts_roots(std.os.env("HOME") ?? "",config_root()))
+            dirty = true
+        }
+        if a.migration.apply {ts_apply(mut a,path);dirty = true}
+        if a.home.identity.suggest {
+            a.home.identity.suggest = false
+            a.home.identity.file = "${download_folder()}/Bloody TS ${reminder_date(quiet_clock())}.backup"
+            a.editor.reset = true
+            dirty = true
+        }
+        if a.home.identity.mode == "backup_in" {inspect_backup(mut a)}
+        if (available && incoming == INTERFACE_SAVED) || !a.home.identity.action.is_empty() {
+            if finish_window_write(mut a,move window_save) {dirty = true}
+            if changed_again && a.home.identity.action.is_empty() {
+                window_save = start_window_write(mut a)
+            } else {
+                if changed_again {a.size_error = !save_interface(interface_path(a),saved_interface(a))}
+                window_save = .None
+            }
+            changed_again = false
+        }
+        if !a.home.identity.action.is_empty() {
+            if a.home.identity.action.starts_with("backup_") {
+                service_backup(mut a,!others.is_empty())
+                if a.home.identity.restored {break}
+            } else {service_identities(mut a,path)}
+            dirty = true
+        }
+        if at_start(a) || !a.chat.teamspeak || (a.draft_focus && a.nav != "emoji" && a.nav != "send") {a.nav = "";a.nav_shown = ""}
+        if service_pictures(mut a,mut c,mut portrait) {dirty = true}
+        if a.chat.greeting.due && a.chat.connected && !a.privacy && !at_start(a) && a.guard.mode.is_empty() && a.chat.preedit.is_empty() {
+            if a.chat.greeting.leave {show_greeting(mut a)} else {reveal_greeting(mut a)}
+            dirty = true
+        }
+        if a.guard.mode == "welcome" && !a.chat.connected {resume_editing(mut a);dirty = true}
+        if service_preview(mut a,mut c,mut web) {dirty = true}
+        if service_banner(mut a,mut c,mut banner) {dirty = true}
+        if a.shares.wanted.is_empty() && service_files(mut a,mut transfer) {dirty = true}
+        if service_transfers(mut a,mut queued_files) {dirty = true}
+        if service_shares(mut a,mut c,mut transfer,mut cache) {dirty = true}
+        if saved_visible(a) && tick_saved(mut a.audio.recorder,now()) {dirty = true;c.backdrop = Backdrop {}}
+        if service_libraries(mut a,mut others) {dirty = true}
+        find_refresh(mut a)
+        if inbox_active(a) || !a.deck.inbox.rows.is_empty() {inbox_service(mut a,mut others)}
+        let prefilled = a.home.prefilled
+        // The last tab is window state. Persist it with the dimensions
+        // on exit, keeping synchronous file writes out of tab navigation.
+        if a.save_size {
+            a.save_size = false
+            if window_save is .None {
+                let _ = finish_window_write(mut a,move window_save)
+                window_save = start_window_write(mut a)
+            }
+            else {changed_again = true}
+            if c.ui.scheme != a.scheme || c.ui.compact != a.compact {
+                c.ui.scheme = a.scheme
+                c.ui.compact = a.compact
+                apply_appearance(mut c)
+            }
+            dirty = true
+        }
+        if a.keys.save {
+            a.keys.save = false
+            if !store_keys(a) {a.keys.error = "Could not save shortcuts."}
+        }
+        if a.guard.mode == "keys" && !a.keys.picking {key_scroll(mut a,0.0)}
+        if a.audio.save {
+            a.audio.save = false
+            a.audio.save_failed = !store_voice(voice_path(a),default_audio(a))
+        }
+        if dirty || available {
+            let focus = Native.focused() == win
+            if focus != a.focused { if !focus {a.extra.split = 0;a.bar_drag = BarDrag {};disarm_surface(mut a)}; dirty = true }
+            if !focus || !a.focused { a.input.published = 0 }
+            a.focused = focus
+            if !focus {a.chat.reading = ""}
+            voice_focus(mut a.audio,focus)
+            if a.privacy && a.guard.mode.is_empty() {a.guard.mode = "privacy"}
+            take_private_draft(mut a)
+            sync_editor(mut a,win)
+            if available && (incoming == 0x20e || (a.guard.returned && !mode.is_empty() && a.guard.mode.is_empty() &&
+                (incoming == 0x300 || incoming == 0x402))) {resume_field(mut a,ev[1])}
+            if !a.suggest.field.is_empty() {refresh_suggestions(mut a)}
+        }
+        if loss != a.guard.loss || resend != (a.guard.resend || a.guard.handling) || cancelled != a.guard.cancelled ||
+           managing != !a.guard.menu.parent.is_empty() || mode != a.guard.mode || armed != a.guard.armed || old_item != a.guard.item.id ||
+           old_kind != a.guard.item.kind || old_key != a.guard.item.key { gate.modal = true }
+        dirty = dirty || gate.modal || choice != a.guard.focus || armed != a.guard.armed
+        // The first click focuses and selects the suggested nickname.
+        // Further clicks place the caret normally.
+        if point && !(prefilled && !a.home.prefilled) {
+            let x = coord((ev[3] >> 32).to_u32())
+            let y = coord((ev[4] & 0xffffffff).to_u32())
+            if same_point_target(before,a,c,x,y,drag) || ((mode == "find" || mode == "files") && a.guard.mode == mode &&
+                owner(a) == a.editor.owner && !a.editor.owner.is_empty() && (drag || c.bounds.has(x,y))) {
+                if !drag || a.editor.dragging {
+                    pointer_edit(mut a.editor,c,x,y,drag)
+                    if !drag && ((ev[3]>>16)&255) > 1 {select_word(mut a,(ev[3]>>16)&255)}
+                }
+            }
+        }
+        if !a.guard.late.is_empty() && (a.guard.late != owner(a) || a.guard.late_version != draft_version(a)) {a.guard.late = ""}
+        if !a.extra.field.is_empty() && !a.guard.filtering && a.guard.mode != "chat_reminder" && a.guard.mode != "chat_filename" && a.guard.mode != "chat_emoji" && (a.guard.mode != "voice" || (!a.audio.recorder.editing && !a.alerts.editing &&
+            a.audio.board.rename < 0 && a.audio.whisper.field < 0)) {a.extra.field = "";a.extra.short_value = "";a.extra.selected = false}
+        if !a.extra.menu.owner.is_empty() && !same_editor_menu(a) {a.extra.menu = EditPopup {};dirty = true}
+        if a.extra.until != 0 && now() >= a.extra.until {a.extra.until = 0;a.extra.hint = "";c.backdrop = Backdrop {};dirty = true}
+        if mode.is_empty() && !a.guard.mode.is_empty() {return_nav = before.nav.clone()}
+        if !mode.is_empty() && a.guard.mode.is_empty() {
+            if a.nav.is_empty() && before.dest == a.chat.target && before.session == a.chat.session && before.kind == a.chat.kind &&
+               before.tree == a.tree && a.guard.returned && !a.privacy {a.nav = return_nav.clone()}
+            return_nav = ""
+        }
+        if form != a.home.page || tool != a.home.tools.kind {a.unsaved = false;a.discard = false}
+        if a.home.page == "bookmark" {track_bookmark(mut a)}
+        if !c.motion.hidden && c.motion.manage != 0 && now() >= c.motion.manage {
+            c.motion.manage = 0
+            let i = manage_at(a,c.ui.x,c.ui.y)
+            if i >= 0 && i == c.motion.candidate && !c.ui.down {hover_command(mut a,i);dirty = true}
+        }
+        if !c.motion.hidden && c.motion.tip != 0 && now() >= c.motion.tip {
+            c.ui.tips = true;c.motion.tip = 0;dirty = true
+        }
+        if !c.motion.hidden && a.extra.glide.next != 0 && glide_tick(mut a,now()) {dirty = true}
+        if !dirty && c.motion.tick != 0 && now() >= c.motion.tick {
+            if !motion_present(mut c,win,now(),false) {dirty = true;c.backdrop = Backdrop {}}
+        }
+        if (dirty || mini.refresh) && (mini.win != 0 || mini.failed || a.audio.prefs.mini) {
+            dock_panel(mut a,mut others,true)
+            sync_mini(mut mini,mut c,win,a,others)
+            dock_panel(mut a,mut others,false)
+        }
+        if !available && !dirty && !c.motion.hidden && c.motion.warm >= 0 {warm_shortcuts(mut c,a)}
+        if !inbox.bus.clients.is_empty() {bar_update(mut inbox.bus,a,others,dirty,available && incoming == PIPE_READY)}
+        if !dirty { continue }
+        intent = reading(a)
+        if !available || before.roster != a.chat.roster || voice_changed ||
+            (incoming < 0x300 || incoming > 0x403) || gate.skipped || (c.ui.tips && !c.ui.tip.is_empty()) {c.backdrop = Backdrop {}}
+        let result = attempt_display(mut a,mut c,win,mut ready)
+        if !benchmark.is_empty() && result != FRAME_SKIPPED {std.sys.Stdio.eprintln(benchmark_layout(a,c))}
+        if result != FRAME_SKIPPED || a.home.page == "portrait" {pointer_shape(mut cursors,c,a)}
+        if result == FRAME_SKIPPED {
+            press = Gesture {}
+            restore_reading(mut a,published)
+            gate.skipped = true
+            a.editor.dragging = false
+            continue
+        }
+        // A delayed Return from the previous pane cannot select a roster row.
+        if a.manager && a.tree && !gate.roster_active {gate.roster_since = Native.ticks_ns()}
+        gate.roster_active = a.manager && a.tree
+        // A delayed Enter meant for the disappearing list must never
+        // submit a message, even if an asynchronous roster removed it.
+        if before.suggesting && a.suggest.rows.is_empty() {a.suggest_closed = Native.ticks_ns()}
+        a.guard.returned = false
+        published = reading(a)
+        // A pipe batch can continue on a different SDL event, e.g. a
+        // keymap notification just before Enter. Classify the actual
+        // update, still requiring a pure background delta in frame_barrier.
+        let background = (a.guard.mode.is_empty() || a.guard.mode == "close" || a.guard.mode == "menu") && serial == a.chat.serial &&
+            (!available || incoming == PIPE_READY || (notice && (before.roster != a.chat.roster || before.copy != a.copy_post)))
+        frame_barrier(mut gate,move before,target(a),deferred,
+            background,(available && incoming == 0x403 && a.guard.mode.is_empty()) || a.guard.mode == "keys")
+        // Preserve the click fence across both accepted editor layouts.
+        let moved = c.moved_hits
+        if result == FRAME_BADGE {
+            // The first frame already conveyed this message. A badge refresh
+            // has its own transaction and cannot revoke that receipt.
+            let shown = target(a)
+            if attempt_display(mut a,mut c,win,mut ready) == FRAME_SKIPPED {
+                intent = published
+                restore_reading(mut a,published)
+                gate.skipped = true
+            } else {
+                published = reading(a)
+                barrier(mut gate,shown != target(a))
+            }
+        }
+        // A reflow can move byte stops even at identical window and font sizes.
+        // Fence queued presses only. Editing must not consume queued keys.
+        if !gate.skipped {remember_pointer(mut under,a,c.ui,Native.ticks_ns())}
+        if !gate.skipped && (moved || c.moved_hits) {
+            Native.pump_input()
+            gate.background_clicks = false
+            gate.clicks = Native.peep(0,0,1,0x401,0x401)
+        }
+    }
+    let _ = finish_window_write(mut a,move window_save)
+    let _ = finish_servers(mut a,move saving)
+    dock_panel(mut a,mut others,true)
+    remember_mic(mut a)
+    for b in others {
+        if voice_live(b.state) {remember_choice(mut a.deck,b.state.chat,b.state.audio)}
+    }
+    stop(mut helper)
+    if !a.home.identity.restored && a.chat.teamspeak && !interface_path(a).is_empty() {
+        let _ = save_interface(interface_path(a),saved_interface(a))
+    }
+    stop_background(mut others)
+    dismiss_bus(mut notices)
+    finish_cue(move cleanup)
+    close_player(mut audition)
+    close_player(mut player)
+    end_portal(mut portal)
+    stop(mut queued_files);stop(mut transfer)
+    clear_shares(mut a,mut c,mut cache)
+    stop(mut portrait)
+    stop(mut web)
+    stop(mut banner)
+    if lock >= 0 {
+        if !a.home.identity.restored {let _ = save_mics(lock,voice_path(a),a.deck.mics)}
+        release_lock(lock)
+    }
+    0
+}

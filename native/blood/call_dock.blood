@@ -1,0 +1,139 @@
+namespace sonora
+
+struct LeftCall {
+    retry: bool = false, pending: bool = false, address: str = "", profile: str = "", name: str = "", until: u64 = 0
+}
+
+// Switch to a live helper only after the user-requested disconnect has finished.
+priv fn after_leave(mut a: App,list: Vec<Background>,time: u64) {
+    a.deck.left.pending = false
+    if !a.deck.target.is_empty() || a.chat.connected {return}
+    for j in 0..list.len() {
+        let h:view Chat = list[list.len()-1-j].state.chat
+        if !h.connected || h.pending.kind == "disconnect" {continue}
+        open_connection(mut a,h.address,"")
+        a.deck.target_identity = .Some(h.profile.clone())
+        a.deck.left.until = time+7000000000
+        return
+    }
+}
+priv fn return_call(a: App) -> Area {
+    let s = sizes(a)
+    let w = least(a.width-2*s.gap,330)
+    area((a.width-w)/2,s.header+s.gap,w,s.button+2*s.tight)
+}
+priv fn rejoin_notice(mut c: Canvas,a: App) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    let b = return_call(a)
+    fill(mut c,b,s.radius,c.theme.control)
+    fill(mut c,inset(b,s.hair),s.radius,c.theme.floating)
+    let row = inset(b,s.tight)
+    ui_text(mut c,area(row.x,row.y,row.w-118,row.h),phrase(c.lang,"Left {voice_host}",["voice_host","${voice_host(a,a.deck.left.address)}"]),s.body,true,c.theme.ink,true)
+    ui_button(mut c,area(row.x+row.w-118,row.y,118,row.h),tr(c.lang,"Reconnect"),"",a.nav == "rejoin_left")
+    let _ = hot(mut c,b,phrase(c.lang,"Reconnect to {voice_host}",["voice_host","${voice_host(a,a.deck.left.address)}"]))
+}
+priv fn rejoin_left(mut a: App) {
+    let left = std.mem.replace(mut a.deck.left,LeftCall {})
+    open_connection(mut a,left.address,left.name)
+    a.deck.left.retry = true
+    a.deck.target_identity = .Some(left.profile)
+}
+priv fn voice_host(a: App,address: str) -> str {
+    let title = server_title_for(a,address)
+    if address != a.chat.address && title == server_title_for(a,a.chat.address) {return address.clone()}
+    for b in a.deck.badges {
+        if b.online && b.address != address && server_title_for(a,b.address) == title {return address.clone()}
+    }
+    title
+}
+priv fn listen_here(a: App) -> Area {
+    let b = talk_here(a)
+    area(b.x-b.w-sizes(a).gap,b.y,b.w,b.h)
+}
+priv fn select_listen(mut a: App) {
+    let i = saved_index(a.chat,a.chat.address)
+    if i == SERVER_LIMIT {return}
+    let enable = !a.speaker.passive || !a.speaker.playing || server_silent(a) || !a.audio.prefs.sound
+    a.chat.saved[i].listening.keep = enable
+    if enable {
+        let _ = unmute_server(mut a)
+        if !a.audio.prefs.sound {voice_toggle(mut a.audio,1)}
+    }
+    a.chat.save_due = true
+}
+priv fn multiple_calls(a:App) -> bool {
+    if !a.chat.connected || at_start(a) {return false}
+    if !a.deck.listening.is_empty() {return true}
+    for b in a.deck.badges {if b.online {return true}}
+    false
+}
+@derive(Copy) struct EarHit {box:Area,session:u64}
+priv fn local_ears(a:App) -> bool {
+    if !a.deck.listening.is_empty() || !a.chat.connected || at_start(a) {return false}
+    for b in a.deck.badges {if b.listening {return true}}
+    false
+}
+priv fn press_ear(mut a:App,x:i32,y:i32) -> bool {
+    if !local_ears(a) || !a.focused || !a.guard.mode.is_empty() {return false}
+    for hit in a.deck.ears {
+        if !hit.box.has(x,y) || hit.session == 0 {continue}
+        let address = for b in a.deck.badges {
+            if b.online && b.listening && b.session == hit.session {break b.address.clone()}
+        } else {return false}
+        open_connection(mut a,address,"")
+        a.deck.talk_session = hit.session
+        return true
+    }
+    false
+}
+priv fn browsing_row(mut c:Canvas,a:App,y:i32,width:i32) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    let name = voice_host(a,a.chat.address)
+    let here = a.deck.listening.is_empty()
+    let hear = (here || (a.speaker.passive && a.speaker.playing)) && !server_silent(a) && a.audio.prefs.sound
+    let listen = listen_here(a)
+    let b = area(s.pad,y,listen.x-s.pad-s.tight,s.icon_button)
+    let top = if here {y} else {y+s.icon_button}
+    let used = false
+    for badge in a.deck.badges {
+        if !badge.listening || badge.address == a.deck.listening {continue}
+        let x = dock_text_left(s)
+        let row = area(x,top,width-x-s.pad,s.dock_ear)
+        let title = phrase(c.lang,"Listening to {name}",["name","${server_title_for(a,badge.address)}"])
+        icon(mut c,"ear",(s.rail-s.icon)/2,row.y+(row.h-s.icon)/2,c.theme.dim)
+        let w = column_width(mut c,tr(c.lang,"Talk"),s.small,true)+2*s.tight
+        if here && badge.online && column_width(mut c,title,s.small,false)+w+s.gap <= row.w {
+            let talk = area(row.x+row.w-w,row.y,w,row.h)
+            row.w -= w+s.gap
+            c.ears.push(EarHit {box:talk,session:badge.session})
+            if c.ui.keyboard && a.nav == "ear/${badge.session}" {ui_focus(mut c,talk)}
+            if hot(mut c,talk,phrase(c.lang,"Talk here · {server_title_for}",["server_title_for","${server_title_for(a,badge.address)}"])) {
+                fill(mut c,talk,s.radius,if c.ui.down {c.theme.dock.pressed} else {c.theme.dock.hover})
+            }
+            ui_text(mut c,talk,tr(c.lang,"Talk"),s.small,true,c.theme.link,true)
+        }
+        ui_text(mut c,row,title,s.small,false,c.theme.dim,false)
+        top += s.dock_ear
+        used = true
+    }
+    if used && here {return}
+    if !here || !used {
+        ui_text(mut c,b,if hear && !here {phrase(c.lang,"Listening to {name}",["name","$name"])} else {phrase(c.lang,"Viewing {name}",["name","$name"])},s.small,false,c.theme.ink,false)
+    }
+    let _ = hot(mut c,b,phrase(c.lang,"Viewing {name}",["name","$name"]))
+    ui_icon(mut c,listen,if hear {"sound"} else {"sound-off"},if hear {if here {phrase(c.lang,"Listening to {name}",["name","$name"])} else {phrase(c.lang,"Stop listening to {name}",["name","$name"])}} else {phrase(c.lang,"Listen to {name}",["name","$name"])},if hear {"live"} else {"off"},a.nav == "listen_here")
+    ui_icon(mut c,talk_here(a),"mic",if here {phrase(c.lang,"Voice in {name}",["name","$name"])} else {phrase(c.lang,"Talk here · {name}",["name","$name"])},if here {"live"} else {""},a.nav == "talk_here")
+}
+priv fn sender_height(a:App) -> i32 {
+    if a.deck.listening.is_empty() || !a.chat.connected || a.chat.kind == "past" || a.deck.speaker_name == a.chat.name {return 0}
+    if a.compact {26} else {34}
+}
+priv fn draw_sender(mut c:Canvas,a:App,p:Plan) needs {Native,std.Unsafe} {
+    let height = sender_height(a)
+    if height == 0 {return}
+    let b = area(p.compose.x,p.chat.y+p.chat.h,p.compose.w,height)
+    let face = inset(area(b.x,b.y,height,height),3)
+    picture(mut c,face,a.chat.name,false,false,c.theme.here,own_tint(a.chat))
+    draw_portrait(mut c,a,a.chat.uid,face)
+    ui_text(mut c,area(b.x+height+4,b.y,b.w-height-4,height),phrase(c.lang,"Sending as {name} · {voice_host}",["name","${a.chat.name}","voice_host","${voice_host(a,a.chat.address)}"]),sizes(a).small,true,c.theme.ink,false)
+}

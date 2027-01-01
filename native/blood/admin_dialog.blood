@@ -1,0 +1,140 @@
+namespace sonora
+
+priv fn admin_command(kind: str) -> str {
+    match kind {
+        "unban" => "Lift ban", "dismiss" => "Remove", "add_group" => "Add",
+        "remove_group" => "Remove", "set_group" => "Assign", _ => ""
+    }
+}
+priv fn admin_tabs(mut f: Flow,kind: str) {
+    let groups = admin_groups(kind)
+    let w = (f.w-f.gap)/2
+    let x = f.x
+    for i in 0..2 {
+        let first = i == 0
+        let label = if groups {if first {"Server groups"} else {"Channel groups"}} else {if first {"Bans"} else {"Complaints"}}
+        let slot = if groups {if first {ADMIN_GROUPS} else {ADMIN_ROLES}} else {if first {ADMIN_BANS} else {ADMIN_COMPLAINTS}}
+        let selected = (kind == "server_groups" || kind == "bans") == first
+        f.items.push(Tile {box:area(x,f.y,w,f.ctl),kind:if selected {"tab_selected"} else {"tab"},text:label,slot})
+        x += w+f.gap
+    }
+    f.y += f.ctl+2*f.gap
+}
+priv fn admin_summary(l:Language,kind: str,r: AdminItem) -> str needs {Native} {
+    if kind == "complaints" {
+        if r.stamp == 0 || r.stamp > 9223372036 {return phrase(l,"From {name}",["name",r.actor.clone()])}
+        return phrase(l,"From {name} · {date}, {time}",["name",r.actor.clone(),"date",local_visit(l,r.stamp),"time",local_digits(l,stamp(r.stamp))])
+    }
+    let by = if r.actor.is_empty() {""} else {"${phrase(l,"By {name}",["name",r.actor.clone()])} · "}
+    if r.duration == 0 {return "$by${tr(l,"Until removed")}"}
+    if r.stamp == 0 || r.stamp > 9223372036 || r.duration > 9223372036-r.stamp {return "$by${tr(l,"Expiry unknown")}"}
+    let end = r.stamp+r.duration
+    let finish = phrase(l,"Ends {visit_time}, {stamp}",["visit_time",local_visit(l,end),"stamp",local_digits(l,stamp(end))])
+    "$by$finish"
+}
+priv fn admin_row(mut c: Canvas,mut f: Flow,a: App,i: u64) needs {Native,std.Unsafe} {
+    let kind = a.home.tools.kind.clone()
+    let r: view AdminItem = a.chat.admin.records[i]
+    let s = sizes(a)
+    let read_only = admin_groups(kind) && a.chat.limited.contains(if r.selected {"i_group_member_remove_power"} else {"i_group_member_add_power"})
+    if admin_groups(kind) && !r.selected && (read_only || r.disabled) {return}
+    let full = f.w
+    let y = f.y
+    let w = s.close_width
+    let h = most(f.line,s.small_button)
+    let pos = f.items.len()
+    if !r.disabled && !read_only {
+        f.w -= w+f.gap
+        let text = admin_command(admin_edit(kind,r))
+        f.items.push(Tile {box:area(f.x,y,full,s.opt),kind:"admin_row",text:"$text…",slot:ADMIN_ITEM+i})
+    }
+    let label = if read_only {r.title.clone()} else if r.selected {phrase(c.lang,"{title} · Assigned",["title","${r.title}"])} else if r.disabled {phrase(c.lang,"{title} · Unavailable",["title","${r.title}"])} else {r.title.clone()}
+    if admin_groups(kind) {tile(mut f,if r.disabled {"copy"} else {"section"},label,NO_SLOT,most(h,s.opt));f.y = y+most(h,s.opt)}
+    else {
+        home_copy(mut c,mut f,label,"section")
+        home_copy(mut c,mut f,admin_summary(c.lang,kind,r),"copy")
+        home_copy(mut c,mut f,r.note,"copy")
+    }
+    f.w = full
+    f.y = most(f.y,y+s.opt)
+    if !r.disabled && !read_only {f.items[pos].box.h = f.y-y}
+}
+priv fn admin_confirm(mut c: Canvas,mut f: Flow,a: App,name: str) needs {Native,std.Unsafe} {
+    let t: view ServerTools = a.home.tools
+    let r: view AdminItem = a.chat.admin.records[t.selection-1]
+    let edit = admin_edit(t.kind,r)
+    let question = match edit {
+        "unban" => phrase(c.lang,"Lift the ban on {title}?",["title","${r.title}"]),
+        "dismiss" => phrase(c.lang,"Remove {actor}’s complaint about {title}?",["actor","${r.actor}","title","${r.title}"]),
+        "add_group" => phrase(c.lang,"Add {name} to {title}?",["name","$name","title","${r.title}"]),
+        "remove_group" => phrase(c.lang,"Remove {name} from {title}?",["name","$name","title","${r.title}"]),
+        _ => phrase(c.lang,"Assign {title} to {name} in {name2}?",["title","${r.title}","name","$name","name2","${t.source.name}"])
+    }
+    home_copy(mut c,mut f,question,"section")
+    if t.uid == a.chat.uid && t.kind == "server_groups" {
+        let i = saved_index(a.chat,a.chat.address)
+        if i < a.chat.saved.len() {
+            let item:view Saved = a.chat.saved[i]
+            let verb = if item.group_shortcut == r.key && item.group_owner == a.chat.uid {tr(c.lang,"Unbind")} else {tr(c.lang,"Bind")}
+            tile(mut f,"shortcut",phrase(c.lang,"{verb} {chord_label} to join or leave",["verb","$verb","chord_label","${chord_label(binding(a,22))}"]),GROUP_BIND,f.line+f.gap)
+        }
+    }
+    if t.uid == a.chat.uid && (edit == "remove_group" || edit == "set_group") {
+        home_copy(mut c,mut f,tr(c.lang,"You may need another administrator to restore your access."),"error")
+    }
+    if !admin_groups(t.kind) {
+        home_copy(mut c,mut f,admin_summary(c.lang,t.kind,r),"copy")
+        home_copy(mut c,mut f,r.note,"copy")
+    } else if t.uid != a.chat.uid {
+        home_copy(mut c,mut f,tr(c.lang,"This changes their permissions on the server."),"copy")
+    } else if edit == "add_group" {home_copy(mut c,mut f,tr(c.lang,"This changes your permissions on the server."),"copy")}
+    home_copy(mut c,mut f,a.home.error,"error")
+    action_buttons(mut f,admin_command(edit),edit == "remove_group" || edit == "dismiss")
+}
+priv fn admin_dialog(mut c: Canvas,mut f: Flow,a: App,name: str,real: str) needs {Native,std.Unsafe} {
+    let t: view ServerTools = a.home.tools
+    let v: view AdminView = a.chat.admin
+    let heading = if admin_groups(t.kind) {phrase(c.lang,"Groups for {name}",["name","$name"])} else if t.kind == "complain" {phrase(c.lang,"Report {name}",["name","$name"])} else {tr(c.lang,"Bans and complaints")}
+    sheet_title(mut f,sizes(a),heading)
+    if !t.uid.is_empty() && (real != name || label_collision(a,t.uid,name) || needs_code(a.d.known_names,real)) {
+        let identity = if label_collision(a,t.uid,name) || needs_code(a.d.known_names,real) {"$real · ID ${badge(1,t.uid)}"} else {phrase(c.lang,"On this server · {real}",["real","$real"])}
+        home_copy(mut c,mut f,identity,"copy")
+    }
+    if !admin_current(a,t) {
+        home_copy(mut c,mut f,tr(c.lang,"Selection no longer available. Open the menu again."),"error")
+    } else if t.kind == "complain" && t.request == 0 {
+        home_copy(mut c,mut f,tr(c.lang,"Send a complaint to the server administrators."),"copy")
+        home_field(mut f,tr(c.lang,"What happened?"),tr(c.lang,"Give a reason"),SLOT_NAME)
+        home_copy(mut c,mut f,a.editor.error,"error")
+        home_copy(mut c,mut f,a.home.error,"error")
+        action_buttons(mut f,tr(c.lang,"Send complaint"),false)
+        return
+    } else if t.selection != 0 {
+        if admin_choice(v,t,t.selection) {admin_confirm(mut c,mut f,a,name);return}
+        home_copy(mut c,mut f,tr(c.lang,"List changed. Choose the entry again."),"error")
+    } else {
+        let list = admin_list(t.kind)
+        if list && (admin_groups(t.kind) || (!a.chat.limited.contains("b_client_ban_list") && !a.chat.limited.contains("b_client_complain_list"))) {
+            admin_tabs(mut f,t.kind)
+        }
+        if t.request != 0 && t.request == v.id {
+            if !v.done {home_copy(mut c,mut f,tr(c.lang,"Waiting for the server…"),"copy")}
+            else if !v.error.is_empty() {home_copy(mut c,mut f,v.error,"error")}
+            else if v.kind != t.kind || !list {home_copy(mut c,mut f,admin_success(v.kind),"section")}
+            else if v.records.is_empty() {
+                let text = match t.kind {"complaints" => tr(c.lang,"No complaints."), "bans" => tr(c.lang,"Nobody is banned."), _ => tr(c.lang,"No groups available.")}
+                home_copy(mut c,mut f,text,"copy")
+            } else {
+                if t.kind == "channel_groups" {home_copy(mut c,mut f,phrase(c.lang,"Channel · {name}",["name","${t.source.name}"]),"copy")}
+                for i in 0..v.records.len() {admin_row(mut c,mut f,a,i)}
+            }
+        }
+        home_copy(mut c,mut f,a.home.error,"error")
+        if list && (t.request == 0 || v.done) {
+            f.y += sizes(a).block
+            form_pair(mut f,BACK_HOME,tr(c.lang,"Close"),ADMIN_REFRESH,tr(c.lang,"Refresh"),false)
+            return
+        }
+    }
+    sheet_single(mut f,sizes(a),BACK_HOME,tr(c.lang,"Close"))
+}

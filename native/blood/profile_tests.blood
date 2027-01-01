@@ -1,0 +1,84 @@
+namespace sonora
+test "legacy profile storage stays in place and new identities have separate contacts history and trust" {
+    provide {Unicode,std.sys.Host} {
+        let tmp = std.r#test.TempDir.new()?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let a = tools_fixture()?
+        a.start.store = "${tmp.path()}/bloody-ts/servers.json"
+        let old = local_path(a)
+        let id = "0123456789abcdef0123456789abcdef"
+        a.deck.profiles.push(ClientProfile {id:id.clone(),name:"Work"})
+        assert save_profiles(a)
+        a.deck.profiles.clear()
+        load_profiles(mut a)
+        assert a.deck.profiles.len() == 2 && a.deck.profiles[1].name == "Work"
+        tools_activate(mut a,FRIEND_PERSON,10)
+        persist_contacts(mut a)
+        let address = "127.0.0.1:9987"
+        let pin = "f".repeat(64)
+        a.chat.saved = [Saved {address:address.clone(),name:"Test",pin:pin.clone()}]
+        bind_profile(mut a.chat.saved[0],id)
+        assert assigned_profile(a.chat,"127.0.0.1") == id
+        a.chat.profile = id.clone()
+        assert known_pin(a.chat,address) == FIRST_VISIT
+        assert local_path(a) != old && contacts_path(a).contains(id)
+        load_contacts(mut a)
+        assert a.chat.contacts.is_empty()
+        bind_profile(mut a.chat.saved[0],"")
+        a.chat.profile = ""
+        load_contacts(mut a)
+        assert a.chat.contacts.len() == 1 && known_pin(a.chat,address) == pin
+    }
+}
+test "identity buttons and assignment menu use the same targets by mouse and keyboard" {
+    provide {Unicode} {
+        let a = tools_fixture()?
+        close_tools(mut a)
+        identity_action(mut a,IDENTITY)
+        a.home.hits = [HomeHit {slot:PROFILE_NEW,box:area(70,80,100,30)}]
+        a.shown_start = StartControls {valid:true,server:true,relay:true,enabled:true,session:a.chat.session}
+        server_click(mut a,80,90,false,0)
+        assert a.home.identity.mode == "new"
+        a.home.identity.file = "Office"
+        server_key(mut a,"Return",false,0)
+        assert a.home.identity.action == "new"
+        home_page(mut a,"add",SLOT_ADDRESS)
+        a.deck.profiles.push(ClientProfile {id:"1".repeat(32),name:"Office"})
+        a.shown_start.valid = true
+        activate_server(mut a,PROFILE_PICK,1)
+        assert placement_open(a)
+        server_key(mut a,"Down",false,0)
+        server_key(mut a,"Return",false,0)
+        assert chosen_profile(a) == "1".repeat(32) && !placement_open(a)
+    }
+}
+
+test "one bookmark saves its alias login identity startup and channel together" {
+    let a = server_app()
+    let id = "1".repeat(32)
+    a.deck.profiles.push(ClientProfile {id:id.clone(),name:"Studio"})
+    a.chat.saved = [Saved {address:a.chat.address.clone(),pin:TEST_PIN.clone(),name:"Riley"}]
+    a.home.selection = 0
+    open_bookmark(mut a)
+    a.home.start_in.alias = "Home studio"
+    assert a.home.start_in.visited
+    a.home.start_in.favorite = false
+    a.home.hits = [HomeHit {slot:RAIL,box:area(0,0,20,20)},HomeHit {slot:SLOT_ADDRESS,box:area(1,1,1,1)},HomeHit {slot:SLOT_CONNECT,box:area(2,2,2,2)}]
+    server_key(mut a,"Tab",true,0)
+    assert a.start.slot == SLOT_CONNECT
+    server_key(mut a,"Tab",false,0)
+    assert a.start.slot == SLOT_ADDRESS
+    a.home.name = "Robin"
+    a.home.tools.selection = PROFILE_PICK
+    placement_choose(mut a,ROOM_PICK+1,0)
+    assert !placement_open(a) && chosen_profile(a) == id && !a.home.start_in.visited
+    a.home.start_in.choices = [ChannelChoice {id:5,path:"Lobby / Music"}]
+    pick_arrival(mut a,ROOM_PARENT)
+    pick_arrival(mut a,ROOM_PICK+2)
+    pick_arrival(mut a,BOOK_START)
+    pick_arrival(mut a,SLOT_CONNECT)
+    let s = a.chat.saved[0]
+    assert s.bookmark && s.alias == "Home studio" && s.name == "Robin" && s.startup
+    assert s.profile == id && s.pin.is_empty() && s.pins[0].pin == TEST_PIN
+    assert s.landing.id == 5 && s.landing.path == "Lobby / Music"
+}

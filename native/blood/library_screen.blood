@@ -1,0 +1,283 @@
+namespace sonora
+
+priv fn library_button(mut c: Canvas,b: Area,cmd: str,label: str,style: str) needs {Native,std.Unsafe} {
+    c.library_view.buttons.push(LibraryHit {box:b,cmd:cmd.clone()})
+    ui_button(mut c,b,label,style,false)
+}
+priv fn retention_screen(mut c: Canvas,a: App,b: Area) needs {Native,std.Unsafe} {
+    let t = c.theme
+    let s = sizes(a)
+    let line = most(s.line,a.metrics.line)
+    let y = b.y
+    let days = a.library.days
+    let confirm = a.finder.messages.confirm
+    let w = (b.w-s.gap)/2
+    if !confirm.is_empty() {
+        let all = confirm == "delete"
+        ui_text(mut c,area(b.x,y,b.w,line),if all {tr(c.lang,"Delete history, saves and reminders?")} else if confirm == "days" {tr(c.lang,"Delete history older than 7 days?")} else {tr(c.lang,"Turn off history and delete it?")},s.body,true,t.ink,false)
+        ui_text(mut c,area(b.x,y+line,b.w,line),if all {tr(c.lang,"This affects every server. You cannot undo it.")} else {tr(c.lang,"Your saved messages will stay on this computer.")},s.body,false,t.dim,false)
+        y += 2*line+s.block
+        let label = if all {tr(c.lang,"Delete everything")} else if confirm == "days" {tr(c.lang,"Keep 7 days")} else {tr(c.lang,"Turn off")}
+        let button = least(w,most(s.add_width,shape_text(c.fonts,label,true,true).width+2*s.pad))
+        let x = b.x+b.w-button
+        library_button(mut c,area(x-button-s.gap,y,button,s.button),"cancel",tr(c.lang,"Cancel"),"")
+        library_button(mut c,area(x,y,button,s.button),"confirm",label,"danger_outline")
+        return
+    }
+    ui_text(mut c,area(b.x,y,b.w,line),tr(c.lang,"Off by default. Stored only on this computer."),s.body,false,t.dim,false)
+    y += line+s.block
+    let row = setting_height(a)
+    settings_rows(mut c,a,y,y+row*if days > 0 {3} else {2})
+    let r = b.x+b.w
+    let toggle = setting_switch(s,area(b.x,y,b.w,row))
+    let hit = setting_row(mut c,area(b.x,y,b.w,row),true,true,false)
+    c.library_view.buttons.push(LibraryHit {box:hit,cmd:if days == 0 {"enable"} else {"off"}})
+    ui_switch(mut c,toggle,days > 0,false,true)
+    ui_text(mut c,area(b.x,y,b.w-s.switch_hit,line),tr(c.lang,"Keep messages after closing"),s.body,true,t.ink,false)
+    ui_text(mut c,area(b.x,y+line,b.w-s.switch_hit,line),tr(c.lang,"Programs you run can read these files."),s.small,false,t.dim,false)
+    y += row
+    if days > 0 {
+        ui_text(mut c,area(b.x,y,b.w-s.latest,line),tr(c.lang,"Keep them for"),s.body,true,t.ink,false)
+        ui_text(mut c,area(b.x,y+line,b.w-s.latest,line),tr(c.lang,"Saved messages do not expire."),s.small,false,t.dim,false)
+        library_button(mut c,area(r-s.latest,y,s.latest,s.button),"days",counted(c.lang,days,"{count} day","{count} days"),"")
+        y += row
+    }
+    ui_text(mut c,area(b.x,y,b.w-s.latest,line),tr(c.lang,"Delete everything kept"),s.body,true,t.ink,false)
+    ui_text(mut c,area(b.x,y+line,b.w-s.latest,line),phrase(a.lang,"History · {history}    Saved · {saved}    Reminders · {reminders}",["history",number_text(a.lang,a.library.stored),"saved",number_text(a.lang,a.library.saved),"reminders",number_text(a.lang,a.deck.reminders.rows.len())]),s.small,false,t.dim,false)
+    library_button(mut c,area(r-s.latest,y,s.latest,s.button),"delete",tr(c.lang,"Delete…"),"")
+    y += row+s.gap
+    y += s.block
+    library_button(mut c,area(b.x,y,w,s.button),"search",tr(c.lang,"Search"),"")
+    library_button(mut c,area(b.x+w+s.gap,y,w,s.button),"saved",tr(c.lang,"Saved messages"),"")
+    if !split_privacy(a) {signal_controls(mut c,a,area(b.x,y+s.button+s.block,b.w,b.h))}
+}
+priv fn library_detail(mut c: Canvas,a: App,b: Area,item: Kept) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    let t = c.theme
+    let line = most(s.line,a.metrics.line)
+    let y = b.y
+    let i = a.finder.selected
+    let saved = a.finder.messages.page == "saved"
+    ui_text(mut c,area(b.x,y,b.w,line),"${local_name(a.chat,item.sender,item.author)}  ·  ${local_visit(c.lang,item.at)}  ${local_digits(c.lang,stamp(item.at))}",s.body,true,t.ink,false)
+    ui_text(mut c,area(b.x,y+line,b.w,line),hit_place(a,item),s.small,false,t.dim,false)
+    y += 2*line+s.block
+    let bottom = b.y+b.h-s.button
+    if saved_reminder(a,i) is .Some(idx) {
+        reminder_actions(mut c,a,b,idx)
+        bottom -= s.button+2*s.gap
+        y += line
+    }
+    let count = most(1,(bottom-s.gap-line-y)/line)
+    let lines = wrapped(mut c,item.body,b.w)
+    c.library_view.rows = count
+    c.library_view.limit = most(0,lines.len().to_i32()-count)
+    let start = std.num.min(c.library_view.limit.to_u64(),a.finder.messages.offset)
+    scrollbar(mut c,a,"detail",b.x+b.w+bar_width(a),y,count*line,count,c.library_view.limit,start.to_i32())
+    for j in start..std.num.min(lines.len(),start+count.to_u64()) {
+        let r = lines[j]
+        ui_text(mut c,area(b.x,y,b.w,line),item.body[r.start..r.end].clone(),s.body,false,t.ink,false)
+        y += line
+    }
+    if c.library_view.limit > 0 {ui_text(mut c,area(b.x,bottom-s.gap-line,b.w,line),phrase(c.lang,"Scroll  ·  Line {start1} of {len}",["start1","${start+1}","len","${lines.len()}"]),s.small,false,t.dim,false)}
+    if saved_reminder(a,i) is .Some(_) {return}
+    let w = (b.w-2*s.gap)/3
+    for j in 0..3 {
+        let button = area(b.x+(s.gap+w)*j.to_i32(),bottom,w,s.button)
+        let cmd = if j == 0 {"back"} else if j == 1 {"copy"} else if saved {"remove"} else {"save"}
+        c.library_view.buttons.push(LibraryHit {box:button,cmd,index:i})
+        ui_button(mut c,button,if j == 0 {tr(c.lang,"Back")} else if j == 1 {tr(c.lang,"Copy")} else if saved {tr(c.lang,"Remove")} else {tr(c.lang,"Save")},"",false)
+    }
+}
+priv fn excerpt_text(mut c: Canvas,b: Area,e: Excerpt) needs {Native,std.Unsafe} {
+    let s = density(c.ui.compact)
+    if e.end > e.start {
+        let run = shape_full(c.fonts,e.text,false,true,true)
+        if c.lang.rtl {inline_direction(mut run)}
+        let x = if c.lang.rtl {b.x} else {run_origin(b.x,b.w,run)}
+        for cell in run.cells {
+            if cell.start < e.start || cell.start >= e.end {continue}
+            let left = most(b.x,x+least(cell.before,cell.after))
+            let right = least(b.x+b.w,x+most(cell.before,cell.after))
+            if right > left {rect(mut c,left,b.y,right-left,b.h,mix(c.theme.floating,c.theme.accent,35))}
+        }
+    }
+    ui_text(mut c,b,e.text,s.body,false,c.theme.ink,false)
+}
+priv fn library_row(mut c: Canvas,a: App,b: Area,i: u64) needs {Native,std.Unsafe} {
+    let t = c.theme
+    let s = sizes(a)
+    let item: view Kept = a.finder.messages.hits[i]
+    let saved = a.finder.messages.page == "saved"
+    let box = list_box(s,b)
+    let selected = if previewing(a) {(a.finder.results.get(a.finder.selected) ?? NO_SLOT) == FIND_POST+i} else {a.finder.selected == i}
+    ui_row(mut c,box,if saved {t.canvas} else {t.floating},selected,false)
+    let x = b.x
+    let line = most(s.line,a.metrics.line)
+    let y = b.y+(b.h-3*line)/2
+    let width = b.w-s.gap-s.icon_button
+    let when = "${local_visit(c.lang,item.at)}  ${local_digits(c.lang,stamp(item.at))}"
+    let due = saved_reminder(a,i)
+    let color = t.dim
+    if due is .Some(id) {
+        let r: view Reminder = a.deck.reminders.rows[id]
+        when = reminder_caption(c.lang,r)
+        color = if r.fired && !r.opened {t.alert} else {t.accent}
+    }
+    let tw = if due is .Some(_) {least(238,width*3/4)} else {least(s.col_visit,width/2)}
+    ui_text(mut c,area(x,y,width-tw,line),local_name(a.chat,item.sender,item.author),s.body,true,t.ink,false)
+    let right = if saved {x+width} else {x+b.w}
+    ui_aligned(mut c,area(right-tw,y,tw,line),when,s.small,false,color,false,true)
+    ui_text(mut c,area(x,y+line,width,line),hit_place(a,item),s.small,false,t.dim,false)
+    if due is .Some(_) && !a.alerts.prefs.previews {
+        ui_text(mut c,area(x,y+2*line,width,line),tr(c.lang,"Preview hidden"),s.body,false,t.dim,false)
+    } else {excerpt_text(mut c,area(x,y+2*line,width,line),a.finder.messages.excerpts[i])}
+    let action = if saved {area(b.x+b.w-s.icon_button,b.y+(b.h-s.icon_button)/2,s.icon_button,s.icon_button)}
+        else {area(right-(s.icon_button+s.large_icon)/2,b.y+b.h-s.tight-s.icon_button,s.icon_button,s.icon_button)}
+    if due is .Some(_) {
+        ui_icon(mut c,action,"bell",tr(c.lang,"Snooze or mark done"),"",false)
+        c.library_view.buttons.push(LibraryHit {box,cmd:"detail",index:i})
+        return
+    }
+    let marked = (a.finder.messages.locations.get(i) ?? MatchLocation {}).starred
+    let focus = a.finder.messages.focus == c.library_view.buttons.len().to_i32()
+    if saved || selected || marked || focus || box.has(c.ui.x,c.ui.y) {
+        ui_icon(mut c,action,if saved {"close"} else {"bookmark"},if saved {tr(c.lang,"Remove from saved")} else if marked {tr(c.lang,"Saved")} else {tr(c.lang,"Save message")},if marked && !saved {"on"} else {""},false)
+    }
+    c.library_view.buttons.push(LibraryHit {box:action,cmd:if saved {"remove"} else {"save"},index:i})
+    c.library_view.buttons.push(LibraryHit {box,cmd:"detail",index:i})
+}
+priv fn library_list(mut c: Canvas,a: App,b: Area) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    let m: view MessageSearch = a.finder.messages
+    let saved = m.page == "saved"
+    let t = c.theme
+    let line = most(s.line,a.metrics.line)
+    let y = b.y
+    if saved {
+        let field = area(b.x,b.y,b.w,most(s.field,line+2*s.gap))
+        ui_field(mut c,field,a.focused && m.focus < 0,false,true)
+        find_field(mut c,a,inset(field,s.gap),tr(c.lang,"Find in saved messages"))
+        y += field.h+s.gap
+    }
+    let row = most(line,s.small_button)
+    let where = if m.owner.is_empty() || saved {tr(c.lang,"all servers")} else if m.group.is_empty() {tr(c.lang,"this server")} else {tr(c.lang,"this chat")}
+    let count = if m.scanning {tr(c.lang,"Searching")} else if m.more {"${m.first+50}+"} else {"${m.first+m.hits.len()}"}
+    if !saved {y = filter_bar(mut c,a,area(b.x,y,b.w,row))}
+    let coverage = if saved {"$where"} else if a.library.days == 0 {tr(c.lang,"This session only")} else {phrase(c.lang,"This session and up to {days} days back",["days",number_text(c.lang,a.library.days)])}
+    let found = if m.scanning {tr(c.lang,"Searching…")} else {phrase(c.lang,"{count} found",["count",local_digits(c.lang,count)])}
+    let status = if !m.menu.prompt.is_empty() {tr(c.lang,"↑ ↓  Choose    Enter  Apply    Esc  Cancel")} else if m.owner.is_empty() && !saved {phrase(c.lang,"{found} · All servers · {coverage}",["found","$found","coverage","$coverage"])} else {"$found · $coverage"}
+    let invalid = !saved && empty_dates(m) && m.menu.prompt.is_empty()
+    let clear = !saved && !m.chips.is_empty() && m.menu.prompt.is_empty()
+    let width = if clear {b.w-164} else {b.w}
+    if clear {filter_button(mut c,a,area(b.x+b.w-160,y,160,row),"reset",0,tr(c.lang,"Clear all filters"))}
+    ui_text(mut c,area(b.x,y,width,row),if invalid {tr(c.lang,"No days between these dates")} else {status.clone()},s.small,invalid,if invalid {t.alert} else {t.dim},false)
+    y += row+s.gap
+    let bottom = b.y+b.h-s.button
+    let w = (b.w-s.gap)/2
+    if saved {
+        ui_text(mut c,area(b.x,bottom,w,s.button),if w < s.label {tr(c.lang,"No expiry")} else {tr(c.lang,"Saved until you remove them")},s.small,false,t.dim,false)
+    } else {
+        library_button(mut c,area(b.x,bottom,w,s.button),"privacy",if w < 144 {tr(c.lang,"Privacy")} else {tr(c.lang,"Chat and privacy")},"")
+    }
+    library_button(mut c,area(b.x+w+s.gap,bottom,w,s.button),if saved {"search"} else {"saved"},if saved {tr(c.lang,"Search")} else {tr(c.lang,"Saved messages")},"")
+    if !m.menu.prompt.is_empty() {filter_suggestions(mut c,a,area(b.x,y,b.w,bottom-y-s.gap));return}
+    if invalid {
+        ui_text(mut c,area(b.x,y,b.w,line),tr(c.lang,"Choose an earlier After date or a later Before date."),s.body,true,t.ink,false)
+        filter_button(mut c,a,area(b.x,y+line+s.gap,132,row),"dates",0,tr(c.lang,"Clear dates"))
+        return
+    }
+    let end = bottom-s.gap
+    if m.first > 0 || m.more {
+        end -= row+s.gap
+        if m.first > 0 {library_button(mut c,area(b.x,end,w,row),"newer",tr(c.lang,"Newer"),"")}
+        if m.more {library_button(mut c,area(b.x+w+s.gap,end,w,row),"older",tr(c.lang,"Older"),"")}
+    }
+    if !a.library.error.is_empty() {
+        ui_text(mut c,area(b.x,y,b.w,line),tr(c.lang,"Couldn’t read messages on this computer"),s.body,false,t.ink,false)
+        library_button(mut c,area(b.x,y+line+s.gap,s.retry,s.button),"retry",tr(c.lang,"Retry"),"")
+        return
+    }
+    if m.scanning {return}
+    if m.hits.is_empty() {
+        let body = area(b.x,y,b.w,end-y)
+        let idle = a.finder.query.is_empty() && m.chips.is_empty()
+        let title = if saved && idle {tr(c.lang,"No saved messages")} else if !saved && a.library.days == 0 {tr(c.lang,"No matches this session")} else if !saved {tr(c.lang,"No messages found")} else {tr(c.lang,"No results")}
+        let note = if saved && idle {tr(c.lang,"Choose Save message in a message’s menu.")} else if !saved && a.library.days == 0 {tr(c.lang,"History is off. Only messages from this session are available.")} else if idle {tr(c.lang,"Try searching after a few messages.")} else {tr(c.lang,"Try another word or fewer filters.")}
+        page_prompt(mut c,a,body,if saved {"bookmark"} else {"search"},title,note)
+        if !idle && body.h >= prompt_height(s) {library_button(mut c,prompt_button(a,body),"clear_query",tr(c.lang,"Clear search"),"")}
+        return
+    }
+    let h = 3*line+2*s.tight
+    let n = most(1,(end-y)/h).to_u64()
+    c.library_view.rows = n.to_i32()
+    let start = std.num.min(a.finder.first.to_u64(),m.hits.len()-std.num.min(n,m.hits.len()))
+    scrollbar(mut c,a,"find",b.x+b.w+bar_width(a),y,n.to_i32()*h,n.to_i32(),m.hits.len().to_i32()-n.to_i32(),start.to_i32())
+    for i in start..std.num.min(m.hits.len(),start+n) {
+        library_row(mut c,a,area(b.x,y,b.w,h),i)
+        y += h
+    }
+}
+priv fn split_privacy(a: App) -> bool {
+    let s = sizes(a)
+    let line = most(s.line,a.metrics.line)
+    let rows = if a.library.days > 0 {3} else {2}
+    let history = s.header+5*s.block+s.button+2*line+2*s.gap+rows*setting_height(a)+s.button
+    a.height < history+3*line+3*s.gap+3*setting_height(a)
+}
+priv fn library_privacy(mut c: Canvas,a: App) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    server_rail(mut c,a)
+    ui_begin(mut c.ui)
+    settings_page(mut c,a,PAGE_PRIVACY)
+    c.library_view = LibraryView {box:area(0,0,a.width,a.height)}
+    let x = settings_x(a)
+    let w = settings_width(a)
+    let line = most(s.line,a.metrics.line)
+    let y = settings_top(a,line)
+    if a.finder.messages.notices {
+        library_button(mut c,area(x,y,least(w,s.latest),s.button),"notices",tr(c.lang,"Back"),"")
+        signal_controls(mut c,a,area(x,y+s.button+s.block,w,a.height-y-s.button-s.block))
+    } else {
+        settings_card(mut c,a,y-s.gap,y+s.button+s.gap)
+        let hide = least(w/3,s.latest)
+        voice_label(mut c,area(x,y,w-hide-s.gap,2*line),tr(c.lang,"Hide private details"),tr(c.lang,"Esc to show again"))
+        library_button(mut c,area(x+w-hide,y,hide,s.button),"hide_private",tr(c.lang,"Hide now"),"")
+        y += s.button+s.block+s.gap
+        let split = split_privacy(a) && !a.library.unavailable && a.finder.messages.confirm.is_empty()
+        let button = if split {least(w/2,shape_text(c.fonts,tr(c.lang,"Reactions and typing"),true,true).width+2*s.pad)} else {0}
+        ui_text(mut c,area(x,y,w-button-s.gap,line),tr(c.lang,"Message history"),s.sub,true,c.theme.ink,false)
+        if split {library_button(mut c,area(x+w-button,y+(line-s.small_button)/2,button,s.small_button),"notices",tr(c.lang,"Reactions and typing"),"")}
+        if !a.library.unavailable {
+            retention_screen(mut c,a,area(x,y+line+s.gap,w,a.height-y-line-s.gap))
+        } else {
+            signal_controls(mut c,a,area(x,y+3*line,w,a.height-y-3*line))
+        }
+    }
+    let focus = a.finder.messages.focus
+    if focus >= 0 && focus.to_u64() < c.library_view.buttons.len() {
+        let target = c.library_view.buttons[focus.to_u64()].box
+        focus_ring(mut c,target)
+    }
+    let note_y = if a.library.unavailable {y+line+s.gap} else {a.height-line-s.gap}
+    ui_text(mut c,area(x,note_y,w,line),tr(c.lang,a.library.error),s.body,false,c.theme.alert,false)
+}
+priv fn saved_messages_page(mut c: Canvas,a: App) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    let x = home_x(a)
+    let w = home_width(a)
+    let line = most(s.line,a.metrics.line)
+    let end = if side_width(a) == 0 {rail_bottom(a)} else {a.height}
+    c.start_controls = StartControls {valid:true,server:true,relay:true,enabled:true,session:a.chat.session}
+    c.library_view = LibraryView {box:area(0,0,a.width,a.height)}
+    home_frame(mut c,a)
+    let b = area(x,s.header+s.page_pad,w,end-s.header-s.page_pad-s.block-line)
+    let m: view MessageSearch = a.finder.messages
+    if m.detail && a.finder.selected < m.hits.len() {library_detail(mut c,a,b,m.hits[a.finder.selected])}
+    else if empty_saved(a) {
+        let body = area(side_width(a)+s.margin,b.y,a.width-side_width(a)-2*s.margin,b.h)
+        page_prompt(mut c,a,body,"bookmark",tr(c.lang,"No saved messages"),tr(c.lang,"Choose Save message in a message’s menu to keep it here."))
+        library_button(mut c,prompt_button(a,body),"search",tr(c.lang,"Search"),"primary")
+    } else {library_list(mut c,a,b)}
+    let error = !a.library.error.is_empty()
+    ui_text(mut c,area(x,end-line-s.tight,w,line),if error {tr(c.lang,a.library.error)} else {a.library.note.clone()},s.small,false,if error {c.theme.alert} else {c.theme.dim},false)
+}

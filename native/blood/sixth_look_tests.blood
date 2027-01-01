@@ -1,0 +1,142 @@
+namespace sonora
+
+test "settings tabs stay in visual order and filtering opens the matching page" {
+    provide { Native,std.Unsafe } {
+        for compact in [false,true] {
+            for size in [[1280i32,800],[2560,1440]] {
+                let a = voice_window(compact,size[0],size[1])
+                let s = sizes(a)
+                assert settings_width(a)+2*s.card_inside == s.voice_max
+                assert settings_x(a)*2+settings_width(a) == a.width+side_width(a)-s.frame
+                assert voice_close(a).x > a.width-64
+                let field = settings_search(a)
+                let end = field.y+field.h
+                for page in SETTINGS_ORDER {
+                    let b = settings_tab(a,page)
+                    assert b.y >= end && b.w > 0
+                    end = b.y+b.h
+                    assert settings_navigation(mut a,b.x+1,b.y+1)
+                    assert a.extra.page == page
+                    sync_voice(mut a)
+                    assert a.audio.monitor == (page == PAGE_VOICE)
+                }
+                assert end <= rail_bottom(a)
+                for q in ["COMPACT","history","bindings","microphone"] {
+                    assert settings_navigation(mut a,field.x+1,field.y+1)
+                    a.guard.setting = q.clone()
+                    let target = if q == "COMPACT" {PAGE_APPEARANCE} else if q == "history" {PAGE_PRIVACY} else if q == "bindings" {PAGE_KEYS} else {PAGE_VOICE}
+                    assert settings_tab(a,target).y == field.y+field.h
+                    setting_key(mut a,"Return",[0u64;8])
+                    assert a.extra.page == target && !a.guard.filtering && a.guard.setting.is_empty()
+                }
+            }
+        }
+    }
+}
+
+test "release slider is specific to push to talk and the level meter uses activation units" {
+    for count in [120i64,960,1920] {
+        assert local_level(0,count) == 0
+        assert local_level(506*506*count,count) == 12
+        assert local_level(507*507*count,count) == 13
+        assert local_level(32768*32768*count,count) == 100
+    }
+    let a = voice_window(false,1280,800)
+    let b = voice_control(a,V_RELEASE)
+    voice_click(mut a,b.x+1,b.y+1)
+    assert a.audio.drag == V_RELEASE
+    drag_voice(mut a,b.x+b.w-1)
+    assert a.audio.prefs.release_ms == 500
+    voice_key(mut a,"Left",false)
+    assert a.audio.prefs.release_ms == 490
+    press_row(mut a,V_ACTIVATION)
+    assert !voice_skip(a,V_THRESHOLD) && voice_skip(a,V_RELEASE) && voice_skip(a,V_GLOBAL) && voice_skip(a,V_KEY)
+    set_voice_slider(mut a.audio,V_RELEASE,0)
+    assert a.audio.prefs.release_ms == 490
+    a.focused = false
+    sync_voice(mut a)
+    assert !meter_visible(a) && !a.audio.monitor && !a.audio.want_mic
+}
+
+test "first start can check the microphone and open the offline soundboard without connecting" {
+    let a = server_app()
+    a.width = 1280
+    a.focused = true
+    show_home(mut a)
+    show_servers(mut a)
+    activate_server(mut a,START_MIC,0)
+    assert meter_visible(a) && !a.chat.connecting && !a.audio.testing
+    adjust_voice(mut a,V_BOARD,false)
+    assert !meter_visible(a) && a.audio.board.page && a.extra.page == PAGE_BOARD
+    board_key(mut a,"Return",false)
+    assert a.guard.mode.is_empty() && !a.chat.connecting
+}
+
+test "channel welcome actions follow the published empty channel and details respect dismissal" {
+    provide { Unicode } {
+        for compact in [false,true] {
+            let a = App {manager:true,d:Directory {},compact,width:1100,height:800,focused:true}
+            a.chat = connected(mut a.d)?
+            a.chat.teamspeak = true
+            a.chat.kind = "room"
+            a.chat.target = "1"
+            assert !show_channel(a)
+            a.width = if compact {1116} else {1280}
+            assert show_channel(a)
+            dismiss_channel(mut a)
+            a.width = 2560
+            assert !show_channel(a) && a.save_size
+            assert plan(a).chat.w-message_indent(a) > 1800
+            a.messages = MessageUI {empty_room:true,scope:chat_scope(a.chat),session:a.chat.session}
+            let b = plan(a).chat
+            assert room_actions(a,b) && room_greeting(a).contains("Bob")
+            a.audio.hint.until = 123
+            a.width = 960
+            let button = room_prompt_button(a,plan(a).chat,false)
+            assert button.y+button.h <= mic_card(a).y
+            a.messages.empty_room = false
+            assert !room_actions(a,b)
+            a.messages.empty_room = true
+            a.chat.target = "2"
+            assert !room_actions(a,b)
+        }
+    }
+}
+
+test "empty contact, saved and whisper lists have a next step" {
+    provide { Native,Unicode } {
+        let a = App {manager:true,d:Directory {},focused:true,width:1280,height:800}
+        a.chat = connected(mut a.d)?
+        a.chat.teamspeak = true
+        show_contacts(mut a)
+        show_servers(mut a)
+        assert a.start.slot == FIND_CONTACT
+        activate_server(mut a,FIND_CONTACT,0)
+        assert a.guard.mode == "find"
+        a.finder.messages.page = "saved"
+        a.finder.roster = a.chat.roster
+        a.finder.pending = false
+        a.finder.shown = a.finder.revision
+        assert find_ready(a)
+        assert empty_saved(a)
+        assert library_key(mut a,"Return",false,false)
+        assert search_window(a) && find_tab(a) == 0
+        resume_editing(mut a)
+        voice_open(mut a)
+        adjust_voice(mut a,V_WHISPER,false)
+        let rows = whisper_rows(a)
+        let button = rows[rows.len()-1]
+        assert button.label == "Create a list"
+        whisper_click(mut a,button.b.x+1,button.b.y+1)
+        assert a.audio.whisper.editing
+    }
+}
+
+test "an unavailable local meter can retry without resetting the call" {
+    let a = voice_window(false,1280,800)
+    a.audio.meter_failed = true
+    a.audio.want_mic = true
+    a.audio.queue.clear()
+    adjust_voice(mut a,V_RETRY,false)
+    assert a.audio.refresh_devices && !a.audio.meter_failed && a.audio.want_mic && a.audio.queue.is_empty()
+}

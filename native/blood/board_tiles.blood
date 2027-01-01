@@ -1,0 +1,102 @@
+namespace sonora
+priv fn board_screen(mut c: Canvas,a: App) needs {Native,std.Unsafe} {
+    if a.audio.board.quick {quick_screen(mut c,a);return}
+    settings_page(mut c,a,PAGE_BOARD)
+    let b = voice_body(a)
+    let s = sizes(a)
+    let t = c.theme
+    if !voice_live(a) {
+        page_prompt(mut c,a,b,"board",tr(c.lang,"Soundboard"),tr(c.lang,"Join a voice channel to play sounds."))
+        ui_button(mut c,prompt_button(a,b),tr(c.lang,"Go to servers"),"primary",true)
+        return
+    }
+    let p: view Soundboard = a.audio.board
+    let stop = board_box(a,BOARD_STOP)
+    let list = board_list(a)
+    if list {settings_rows(mut c,a,b.y,stop.y+stop.h)}
+    else {
+        settings_card(mut c,a,b.y-s.pad,stop.y+s.button+s.pad)
+        setting_line(mut c,area(b.x,stop.y-s.block,b.w,1))
+    }
+    let room = if a.d.rooms.lookup("1/${a.chat.joined}") is .Some(i) {clean_name(a.d.entries[i].row.name)} else {tr(c.lang,"your channel")}
+    let rows = pad_rows(a)
+    let total = (rows.len().to_i32()+1)/2
+    let n = board_capacity(a)
+    let first = board_first(a,total)
+    let paging = total > n
+    ui_text(mut c,area(b.x,b.y,b.w-if paging {2*s.icon_button} else {0},s.heading),phrase(c.lang,"Play to {room}",["room","$room"]),s.body,true,t.ink,false)
+    if list {
+        let y = sound_top(a)
+        ui_text(mut c,area(b.x-s.card_inside,y-card_padding(a)-s.section_after-s.heading,b.w,s.heading),tr(c.lang,"Sounds"),s.sub,true,t.ink,false)
+        settings_rows(mut c,a,y,y+least(n,total-first)*s.key_row)
+    }
+    if paging {
+        scrollbar(mut c,a,"board",a.width-s.frame,b.y+s.heading,b.h-s.heading,n,total-n,first)
+        ui_icon(mut c,board_box(a,BOARD_BACK),"left",tr(c.lang,"Previous sounds"),if first == 0 {"disabled"} else {""},false)
+        ui_icon(mut c,board_box(a,BOARD_NEXT),"right",tr(c.lang,"Next sounds"),if first+n >= total {"disabled"} else {""},false)
+    }
+    let hint = if p.preview >= 0 {phrase(c.lang,"Preview · Only you hear {pad_label}",["pad_label","${pad_label(c.lang,pad_at(a,p.preview.to_u64()))}"])} else if !p.note.is_empty() {p.note.clone()} else if p.playing >= 0 {phrase(c.lang,"Playing {name} · You hear it too",["name","${p.name}"])} else if !a.audio.sound {tr(c.lang,"Turn your sound on to use the soundboard.")} else if !a.audio.mic {tr(c.lang,"Turn your mic on to play to the channel. Previews work without it.")} else {tr(c.lang,"Click a sound or press its key. Everyone here hears it, including you.")}
+    ui_text(mut c,area(b.x,b.y+s.heading,b.w,s.line),hint,s.small,false,if p.playing >= 0 || p.preview >= 0 {t.live} else {t.dim},false)
+    for j in first..least(total,first+n) {
+        let row = rows[(j*2).to_u64()]
+        let i = row/2
+        let box = board_box(a,row)
+        let pad = pad_at(a,i.to_u64())
+        if i >= 3 && pad.path.is_empty() {
+            ui_button(mut c,box,tr(c.lang,"+ Add sound"),"",p.row == row)
+            continue
+        }
+        let menu = board_box(a,row+1)
+        let on = p.playing == i || p.preview == i
+        if list {
+            ui_row(mut c,box,t.card,on,p.row == row)
+            let x = box.x+s.row_pad
+            let key = if p.picking == i {tr(c.lang,"Press a key")} else if p.preview == i {tr(c.lang,"Only you")} else if on {tr(c.lang,"Playing")} else if pad.key.code == 0 {tr(c.lang,"No key")} else {chord_label(pad.key)}
+            let width = least(s.col_nick,box.w/3)
+            let at = box.x+box.w-s.row_pad-width
+            icon(mut c,"play",x,box.y+(box.h-s.icon)/2,if on {t.live} else {t.dim})
+            ui_text(mut c,area(x+s.indent,box.y,at-x-s.indent-s.gap,box.h),pad_label(c.lang,pad),s.body,false,t.ink,false)
+            ui_aligned(mut c,area(at,box.y,width,box.h),key,s.small,false,t.dim,false,true)
+            ui_icon(mut c,menu,"more",tr(c.lang,"Sound options"),if p.menu == i {"on"} else {""},p.row == row+1)
+            continue
+        }
+        let full = area(box.x,box.y,box.w+menu.w,box.h)
+        let base = if on {tint_surface(t.raised,t.live,false,false)} else {t.raised}
+        fill(mut c,full,s.radius,base)
+        if on {active_tile(mut c,full,box,p.row == row)} else {ui_row(mut c,box,base,false,p.row == row)}
+        let name = pad_label(c.lang,pad)
+        let key = if p.picking == i {tr(c.lang,"Press a key")} else if p.preview == i {tr(c.lang,"Only you")} else if on {tr(c.lang,"Playing")} else if pad.key.code == 0 {tr(c.lang,"No key")} else {chord_label(pad.key)}
+        let x = box.x+s.gap
+        let y = box.y+(box.h-s.line-s.caption)/2
+        ui_text(mut c,area(x,y,box.w-s.gap,s.line),name,s.body,true,t.ink,false)
+        ui_text(mut c,area(x,y+s.line,box.w-s.gap,s.caption),key,s.small,false,if on {t.live} else {t.dim},false)
+        ui_icon(mut c,menu,"more",tr(c.lang,"Sound options"),if p.menu == i {"on"} else {""},p.row == row+1)
+    }
+    let rail = board_box(a,BOARD_LEVEL)
+    let volume = a.audio.prefs.board_volume
+    if rail.x > b.x {ui_text(mut c,area(b.x,rail.y,rail.x-b.x,rail.h),tr(c.lang,"Volume"),s.body,false,t.ink,false)}
+    ui_slider(mut c,rail,volume.to_i32(),p.row == BOARD_LEVEL,true)
+    ui_text(mut c,area(rail.x+rail.w,rail.y,s.percent,rail.h),unit_value(c.lang,"{n}%","$volume"),s.small,false,t.dim,true)
+    ui_button(mut c,board_box(a,BOARD_STOP),tr(c.lang,"Stop"),if p.playing >= 0 || p.preview >= 0 {"danger"} else {"disabled"},p.row == BOARD_STOP)
+    if p.menu >= 0 {
+        let box = board_menu(a)
+        ui_menu(mut c,box)
+        let r = inset(box,s.menu_pad)
+        let titles = [tr(c.lang,"Set key"),tr(c.lang,"Rename"),tr(c.lang,"Remove")]
+        for i in 0i32..3 {
+            dropdown_row(mut c,area(r.x,r.y+i*s.menu_row,r.w,s.menu_row),titles[i.to_u64()],p.option == i)
+        }
+        let row = area(r.x,r.y+3*s.menu_row,r.w,s.menu_row)
+        ui_row(mut c,row,t.floating,p.option == 3,false)
+        icon(mut c,"sound",row.x+s.gap,row.y+(row.h-s.icon)/2,t.ink)
+        ui_text(mut c,area(row.x+2*s.gap+s.icon,row.y,row.w-3*s.gap-s.icon,row.h),tr(c.lang,"Preview locally"),s.body,false,t.ink,false)
+    }
+    if p.rename >= 0 {
+        let box = area(b.x,b.y,b.w,s.field+s.heading+2*s.gap)
+        ui_menu(mut c,box)
+        ui_text(mut c,area(b.x+s.gap,b.y+s.gap,b.w-2*s.gap,s.heading),tr(c.lang,"Rename sound · Enter to save"),s.body,true,t.ink,false)
+        let field = area(b.x+s.gap,b.y+s.gap+s.heading,b.w-2*s.gap,s.field)
+        ui_field(mut c,field,true,false,true)
+        short_field(mut c,a,field,"board/${p.rename}",p.text,tr(c.lang,"Sound name"))
+    }
+}

@@ -1,0 +1,35 @@
+namespace sonora
+// SDL shares preedit storage between chat, search and forms. The bound
+// editor still identifies the composition after window focus has gone.
+priv fn message_composition(a: App) -> bool {
+    if a.chat.preedit.is_empty() {return false}
+    let id = a.editor.owner
+    id.starts_with("chat/") || id.starts_with("offline/") || id.starts_with("r/") ||
+        (id.is_empty() && (a.draft_focus || a.input.suspended))
+}
+priv fn unsent_mail(a: App) -> bool {
+    if a.home.page != "tools" || a.home.tools.kind != "mail" {return false}
+    let m: view MailForm = a.home.tools.mail
+    if m.page == "compose" || m.page == "confirm" {
+        return !m.letter.text.is_empty() || (!m.letter.subject.is_empty() && m.letter.subject != m.initial_subject) ||
+            (!a.chat.preedit.is_empty() && (a.editor.owner == "home/letter" || a.editor.owner == "home/subject"))
+    }
+    let v: view AdminView = a.chat.admin
+    v.kind == "send_mail" && v.id != 0 && v.id == a.home.tools.request && (!v.done || !v.error.is_empty()) && !m.letter.text.is_empty()
+}
+priv fn unsent_text(a: App) -> bool {
+    if at_risk(a) || unsent_mail(a) {return true}
+    // An accepted-later copy can still be reviewed, but is no longer unsent.
+    for p in a.chat.handled {if p.unknown {return true}}
+    false
+}
+priv fn uploading(a: App) -> bool {
+    for j in a.transfers.jobs {if j.form == "put" && (j.state == "Active" || j.state == "Queued") {return true}}
+    let f: view Files = a.files
+    !f.stopped && (f.pending == "put" || (f.pending == "transfer" && f.form == "put") ||
+        (f.verifying && f.pending == "list") || a.shares.active != 0)
+}
+priv fn confirm_exit(a: App) -> bool {a.deck.retained || uploading(a) || unsent_text(a)}
+priv fn close_review(a: App) -> bool {
+    !a.privacy && !a.guard.return_files && reviewable(a)
+}

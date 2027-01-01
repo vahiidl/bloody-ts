@@ -1,0 +1,131 @@
+namespace sonora
+test "folder drops keep one ordered block and an edge drop cannot create a group" {
+    let a = server_app()
+    a.chat.saved = [Saved {address:"A",name:"One"},Saved {address:"B",name:"Two"},Saved {address:"C",name:"Three"},Saved {address:"D",name:"Four"}]
+    drop_server(mut a,3,false,0,false,0)
+    assert rail_slots(a.chat) == [FOLDER,RAIL,RAIL+3,RAIL+1,RAIL+2]
+    drop_server(mut a,1,false,0,true,1)
+    assert rail_indices(a.chat) == [0u64,3,1,2] && a.chat.saved[1].folder.id == 0
+    toggle_folder(mut a,0)
+    assert rail_slots(a.chat) == [FOLDER,RAIL+1,RAIL+2]
+    folder_command(mut a,0,MenuChoice {action:"folder_down",text:"",icon:""})
+    assert rail_slots(a.chat) == [RAIL+1,FOLDER,RAIL+2]
+    a.chat.saved = std.json.decode<Vec<Saved>>(std.json.encode(a.chat.saved))?
+    toggle_folder(mut a,0)
+    drop_server(mut a,0,false,0,true,-1)
+    assert rail_slots(a.chat) == [RAIL+1,RAIL,FOLDER+3,RAIL+3,RAIL+2]
+    assert a.chat.save_due && a.chat.saved[0].folder.id == 0
+}
+test "voice follows playback, preserving defaults, microphone state and global rules" {
+    provide {std.sys.Host} {
+        let tmp = std.r#test.TempDir.new()?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let a = voice_window(false,900,740)
+        a.start.store = tmp.join("servers.json")?
+        a.chat.address = "Studio"
+        a.chat.saved = [Saved {address:"Studio",name:"One",voice_set:"Headset"},Saved {address:"Lobby",name:"Two"}]
+        a.audio.prefs.input_gain = 80
+        a.deck.sets.rows = [VoiceSet {name:"Headset",prefs:VoicePrefs {input:"USB",output:"Phones",activation:true,threshold:20,key:7},bank:2,sounds:[Cue {volume:17}]}]
+        a.audio.want_mic = true
+        a.alerts.prefs.keywords = "test"
+        sync_voice(mut a)
+        assert !a.audio.want_mic && a.audio.prefs.activation && a.audio.prefs.input == "USB"
+        assert a.audio.prefs.key == 7 && a.alerts.prefs.sounds[0].volume == 17
+        a.audio.prefs.output_gain = 66
+        a.audio.save = true
+        save_sets(mut a)
+        assert default_audio(a).input_gain == 80 && default_audio(a).output_gain == 100
+        assert default_alerts(a).bank == 0
+        let b = server_app()
+        b.start.store = a.start.store.clone()
+        load_sets(mut b)
+        assert b.deck.sets.rows[0].prefs.output_gain == 66
+        a.silent = true
+        a.chat.address = "Lobby"
+        a.deck.listening = "Studio"
+        sync_voice(mut a)
+        assert a.deck.sets.active == "Headset" && a.audio.prefs.output_gain == 66
+        a.silent = false
+        a.deck.listening = ""
+        sync_voice(mut a)
+        assert a.deck.sets.active.is_empty() && a.audio.prefs.input_gain == 80
+        assert a.alerts.prefs.keywords == "test" && a.alerts.prefs.bank == 0
+    }
+}
+test "switching to a profile whose talk key matches a whisper cannot send a whisper" {
+    let a = voice_window(false,900,740)
+    a.chat.address = "Studio"
+    a.chat.pin = TEST_PIN
+    a.chat.saved = [Saved {address:"Studio",name:"One",voice_set:"Work"}]
+    a.deck.sets.rows = [VoiceSet {name:"Work",prefs:VoicePrefs {key:5}}]
+    a.audio.prefs.lists = [WhisperList {pin:TEST_PIN,slot:0,key:Chord {code:0x4000003e,mods:0}}]
+    a.guard.mode = ""
+    sync_voice(mut a)
+    a.audio.want_mic = true
+    assert command_voice(mut a,"",0x4000003e,0,false)
+    assert a.audio.held && a.audio.whisper.sending.is_empty()
+}
+test "Home keyboard menu follows a focused folder while the quick-connect editor stays bound" {
+    provide {Unicode,Native,std.Unsafe} {
+        let a = server_app()
+        a.chat.saved = [Saved {address:"A",name:"One",folder:RailFolder {id:1,name:"Team"}}]
+        show_home(mut a)
+        show_servers(mut a)
+        a.home.hits = [HomeHit {slot:FOLDER,box:area(12,64,40,40)}]
+        focus_slot(mut a,FOLDER)
+        a.editor.owner = "home/quick"
+        let c = Canvas {bounds:area(400,60,220,32)}
+        assert !edit_menu_event(mut a,c,[0x300u64,0,0,0,0],"Context")
+        assert nav_key(mut a,"Context",false,false,10)
+        assert a.guard.menu.kind == "folder" && a.guard.menu.keyboard
+        menu_accept(mut a,0,11)
+        assert a.chat.saved[0].folder.closed
+    }
+}
+
+test "own profile keeps picture, nickname, groups and commander on one keyboard path" {
+    provide {Unicode,Native} {
+        let a = alert_app()?
+        a.width = 800
+        a.focused = true
+        a.home.page = ""
+        let m = ContextMenu {kind:"own",uid:a.chat.uid.clone(),session:a.chat.session,revision:a.home.revision}
+        own_commands(mut m,a)
+        assert m.options.len() <= 9 && follow_choice(m,"my_profile") >= 0
+        assert follow_choice(m,"record") >= 0 && follow_choice(m,"portrait") < 0
+        show_commands(mut a,m.clone())
+        a.guard.focus = follow_choice(m,"my_profile")
+        menu_key(mut a,"Right",false)
+        for slot in [CHANGE_NAME,ADMIN_GROUPS,COMMANDER_ON] {
+            let found = for item in a.guard.menu.options {if item.slot == slot {break true}} else {false}
+            assert found
+        }
+        a.guard.focus = follow_choice(a.guard.menu,"portrait")
+        menu_key(mut a,"Return",false)
+        assert a.home.page == "portrait" && a.home.over_chat
+    }
+}
+
+test "voice choices preserve bookmark edits and open on the assigned profile" {
+    let a = server_app()
+    a.home.name = "My nickname"
+    a.home.start_in.voice_set = "Headset"
+    a.deck.sets.rows = [VoiceSet {name:"Speakers"},VoiceSet {name:"Headset"}]
+    open_sets(mut a)
+    assert a.start.slot == VOICE_SET+2
+    pick_set(mut a,VOICE_SET+1)
+    assert a.home.start_in.voice_set == "Speakers" && a.home.name == "My nickname"
+    open_sets(mut a)
+    pick_set(mut a,BACK_HOME)
+    assert a.home.start_in.voice_set == "Speakers" && a.start.slot == VOICE_SET
+}
+
+test "voice profile tab order skips a folded server behind the dialog" {
+    let a = server_app()
+    open_sets(mut a)
+    a.home.hits = [HomeHit {slot:FOLDER,box:area(12,64,40,40)},HomeHit {slot:VOICE_SET,box:area(300,100,150,30)},HomeHit {slot:SLOT_NAME,box:area(300,160,150,30)}]
+    server_key(mut a,"Tab",true,0)
+    assert a.start.slot == SLOT_NAME
+    server_key(mut a,"Tab",false,0)
+    assert a.start.slot == VOICE_SET
+}

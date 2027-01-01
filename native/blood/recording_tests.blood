@@ -1,0 +1,80 @@
+namespace sonora
+test "recording is a separate consent and never grants capture or survives disconnect" {
+    for compact in [false,true] {
+        let a = voice_window(compact,320,400)
+        press_row(mut a,V_RECORD)
+        assert a.audio.recorder.page && !a.audio.recorder.include_mic
+        record_activate(mut a,2)
+        assert a.audio.recorder.state == 0 && !a.audio.recorder.message.is_empty()
+        a.audio.recorder.path = "/private/meeting.wav"
+        record_activate(mut a,1)
+        let b = record_box(a,2)
+        assert b.x >= 0 && b.x+b.w <= a.width && b.y+b.h <= a.height
+        voice_click(mut a,b.x+1,b.y+1)
+        assert a.audio.recorder.state == 1 && !a.audio.want_mic
+        let q = a.audio.queue[a.audio.queue.len()-1].clone()
+        assert q.action == "record" && q.on && q.include_mic && q.path == "/private/meeting.wav"
+        let ack = Notice {event:"voice",room:2,session:11,record_id:q.record_id,record_state:2}
+        assert voice_notice(mut a.audio,ack) && a.audio.recorder.state == 2
+        record_stop(mut a.audio)
+        assert voice_notice(mut a.audio,ack) && a.audio.recorder.state == 3
+        assert !a.audio.queue[a.audio.queue.len()-1].on
+        a.chat.connected = false
+        sync_voice(mut a)
+        assert a.audio.recorder.state == 0 && a.audio.recorder.path.is_empty()
+    }
+}
+
+test "local portal paths and server filenames cannot inject another folder" {
+    assert local_uri("file:///Music/night%20shift.wav") == "/Music/night shift.wav"
+    for uri in ["file://other/f.wav","file:///f%00.wav","file:///f%A","https://other/a"] {assert local_uri(uri).is_empty()}
+    let name = wave_name("../Test/Team", [2026i32,1,7,8,2,33])
+    assert name == "Test Team 2026-01-07 08-02-33.wav"
+}
+
+test "record controls keep the start consent separate, pause and report a final length" {
+    let a = voice_window(false,1000,700)
+    record_page(mut a)
+    a.audio.recorder.path = "/location/sample.wav"
+    record_activate(mut a,5)
+    record_activate(mut a,2)
+    let id = a.audio.recorder.id
+    let q = a.audio.queue[a.audio.queue.len()-1].clone()
+    assert q.tracks && !q.include_mic
+    let e = Notice {event:"voice",room:2,session:11,record_id:id,record_state:2,record_frames:3100}
+    assert voice_notice(mut a.audio,e)
+    assert record_title(a.audio.recorder,"") == "REC 01:02"
+    assert recording_keys(mut a,"RecordPause",false)
+    assert a.audio.queue[a.audio.queue.len()-1].action == "pause"
+    assert recording_keys(mut a,"RecordStop",false)
+    e.record_id = a.audio.recorder.id
+    e.record_state = 0
+    assert voice_notice(mut a.audio,e)
+    assert a.audio.recorder.saved == "/location/sample.tracks" && a.audio.recorder.length == 3100
+}
+
+test "the disabled split switch on a saved result cannot start recording" {
+    let a = voice_window(false,1000,700)
+    record_page(mut a)
+    a.audio.recorder.path = "/location/sample.wav"
+    a.audio.recorder.saved = "/location/earlier.wav"
+    record_activate(mut a,5)
+    assert a.audio.recorder.state == 0 && !a.audio.recorder.tracks
+}
+
+test "the timer opens controls and only Stop ends a recording" {
+    for compact in [false,true] {
+        let a = voice_window(compact,800,760)
+        a.audio.recorder.state = 2
+        let b = dock_stop(a)
+        recording_press(mut a,b.x-36,b.y+1)
+        assert a.audio.recorder.page && a.audio.recorder.state == 2
+        recording_press(mut a,b.x+1,b.y+1)
+        assert a.audio.recorder.state == 3
+        a.audio.recorder.saved = "test.wav"
+        assert !tick_saved(mut a.audio.recorder,1)
+        assert !tick_saved(mut a.audio.recorder,7999999999)
+        assert tick_saved(mut a.audio.recorder,8000000001)
+        assert !saved_visible(a) && a.audio.recorder.saved == "test.wav"
+    }
+}

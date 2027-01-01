@@ -1,0 +1,154 @@
+namespace sonora
+struct Page { rows: Vec<u64> = [], total: u64 = 0, number: u64 = 0 }
+struct Search { open: bool = false, query: str = "", page: Page = Page {}, selected: i32 = -1 }
+struct Term { text: str, chars: Vec<u32> }
+priv fn chars(s: str) -> Vec<u32> {
+    let v: Vec<u32> = []
+    for c in s.chars() { let x: u32 = c; v.push(x) }
+    v
+}
+priv fn near<T:Eq>(a: [T], b: [T]) -> bool {
+    if a.len() > b.len()+1 || b.len() > a.len()+1 { return false }
+    let i = 0u64
+    while i < a.len() && i < b.len() && a[i] == b[i] { i += 1 }
+    if i == a.len() || i == b.len() { return true }
+    let j = i
+    if a.len() > b.len() { i += 1 }
+    else if a.len() < b.len() { j += 1 }
+    else {
+        if i+1 < a.len() && a[i] == b[i+1] && a[i+1] == b[i] { i += 1; j += 1 }
+        i += 1; j += 1
+    }
+    while i < a.len() { if a[i] != b[j] { return false }; i += 1; j += 1 }
+    true
+}
+priv fn fuzzy(name: str,t: Term) -> bool {
+    if t.chars.len() < 4 { return false }
+    let i = 0u64
+    while i < name.len() {
+        let end = name.find_from(" ",i) ?? name.len()
+        if t.chars.len() == t.text.len() && end-i <= t.text.len()+1 && end-i+1 >= t.text.len() {
+            if near<u8>(name[i..end],t.text) { return true }
+        }
+        if end-i+1 >= t.chars.len() && (t.chars.len() != t.text.len() || std.text.char_count(name[i..end]) != end-i) {
+            if near<u32>(chars(name[i..end]),t.chars) { return true }
+        }
+        i = end+1
+    }
+    false
+}
+priv fn page(d: Directory, q: str, number: u64) -> Page needs { Unicode } {
+    directory_page(d,q,number,Language {})
+}
+priv fn directory_tokens(l:Language,q:str) -> Vec<str> needs {Unicode} {
+    let words = q.split_whitespace()
+    if !q.contains(":") {return words}
+    let tokens:Vec<str> = []
+    let i = 0u64
+    while i < words.len() {
+        let raw = words[i].clone()
+        i += 1
+        let pos = raw.find(":") ?? {tokens.push(raw);continue}
+        let key = raw[0..pos]
+        let value = raw[pos+1..raw.len()].clone()
+        if search_word(l,key,"In") {tokens.push("in:$value");continue}
+        if search_word(l,key,"Is") {
+            let terms = ["Friend","Talking","Talking (heading)","Speaking","Empty rooms","Unread","Favorites","Recent"]
+            let ids = ["friend","talking","talking","talking","empty","unread","favorite","recent"]
+            let found = false
+            for j in 0..terms.len() {
+                let name = fold(tr(l,terms[j]))
+                let part = fold(value)
+                let end = i
+                while part != name && name.starts_with("$part ") && end < words.len() {
+                    part.push(" ")
+                    part.push(fold(words[end]))
+                    end += 1
+                }
+                if part == name || fold(value) == ids[j] {
+                    tokens.push("is:${ids[j]}")
+                    if part == name {i = end}
+                    found = true
+                    break
+                }
+            }
+            if found {continue}
+        }
+        tokens.push(raw)
+    }
+    tokens
+}
+priv fn directory_page(d:Directory,q:str,number:u64,l:Language) -> Page needs {Unicode} {
+    let p = Page { number }
+    if q.len() > 288 { return p }
+    let people = false
+    let rooms = false
+    let friends = false
+    let speaking = false
+    let empty = false
+    let unread = false
+    let stars = false
+    let recent = false
+    let inside: Vec<str> = []
+    let terms: Vec<Term> = []
+    for raw in directory_tokens(l,q) {
+        if raw == "is:friend" { friends = true }
+        else if raw == "is:talking" { speaking = true }
+        else if raw == "is:empty" { empty = true }
+        else if raw == "is:unread" { unread = true }
+        else if raw == "is:favorite" { stars = true }
+        else if raw == "is:recent" { recent = true }
+        else if raw.starts_with("in:") { inside.push(fold(raw[3..raw.len()])) }
+        else {
+            if raw.starts_with("@") { people = true }
+            if raw.starts_with("#") { rooms = true }
+            let text = fold(raw)
+            if !text.is_empty() { let codes = chars(text); terms.push(Term { text, chars:codes }) }
+        }
+    }
+    let start = std.num.min(number,50000u64)*96
+    if q.is_empty() {
+        p.total = d.entries.len()
+        if start < p.total { for i in start..std.num.min(start+96,p.total) { p.rows.push(i) } }
+        return p
+    }
+    // Stable score buckets preserve input order without sorting the entire directory.
+    let buckets = Vec.filled<Vec<u64>>(terms.len()*8+1,[])
+    let count = if recent { d.recent.len() } else { d.entries.len() }
+    for k in 0..count {
+        let idx = if recent { d.recent[k] } else { k }
+        let e: view Entry = d.entries[idx]
+        let room = e.row.uid.is_empty()
+        if (room && (people || speaking || friends || !inside.is_empty())) ||
+           (!room && (rooms || empty || unread || stars || recent)) ||
+           (friends && !e.row.contact) || (speaking && !e.row.talking) ||
+           (empty && (!e.row.roster_known || e.row.count != 0)) ||
+           (unread && e.row.unread == 0) || (stars && !e.row.starred) { continue }
+        let ok = true
+        for word in inside { if !e.place.contains(word) { ok = false; break } }
+        if !ok { continue }
+        let score = 0u64
+        for t in terms {
+            if e.index == t.text || e.nickname == t.text { continue }
+            if e.index.starts_with(t.text) || e.nickname.starts_with(t.text) { score += 1 }
+            else if e.index.contains(t.text) || e.nickname.contains(t.text) { score += 2 }
+            else if e.place.contains(t.text) { score += 5 }
+            else if fuzzy(e.index,t) || fuzzy(e.nickname,t) { score += 8 }
+            else { ok = false; break }
+        }
+        if ok {
+            p.total += 1
+            if buckets[score].len() < start+96 { buckets[score].push(idx) }
+        }
+    }
+    let skip = start
+    for bucket in buckets {
+        if skip >= bucket.len() { skip -= bucket.len(); continue }
+        for i in skip..bucket.len() {
+            p.rows.push(bucket[i])
+            if p.rows.len() == 96 { return p }
+        }
+        skip = 0
+    }
+    p
+}

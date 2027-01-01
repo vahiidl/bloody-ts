@@ -1,0 +1,192 @@
+namespace sonora
+
+priv fn tools_fixture() -> App needs {Unicode} fails {Invalid} {
+    let a = server_app()
+    begin_session(mut a.chat,1,1)
+    let e = server_welcome(a,TEST_PIN)
+    e.rooms[0].people.push(Person {uid:"$TEST_PIN:BBBBBBBBBBBBBBBBBBBBBBBBBBA=",name:"Kai",ticket:4})
+    let _ = receive(mut a.chat,mut a.d,e)?
+    a.start.home = false
+    open_tools(mut a,"direct","$TEST_PIN:BBBBBBBBBBBBBBBBBBBBBBBBBBA=")
+    a
+}
+test "privilege key uses the protected editor and stays out of failed drafts" {
+    provide {Unicode} {
+        let a = tools_fixture()?
+        tools_activate(mut a,USE_KEY,2)
+        assert bind_editor(mut a) && a.editor.owner == "home/password"
+        replace_text(mut a,"synthetic")
+        hold_input(mut a,"synthetic")
+        assert a.input.held.is_empty()
+        submit_action(mut a,3)
+        assert a.home.password.value.is_empty() && a.chat.pending.body.is_empty()
+        assert a.chat.outbound.contains("synthetic")
+        fail_request(mut a.chat,"Denied",false)
+        assert a.chat.drafts.is_empty() && a.chat.failures.is_empty() && a.chat.outbound.is_empty()
+    }
+}
+test "incoming pokes and action receipts cannot confirm a chat message" {
+    provide {Unicode} {
+        let a = tools_fixture()?
+        let uid = a.home.tools.uid.clone()
+        a.chat.pending = Outgoing {kind:"direct",id:2,body:"untouched"}
+        assert receive(mut a.chat,mut a.d,Notice {event:"poke",session:1,uid,author:"Kai",body:"Hello"})?
+        assert a.chat.poke.contains("Hello")
+        assert !receive(mut a.chat,mut a.d,Notice {event:"action",session:1,id:2})?
+        assert a.chat.pending.body == "untouched"
+    }
+}
+test "tools refresh the selected channel and person without changing chat destination" {
+    provide {Unicode} {
+        let a = tools_fixture()?
+        let scope = chat_scope(a.chat)
+        let uid = a.home.tools.uid.clone()
+        tools_activate(mut a,DETAILS,2)
+        let q = std.json.decode<ServerAction>(a.chat.outbound)?
+        assert q.kind == "person" && q.ticket == 4 && q.target == uid && !at_start(a) && a.home.page.is_empty()
+        assert receive(mut a.chat,mut a.d,Notice {event:"action",session:1,id:q.id})?
+        open_tools(mut a,"room","2")
+        tools_activate(mut a,DETAILS,3)
+        let room = std.json.decode<ServerAction>(a.chat.outbound)?
+        assert room.kind == "channel" && room.room == 2 && chat_scope(a.chat) == scope
+        assert duration_label("3723000") == "1h 2m 3s"
+    }
+}
+test "moderation limits a reason and revalidates the chosen channel epoch" {
+    provide {Unicode} {
+        let a = tools_fixture()?
+        tools_activate(mut a,MOVE_PERSON,2)
+        tools_activate(mut a,DESTINATION,3)
+        assert a.home.tools.destination.id == 2
+        a.home.tools.value = "x".repeat(81)
+        tools_activate(mut a,SLOT_CONNECT,4)
+        assert a.chat.outbound.is_empty() && a.home.error.contains("reason")
+        a.home.tools.value = "Team meeting"
+        a.chat.room_epochs.insert("2",9)
+        tools_activate(mut a,SLOT_CONNECT,5)
+        assert a.home.error.contains("changed") && a.chat.outbound.is_empty()
+        open_tools(mut a,"direct","$TEST_PIN:BBBBBBBBBBBBBBBBBBBBBBBBBBA=")
+        tools_activate(mut a,KICK_CHANNEL,6)
+        a.home.tools.value = "Team meeting"
+        tools_activate(mut a,SLOT_CONNECT,7)
+        let q = std.json.decode<ServerAction>(a.chat.outbound)?
+        assert q.kind == "kick_channel" && q.ticket == 4 && a.chat.pending.body.is_empty()
+    }
+}
+test "channel kick does not follow a person who changed rooms" {
+    provide {Unicode} {
+        let a = tools_fixture()?
+        tools_activate(mut a,KICK_CHANNEL,1)
+        let i = a.d.people.get("1/${a.home.tools.uid}")?
+        a.d.entries[i].rid = 2
+        a.home.tools.value = "Reason"
+        tools_activate(mut a,SLOT_CONNECT,2)
+        assert a.home.error.contains("changed") && a.chat.outbound.is_empty()
+    }
+}
+test "temporary ban keeps its supplied reason and duration and returns to chat" {
+    provide {Unicode} {
+        let a = tools_fixture()?
+        let target = a.home.tools.uid.clone()
+        let scope = chat_scope(a.chat)
+        tools_activate(mut a,BAN_PERSON,2)
+        tools_activate(mut a,BAN_TIME+2,3)
+        a.home.tools.value = "x".repeat(81)
+        tools_activate(mut a,SLOT_CONNECT,4)
+        assert a.home.tools.duration == 3600 && a.home.error.contains("reason") && a.chat.outbound.is_empty()
+        a.home.tools.value = "Required reason"
+        tools_activate(mut a,SLOT_CONNECT,5)
+        let q = std.json.decode<ServerAction>(a.chat.outbound)?
+        assert q.kind == "ban" && q.ticket == 4 && q.target == target && q.duration == 3600 && q.body == "Required reason"
+        assert !at_start(a) && a.home.page.is_empty() && chat_scope(a.chat) == scope
+        assert receive(mut a.chat,mut a.d,Notice {event:"action",session:1,id:q.id})?
+        assert !expire_action(mut a.chat,10) && a.chat.status.contains("accepted")
+        assert expire_action(mut a.chat,3000000010) && a.chat.status.is_empty()
+    }
+}
+test "poke reply opens only the live sender and preserves the current draft" {
+    provide {Unicode} {
+        let a = tools_fixture()?
+        let uid = a.home.tools.uid.clone()
+        close_tools(mut a)
+        let scope = chat_scope(a.chat)
+        edit_chat(mut a.chat,"keep",false)
+        let e = Notice {event:"poke",session:1,uid:uid.clone(),author:"Kai",body:"Are you ready?"}
+        assert receive(mut a.chat,mut a.d,e)? && has_poke(a)
+        let close = poke_button(a,false)
+        poke_click(mut a,close.x,close.y)
+        assert !has_poke(a) && chat_scope(a.chat) == scope
+        assert receive(mut a.chat,mut a.d,e)? && has_poke(a)
+        let reply = poke_button(a,true)
+        poke_click(mut a,reply.x,reply.y)
+        assert !has_poke(a) && a.chat.kind == "direct" && a.chat.target == uid
+        assert (a.chat.drafts.get(scope) ?? "") == "keep" && a.chat.outbound.is_empty()
+    }
+}
+test "automatic profile request and menu volume stay with one ticket" {
+    provide {Unicode,Native} {
+        let a = tools_fixture()?
+        let uid = a.home.tools.uid.clone()
+        close_tools(mut a)
+        a.width = 1280
+        inspect_person(mut a,uid)
+        request_profile(mut a,2)
+        let q = std.json.decode<ServerAction>(a.chat.outbound)?
+        assert q.kind == "person" && q.ticket == 4 && q.target == uid
+        assert receive(mut a.chat,mut a.d,Notice {event:"action",session:1,id:q.id})?
+        request_profile(mut a,3)
+        assert a.chat.outbound.is_empty()
+        let row = chat_row(a,1)
+        context_at(mut a,row.x+72,row.y+1)
+        assert a.guard.menu.options[2].action == "volume"
+        let slider = menu_slider(a,command_row(a,2))
+        menu_click(mut a,slider.x+slider.w-1,slider.y+1)
+        assert level_for(a.audio,uid).volume == 200
+        a.chat.roster += 1
+        menu_volume(mut a,slider.x,0)
+        assert level_for(a.audio,uid).volume == 0
+        let i = a.d.people.get("1/$uid")?
+        a.d.entries[i].ticket += 1
+        menu_volume(mut a,slider.x+slider.w,0)
+        assert level_for(a.audio,uid).volume == 0
+    }
+}
+
+test "until removed requires a second explicit action and rechecks the target" {
+    provide {Unicode} {
+        for stale in [true,false] {
+            let a = tools_fixture()?
+            tools_activate(mut a,BAN_PERSON,1)
+            tools_activate(mut a,BAN_TIME+4,2)
+            tools_activate(mut a,SLOT_CONNECT,3)
+            assert a.home.tools.check_ban && a.start.slot == BACK_HOME && a.chat.outbound.is_empty()
+            tools_activate(mut a,SLOT_CONNECT,4)
+            assert a.chat.outbound.is_empty()
+            if stale {a.chat.session += 1}
+            tools_activate(mut a,CONFIRM_BAN,5)
+            if stale {assert a.chat.outbound.is_empty() && !a.home.error.is_empty()}
+            else {
+                let q = std.json.decode<ServerAction>(a.chat.outbound)?
+                assert q.duration == 0 && q.confirmed && q.body.is_empty() && q.kind == "ban"
+            }
+        }
+    }
+}
+
+test "a poke acknowledgement fades by recipient without clearing later errors" {
+    provide {Unicode} {
+        let a = tools_fixture()?
+        tools_activate(mut a,POKE,1)
+        tools_activate(mut a,SLOT_CONNECT,2)
+        assert !at_start(a)
+        let id = a.chat.pending.id
+        assert receive(mut a.chat,mut a.d,Notice {event:"action",session:1,id})?
+        assert a.chat.status == "Poke sent to Kai"
+        assert !expire_action(mut a.chat,10)
+        assert action_wait(a.chat,10) > 2000
+        assert expire_action(mut a.chat,2900000010) && action_wait(a.chat,2900000010) <= 32
+        a.chat.status = "Something else"
+        let _ = expire_action(mut a.chat,3100000010)
+        assert a.chat.status == "Something else" && action_wait(a.chat,3100000010) == -1
+    }
+}

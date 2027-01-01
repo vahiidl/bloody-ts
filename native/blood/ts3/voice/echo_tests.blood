@@ -1,0 +1,63 @@
+namespace voice
+test "echo filter follows off-grid delay and delay step while protecting independent near talk" {
+    let e = Echo {}
+    let seed = 41i64
+    let history = [0i16;8192]
+    let far = [0i16;960]
+    let near = [0i16;960]
+    let mic = [0i16;960]
+    let clean = [0i64;3]
+    let residual = [0i64;3]
+    for n in 0..250 {
+        let delay = if n < 135 {1441u64} else {3102}
+        let both = n >= 100 && n < 130
+        let band = if both {1u64} else if n < 135 {0} else {2}
+        for j in 0..960 {
+            let at = n*960+j+8192
+            seed = seed*48271%2147483647
+            far[j] = (seed%16001-8000).to_i16()
+            history[at%8192] = far[j]
+            let echo = history[(at-delay)%8192].to_i32()/2 + history[(at-delay-553)%8192].to_i32()/6
+            seed = seed*48271%2147483647
+            near[j] = if both {(seed%16001-8000).to_i16()} else {0}
+            mic[j] = (near[j].to_i32()+echo).to_i16()
+            if (n >= 75 && n < 130) || n >= 220 {clean[band] += echo.to_i64()*echo.to_i64()}
+        }
+        let t = 1000000000+n*20000000
+        echo_render(mut e,far,t)
+        echo_capture(mut e,mut mic,t,0)
+        if (n >= 75 && n < 130) || n >= 220 {
+            assert e.lag == delay.to_i64()
+            for j in 0..960 {
+                let err = mic[j].to_i64()-near[j].to_i64()
+                residual[band] += err*err
+            }
+        }
+    }
+    assert residual[0]*10 < clean[0] && residual[1]*2 < clean[1] && residual[2]*10 < clean[2]
+    pause_echo(mut e)
+    assert e.suspended && e.captured == 0 && e.lag == 3102 && !e.path.wr.is_empty()
+    let silent = [0i16;960]
+    echo_capture(mut e,mut silent,6000000000,0)
+    assert e.suspended && silent[0] == 0
+    echo_capture(mut e,mut mic,6020000000,1)
+    assert e.history.is_empty() && e.lag == -1
+}
+
+test "echo history cannot outlive mute, a playback gap or the explicit opt-in" {
+    provide {Audio} {
+        let v = Session {}
+        assert !v.echo_on && v.call.echo.history.is_empty()
+        echo_control(mut v,true)
+        let pcm = signal()
+        echo_render(mut v.call.echo,pcm,1000000000)
+        echo_render(mut v.call.echo,pcm,1060000000)
+        assert v.call.echo.written == 960
+        mute_mic(mut v,true)
+        assert v.call.echo.history.is_empty()
+        echo_render(mut v.call.echo,pcm,1120000000)
+        echo_control(mut v,false)
+        assert v.call.echo.history.is_empty()
+        drop_session(move v)
+    }
+}

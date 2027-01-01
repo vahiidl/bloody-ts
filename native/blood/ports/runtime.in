@@ -1,0 +1,22 @@
+namespace sonora
+extern service Heap { @indirect fn trim(fp:u64,pad:u64) -> i32; }
+priv fn release_image_heap() {}
+priv fn desktop_library() -> u64 {0}
+priv fn jpeg_library() -> u64 needs {Native} {
+    Native.load_object(if std.os.windows() {c"libturbojpeg.dll"} else {c"@executable_path/../Frameworks/libturbojpeg.0.dylib"})
+}
+priv fn sql_library() -> u64 needs {Native} {
+    Native.load_object(if std.os.windows() {c"libsqlite3-0.dll"} else {c"/usr/lib/libsqlite3.dylib"})
+}
+priv fn backup_library() -> u64 needs {Native} {
+    Native.load_object(if std.os.windows() {c"libsodium-26.dll"} else {c"@executable_path/../Frameworks/libsodium.26.dylib"})
+}
+priv fn preview_request(mut p:Helper,url:str) -> bool {false}
+// SDL reports the resource directory with a trailing separator.
+priv fn executable_path() -> Option<str> needs {Native,std.Unsafe} {
+    let path = bus_text(Native.base_path())
+    if path.is_empty() {return .None}
+    .Some("${path}bloody-ts")
+}
+priv fn absent(path:str) -> bool {path.is_empty()}
+priv fn rename_unique(src:std.ffi.CStr,dst:std.ffi.CStr) -> bool {false}

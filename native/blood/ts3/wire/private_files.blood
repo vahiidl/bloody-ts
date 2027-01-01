@@ -1,0 +1,75 @@
+namespace wire
+
+priv const DAMAGED: str = "Client identity is damaged. Restore a backup from Home → Identity."
+priv const UNSAFE: str = "Cannot read private identity. Check file ownership and permissions (0600)."
+priv const WRITE_ERROR: str = "Could not safely save client identity."
+
+// The optional last argument is an opaque local profile folder, never a path.
+priv fn profile_tag() -> str needs {std.sys.Env} {
+    let v = std.os.args()
+    if v.len() == 4 && (v[0] == "--identity" || v[0] == "--ts3") && v[3].len() == 32 && std.enc.is_lower_hex(v[3]) {return v[3].clone()}
+    ""
+}
+
+priv struct FileData { damaged: bool = false, missing: bool = false, text: str = "" }
+priv fn record(id: Identity) -> str needs { Native } {
+    let value = packed(id)
+    if value.is_empty() { return "" }
+    "$value\n${std.enc.hex_str(std.crypto.sha256(value))}\n"
+}
+priv fn load_locked(mut id: Identity,path: str,allow_new: bool) -> str needs { Native,std.os.Libc } {
+    let file = read_file(path,true)
+    if file.missing {
+        if !allow_new { return UNSAFE.clone() }
+        if !create(mut id) || !install(path,record(id),false) { return WRITE_ERROR.clone() }
+        return ""
+    }
+    if file.damaged { return DAMAGED.clone() }
+    if file.text.is_empty() { return UNSAFE.clone() }
+    let end = file.text.find("\n") ?? { return DAMAGED.clone() }
+    let value = file.text[0..end].clone()
+    if file.text != "$value\n${std.enc.hex_str(std.crypto.sha256(value))}\n" || !unpack(mut id,value) { return DAMAGED.clone() }
+    ""
+}
+priv fn load_identity(mut id: Identity) -> str needs { Native,std.os.Libc,std.sys.Env,std.sys.Fs } {
+    let dir = profile_dir()
+    let lock = lock_dir(dir)
+    if lock < 0 { return "Client identity folder unavailable, unsafe or busy." }
+    defer release_lock(lock)
+    load_locked(mut id,"$dir/identity",profile_tag().is_empty())
+}
+
+pub fn manage_identity(action: str,path: str) -> str needs { Native,std.os.Libc,std.sys.Env,std.sys.Fs } {
+    if !Native.init() { return "Crypto unavailable." }
+    let dir = profile_dir()
+    let lock = lock_dir(dir)
+    if lock < 0 { return "Client identity folder unavailable, unsafe or busy." }
+    defer release_lock(lock)
+    let id = Identity {}
+    let named = !profile_tag().is_empty()
+    if action == "delete" {
+        if !named {return "Keep the original identity."}
+        if !delete_private("$dir/identity") {return "Could not delete the private key."}
+        return "Deleted"
+    }
+    let status = manage_locked(mut id,"$dir/identity",action,path,named)
+    erase(mut id.secret)
+    status
+}
+priv fn manage_locked(mut id: Identity,store: str,action: str,path: str,named: bool) -> str needs { Native,std.os.Libc } {
+    if action == "import" {
+        if !std.path.is_abs_in(std.path.host_flavor(),path) || path.contains("\0") || !read_export(mut id,read_file(path,false).text) {
+            return "Cannot read a valid TeamSpeak identity at this path."
+        }
+        if !install(store,record(id),!named) { return WRITE_ERROR.clone() }
+    } else {
+        let error = load_locked(mut id,store,!named || action == "new")
+        if !error.is_empty() { return error }
+        if action == "export" {
+            let ini = "[Identity]\nid=Bloody TS\nidentity=\"${packed(id)}\"\nnickname=Guest\n"
+            if !install(path,ini,false) { return "Cannot export. Use a new absolute file path." }
+        }
+    }
+    let title = if action == "export" {"Exported"} else if action == "import" {"Imported"} else {"Client"}
+    "$title · Level ${security(id.encoded,id.offset)} · UID ${id.uid}"
+}

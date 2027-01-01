@@ -1,0 +1,108 @@
+namespace ts3session
+
+// Use the server's own numbering. Permission IDs differ across releases.
+@derive(std.Json) priv struct GuestRights {event: str = "guest_rights",session: u64,id: u64,limited:Vec<str>}
+@derive(std.Json) priv struct GuestPass {password: str,description: str,seconds: u64,channel: u64}
+@derive(std.Json) priv struct GuestCopy {event: str = "guest_copy",session: u64,id: u64,room: u64,body: str}
+priv fn guest_permissions(mut s: Session,cmd: Command) {
+    let index = 0u64
+    for r in cmd.rows {
+        if r.fields.contains("group_id_end") {continue}
+        index += 1
+        let name = get(r,"permname")
+        if name.starts_with("b_virtualserver_") ||
+           name.starts_with("i_group_member_") || name.starts_with("b_client_") || name.starts_with("b_channel_create_") {
+            s.active.policy.names.insert(positive(r,"permid") ?? index,name)
+        }
+    }
+    guest_access(mut s)
+}
+priv fn guest_access(mut s: Session) {
+    if !ready(s) {return}
+    let id = if policy_right(s.active.policy,"b_virtualserver_modify_temporary_passwords") {2u64}
+        else if policy_right(s.active.policy,"b_virtualserver_modify_temporary_passwords_own") {1u64} else {0u64}
+    let limited = menu_limits(s.active.policy)
+    if s.active.guests == id && s.active.policy.limited == limited {return}
+    s.active.policy.limited = limited.clone()
+    if s.active.admin.kind == "guests" {
+        if s.active.pending.admin {s.active.admin.error = "Permissions changed. Refresh the list."}
+        else {s.active.admin = AdminState {}}
+    }
+    s.active.guests = id
+    emit(mut s,std.json.encode(GuestRights {session:generation(s),id,limited}))
+}
+priv fn guest_command(a: Active,q: Request) -> str {
+    if a.guests == 0 {return ""}
+    if q.kind == "guest_add" {
+        let v = std.json.decode<GuestPass>(q.body) ?? {return ""}
+        if v.seconds < 60 || v.seconds > 604800 || !label(v.password) || v.password.len() > 64 ||
+           !label(v.description) || v.description.len() > 128 ||
+           (v.channel != 0 && room_index(a,v.channel) >= a.rooms.len()) {return ""}
+        return "servertemppasswordadd pw=${escape(v.password)} desc=${escape(v.description)} duration=${v.seconds} tcid=${v.channel}"
+    }
+    let list: view AdminState = a.admin
+    if list.kind != "guests" || q.snapshot == 0 || q.snapshot != list.snapshot ||
+       q.item == 0 || q.item > list.secrets.len() || list.records[q.item-1].disabled {return ""}
+    list.secrets[q.item-1].clone()
+}
+priv fn guest_request(mut s: Session,q: Request) {
+    let text = guest_command(s.active,q)
+    if text.is_empty() {rejected(mut s,q.session,q.id,"Check permission and refresh guest passwords.");return}
+    if q.kind == "guest_copy" {
+        emit(mut s,std.json.encode(GuestCopy {session:q.session,id:q.id,room:s.active.admin.records[q.item-1].related,body:text}))
+        return
+    }
+    let cmd = if q.kind == "guest_add" {text.clone()} else {"servertemppassworddel pw=${escape(text)}"}
+    s.active.admin = AdminState {kind:q.kind.clone()}
+    s.active.pending = Pending {id:q.id,admin:true,action:true}
+    queue(mut s,"$cmd return_code=${q.id}")
+}
+priv fn guest_password(r: Row) -> str {r.fields.get("pw_clear") ?? get(r,"pw")}
+priv fn guest_item(a: Active,r: Row) -> Option<AdminItem> {
+    let pw = guest_password(r)
+    if !label(pw) || pw.len() > 256 {return .None}
+    let start = number(r,"start") ?? 0
+    let end = number(r,"end") ?? 0
+    let own = get(r,"uid") == a.uid
+    .Some(AdminItem {key:a.admin.records.len()+1,related:number(r,"tcid") ?? 0,
+        title:admin_label(r,"desc","Guest invitation"),actor:admin_label(r,"nickname",""),
+        stamp:end,duration:if end > start {end-start} else {0u64},disabled:!own && a.guests < 2})
+}
+
+// Resolve the client grants against this server's permission dictionary.
+// Missing dictionaries and unrecognised permission names are inconclusive.
+priv fn menu_limits(p:Policy) -> Vec<str> {
+    let limits:Vec<str> = []
+    if p.rights.is_empty() || p.names.is_empty() {return limits}
+    let known = Set.new<str>()
+    let allowed = Set.new<str>()
+    for id in p.names.keys_view() {
+        let name = p.names.get(id) ?? {continue}
+        let _ = known.insert(name.clone())
+        if (std.num.parse_i32(p.rights.get(id) ?? "") ?? 0) > 0 {let _ = allowed.insert(name)}
+    }
+    for key in ["b_virtualserver_token_list","b_virtualserver_token_add","b_virtualserver_token_delete","b_client_use_channel_commander","b_client_ban_list","b_client_complain_list",
+                "i_group_member_add_power","i_group_member_remove_power"] {
+        if known.contains(key) && !allowed.contains(key) {limits.push(key.clone())}
+    }
+    let changes = false
+    for part in GRANTS {
+        let key = "b_virtualserver_modify_$part"
+        if !known.contains(key) || allowed.contains(key) {changes = true;break}
+    }
+    if !changes {limits.push("settings")}
+    let rules = false
+    for part in ["servergroup","channelgroup","channel","client"] {
+        let key = "b_virtualserver_${part}_permission_list"
+        if !known.contains(key) || allowed.contains(key) {rules = true;break}
+    }
+    if !rules {limits.push("catalog")}
+    let create = false
+    for part in ["temporary","semi_permanent","permanent"] {
+        let key = "b_channel_create_$part"
+        if !known.contains(key) || allowed.contains(key) {create = true;break}
+    }
+    if !create || (known.contains("b_channel_create_modify_with_codec_opusvoice") && !allowed.contains("b_channel_create_modify_with_codec_opusvoice")) {limits.push("create")}
+    if known.contains("b_channel_create_child") && !allowed.contains("b_channel_create_child") {limits.push("create_child")}
+    limits
+}

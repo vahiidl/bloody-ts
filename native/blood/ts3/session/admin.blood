@@ -1,0 +1,241 @@
+namespace ts3session
+
+// Lists are scoped to one helper generation. The app can only refer back
+// to one of the returned rows, never supply a database or ban ID directly.
+@derive(std.Json) priv struct AdminItem {
+    uid: str = "",
+    key: u64, related: u64 = 0, title: str, actor: str = "", note: str = "",
+    stamp: u64 = 0, duration: u64 = 0, selected: bool = false, disabled: bool = false
+}
+@derive(std.Json) priv struct AdminReply {
+    event: str = "admin", session: u64, id: u64, kind: str, records: Vec<AdminItem> = [], error: str = ""
+}
+priv struct AdminState {
+    secrets: Vec<str> = [],
+    scope: str = "", version: u64 = 0, revision: u64 = 0,
+    group_key: u64 = 0, envelope: Option<AdminItem> = .None,
+    kind: str = "", snapshot: u64 = 0, ticket: u64 = 0, room: u64 = 0, target: str = "",
+    membership: str = "", database: u64 = 0, records: Vec<AdminItem> = [], data: bool = false, error: str = ""
+}
+priv fn list_command(kind: str) -> str {
+    match kind {
+        "tokens" => "tokenlist", "guests" => "servertemppasswordlist",
+        "inbox" => "messagelist", "read_mail" => "messageget",
+        "bans" => "banlist", "complaints" => "complainlist",
+        "server_groups" => "servergrouplist", "channel_groups" => "channelgrouplist", _ => ""
+    }
+}
+priv fn group_request(kind: str) -> bool {kind == "server_groups" || kind == "channel_groups"}
+priv fn member_of(p: Peer,id: u64,server: bool) -> bool {
+    if !server {return p.profile.role == "$id"}
+    for field in std.text.split(p.profile.groups,",") {if field == "$id" {return true}}
+    false
+}
+priv fn edit_command(a: Active,q: Request,i: u64) -> str {
+    let v: view AdminState = a.admin
+    if v.snapshot == 0 || q.snapshot != v.snapshot || v.ticket != q.ticket || v.target != q.target ||
+       v.room != q.room || q.item == 0 || q.item > v.records.len() || !q.body.is_empty() {return ""}
+    let item: view AdminItem = v.records[q.item-1]
+    if item.disabled {return ""}
+    if v.kind == "bans" && q.kind == "unban" {return "bandel banid=${item.key}"}
+    if v.kind == "complaints" && q.kind == "dismiss" {return "complaindel tcldbid=${item.key} fcldbid=${item.related}"}
+    if !group_request(v.kind) || i >= a.peers.len() {return ""}
+    let p: view Peer = a.peers[i]
+    if p.database == 0 || p.database != v.database || p.room != v.room {return ""}
+    let server = v.kind == "server_groups"
+    let membership = if server {p.profile.groups.clone()} else {p.profile.role.clone()}
+    if membership.is_empty() || membership != v.membership || member_of(p,item.key,server) != item.selected {return ""}
+    if !server && q.kind == "set_group" && !item.selected {
+        return "setclientchannelgroup cgid=${item.key} cid=${p.room} cldbid=${p.database}"
+    }
+    if server && item.key == a.default_server_group {return ""}
+    if server && q.kind == "add_group" && !item.selected {return "servergroupaddclient sgid=${item.key} cldbid=${p.database}"}
+    if server && q.kind == "remove_group" && item.selected {return "servergroupdelclient sgid=${item.key} cldbid=${p.database}"}
+    ""
+}
+priv fn admin_request(mut s: Session,q: Request) {
+    if q.kind == "toggle_group" {toggle_group(mut s,q);return}
+    if q.kind.starts_with("token") {token_request(mut s,q);return}
+    if q.kind == "guest_add" || q.kind == "guest_remove" || q.kind == "guest_copy" {guest_request(mut s,q);return}
+    if q.kind == "guests" && s.active.guests == 0 {rejected(mut s,q.session,q.id,"Guest passwords are unavailable.");return}
+    if policy_write(q.kind) || !policy_command(q.kind).is_empty() {policy_request(mut s,q);return}
+    let n = s.active.peers.len()
+    let peer = 0u16
+    let db = 0u64
+    if !q.target.is_empty() || q.ticket != 0 || q.room != 0 {
+        // Self-service is limited to group lists and confirmed group changes.
+        // Never allow this path to reach complaints or moderation.
+        if q.target == scoped(s.active,s.active.uid) && (group_request(q.kind) ||
+            q.kind == "add_group" || q.kind == "remove_group" || q.kind == "set_group") {
+            peer = s.active.clid
+            let i = peer_index(s.active,peer)
+            if i >= s.active.peers.len() || s.active.peers[i].ticket != q.ticket || q.ticket == 0 {
+                rejected(mut s,q.session,q.id,"Your channel changed. Open the menu again.")
+                return
+            }
+        } else {peer = recipient(s.active,q) ?? {rejected(mut s,q.session,q.id,"Person no longer available.");return}}
+        n = peer_index(s.active,peer)
+        if s.active.peers[n].room != q.room {rejected(mut s,q.session,q.id,"Their channel changed. Open the menu again.");return}
+        db = s.active.peers[n].database
+        if db == 0 {rejected(mut s,q.session,q.id,"The server did not share this account number.");return}
+    }
+    let command = list_command(q.kind)
+    if q.kind == "read_mail" || q.kind == "send_mail" || q.kind == "delete_mail" || q.kind == "mark_read" {
+        if s.active.late_lists.contains(q.kind) {rejected(mut s,q.session,q.id,"Reconnect before opening another message.");return}
+        command = mail_command(s.active,q)
+        if q.kind == "read_mail" && !command.is_empty() {db = s.active.admin.records[q.item-1].key}
+    } else if !command.is_empty() {
+        if s.active.late_lists.contains(q.kind) {rejected(mut s,q.session,q.id,"Reconnect before requesting this list again.");return}
+        if group_request(q.kind) != (peer != 0) || q.item != 0 || q.snapshot != 0 || !q.body.is_empty() {command = ""}
+    } else if q.kind == "complain" && peer != 0 && q.item == 0 && q.snapshot == 0 && label(q.body) {
+        command = "complainadd tcldbid=$db message=${escape(q.body)}"
+    } else {command = edit_command(s.active,q,n)}
+    if command.is_empty() {rejected(mut s,q.session,q.id,"Selection changed. Refresh the list.");return}
+    let envelope: Option<AdminItem> = if q.kind == "read_mail" {.Some(s.active.admin.records[q.item-1].clone())} else {.None}
+    let group_key = if q.kind == "add_group" || q.kind == "remove_group" || q.kind == "set_group" {
+        s.active.admin.records[q.item-1].key
+    } else {0u64}
+    s.active.admin = AdminState {group_key,envelope,kind:q.kind.clone(),ticket:q.ticket,room:q.room,target:q.target.clone(),database:db}
+    if group_request(q.kind) || group_key != 0 {
+        let p: view Profile = s.active.peers[n].profile
+        s.active.admin.membership = if q.kind == "server_groups" || q.kind == "add_group" || q.kind == "remove_group" {p.groups.clone()} else {p.role.clone()}
+    }
+    s.active.pending = Pending {id:q.id,peer,action:true,admin:true}
+    queue(mut s,"$command return_code=${q.id}")
+}
+// The driver can be blocked between confirming a membership and sending it.
+priv fn group_current(a: Active) -> bool {
+    let v: view AdminState = a.admin
+    let i = peer_index(a,a.pending.peer)
+    if i >= a.peers.len() {return false}
+    let p: view Peer = a.peers[i]
+    if p.ticket != v.ticket || p.room != v.room || p.database != v.database {return false}
+    if v.kind == "set_group" {return p.profile.role == v.membership}
+    v.group_key != a.default_server_group && p.profile.groups == v.membership
+}
+priv fn admin_done(mut s: Session,error: str) {
+    let id = s.active.pending.id
+    let v = std.mem.replace(mut s.active.admin,AdminState {})
+    s.active.pending = Pending {}
+    let why = if error.is_empty() {v.error.clone()} else {error.clone()}
+    if why.is_empty() && !policy_command(v.kind).is_empty() && v.revision != s.active.policy.revision {
+        why = "The server changed while loading. Refresh and try again."
+    }
+    if why.is_empty() && v.kind == "read_mail" && v.records.len() != 1 {why = "The message is no longer available."}
+    let e = AdminReply {session:generation(s),id,kind:v.kind.clone(),error:why.clone()}
+    if why.is_empty() && !policy_command(v.kind).is_empty() {
+        if v.kind == "catalog" {
+            s.active.policy.names = Map.new<u64,str>()
+            for item in v.records {s.active.policy.names.insert(item.key,item.title.clone())}
+        }
+    }
+    if why.is_empty() && (!list_command(v.kind).is_empty() || !policy_command(v.kind).is_empty()) {
+        v.snapshot = id
+        e.records = if overview(v.kind) {effective_rules(v.records)} else {v.records.clone()}
+        s.active.admin = move v
+    }
+    emit(mut s,std.json.encode(e))
+}
+priv fn admin_ack(mut s: Session,r: Row,code: u64) {
+    let kind = s.active.admin.kind.clone()
+    if code == 1281 && (kind == "tokens" || kind == "guests" || overview(kind) || rule_list(kind) || kind == "bans" || kind == "complaints" || kind == "inbox") {
+        s.active.admin.records.clear()
+        admin_done(mut s,"")
+        return
+    }
+    if code != 0 && (policy_write(kind) || !policy_command(kind).is_empty()) {
+        let why = if code == 2568 || code == 1794 || r.fields.contains("failed_permid") {
+            if policy_write(kind) {"You don’t have permission to make this change."} else {"You don’t have permission to view this list."}
+        } else if role_op(kind) {"The server refused this group change. Check the group name and whether it is still in use."}
+        else if policy_write(kind) {"The server refused the change. Check the new values and your permissions."}
+        else {"The server could not load this list. Refresh and try again."}
+        admin_done(mut s,why)
+        return
+    }
+    if code != 0 || (list_command(kind).is_empty() && policy_command(kind).is_empty()) || s.active.admin.data {
+        admin_done(mut s,action_error(r,code))
+        return
+    }
+    // Some servers send the acknowledgement before the list notification.
+    s.active.pending.accepted = true
+    s.active.armed = false
+}
+priv fn admin_label(r: Row,key: str,alt: str) -> str {
+    let text = get(r,key)
+    if label(text) {text} else {alt.clone()}
+}
+priv fn group_restricted(p:Policy,r:Row,remove:bool) -> bool {
+    let required = number(r,if remove {"n_member_removep"} else {"n_member_addp"}) ?? {return false}
+    if p.rights.is_empty() {return false}
+    let grant = if remove {"i_group_member_remove_power"} else {"i_group_member_add_power"}
+    for id in p.names.keys_view() {
+        if (p.names.get(id) ?? "") == grant {
+            return (std.num.parse_u64(p.rights.get(id) ?? "") ?? 0) < required
+        }
+    }
+    false
+}
+priv fn list_item(a: Active,r: Row) -> Option<AdminItem> {
+    let v: view AdminState = a.admin
+    if v.kind == "tokens" {return token_item(a,r)}
+    if v.kind == "guests" {return guest_item(a,r)}
+    if v.kind == "inbox" || v.kind == "read_mail" {return mail_item(v,r)}
+    if group_request(v.kind) {
+        let server = v.kind == "server_groups"
+        let key = positive(r,if server {"sgid"} else {"cgid"}) ?? {return .None}
+        let title = title(r,"name") ?? {return .None}
+        let i = peer_index(a,a.pending.peer)
+        if i >= a.peers.len() || a.peers[i].ticket != v.ticket || a.peers[i].database != v.database {return .None}
+        let peer: view Peer = a.peers[i]
+        let membership = if server {peer.profile.groups.clone()} else {peer.profile.role.clone()}
+        if membership != v.membership || peer.room != v.room {return .None}
+        let selected = member_of(peer,key,server)
+        let disabled = group_restricted(a.policy,r,server && selected) || get(r,"type") != "1" || (!server && selected) ||
+            (server && (key == a.default_server_group || peer.profile.groups.is_empty())) || (!server && peer.profile.role.is_empty())
+        return .Some(AdminItem {key,title,selected,disabled})
+    }
+    if v.kind == "bans" {
+        let key = positive(r,"banid") ?? {return .None}
+        let title = admin_label(r,"lastnickname",admin_label(r,"name",admin_label(r,"uid",admin_label(r,"ip","Ban $key"))))
+        let actor = admin_label(r,"invokername","")
+        let note = admin_label(r,"reason","")
+        let stamp = number(r,"created") ?? 0
+        let duration = number(r,"duration") ?? 0
+        return .Some(AdminItem {key,title,actor,note,stamp,duration})
+    }
+    let key = positive(r,"tcldbid") ?? (positive(r,"targetcldbid") ?? {return .None})
+    let related = positive(r,"fcldbid") ?? (positive(r,"fromcldbid") ?? {return .None})
+    let title = admin_label(r,"tname",admin_label(r,"targetname","Account $key"))
+    let actor = admin_label(r,"fname",admin_label(r,"fromname","Account $related"))
+    let note = get(r,"message")
+    if !text_ok(note,1024) {return .None}
+    .Some(AdminItem {key,related,title,actor,note,stamp:number(r,"timestamp") ?? 0})
+}
+priv fn admin_data(mut s: Session,cmd: Command) {
+    let pending = s.active.pending
+    if !pending.admin || outstanding(s.active) || !s.active.admin.error.is_empty() {return}
+    let verb = list_command(s.active.admin.kind)
+    if verb.is_empty() || (cmd.verb != "notify$verb" && cmd.verb != verb && !(verb == "messageget" && cmd.verb == "notifymessage")) {return}
+    let token = get(cmd.rows[0],"return_code")
+    if !token.is_empty() && token != "${pending.id}" {return}
+    s.active.admin.data = true
+    let seen = Set.new<str>()
+    for old in s.active.admin.records {let _ = seen.insert("${old.key}/${old.related}")}
+    for row in cmd.rows {
+        if row.fields.is_empty() {continue}
+        // Query groups and server templates cannot be assigned to a client.
+        if group_request(s.active.admin.kind) && get(row,"type") != "1" {continue}
+        let value = list_item(s.active,row) ?? {
+            s.active.admin.error = "The list changed or is incomplete. Refresh to try again."
+            break
+        }
+        if s.active.admin.records.len() >= 256 || !seen.insert("${value.key}/${value.related}") {
+            s.active.admin.error = "The list is too large or contains duplicate entries."
+            break
+        }
+        if s.active.admin.kind == "tokens" {s.active.admin.secrets.push(get(row,"token"))}
+        if s.active.admin.kind == "guests" {s.active.admin.secrets.push(guest_password(row))}
+        s.active.admin.records.push(value)
+    }
+    if pending.accepted {admin_done(mut s,"")}
+}

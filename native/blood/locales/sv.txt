@@ -1,0 +1,2097 @@
+# English source, tab, translation. Keep every {placeholder}.
+@name	Svenska
+    Search	    Sök
+  ·  TS3 default	  ·  TS3-standard
+ · Cancelling…	 · Avbryter…
+ · Checking…	 · Kontrollerar…
+ · Connecting	 · Ansluter
+ · Listening	 · Lyssnar
+ · Mic here	 · Mikrofonen är här
+ · Not listening	 · Lyssnar inte
+ · Offline	 · Offline
+ · Queued	 · I kö
+ · Server muted	 · Servern tystad
+ · Text kept	 · Texten sparad
++ Add sound	+ Lägg till ljud
++10 min · {time}	+10 min · {time}
+1 day	1 dag
+1 for yes, 0 for no	1 för ja, 0 för nej
+1 hour	1 timme
+1 hour later	1 timme senare
+1 min	1 min
+10 min	10 min
+10 min later	10 min senare
+15 minutes	15 minuter
+18:00 has passed. Choose another time.	Klockan är över 18:00. Välj en annan tid.
+3 to 30 characters	3 till 30 tecken
+3D sound	3D-ljud
+8 hours	8 timmar
+8 KiB limit	Max 8 KiB
+# Unread badge for more than 99 messages
+99+	99+
+<1 min	<1 min
+<1 ms	<1 ms
+A privilege key can grant a group on this server. Most keys work once.	En behörighetsnyckel kan ge dig en grupp på servern. De flesta nycklar fungerar en gång.
+A server address is required	Ange en serveradress
+A time alone sets the next occurrence.	Anger du bara ett klockslag gäller nästa gång det inträffar.
+A transfer is in progress.	En överföring pågår.
+About	Om
+Absolute path	Fullständig sökväg
+Accent	Accentfärg
+Accepted later	Godkänt i efterhand
+Access	Åtkomst
+Across the entire server	På hela servern
+Action accepted.	Åtgärden godkändes.
+Action not confirmed.	Åtgärden är inte bekräftad.
+Action refused.	Åtgärden nekades.
+Action unavailable	Åtgärden är inte tillgänglig
+Active	Aktiv
+Add	Lägg till
+Add bookmark	Lägg till bokmärke
+Add contact or note	Lägg till kontakt eller anteckning
+Add emoji	Lägg till emoji
+Add friend	Lägg till vän
+Add list	Lägg till lista
+Add people from their menu on a server.	Lägg till personer från deras meny på en server.
+Add server	Lägg till server
+Add sound	Lägg till ljud
+Add WAV…	Lägg till WAV…
+Add words	Lägg till ord
+Add {name} to {title}?	Lägga till {name} i {title}?
+Adjust speech volume automatically.	Justera talvolymen automatiskt.
+After	Efter
+Alert output unavailable.	Aviseringsljud är inte tillgängligt.
+Alert settings full. Reset another channel first.	Aviseringslistan är full. Återställ en annan kanal först.
+alerts quiet keywords desktop channel do not disturb	aviseringar tyst nyckelord skrivbord kanal stör ej
+All	Alla
+All channels	Alla kanaler
+All except blocked	Alla utom blockerade
+All off	Allt av
+all servers	alla servrar
+All shortcuts	Alla kortkommandon
+All {number} messages	Alla {number} meddelanden
+All {total} {ascii_lower_str}	Alla {total} {ascii_lower_str}
+Allow	Tillåt
+Allow in desktop dialog…	Tillåt i skrivbordets dialogruta…
+Allow request…	Tillåt begäran…
+Allow to talk…	Låt prata…
+Allow whispers	Tillåt viskningar
+Allow {name} to talk in {name2}.	Låt {name} prata i {name2}.
+Already in Hyprland settings	Finns redan i Hyprland-inställningarna
+Already in Transfers. Resume or remove it there.	Finns redan under Överföringar. Återuppta eller ta bort den där.
+Also on	Även på
+Always show pictures	Visa alltid bilder
+An invitation includes the password. Share it only with your guests.	Inbjudan innehåller lösenordet. Dela den bara med dina gäster.
+Answer last whisper	Svara på senaste viskning
+App	App
+Appearance	Utseende
+Applause	Applåder
+April	april
+as {name}	som {name}
+Ask a moderator for permission to talk in {name}.	Be en moderator om tillåtelse att prata i {name}.
+Ask first. Others can see you record.	Fråga först. Andra kan se att du spelar in.
+Ask to talk	Be att få prata
+Ask to talk?	Be att få prata?
+Assign	Tilldela
+Assign a key to Talk in your desktop shortcut settings.	Tilldela en tangent för Prata i skrivbordets inställningar för kortkommandon.
+Assign {title} to {name} in {name2}?	Ge {name} gruppen {title} i {name2}?
+At least 10 characters	Minst 10 tecken
+At the top	Högst upp
+Attempt {number} · {reason}	Försök {number} · {reason}
+Audio error · F4	Ljudfel · F4
+Audio unavailable	Ljud är inte tillgängligt
+August	augusti
+Automatic	Automatiskt
+Automatic ({device})	Automatiskt ({device})
+# Presence status
+Away	Borta
+Away message	Frånvaromeddelande
+B	B
+# Return to previous view
+Back	Tillbaka
+Back to chat	Tillbaka till chatten
+Back to files	Tillbaka till filerna
+Back to Inbox	Tillbaka till inkorgen
+Back to reply	Tillbaka till svaret
+Back to results	Tillbaka till resultaten
+Back to review	Tillbaka till granskningen
+Back to servers	Tillbaka till servrarna
+Back to Sounds	Tillbaka till ljuden
+Back to speakers  ‹	Tillbaka till talarna  ‹
+Background noise	Bakgrundsljud
+Backup	Säkerhetskopia
+Backup file	Säkerhetskopia
+Backup password	Lösenord för säkerhetskopian
+Backup saved.	Säkerhetskopian sparades.
+Backups include bookmarks, folders, settings, profiles and contacts. Messages, saved passwords and media files stay on this computer.	Säkerhetskopior innehåller bokmärken, mappar, inställningar, profiler och kontakter. Meddelanden, sparade lösenord och mediefiler stannar på datorn.
+Balance voices before per-person volume.	Jämna ut rösterna innan volymen per person används.
+Ban	Banna
+Ban accepted.	Banningen godkändes.
+Ban lifted.	Banningen hävdes.
+Ban until removed	Banna tills det hävs
+Ban {name}?	Banna {name}?
+Banned from the server	Bannad från servern
+Banner image URL	Bannerbildens URL
+Banner link	Bannerlänk
+Banner unavailable	Bannern är inte tillgänglig
+Bans	Banningar
+Bans and complaints	Banningar och klagomål
+Before	Före
+Behind	Bakom
+Below	Under
+Bind	Bind
+Bind {key} in Hyprland · {command}	Bind {key} i Hyprland · {command}
+# Local contact action
+Block	Blockera
+Blocked	Blockerad
+Bloody TS and Blood use the MIT licence. The licences folder includes the Blood runtime notices, Unicode licence and tsdeclarations notice.	Bloody TS och Blood använder MIT-licensen. Licensmappen innehåller även licenserna för Blood-runtime, Unicode och tsdeclarations.
+Bloody TS needs a text font. Install Liberation Sans or Noto Sans and reopen the app.	Bloody TS behöver ett textteckensnitt. Installera Liberation Sans eller Noto Sans och öppna appen igen.
+Bloody TS {release_version}	Bloody TS {release_version}
+Bloody TS · Channel message	Bloody TS · Kanalmeddelande
+Bloody TS · Mention	Bloody TS · Omnämnande
+Bloody TS · MIC LIVE	Bloody TS · MIKROFONEN ÄR PÅ
+Bloody TS · MIC LIVE · Under 10 s left	Bloody TS · MIKROFONEN ÄR PÅ · Under 10 s kvar
+Bloody TS · Poke	Bloody TS · Petning
+Bloody TS · Private message	Bloody TS · Privat meddelande
+Bloody TS · Reminder	Bloody TS · Påminnelse
+Bloody TS · Server message	Bloody TS · Servermeddelande
+Bloody TS · Voice	Bloody TS · Röst
+# A saved server
+Bookmark	Bokmärke
+Bookmarks	Bokmärken
+Bookmarks changed. Review them again.	Bokmärkena har ändrats. Granska dem igen.
+Bookmarks without a matching imported identity use Bloody TS Default.	Bokmärken utan en matchande importerad identitet använder Bloody TS-standard.
+Bright	Ljus
+Browse	Bläddra
+Browse public servers	Bläddra bland offentliga servrar
+Bubbles	Bubblor
+Busy. Wait for confirmation.	Upptagen. Vänta på bekräftelse.
+Button image URL	Knappbildens URL
+Button link	Knapplänk
+Button tooltip	Knappens tips
+# Administrator who set a ban
+By {name}	Av {name}
+Cancel	Avbryt
+Cancel and switch servers to review.	Avbryt och byt server för att granska.
+Cancel file	Avbryt filen
+Cancel to keep uploading.	Avbryt för att fortsätta ladda upp.
+Cancel · Esc	Avbryt · Esc
+Cancelled	Avbrutet
+Cancelled. Original kept.	Avbrutet. Originalet finns kvar.
+Cannot create Downloads. Choose a different folder.	Det gick inte att skapa Downloads. Välj en annan mapp.
+Cannot open the folder.	Det gick inte att öppna mappen.
+Cannot paste picture. Choose a PNG or JPEG up to 16 MB.	Det gick inte att klistra in bilden. Välj en PNG eller JPEG på högst 16 MB.
+Cannot read directory	Det gick inte att läsa katalogen
+Cannot read partial file.	Det gick inte att läsa den ofullständiga filen.
+Cannot read this backup.	Det gick inte att läsa säkerhetskopian.
+Cannot read this file. Check its permissions.	Det gick inte att läsa filen. Kontrollera behörigheterna.
+Cannot read this picture.	Det gick inte att läsa bilden.
+Cannot restore. Check the file, private keys option and folder permissions.	Det gick inte att återställa. Kontrollera filen, valet för privata nycklar och mappens behörigheter.
+Cannot resume this file.	Det går inte att återuppta filen.
+Cannot run the identity helper.	Det gick inte att köra identitetshjälparen.
+Cannot show this picture. Use a PNG or JPEG up to 16 MB.	Det går inte att visa bilden. Använd en PNG eller JPEG på högst 16 MB.
+Cannot start bloody-ts-helper. Reinstall Bloody TS.	Det gick inte att starta bloody-ts-helper. Installera om Bloody TS.
+Cannot start bloody-ts-transport.	Det gick inte att starta bloody-ts-transport.
+Cannot start the picture upload.	Det gick inte att börja ladda upp bilden.
+Cannot start the transfer helper.	Det gick inte att starta överföringshjälparen.
+Can’t access message storage. Check permissions and disk space.	Meddelandelagringen går inte att komma åt. Kontrollera behörigheter och diskutrymme.
+Can’t read this sound. Choose a short WAV file.	Det gick inte att läsa ljudet. Välj en kort WAV-fil.
+Can’t save chat preferences.	Det gick inte att spara chattinställningarna.
+Can’t stay on top here.	Det går inte att ligga överst här.
+Can’t tell repeated messages apart.	Det går inte att skilja upprepade meddelanden åt.
+Change	Ändra
+Change group	Byt grupp
+Change nickname	Byt smeknamn
+Change reminder	Ändra påminnelse
+Change the audio shortcut for {name} first.	Ändra ljudkortkommandot för {name} först.
+Change time	Ändra tid
+Change time or remove reminder	Ändra tiden eller ta bort påminnelsen
+Changing channel or server stops recording.	Inspelningen stoppas om du byter kanal eller server.
+Channel	Kanal
+Channel #{id}	Kanal #{id}
+Channel access denied	Åtkomst till kanalen nekades
+Channel alerts	Kanalaviseringar
+Channel Commander	Channel Commander
+Channel Commander off.	Channel Commander av.
+Channel Commander on.	Channel Commander på.
+Channel Commanders	Channel Commanders
+Channel created.	Kanalen skapades.
+Channel creator group	Kanalskapargrupp
+Channel deleted.	Kanalen togs bort.
+Channel details	Kanalinformation
+Channel family	Kanalfamilj
+Channel files	Kanalfiler
+Channel full	Kanalen är full
+Channel group	Kanalgrupp
+Channel group changed.	Kanalgruppen ändrades.
+Channel groups	Kanalgrupper
+Channel join	Någon går in i kanalen
+Channel kick accepted.	Utsparkningen från kanalen godkändes.
+Channel leave	Någon lämnar kanalen
+Channel moved.	Kanalen flyttades.
+Channel name	Kanalnamn
+Channel password	Kanallösenord
+Channel password required	Kanalen kräver lösenord
+Channel playback unavailable.	Det går inte att spela upp i kanalen.
+Channel saved.	Kanalen sparades.
+Channel unavailable	Kanalen är inte tillgänglig
+Channel {related}	Kanal {related}
+Channel {room} · {server}	Kanal {room} · {server}
+Channel · {channel}	Kanal · {channel}
+Channel · {name}	Kanal · {name}
+Channels	Kanaler
+Channels changed. Refresh first.	Kanalerna har ändrats. Uppdatera först.
+Channels {count}	Kanaler {count}
+Channels, people and servers	Kanaler, personer och servrar
+Chat	Chatt
+Chat and privacy	Chatt och integritet
+Chat drafts will stay.	Chattutkasten finns kvar.
+Chat preferences changed for this run only.	Chattinställningarna gäller bara tills appen stängs.
+Chat {count_label}	Chatt {count_label}
+Chat · {target}	Chatt · {target}
+Check access and the input device.	Kontrollera åtkomsten och inenheten.
+Check audio devices	Kontrollera ljudenheterna
+Check mic access and the selected device.	Kontrollera mikrofonåtkomsten och den valda enheten.
+Check pending messages and local copies.	Kontrollera väntande meddelanden och lokala kopior.
+Check speakers	Kontrollera högtalarna
+Check the channel password and try again.	Kontrollera kanallösenordet och försök igen.
+Check the destination and draft before replying.	Kontrollera mottagaren och utkastet innan du svarar.
+Check the invitation link.	Kontrollera inbjudningslänken.
+Check the password and backup file. Decryption requires libsodium.	Kontrollera lösenordet och säkerhetskopian. Dekryptering kräver libsodium.
+Check the server address or invitation.	Kontrollera serveradressen eller inbjudan.
+Check the server password and try again.	Kontrollera serverlösenordet och försök igen.
+Check this group’s permissions. New members may gain or lose access.	Kontrollera gruppens behörigheter. Nya medlemmar kan få eller förlora åtkomst.
+Check your destination and draft before adding emoji.	Kontrollera mottagaren och utkastet innan du lägger till emoji.
+Check your microphone	Testa mikrofonen
+Check your name and note.	Kontrollera namnet och anteckningen.
+Check your playback device.	Kontrollera uppspelningsenheten.
+Check your server address.	Kontrollera serveradressen.
+Check your settings and identities before exporting.	Kontrollera inställningarna och identiteterna innan du exporterar.
+Checking desktop shortcuts…	Kontrollerar skrivbordets kortkommandon…
+Checking microphone	Kontrollerar mikrofonen
+Checking upload…	Kontrollerar uppladdningen…
+Choose	Välj
+Choose a channel	Välj en kanal
+Choose a different name.	Välj ett annat namn.
+Choose a duration or use × to end quiet mode.	Välj en tid eller avsluta tyst läge med ×.
+Choose a fixed channel in Shortcuts.	Välj en fast kanal under Kortkommandon.
+Choose a folder with WAV files or drop it here.	Välj en mapp med WAV-filer eller släpp den här.
+Choose a free function key or Ctrl or Alt shortcut.	Välj en ledig funktionstangent eller ett kortkommando med Ctrl eller Alt.
+Choose a free shortcut.	Välj ett ledigt kortkommando.
+Choose a group	Välj en grupp
+Choose a group for {room}	Välj en grupp för {room}
+Choose a local file or enter its full path.	Välj en lokal fil eller ange hela sökvägen.
+Choose a local WAV file.	Välj en lokal WAV-fil.
+Choose a name, key and recipients.	Välj namn, tangent och mottagare.
+Choose a new file in a writable folder.	Välj en ny fil i en skrivbar mapp.
+Choose a new name in this folder.	Välj ett nytt namn i mappen.
+Choose a person	Välj en person
+Choose a picture up to 8 MB.	Välj en bild på högst 8 MB.
+Choose a PNG or JPEG within the size limits.	Välj en PNG eller JPEG inom storleksgränserna.
+Choose a recipient	Välj en mottagare
+Choose a regular file.	Välj en vanlig fil.
+Choose a server group	Välj en servergrupp
+Choose a shortcut in your Server groups.	Välj ett kortkommando under Servergrupper.
+Choose a shortcut with Shift free to move back.	Välj ett kortkommando där Shift är ledigt för att gå bakåt.
+Choose a valid filename.	Välj ett giltigt filnamn.
+Choose an available channel.	Välj en tillgänglig kanal.
+Choose an available identity.	Välj en tillgänglig identitet.
+Choose an earlier After date or a later Before date.	Välj ett tidigare datum för Efter eller ett senare för Före.
+Choose another picture	Välj en annan bild
+Choose file	Välj fil
+Choose file to send	Välj fil att skicka
+Choose how long {name} must stay off the server.	Välj hur länge {name} ska hållas borta från servern.
+Choose local files to share.	Välj lokala filer att dela.
+Choose location	Välj plats
+Choose picture	Välj bild
+Choose Remind me on a message.	Välj Påminn mig på ett meddelande.
+Choose Save message in a message’s menu.	Välj Spara meddelande i meddelandets meny.
+Choose Save to keep the name or Esc to discard.	Välj Spara för att behålla namnet eller Esc för att kasta ändringen.
+Choose Send file to share a file here.	Välj Skicka fil för att dela en fil här.
+Choose Set to keep the time or Esc to discard.	Välj Ställ in för att behålla tiden eller Esc för att kasta ändringen.
+Choose sound folder	Välj ljudmapp
+Choose sound · {clip}	Välj ljud · {clip}
+Choose up to 16 recipients.	Välj högst 16 mottagare.
+Choose WAV sound	Välj WAV-ljud
+Choose what to import…	Välj vad som ska importeras…
+Choose who hears you when you hold a list’s shortcut.	Välj vilka som hör dig när du håller ner listans kortkommando.
+Choose who will hear you.	Välj vilka som ska höra dig.
+Choose your current channel	Välj kanalen du är i
+Classic	Klassisk
+Clean up my voice	Förbättra min röst
+Clear all	Rensa allt
+Clear all filters	Rensa alla filter
+Clear dates	Rensa datum
+Clear search	Rensa sökningen
+Clear selection	Avmarkera allt
+Clear the new password before removing the old one.	Rensa det nya lösenordet innan du tar bort det gamla.
+Clear voices	Tydliga röster
+Click a sound or press its key. Everyone here hears it, including you.	Klicka på ett ljud eller tryck på dess tangent. Alla här hör det, även du.
+Click the field.	Klicka i fältet.
+Click the map or use arrow keys to position this voice.	Klicka på kartan eller använd piltangenterna för att placera rösten.
+Click to stop · {joined}	Klicka för att stoppa · {joined}
+Client identity	Klientidentitet
+clips pads	klipp ljudknappar
+Close	Stäng
+Close Bloody TS?	Stänga Bloody TS?
+Close chat	Stäng chatten
+Close folder	Stäng mappen
+Close search	Stäng sökningen
+Close settings	Stäng inställningarna
+Close · Esc	Stäng · Esc
+Closed	Stängd
+Closing stops the upload.	Uppladdningen stoppas om du stänger.
+Closing stops uploads and discards unsent text.	Om du stänger stoppas uppladdningar och oskickad text försvinner.
+Collapse	Fäll ihop
+Collapse channel	Fäll ihop kanalen
+Collecting	Samlar in
+Colour	Färg
+Compact	Kompakt
+Complaint removed.	Klagomålet togs bort.
+Complaint sent.	Klagomålet skickades.
+Complaints	Klagomål
+Confirm discard	Bekräfta kassering
+Connect	Anslut
+Connect and move voice to	Anslut och flytta rösten till
+Connect to a server to see its channels and people.	Anslut till en server för att se dess kanaler och personer.
+Connect to choose a channel.	Anslut för att välja en kanal.
+Connect to test relay	Anslut till testreläet
+Connect to use keys in other apps.	Anslut för att använda tangenter i andra appar.
+Connect when Bloody TS starts	Anslut när Bloody TS startar
+Connected	Ansluten
+Connected as {name}	Ansluten som {name}
+Connected to test relay	Ansluten till testreläet
+Connected · {name}	Ansluten · {name}
+Connecting	Ansluter
+Connecting to test relay…	Ansluter till testreläet…
+Connecting to {address}…	Ansluter till {address}…
+Connection cancelled.	Anslutningen avbröts.
+Connection lost	Anslutningen bröts
+Connection lost · Drafts kept	Anslutningen bröts · Utkasten sparade
+Connection lost · Drafts kept in Review	Anslutningen bröts · Utkasten finns under Granska
+Connection quality	Anslutningskvalitet
+Connection timed out.	Anslutningen tog för lång tid.
+Connection timeout	Tidsgräns för anslutning
+Connection to the server lost	Anslutningen till servern bröts
+Contact	Kontakt
+Contact actions	Kontaktåtgärder
+Contact changed. Open it again.	Kontakten har ändrats. Öppna den igen.
+Contact options	Kontaktalternativ
+Contacts	Kontakter
+Contacts and notes stay on this computer.	Kontakter och anteckningar stannar på datorn.
+Contacts for this identity	Kontakter för den här identiteten
+Contacts updated.	Kontakterna uppdaterades.
+Context	Sammanhang
+Copied	Kopierat
+Copied message.	Meddelandet kopierades.
+Copied. No personal data included.	Kopierat. Innehåller inga personuppgifter.
+Copies the group permissions without adding members.	Kopierar gruppens behörigheter utan att lägga till medlemmar.
+Copy	Kopiera
+Copy address	Kopiera adress
+Copy all	Kopiera allt
+Copy binding · Ctrl+C	Kopiera bindning · Ctrl+C
+Copy bottom message   Ctrl+C	Kopiera nedersta meddelandet   Ctrl+C
+Copy channel link	Kopiera kanallänk
+Copy current	Kopiera aktuell
+Copy details	Kopiera information
+Copy details for a bug report	Kopiera information för en felrapport
+Copy failed	Kopieringen misslyckades
+Copy full ID	Kopiera hela ID:t
+Copy group	Kopiera grupp
+Copy invite link	Kopiera inbjudningslänk
+Copy kept in {chord_label} until you close.	Kopian finns i {chord_label} tills du stänger.
+Copy key	Kopiera nyckel
+Copy link	Kopiera länk
+Copy text	Kopiera text
+Could not connect	Det gick inte att ansluta
+Could not copy. Refresh the list.	Det gick inte att kopiera. Uppdatera listan.
+Could not disconnect. Try again.	Det gick inte att koppla från. Försök igen.
+Could not load a PNG or JPEG up to 2 MB.	Det gick inte att läsa in bilden. Använd en PNG eller JPEG på högst 2 MB.
+Could not load contacts. Saved blocks are unavailable.	Det gick inte att läsa in kontakterna. Sparade blockeringar är inte tillgängliga.
+Could not open link. Copy it instead.	Det gick inte att öppna länken. Kopiera den i stället.
+Could not open {folder}	Det gick inte att öppna {folder}
+Could not prepare this picture.	Det gick inte att förbereda bilden.
+Could not read voice profiles.	Det gick inte att läsa röstprofilerna.
+Could not save alerts.	Det gick inte att spara aviseringarna.
+Could not save appearance.	Det gick inte att spara utseendet.
+Could not save contacts. Changes apply only until you quit.	Det gick inte att spara kontakterna. Ändringarna gäller bara tills du avslutar.
+Could not save reminders. Check local storage.	Det gick inte att spara påminnelserna. Kontrollera den lokala lagringen.
+Could not save servers or identities.	Det gick inte att spara servrar eller identiteter.
+Could not save shortcuts.	Det gick inte att spara kortkommandona.
+Could not save the password privately.	Det gick inte att spara lösenordet säkert.
+Could not save voice profiles.	Det gick inte att spara röstprofilerna.
+Could not save voice settings.	Det gick inte att spara röstinställningarna.
+Could not save your identity list.	Det gick inte att spara identitetslistan.
+Could not send the request.	Det gick inte att skicka begäran.
+Could not update Hyprland · Check your config	Det gick inte att uppdatera Hyprland · Kontrollera din konfiguration
+Couldn’t read messages on this computer	Det gick inte att läsa meddelanden på datorn
+Country	Land
+Create	Skapa
+Create a backup	Skapa en säkerhetskopia
+Create a list	Skapa en lista
+Create a one-use key granting {name}?	Skapa en engångsnyckel som ger {name}?
+Create a single-use key for a group	Skapa en engångsnyckel till en grupp
+Create channel	Skapa kanal
+Create folder	Skapa mapp
+Create group	Skapa grupp
+Create sub-channel…	Skapa underkanal…
+Creating	Skapar
+Ctrl+R   Reconnect	Ctrl+R   Återanslut
+current channel	aktuell kanal
+Current channel	Aktuell kanal
+Custom	Anpassad
+Cut	Klipp ut
+Cyan	Cyan
+Dark	Mörkt
+December	december
+# Standard interface size
+Default	Standard
+Default already has a bookmark for {name}.	Standard har redan ett bokmärke för {name}.
+Default groups	Standardgrupper
+Delete	Ta bort
+Delete a list before adding another.	Ta bort en lista innan du lägger till en ny.
+Delete channel	Ta bort kanal
+Delete channel?	Ta bort kanalen?
+Delete everything	Ta bort allt
+Delete everything kept	Ta bort allt som sparats
+Delete group	Ta bort grupp
+Delete history older than 7 days?	Ta bort historik äldre än 7 dagar?
+Delete history, saves and reminders?	Ta bort historik, sparade meddelanden och påminnelser?
+Delete identity	Ta bort identitet
+Delete {current}?	Ta bort {current}?
+Delete {name} from this channel?	Ta bort {name} från den här kanalen?
+Delete {name}? The server will refuse if someone is still in the channel.	Ta bort {name}? Servern nekar om någon fortfarande är i kanalen.
+Delete “{title}” from this server?	Ta bort ”{title}” från den här servern?
+Deleted	Borttaget
+Deleting a group cannot be undone. You or other members may lose access to this server.	Det går inte att ångra att en grupp tas bort. Du eller andra medlemmar kan förlora åtkomsten till servern.
+Delivery unconfirmed. Check the original message.	Leveransen är inte bekräftad. Kontrollera originalmeddelandet.
+Delivery unknown	Okänt om det kom fram
+Delivery unknown. Check before retrying.	Okänt om det kom fram. Kontrollera innan du försöker igen.
+Denoise	Brusreducering
+Describe what happened.	Beskriv vad som hände.
+Description	Beskrivning
+Desktop	Skrivbord
+Desktop alerts	Skrivbordsaviseringar
+Desktop alerts appear when the window is in the background.	Skrivbordsaviseringar visas när fönstret är i bakgrunden.
+Desktop did not assign this key	Skrivbordet tilldelade inte den här tangenten
+Desktop microphone live	Skrivbordsmikrofonen är på
+Desktop permission refused	Skrivbordet nekade tillåtelse
+Desktop shortcut request failed	Begäran om kortkommando på skrivbordet misslyckades
+Desktop shortcut service unavailable	Skrivbordets kortkommandotjänst är inte tillgänglig
+Desktop shortcuts unsupported	Skrivbordet stöder inte kortkommandon
+Destination unavailable.	Mottagaren är inte tillgänglig.
+Destination unavailable. Draft kept.	Mottagaren är inte tillgänglig. Utkastet sparat.
+Destination unknown · Copy to use this text	Okänd mottagare · Kopiera för att använda texten
+Destination · {name}	Till · {name}
+Details include version, platform, interface size and protocol.	Informationen omfattar version, plattform, gränssnittsstorlek och protokoll.
+Details requested.	Information begärd.
+Devices	Enheter
+Dialog and disconnect	Dialogruta och koppla från
+Direct	Privat
+Direct   /   {recipient}	Privat   /   {recipient}
+Direct unavailable	Privat chatt är inte tillgänglig
+Discard	Kasta
+Discard all	Kasta allt
+Discard all held text?	Kasta all väntande text?
+Discard and close	Kasta och stäng
+Discard changes?	Kasta ändringarna?
+Discard copy?	Kasta kopian?
+Discard draft?	Kasta utkastet?
+Discard everything and close?	Kasta allt och stäng?
+Discard held text?	Kasta väntande text?
+Discard message?	Kasta meddelandet?
+Discard text?	Kasta texten?
+Disconnect	Koppla från
+Disconnect all servers and finish your drafts before restoring.	Koppla från alla servrar och gör klart dina utkast innan du återställer.
+Disconnect before removing this server.	Koppla från innan du tar bort servern.
+Disconnect from {name} before switching bookmarks.	Koppla från {name} innan du byter bokmärke.
+Disconnected	Frånkopplad
+Disconnected · Drafts kept here	Frånkopplad · Utkasten finns kvar här
+Disconnected. Delivery unknown.	Frånkopplad. Okänt om det kom fram.
+Disconnected. Draft kept.	Frånkopplad. Utkastet sparat.
+Disconnected. Drafts are in Review.	Frånkopplad. Utkasten finns under Granska.
+Disconnecting	Kopplar från
+Dismiss	Stäng
+Dismiss all	Stäng alla
+Display name	Visningsnamn
+Do not disturb	Stör ej
+Do not disturb is on.	Stör ej är på.
+Do not disturb silences sounds and desktop alerts.	Stör ej tystar ljud och skrivbordsaviseringar.
+Do not disturb until {stamp}	Stör ej till {stamp}
+Done	Klart
+# Group action result. The first number counts successes.
+Done · {done} of {total}	Klart · {done} av {total}
+Double knock	Dubbel knackning
+Down	Ned
+Download	Ladda ner
+Downloading {name}	Laddar ner {name}
+Downloads resume where they stopped. Uploads restart.	Nedladdningar fortsätter där de slutade. Uppladdningar börjar om.
+Draft	Utkast
+Draft storage full	Utkastlagringen är full
+Draft storage full. Edit rejected.	Utkastlagringen är full. Ändringen avvisades.
+Draft · {position} of {count} · {address}	Utkast · {position} av {count} · {address}
+Drafts and handled copies will be lost.	Utkast och hanterade kopior försvinner.
+Drafts stay on this device.	Utkasten stannar på den här enheten.
+Drag to move · Scroll to zoom	Dra för att flytta · Scrolla för att zooma
+Drop a picture here or paste with Ctrl+V.	Släpp en bild här eller klistra in med Ctrl+V.
+Due · {date}	Dags · {date}
+Each identity has its own contacts and messages. Keep exported keys private.	Varje identitet har egna kontakter och meddelanden. Håll exporterade nycklar privata.
+Each person receives a private message.	Varje person får ett privat meddelande.
+Earlier chat. Esc opens Channels.	Tidigare chatt. Esc öppnar Kanaler.
+Earlier messages	Tidigare meddelanden
+Earlier {origin}	Tidigare {origin}
+Earlier {origin} #{number}	Tidigare {origin} #{number}
+Earlier {origin} · Channel	Tidigare {origin} · Kanal
+Earlier {origin} · Server	Tidigare {origin} · Server
+Edit	Redigera
+Edit bookmark	Redigera bokmärke
+Edit channel	Redigera kanal
+Edit contact and note	Redigera kontakt och anteckning
+Edit contact…	Redigera kontakt…
+Edit direct rules	Redigera direkta regler
+Edit filename	Redigera filnamn
+Edit folder…	Redigera mapp…
+Edit message	Redigera meddelande
+Edit refused. Maximum 8192 bytes.	Ändringen nekades. Högst 8192 byte.
+Edit {server_title}	Redigera {server_title}
+Emoji does not fit in the draft.	Emojin får inte plats i utkastet.
+Emoji usage could not be saved.	Det gick inte att spara emojianvändningen.
+Empty rooms	Tomma kanaler
+Enable microphone	Slå på mikrofonen
+Enable sound	Slå på ljudet
+Ends {visit_time}, {stamp}	Slutar {visit_time}, {stamp}
+Enter   Review original	Enter   Granska originalet
+Enter   Send	Enter   Skicka
+Enter   Send    Shift+Enter   New line	Enter   Skicka    Shift+Enter   Ny rad
+Enter   Send    Shift+Enter   New line    Ctrl+U   Review	Enter   Skicka    Shift+Enter   Ny rad    Ctrl+U   Granska
+Enter a backup password of at least 10 characters.	Ange ett lösenord på minst 10 tecken för säkerhetskopian.
+Enter a channel name up to 40 bytes.	Ange ett kanalnamn på högst 40 byte.
+Enter a description up to 128 bytes.	Ange en beskrivning på högst 128 byte.
+Enter a display name up to 64 bytes.	Ange ett visningsnamn på högst 64 byte.
+Enter a file name without slashes.	Ange ett filnamn utan snedstreck.
+Enter a folder name.	Ange ett mappnamn.
+Enter a full path	Ange en fullständig sökväg
+Enter a full path ending in .wav.	Ange en fullständig sökväg som slutar på .wav.
+Enter a group name up to 30 bytes.	Ange ett gruppnamn på högst 30 byte.
+Enter a message.	Skriv ett meddelande.
+Enter a password up to 64 bytes.	Ange ett lösenord på högst 64 byte.
+Enter a password.	Ange ett lösenord.
+Enter a server address, such as ts.example.com or 192.0.2.1:9987.	Ange en serveradress, till exempel ts.example.com eller 192.0.2.1:9987.
+Enter a server name up to 64 bytes.	Ange ett servernamn på högst 64 byte.
+Enter a server name.	Ange ett servernamn.
+Enter a short identity name.	Ange ett kort identitetsnamn.
+Enter a short profile name.	Ange ett kort profilnamn.
+Enter a subject up to 128 bytes and a message up to 1024 bytes.	Ange ett ämne på högst 128 byte och ett meddelande på högst 1024 byte.
+Enter a valid value.	Ange ett giltigt värde.
+Enter a whole number from 1 to 65535.	Ange ett heltal från 1 till 65535.
+Enter a whole number from −2147483648 to 2147483647.	Ange ett heltal från −2147483648 till 2147483647.
+Enter a whole number.	Ange ett heltal.
+Enter again	Ange igen
+Enter chats   Ctrl+Enter details	Enter chattar   Ctrl+Enter information
+Enter opens   Ctrl+Enter joins	Enter öppnar   Ctrl+Enter går in
+Enter opens conversation	Enter öppnar konversationen
+Enter opens message	Enter öppnar meddelandet
+Enter opens server	Enter öppnar servern
+Enter searches messages	Enter söker i meddelanden
+Enter sends files	Enter skickar filer
+Enter shows person	Enter visar personen
+Enter the full path to a file.	Ange hela sökvägen till en fil.
+Enter the full path, including a filename.	Ange hela sökvägen med filnamn.
+Enter the original password	Ange det ursprungliga lösenordet
+Enter to change a shortcut	Enter för att ändra ett kortkommando
+Enter valid text.	Ange giltig text.
+Entire server	Hela servern
+Equaliser	Equalizer
+Esc to leave chat input · Hold {key} in this window	Esc för att lämna chattfältet · Håll {key} i det här fönstret
+Esc to show again	Esc för att visa igen
+Esc to stop · Mic off	Esc för att stoppa · Mikrofon av
+Esc to type	Esc för att skriva
+Even out loud and quiet	Jämna ut högt och lågt
+Even out voices	Jämna ut röster
+Everyone	Alla
+Everyone here can read your message.	Alla här kan läsa ditt meddelande.
+Everyone in this channel can read this	Alla i kanalen kan läsa det här
+Everyone on this server	Alla på servern
+Everyone on this server can read this	Alla på servern kan läsa det här
+Everything	Allt
+Expand	Fäll ut
+Expand channel	Fäll ut kanalen
+Experimental · Reduce speaker feedback.	Experimentellt · Minska rundgång från högtalare.
+Expiry unknown	Okänt slutdatum
+Explore offline sample	Utforska offlineexempel
+Explore rooms and write a local draft. Nothing is sent. Back or Esc returns here.	Utforska kanaler och skriv ett lokalt utkast. Ingenting skickas. Tillbaka eller Esc tar dig hit igen.
+Explore TeamSpeak test servers.	Utforska TeamSpeaks testservrar.
+Export	Exportera
+Export backup	Exportera säkerhetskopia
+Export identity	Exportera identitet
+export restore	exportera återställ
+Exported. Keep the file private.	Exporterad. Håll filen privat.
+Extra text not held. {keys}	Extra text sparades inte. {keys}
+F1 on a person · Volume and mute	F1 på en person · Volym och ljud av
+Faces	Ansikten
+Failed	Misslyckades
+Family limit	Gräns med underkanaler
+Favorites	Favoriter
+February	februari
+Fewer options	Färre alternativ
+File not found. Check the full path.	Filen hittades inte. Kontrollera hela sökvägen.
+File picker unavailable. Type or paste a path.	Filväljaren är inte tillgänglig. Skriv eller klistra in en sökväg.
+File picker unavailable. Use built-in sounds.	Filväljaren är inte tillgänglig. Använd de inbyggda ljuden.
+File removed	Filen togs bort
+File transfers	Filöverföringar
+File unavailable.	Filen är inte tillgänglig.
+Filename	Filnamn
+Files in {title}	Filer i {title}
+Files removed	Filerna togs bort
+Files unavailable	Filerna är inte tillgängliga
+Fill in readable passwords at the next sign-in	Fyll i läsbara lösenord vid nästa inloggning
+Filter by person	Filtrera efter person
+Filter servers	Filtrera servrar
+Find	Hitta
+Find a setting	Hitta en inställning
+Find an emoji	Hitta en emoji
+Find by name or address	Sök på namn eller adress
+Find by name or ID	Sök på namn eller ID
+Find in saved messages	Sök i sparade meddelanden
+Find people and channels	Hitta personer och kanaler
+Find someone	Hitta någon
+Finish the current action and choose a bookmark again.	Slutför den pågående åtgärden och välj ett bokmärke igen.
+Finish typing first	Skriv klart först
+Finish your drafts and disconnect before changing identity.	Gör klart dina utkast och koppla från innan du byter identitet.
+Finish your drafts and disconnect first.	Gör klart dina utkast och koppla från först.
+Finish your drafts before changing identity.	Gör klart dina utkast innan du byter identitet.
+Flat	Neutral
+Folder	Mapp
+Folder created.	Mappen skapades.
+Folder name	Mappnamn
+Follow	Följ
+Food	Mat
+For	Varaktighet
+For Arabic text, install Noto Sans Arabic and reopen the app.	För arabisk text, installera Noto Sans Arabic och öppna appen igen.
+For example, Headset	Till exempel Headset
+Forget	Glöm
+Forget contact…	Glöm kontakt…
+Forget this contact? This also removes the local name, note and any block.	Glömma kontakten? Då försvinner även det lokala namnet, anteckningen och eventuell blockering.
+Formatting exceeds 1024 bytes. Shorten to send.	Formateringen överskrider 1024 byte. Korta ner för att skicka.
+Found {bookmarks} and {identities}	Hittade {bookmarks} och {identities}
+Found {count} items @one	Hittade {count} objekt
+Found {count} items @other	Hittade {count} objekt
+Found {items}	Hittade {items}
+Friday rehearsal	Fredagsrep
+Friend	Vän
+Friends	Vänner
+Friends only	Bara vänner
+From	Från
+From a person	Från en person
+From TeamSpeak 3	Från TeamSpeak 3
+# Who filed a complaint
+From {name}	Från {name}
+From {name} · {date}, {time}	Från {name} · {date}, {time}
+From {sender_label}	Från {sender_label}
+Front	Framför
+Full path	Fullständig sökväg
+GB	GB
+Give a reason	Ange en orsak
+Give permission to talk?	Ge tillåtelse att prata?
+Global key	Global tangent
+Go to message	Gå till meddelandet
+Go to original message	Gå till originalmeddelandet
+Go to servers	Gå till servrarna
+Good	Bra
+Group changed. Choose a group again.	Gruppen har ändrats. Välj en grupp igen.
+Group copied.	Gruppen kopierades.
+Group created.	Gruppen skapades.
+Group deleted.	Gruppen togs bort.
+Group name	Gruppnamn
+Group renamed.	Gruppen bytte namn.
+Group shortcut assigned	Gruppens kortkommando tilldelat
+Group shortcut removed	Gruppens kortkommando borttaget
+Group whisper	Gruppviskning
+Groups	Grupper
+Groups and permissions	Grupper och behörigheter
+Groups for {name}	Grupper för {name}
+Guest password	Gästlösenord
+Guest password created.	Gästlösenordet skapades.
+Guest password removed.	Gästlösenordet togs bort.
+Guest passwords	Gästlösenord
+Guest passwords are no longer available.	Gästlösenord är inte längre tillgängliga.
+Handle	Hantera
+Handle this to clear the warning.	Hantera det här för att ta bort varningen.
+Handle this to write again.	Hantera det här för att kunna skriva igen.
+Handled copies are deleted on close.	Hanterade kopior tas bort när du stänger.
+Handled locally	Hanterat lokalt
+Has	Med
+Has link	Har länk
+Hear myself	Hör mig själv
+Hear · {server_title_for}	Lyssna · {server_title_for}
+Held text	Väntande text
+Held text full. Extra text not kept.	Väntande text är full. Extra text sparades inte.
+Held text full. Extra text not kept. {keys}	Väntande text är full. Extra text sparades inte. {keys}
+Held text {count}	Väntande text {count}
+Held text · {keys}	Väntande text · {keys}
+Held {keys}	Väntar {keys}
+Held · {held}	Pausad · {held}
+Held. Esc to continue.	Texten väntar. Esc för att fortsätta.
+HH:MM or YYYY-MM-DD HH:MM	HH:MM eller YYYY-MM-DD HH:MM
+Hidden	Dold
+Hide banner	Dölj banner
+Hide now	Dölj nu
+Hide private details	Dölj privata uppgifter
+History is off. Only messages from this session are available.	Historiken är av. Bara meddelanden från den här sessionen är tillgängliga.
+history messages typing reactions hide	historik meddelanden skriver reaktioner dölj
+History unavailable. Install SQLite 3 and restart.	Historiken är inte tillgänglig. Installera SQLite 3 och starta om.
+History · {history}    Saved · {saved}    Reminders · {reminders}	Historik · {history}    Sparade · {saved}    Påminnelser · {reminders}
+Hold a key while you speak	Håll ner en tangent medan du pratar
+Hold to mute	Håll för att tysta
+Hold {binding}	Håll {binding}
+Hold {key} to talk from other windows.	Håll {key} för att prata från andra fönster.
+Hold {key} to talk · All windows	Håll {key} för att prata · Alla fönster
+Hold {key} to talk · Focused window only	Håll {key} för att prata · Bara i aktivt fönster
+# Server list
+Home	Hem
+Host message	Värdmeddelande
+How you talk	Så pratar du
+ID · {id}	ID · {id}
+Identities	Identiteter
+# TeamSpeak identity
+Identity	Identitet
+Identity list full.	Identitetslistan är full.
+Identity name	Identitetsnamn
+Identity operation timed out. Check the file before retrying.	Identitetsåtgärden tog för lång tid. Kontrollera filen innan du försöker igen.
+Identity options	Identitetsalternativ
+Identity unavailable	Identiteten är inte tillgänglig
+Identity unavailable. Edit this bookmark.	Identiteten är inte tillgänglig. Redigera bokmärket.
+Idle	Inaktiv
+Import	Importera
+Import folder	Importera mapp
+Import from TeamSpeak 3	Importera från TeamSpeak 3
+Import identity	Importera identitet
+Import WAV folder	Importera WAV-mapp
+Imported {count} items from TeamSpeak 3. @one	Importerade {count} objekt från TeamSpeak 3.
+Imported {count} items from TeamSpeak 3. @other	Importerade {count} objekt från TeamSpeak 3.
+Imported · {done}    Skipped · {skipped} (duplicates or unavailable)	Importerade · {done}    Överhoppade · {skipped} (dubbletter eller otillgängliga)
+In	I
+In 1 hour	Om 1 timme
+In 10 minutes	Om 10 minuter
+In a conversation	I en konversation
+In a dialog	I en dialogruta
+In chat, hold the list key to whisper.	Håll ner listans tangent i chatten för att viska.
+In other apps	I andra appar
+In server chat	I serverchatten
+In your channel	I din kanal
+In {room}	I {room}
+in {room}	i {room}
+In-app alerts only	Bara aviseringar i appen
+Inbox	Inkorg
+Inbox · {due} due	Inkorg · {due} att göra
+Include my sent voice	Ta med min skickade röst
+Include private keys	Ta med privata nycklar
+Incorrect password. Try again or ask an administrator for the password.	Fel lösenord. Försök igen eller be en administratör om lösenordet.
+Input during focus change. Copy to use it.	Skrivet vid fönsterbyte. Kopiera för att använda det.
+Input too large. Draft unchanged.	Texten är för lång. Utkastet är oförändrat.
+Inside	Inuti
+Install libsodium to protect private keys.	Installera libsodium för att skydda privata nycklar.
+Interface settings	Gränssnittsinställningar
+Interface size	Gränssnittsstorlek
+Invalid backup.	Ogiltig säkerhetskopia.
+Invalid directory	Ogiltig katalog
+Invalid measurements	Ogiltiga mätvärden
+Invalid message	Ogiltigt meddelande
+Invalid or duplicate identity	Ogiltig identitet eller dubblett
+Invalid or duplicate server	Ogiltig server eller dubblett
+Invalid page	Ogiltig sida
+Invalid session	Ogiltig session
+Invitation copied. Share it privately.	Inbjudan kopierades. Dela den privat.
+Invitation queued · Waiting: {count}	Inbjudan i kö · Väntar: {count}
+Invitation {invite_index} of {invite_total}	Inbjudan {invite_index} av {invite_total}
+It may still have arrived.	Det kan ändå ha kommit fram.
+I’ll meet you in the lobby.	Vi ses i lobbyn.
+January	januari
+# Enter a voice channel
+Join	Gå in
+Join a channel to share files.	Gå in i en kanal för att dela filer.
+Join a server to add friends from their menus.	Anslut till en server för att lägga till vänner från deras menyer.
+Join a server to make a whisper list.	Anslut till en server för att skapa en visklista.
+Join a TeamSpeak 3 server.	Anslut till en TeamSpeak 3-server.
+Join a voice channel to play sounds.	Gå in i en röstkanal för att spela upp ljud.
+Join before sending	Gå in innan du skickar
+Join channel	Gå in i kanalen
+Join fixed channel	Gå in i fast kanal
+Join next channel	Gå in i nästa kanal
+Join not confirmed.	Kanalbytet är inte bekräftat.
+Join or leave chosen group	Gå med i eller lämna vald grupp
+Join previous channel	Gå in i föregående kanal
+Join the original channel first.	Gå in i den ursprungliga kanalen först.
+Join this channel first.	Gå in i den här kanalen först.
+Join to send	Gå in för att skicka
+Join to send · To	Gå in för att skicka · Till
+Join {channel_title} to read and write here	Gå in i {channel_title} för att läsa och skriva här
+Join {title}	Gå in i {title}
+Is	Är
+Joined	I kanalen
+Joined the server	Anslöt till servern
+Joined   {joined}	Inne   {joined}
+Joined room	Inne i kanalen
+Joined room unavailable	Kanalen du är i är inte tillgänglig
+Joining	Går in
+Joins	Går in
+July	juli
+June	juni
+KB	KB
+Keep	Behåll
+Keep 7 days	Behåll i 7 dagar
+Keep current password	Behåll nuvarande lösenord
+Keep editing	Fortsätt redigera
+Keep hidden	Fortsätt dölja
+Keep in bookmarks	Behåll i bokmärken
+Keep leaves the original in Review.	Om du väljer Behåll finns originalet kvar under Granska.
+Keep listening here	Fortsätt lyssna här
+Keep messages after closing	Behåll meddelanden efter stängning
+Keep running in the bar when closed	Fortsätt köra i fältet efter stängning
+Keep the mic open after release	Håll mikrofonen öppen efter släpp
+Keep them for	Behåll dem i
+Keep your current choices for saving messages and how long to keep them.	Behåll dina nuvarande val för att spara meddelanden och hur länge de sparas.
+Keep your password safe. It can’t be recovered.	Förvara lösenordet säkert. Det går inte att återställa.
+Kept in {origin}	Sparat i {origin}
+Kept on {title} until deleted.	Finns kvar på {title} tills det tas bort.
+# Keyboard binding
+Key	Tangent
+Key already in use	Tangenten används redan
+Key copied. Share it privately.	Nyckeln kopierades. Dela den privat.
+Key created.	Nyckeln skapades.
+Key or side button…	Tangent eller sidoknapp…
+Key removed.	Nyckeln togs bort.
+keyboard keys bindings hotkeys	tangentbord tangenter bindningar snabbtangenter
+Keys	Tangenter
+Keys work only in Bloody TS.	Tangenterna fungerar bara i Bloody TS.
+Keywords	Nyckelord
+Kick	Sparka
+Kick from channel…	Sparka från kanalen…
+Kick from server…	Sparka från servern…
+Kick selection ({count})	Sparka valda ({count})
+Kick {name} from channel?	Sparka {name} från kanalen?
+Kick {name} from server?	Sparka {name} från servern?
+Kicked from channel	Utsparkad från kanalen
+Kicked from server	Utsparkad från servern
+Kicks	Utsparkningar
+Kind	Typ
+Language	Språk
+language theme size text compact motion window font	språk tema storlek text kompakt rörelse fönster teckensnitt
+Last joined	Senast ansluten
+Last messages	Senaste meddelanden
+Last minute	Senaste minuten
+Last visit	Senaste besök
+Last week	Senaste veckan
+Late press ignored. Press Enter again.	För sent tryck ignorerades. Tryck på Enter igen.
+Latest	Senaste
+Latest   Ctrl+J	Senaste   Ctrl+J
+Latest message	Senaste meddelandet
+Leave offline message	Lämna offlinemeddelande
+Leave unchanged	Lämna oförändrat
+Leave {voice_host}	Lämna {voice_host}
+Leaves	Lämnar
+Left	Vänster
+Left the server	Lämnade servern
+Left {voice_host}	Lämnade {voice_host}
+Less bass	Mindre bas
+Let others see when I’m typing	Låt andra se när jag skriver
+Lift ban	Häv banning
+Lift the ban on {title}?	Häva banningen av {title}?
+Light	Ljust
+Limit	Gräns
+Limit 8192 bytes	Högst 8192 byte
+Limit reached. Reset another person first.	Gränsen är nådd. Återställ en annan person först.
+Lines {range}	Rader {range}
+Link	Länk
+Links	Länkar
+Links must start with https:// or http://.	Länkar måste börja med https:// eller http://.
+List changed. Choose the entry again.	Listan har ändrats. Välj posten igen.
+List name	Listnamn
+List name and shortcut	Listnamn och kortkommando
+List storage full. Clear a list first.	Listlagringen är full. Töm en lista först.
+List {number}	Lista {number}
+Listen only · Moderated channel	Bara lyssna · Modererad kanal
+Listen to {name}	Lyssna på {name}
+Listeners	Lyssnare
+# Settings heading or page name. Use a noun, not an activity in progress.
+Listening (heading)	Lyssning
+# Current listening status in the voice dock.
+Listening	Lyssnar
+Listening to {name}	Lyssnar på {name}
+lists recipients	listor mottagare
+Loading	Läser in
+Loading banner	Läser in bannern
+Loading files	Läser in filer
+Loading picture	Läser in bilden
+Local chat	Lokal chatt
+Local draft	Lokalt utkast
+Local draft only	Bara ett lokalt utkast
+Local draft only · Nothing sent	Bara ett lokalt utkast · Inget skickat
+Local draft · {channel_title}	Lokalt utkast · {channel_title}
+Local only	Bara lokalt
+Local relay	Lokalt relä
+Local test · Mic off	Lokalt test · Mikrofon av
+Local tests only.	Bara lokala tester.
+Local time · {reminder_label}	Lokal tid · {reminder_label}
+Lock	Lås
+Login nickname	Smeknamn vid inloggning
+Louder	Högre
+Lowering the limit may prevent people from reconnecting.	Om du sänker gränsen kan personer hindras från att återansluta.
+Manage	Hantera
+March	mars
+Mark all read	Markera allt som läst
+Mark as read	Markera som läst
+Mark handled	Markera som hanterat
+Mark handled?	Markera som hanterat?
+Mark mentions read	Markera omnämnanden som lästa
+Mark this conversation read	Markera konversationen som läst
+Mark unread from here	Markera som oläst härifrån
+Marked as read.	Markerat som läst.
+Maximum people	Högsta antal personer
+May	maj
+MB	MB
+Measuring	Mäter
+Measuring voice…	Mäter rösten…
+Mentions	Omnämnanden
+Mentions includes private messages and pokes.	Omnämnanden omfattar även privata meddelanden och petningar.
+Menu	Meny
+Message	Meddelande
+Message actions	Meddelandeåtgärder
+Message deleted.	Meddelandet togs bort.
+Message history	Meddelandehistorik
+Message history unavailable	Meddelandehistoriken är inte tillgänglig
+Message on {name}	Meddelande på {name}
+Message previews	Förhandsvisning av meddelanden
+Message privately	Skicka privat meddelande
+Message saved on this computer.	Meddelandet sparades på datorn.
+Message selected…	Skicka meddelande till valda…
+Message selection ({count})	Skicka meddelande till valda ({count})
+Message spacing	Avstånd mellan meddelanden
+Message text · {size} px	Meddelandetext · {size} px
+Message unavailable.	Meddelandet är inte tillgängligt.
+Message {recipient_label}	Skriv till {recipient_label}
+Message {recipient_label} privately	Skriv privat till {recipient_label}
+Messages	Meddelanden
+Mic	Mikrofon
+Mic closed · Press again	Mikrofonen stängd · Tryck igen
+Mic closed. Press again to talk.	Mikrofonen stängd. Tryck igen för att prata.
+Mic closes in under 10 seconds. Release and press again.	Mikrofonen stängs om mindre än 10 sekunder. Släpp och tryck igen.
+Mic live	Mikrofonen är på
+Mic live · Desktop	Mikrofonen är på · Skrivbord
+Mic live · Release to stop	Mikrofonen är på · Släpp för att stoppa
+Mic live · Under 10 s	Mikrofonen är på · Under 10 s
+Mic live · Under 10 s left · Release and press again	Mikrofonen är på · Under 10 s kvar · Släpp och tryck igen
+Mic live · Voice activation stays on in the background	Mikrofonen är på · Röstaktivering fortsätter i bakgrunden
+Mic may resume · {chord_label} to mute	Mikrofonen kan slås på igen · {chord_label} för att tysta
+Mic off	Mikrofon av
+Mic off · F2 mic  F3 sound  F4 settings	Mikrofon av · F2 mikrofon  F3 ljud  F4 inställningar
+Mic off · F2 microphone   F3 sound   F4 voice settings	Mikrofon av · F2 mikrofon   F3 ljud   F4 röstinställningar
+Mic on	Mikrofon på
+Mic paused	Mik. pausad
+Mic · {owner}	Mikrofon · {owner}
+Microphone	Mikrofon
+Microphone check paused	Mikrofontestet pausat
+Microphone level	Mikrofonnivå
+microphone mic speakers device volume noise echo input output push to talk activation release key	mikrofon mick högtalare enhet volym brus eko ingång utgång push-to-talk aktivering släpp tangent
+Microphone unavailable	Mikrofonen är inte tillgänglig
+More	Mer
+More actions	Fler åtgärder
+More details	Mer information
+More options	Fler alternativ
+Move	Flytta
+Move accepted.	Flytten godkändes.
+Move between areas	Gå mellan områden
+Move channel	Flytta kanal
+Move down	Flytta ner
+Move selected…	Flytta valda…
+Move selection ({count})	Flytta valda ({count})
+Move server down	Flytta ner servern
+Move server up	Flytta upp servern
+Move the files from {name} or return there first.	Flytta filerna från {name} eller gå tillbaka dit först.
+Move to channel…	Flytta till kanal…
+Move to {name}	Flytta till {name}
+Move up	Flytta upp
+Move {count} files to {channel_title} @one	Flytta {count} fil till {channel_title}
+Move {count} files to {channel_title} @other	Flytta {count} filer till {channel_title}
+Move {name}	Flytta {name}
+Moved from {name}	Flyttad från {name}
+Moves	Flyttar
+Moves your voice	Flyttar din röst
+Moves your voice to {title}	Flyttar din röst till {title}
+Moving a band switches to Custom.	Om du flyttar ett band väljs Anpassad.
+Mute all servers	Tysta alla servrar
+Mute microphone	Stäng av mikrofonen
+Mute sound	Stäng av ljudet
+Mute this server	Tysta den här servern
+Mute voice for me	Tysta rösten för mig
+Muted while held · {held}	Avstängd medan du håller · {held}
+My groups…	Mina grupper…
+My picture	Min bild
+My profile	Min profil
+# Display name
+Name	Namn
+Name limit is 64 bytes.	Namnet får vara högst 64 byte.
+Name shown here	Namn som visas här
+Names	Namn
+Names, addresses, IDs and chat are hidden.	Namn, adresser, ID:n och chatt är dolda.
+Nature	Natur
+# Permission flag
+Negate	Negera
+Neutral	Neutral
+New	Nytt
+New connection. Chat unverified.	Ny anslutning. Chatten är inte verifierad.
+New folder	Ny mapp
+New group	Ny grupp
+New guest password	Nytt gästlösenord
+New identity	Ny identitet
+New mentions will appear here.	Nya omnämnanden visas här.
+New message	Nytt meddelande
+New messages will appear here.	Nya meddelanden visas här.
+New name	Nytt namn
+New password	Nytt lösenord
+New profile name	Nytt profilnamn
+New server folder…	Ny servermapp…
+Newer	Nyare
+Next	Nästa
+Next day	Nästa dag
+Next page	Nästa sida
+Next results	Nästa resultat
+Next sounds	Nästa ljud
+Nickname	Smeknamn
+Nickname changed.	Smeknamnet ändrades.
+Nickname taken · Connected as {name}	Smeknamnet är upptaget · Ansluten som {name}
+Night	Natt
+No	Nej
+No active guest passwords.	Inga aktiva gästlösenord.
+No activity yet	Ingen aktivitet än
+No alerts	Inga aviseringar
+No available targets.	Inga tillgängliga mål.
+No channels found	Inga kanaler hittades
+No complaints.	Inga klagomål.
+No days between these dates	Inga dagar mellan de här datumen
+No emoji found	Ingen emoji hittades
+No expiry	Inget slutdatum
+No files yet	Inga filer än
+No groups available.	Inga grupper tillgängliga.
+No incoming speech yet	Inget inkommande tal än
+No key	Ingen tangent
+No longer connected	Inte längre ansluten
+No matches	Inga träffar
+No matches this session	Inga träffar den här sessionen
+No matches this session. Message history is off.	Inga träffar den här sessionen. Meddelandehistoriken är av.
+No matches. Try another name or address.	Inga träffar. Prova ett annat namn eller en annan adress.
+No matching activity	Ingen matchande aktivitet
+No matching assignments. Turn off Set only to see all permissions.	Inga matchande tilldelningar. Stäng av Bara angivna för att se alla behörigheter.
+No matching channels, people or servers	Inga matchande kanaler, personer eller servrar
+No matching contacts.	Inga matchande kontakter.
+No matching permissions.	Inga matchande behörigheter.
+No matching servers	Inga matchande servrar
+No matching settings	Inga matchande inställningar
+No messages found	Inga meddelanden hittades
+No messages yet	Inga meddelanden än
+No names or addresses	Inga namn eller adresser
+No offline messages.	Inga offlinemeddelanden.
+No other channels available.	Inga andra kanaler tillgängliga.
+No other people or saved contacts.	Inga andra personer eller sparade kontakter.
+No people found	Inga personer hittades
+No readable passwords found. Encrypted passwords stay behind.	Inga läsbara lösenord hittades. Krypterade lösenord följer inte med.
+No recent speech	Inget tal nyligen
+No reminders	Inga påminnelser
+No results	Inga resultat
+No saved messages	Inga sparade meddelanden
+No saved servers	Inga sparade servrar
+No server storage available.	Ingen serverlagring tillgänglig.
+No supported items found. Close TeamSpeak 3 and try again.	Inga objekt som stöds hittades. Stäng TeamSpeak 3 och försök igen.
+No topic	Inget ämne
+No transfers yet.	Inga överföringar än.
+No unread mentions	Inga olästa omnämnanden
+No unsent text remains.	Ingen oskickad text kvar.
+No unused keys to show.	Inga oanvända nycklar att visa.
+No upload permission reported.	Servern har inte angett om du får ladda upp.
+No visible rooms	Inga synliga kanaler
+No whisper lists	Inga visklistor
+Nobody	Ingen
+Nobody is banned.	Ingen är bannad.
+Nobody is in {name} now	Ingen är i {name} nu
+Nobody online · mic paused	Ingen online · mikrofonen pausad
+None	Ingen
+None found	Inget hittades
+Not available	Inte tillgängligt
+Not confirmed	Inte bekräftat
+Not connected	Inte ansluten
+Not followed	Följs inte
+Not followed · Follow channel	Följs inte · Följ kanalen
+Not sent	Inte skickat
+Not sent   ·   {failure_reason}	Inte skickat   ·   {failure_reason}
+Not sent. Copy to use this text.	Inte skickat. Kopiera för att använda texten.
+Not testing	Testar inte
+Not visible	Inte synlig
+Not visible · {title}	Inte synlig · {title}
+Note	Anteckning
+Notifications	Aviseringar
+November	november
+October	oktober
+Off	Av
+Off by default. Stored only on this computer.	Av som standard. Sparas bara på den här datorn.
+Off · Keep Bloody TS in front to talk.	Av · Ha Bloody TS i förgrunden för att prata.
+# Connection state
+Offline	Offline
+Offline directory	Offlinekatalog
+Offline directory   ·   Local draft only	Offlinekatalog   ·   Bara ett lokalt utkast
+Offline draft	Offlineutkast
+Offline draft · {name}	Offlineutkast · {name}
+Offline message	Offlinemeddelande
+Offline message sent.	Offlinemeddelandet skickades.
+Offline messages	Offlinemeddelanden
+Offline messages fit 1024 bytes. Shorten this draft first.	Offlinemeddelanden rymmer 1024 byte. Korta ner utkastet först.
+Offline or not visible	Offline eller inte synlig
+Offline sample	Offlineexempel
+Offline · {title}	Offline · {title}
+Older	Äldre
+Older messages. Join to see new ones.	Äldre meddelanden. Gå in för att se nya.
+Omarchy bar	Omarchy-fältet
+Omarchy bar unavailable	Omarchy-fältet är inte tillgängligt
+On	På
+On server	På servern
+On this server · {real}	På den här servern · {real}
+One file per person instead of one for all.	En fil per person i stället för en för alla.
+One WAV per speaker in a .tracks folder.	En WAV per talare i en .tracks-mapp.
+Online	Online
+Online elsewhere	Online på annat håll
+Online on	Online på
+Only Bloody TS users see reactions	Bara Bloody TS-användare ser reaktioner
+Only Bloody TS users see reactions and channel typing.	Bara Bloody TS-användare ser reaktioner och när någon skriver i kanalen.
+Only events seen while connected appear here.	Bara händelser medan du är ansluten visas här.
+Only followed channels show people	Bara följda kanaler visar personer
+Only one login per address. Saving turns off startup for {server} ({name}).	Bara en inloggning per adress. Om du sparar stängs automatisk start av för {server} ({name}).
+Only when your microphone transmits.	Bara när din mikrofon sänder.
+Only you	Bara du
+Only you hear the test.	Bara du hör testet.
+Only you see this name and note. They follow this TeamSpeak ID.	Bara du ser namnet och anteckningen. De följer detta TeamSpeak-ID.
+Only you see this.	Bara du ser det här.
+Only you · {pad_label}	Bara du · {pad_label}
+# Switch to an already connected server or open an item
+Open	Öppna
+Open a private draft · Ctrl+Enter	Öppna ett privat utkast · Ctrl+Enter
+Open at	Öppna vid
+Open channel files	Öppna kanalfiler
+Open chat	Öppna chatten
+Open Client identity to create your first key before including keys.	Öppna Klientidentitet och skapa din första nyckel innan du tar med nycklar.
+Open draft	Öppna utkast
+Open folder	Öppna mapp
+Open licences	Öppna licenser
+Open link	Öppna länk
+Open menu	Öppna meny
+Open picture	Öppna bild
+Open sample	Öppna exempel
+Open server	Öppna server
+Open someone’s menu and choose Add friend.	Öppna någons meny och välj Lägg till vän.
+Open the original chat first.	Öppna originalchatten först.
+Open this address?	Öppna den här adressen?
+Open this identity first.	Öppna den här identiteten först.
+Opened	Öppnad
+Opened the licences folder.	Licensmappen öppnades.
+Opened · {date}	Öppnad · {date}
+Opens when you speak	Öppnas när du pratar
+Optional	Valfritt
+Or start here	Eller börja här
+Or type a name, such as :joy:	Eller skriv ett namn, till exempel :joy:
+Orange	Orange
+Organize servers	Ordna servrar
+Original chat unavailable. Copy the draft to keep it.	Originalchatten är inte tillgänglig. Kopiera utkastet för att behålla det.
+Original message unavailable.	Originalmeddelandet är inte tillgängligt.
+Original unavailable. Showing the kept copy.	Originalet är inte tillgängligt. Den sparade kopian visas.
+Original unavailable. Showing the kept excerpt.	Originalet är inte tillgängligt. Det sparade utdraget visas.
+Other	Annat
+Other contacts	Andra kontakter
+Out	Ut
+Outgoing voice loss is not available.	Förlust av utgående röst går inte att visa.
+Outgoing voice loss not available. Incoming loss uses gaps in server voice packet IDs.	Förlust av utgående röst går inte att visa. Inkommande förlust beräknas från luckor i serverns röstpaket-ID:n.
+Over 1024 bytes. Shorten to send.	Över 1024 byte. Korta ner för att skicka.
+Overdue	Försenad
+Overdue · {date}	Försenad · {date}
+Overview	Översikt
+P to preview · Enter to turn a sound on or off	P för att provlyssna · Enter för att slå ett ljud av eller på
+P to preview · Space to choose a sound	P för att provlyssna · Blanksteg för att välja ett ljud
+Parent channel	Överordnad kanal
+Parent folder	Överordnad mapp
+Participant {count}	Deltagare {count}
+Password	Lösenord
+Paste	Klistra in
+Paste exceeds 8192 bytes.	Det du klistrar in överskrider 8192 byte.
+Pause	Pausa
+Pause or resume recording	Pausa eller återuppta inspelningen
+Paused	Pausad
+Paused while muted	Pausad medan ljudet är av
+Pending	Väntar
+Pending server confirmation	Väntar på serverns bekräftelse
+People	Personer
+People  {count}	Personer  {count}
+People and channels	Personer och kanaler
+People and mail	Personer och post
+People in your channel can hear you.	Personer i din kanal kan höra dig.
+People watching will see names and messages.	De som tittar ser namn och meddelanden.
+Permanent	Permanent
+Permanent · Stays until deleted	Permanent · Finns kvar tills den tas bort
+Permission denied	Behörighet nekad
+Permission removed.	Behörigheten togs bort.
+Permission saved.	Behörigheten sparades.
+Permission to talk granted.	Tillåtelse att prata har getts.
+Permissions	Behörigheter
+Permissions in this person’s channel at the time of lookup.	Behörigheter i personens kanal när de hämtades.
+Person	Person
+Person details	Personinformation
+Person no longer available.	Personen är inte längre tillgänglig.
+Person volume	Personens volym
+Picture file	Bildfil
+Picture preview	Förhandsvisning av bild
+Picture removed.	Bilden togs bort.
+Picture updated.	Bilden uppdaterades.
+Picture was removed	Bilden har tagits bort
+Ping	Ping
+Ping good	Bra ping
+Ping poor	Dålig ping
+Ping unavailable	Ping är inte tillgängligt
+Ping unstable	Ostabil ping
+Ping variation	Pingvariation
+Ping {latency}	Ping {latency}
+Pink	Rosa
+Games and sports	Spel och sport
+Play	Spela
+Play to {room}	Spela för {room}
+Play {name} to {room}	Spela {name} för {room}
+Playing	Spelar
+Playing {name}	Spelar {name}
+Playing {name} · You hear it too	Spelar {name} · Du hör det också
+Playing · {name}	Spelar · {name}
+Please wait for the current transfer and try again.	Vänta på den pågående överföringen och försök igen.
+Please wait…	Vänta…
+PNG or JPEG · Max 8 MB and 4096×4096	PNG eller JPEG · Högst 8 MB och 4096×4096
+# Send an attention request
+Poke	Peta
+Poke sent to {name}	Du petade på {name}
+Poke {name}	Peta på {name}
+Poor	Dålig
+Preset	Förval
+Press a key	Tryck på en tangent
+Press a key combination. Esc cancels.	Tryck på en tangentkombination. Esc avbryter.
+Press a key. Backspace clears it.	Tryck på en tangent. Backsteg rensar den.
+Press again	Tryck igen
+Press Enter again.	Tryck på Enter igen.
+Press Enter to save or Esc to discard.	Tryck på Enter för att spara eller Esc för att kasta.
+Press Enter to save the name.	Tryck på Enter för att spara namnet.
+Press keys	Tryck på tangenter
+Preview	Förhandsvisning
+Preview hidden	Förhandsvisningen är dold
+Preview locally	Provlyssna lokalt
+Preview sound	Provlyssna på ljudet
+Preview {name} · Only you	Provlyssna på {name} · Bara du
+Preview · Only you	Provlyssning · Bara du
+Preview · Only you hear {pad_label}	Provlyssning · Bara du hör {pad_label}
+Preview · Voice in {name}	Provlyssning · Röst i {name}
+Previous chat	Föregående chatt
+Previous page	Föregående sida
+Previous results	Föregående resultat
+Previous sounds	Föregående ljud
+Priority speaker for me	Prioritera talaren för mig
+Privacy	Integritet
+Private	Privat
+Private details hidden	Privata uppgifter dolda
+Private draft · {name} · {address}	Privat utkast · {name} · {address}
+Private message	Privat meddelande
+Private messages	Privata meddelanden
+Private test build	Privat testversion
+Private to	Privat till
+Private · Ctrl+Enter	Privat · Ctrl+Enter
+Private · Not visible	Privat · Inte synlig
+Private · Offline	Privat · Offline
+Private · Only the two of you can read this	Privat · Bara ni två kan läsa det här
+Privilege key	Behörighetsnyckel
+Privilege key accepted.	Behörighetsnyckeln godkändes.
+Privilege keys	Behörighetsnycklar
+# User profile
+Profile	Profil
+Programs you run can read these files.	Program som du kör kan läsa filerna.
+Public servers	Offentliga servrar
+Purple	Lila
+Push to talk	Push-to-talk
+Push to talk works in other apps. Click to change.	Push-to-talk fungerar i andra appar. Klicka för att ändra.
+Push to talk works only in Bloody TS. Click for settings.	Push-to-talk fungerar bara i Bloody TS. Klicka för inställningar.
+Push to talk works only while Bloody TS is in front.	Push-to-talk fungerar bara när Bloody TS är i förgrunden.
+Put back	Lägg tillbaka
+Quality must be between 0 and 10.	Kvaliteten måste vara mellan 0 och 10.
+Quality {value}	Kvalitet {value}
+Quality · 0 to 10	Kvalitet · 0 till 10
+Queued	I kö
+Quiet channel	Tysta kanalen
+Quiet now · {len}	Tysta nu · {len}
+Quiet private chat	Tysta privat chatt
+Quiet server	Tysta servern
+Quiet stops alerts. Voice and unread counts stay on.	Tyst läge stoppar aviseringar. Rösten och antalet olästa påverkas inte.
+Quiet until turned off	Tyst tills det stängs av
+# Mute notifications until a local time
+Quiet until {stamp}	Tyst till {stamp}
+Quit	Avsluta
+Quote does not fit in the draft.	Citatet får inte plats i utkastet.
+# TeamSpeak identity security level and number of attempts
+Raising identity level · {level} of {goal} · Attempts {attempts}	Höjer identitetsnivån · {level} av {goal} · Försök {attempts}
+React	Reagera
+React with emoji	Reagera med emoji
+React · :{name}:	Reagera · :{name}:
+Reaction limit reached. Remove a reaction first.	Gränsen för reaktioner är nådd. Ta bort en reaktion först.
+Reactions	Reaktioner
+Reactions and typing	Reaktioner och skrivindikator
+Read mentions	Lästa omnämnanden
+Read only. Esc opens Channels.	Skrivskyddad. Esc öppnar Kanaler.
+Ready for another round?	Redo för en runda till?
+Reason	Orsak
+Reason (optional)	Orsak (valfritt)
+Reason · {len} / 80 bytes	Orsak · {len} / 80 byte
+Reassign & delete	Flytta och ta bort
+Reassign {count} to {name} before deleting this identity.	Flytta bokmärkena ({count}) till {name} innan du tar bort identiteten.
+Recent	Senaste
+Recent activity	Senaste aktivitet
+Recent activity · {server}	Senaste aktivitet · {server}
+Recent and suggested	Senaste och föreslagna
+Recipient ID · {uid}	Mottagarens ID · {uid}
+Reconnect	Återanslut
+Reconnect stopped.	Återanslutningen stoppades.
+Reconnect stopped. Drafts kept.	Återanslutningen stoppades. Utkasten sparade.
+Reconnect to continue browsing files.	Återanslut för att fortsätta bläddra bland filer.
+Reconnect to open this inbox.	Återanslut för att öppna den här inkorgen.
+Reconnect to the original server or copy the draft.	Återanslut till den ursprungliga servern eller kopiera utkastet.
+Reconnect to {voice_host}	Återanslut till {voice_host}
+Reconnected	Återansluten
+Reconnected · Microphone off	Återansluten · Mikrofon av
+Reconnected. Previous channel unavailable.	Återansluten. Den tidigare kanalen är inte tillgänglig.
+Reconnecting in {seconds} s	Återansluter om {seconds} s
+Reconnecting · Attempt {number}	Återansluter · Försök {number}
+Record conversation…	Spela in samtalet…
+Record · {recording_server}	Spela in · {recording_server}
+# Settings heading or page name. Use a noun, not an activity in progress.
+Recording (heading)	Inspelning
+# Live status on a person who is recording.
+Recording	Spelar in
+Recording controls · {recording_server}	Inspelningskontroller · {recording_server}
+Recording · Stop	Spelar in · Stoppa
+Recording · {state}	Spelar in · {state}
+Recovered draft · {name}	Återställt utkast · {name}
+Redo	Gör om
+Reduce background noise	Minska bakgrundsljud
+Reduce echo	Minska eko
+Reduce motion	Minska rörelse
+Refresh	Uppdatera
+Refresh the list to copy this key.	Uppdatera listan för att kopiera nyckeln.
+Registering with Hyprland…	Registrerar i Hyprland…
+Rejected	Avvisat
+# Time the microphone stays on after key-up
+Release delay	Fördröjning vid släpp
+Release the talk key first.	Släpp prattangenten först.
+Release to return to your usual talk mode.	Släpp för att gå tillbaka till ditt vanliga talläge.
+Release to stop	Släpp knappen
+Release {chord_label}	Släpp {chord_label}
+Release {chord_label} to stop	Släpp {chord_label} för att stoppa
+Reload settings	Läs in inställningarna igen
+Remember on this computer	Kom ihåg på den här datorn
+Remind me	Påminn mig
+Reminder cleared	Påminnelsen togs bort
+Reminder set · Inbox	Påminnelse inställd · Inkorg
+Reminder · {author} · {place}	Påminnelse · {author} · {place}
+Reminders	Påminnelser
+Remove	Ta bort
+Remove #{name}. Channel no longer exists.	Ta bort #{name}. Kanalen finns inte längre.
+Remove #{name}. Channel renamed.	Ta bort #{name}. Kanalen har bytt namn.
+Remove a contact first. Limit 256.	Ta bort en kontakt först. Högst 256.
+Remove a shortcut or sound first.	Ta bort ett kortkommando eller ljud först.
+Remove an older handled copy first.	Ta bort en äldre hanterad kopia först.
+Remove finished transfers first.	Ta bort slutförda överföringar först.
+Remove friend	Ta bort vän
+Remove from folder	Ta bort från mappen
+Remove from list	Ta bort från listan
+Remove from saved	Ta bort från sparade
+Remove guest password?	Ta bort gästlösenordet?
+Remove my priority	Ta bort min prioritering
+Remove password	Ta bort lösenord
+Remove permission	Ta bort behörighet
+Remove picture	Ta bort bild
+Remove quote	Ta bort citat
+Remove server?	Ta bort servern?
+Remove server…	Ta bort server…
+Remove these people from this server?	Ta bort personerna från servern?
+Remove this key for {name}?	Ta bort nyckeln för {name}?
+Remove {actor}’s complaint about {title}?	Ta bort klagomålet från {actor} om {title}?
+Remove {label}	Ta bort {label}
+Remove {name} from {name2}.	Ta bort {name} från {name2}.
+Remove {name} from {title}?	Ta bort {name} från {title}?
+Rename	Byt namn
+Rename group	Byt namn på gruppen
+Rename identity	Byt namn på identiteten
+Rename server	Byt namn på servern
+Rename sound · Enter to save	Byt namn på ljudet · Enter för att spara
+Rename {name}	Byt namn på {name}
+Renamed	Namnet ändrades
+Repair the contacts file before editing contacts.	Reparera kontaktfilen innan du redigerar kontakter.
+Replace	Ersätt
+Replace the existing local file?	Ersätta den befintliga lokala filen?
+Reply	Svara
+Replying to {colon}	Svarar {colon}
+Report {name}	Anmäl {name}
+Request	Begär
+Request limit reached.	Gränsen för begäranden är nådd.
+Request rejected.	Begäran avvisades.
+Request sent.	Begäran skickades.
+Requested	Begärd
+Required	Krävs
+Resend is off.	Skicka igen är av.
+Resend original	Skicka originalet igen
+Resending may create a duplicate.	Om du skickar igen kan det bli en dubblett.
+Reserved key. Press another key or Esc.	Reserverad tangent. Tryck på en annan tangent eller Esc.
+Reset	Återställ
+Resolve delivery before editing.	Kontrollera leveransen innan du redigerar.
+Resolve this chat’s previous message first.	Kontrollera det förra meddelandet i chatten först.
+Restore	Återställ
+Restore and close	Återställ och stäng
+Restore backup	Återställ säkerhetskopia
+Restore defaults	Återställ standard
+Restore private keys	Återställ privata nycklar
+Restore the identities file before editing identities.	Återställ identitetsfilen innan du redigerar identiteter.
+Restored	Återställt
+Restored the key for {name}.	Nyckeln för {name} återställdes.
+Restoring replaces settings and closes Bloody TS. Only open a file you trust.	Återställningen ersätter inställningarna och stänger Bloody TS. Öppna bara en fil du litar på.
+Results	Resultat
+Resume	Återuppta
+Resume offline sample	Återuppta offlineexempel
+Resume sample	Återuppta exempel
+Resume the sample and clear its drafts before connecting.	Återuppta exemplet och rensa dess utkast innan du ansluter.
+Retry	Försök igen
+Retry audio	Försök med ljudet igen
+Retry picture	Försök med bilden igen
+Retry · Space	Försök igen · Blanksteg
+Return from away	Är tillbaka
+Returning to channel…	Går tillbaka till kanalen…
+Review	Granska
+Review invitation	Granska inbjudan
+Review messages to free space.	Granska meddelanden för att frigöra utrymme.
+Review resend	Granska innan du skickar igen
+Review unsent messages	Granska oskickade meddelanden
+Review · {delivery_title}	Granska · {delivery_title}
+Right	Höger
+Roster unavailable	Personlistan är inte tillgänglig
+Same as system	Samma som systemet
+# Keep changes
+Save	Spara
+Save a bookmark in Bloody TS to connect here.	Spara ett bokmärke i Bloody TS för att ansluta härifrån.
+Save as	Spara som
+Save bookmark	Spara bokmärke
+Save keywords	Spara nyckelord
+Save message	Spara meddelande
+Save permission	Spara behörighet
+Save recording	Spara inspelning
+Save to	Spara i
+Saved	Sparat
+Saved messages	Sparade meddelanden
+Saved messages do not expire.	Sparade meddelanden har inget slutdatum.
+Saved to {path}	Sparades i {path}
+Saved until you remove them	Finns kvar tills du tar bort dem
+Saved · {amount}	Sparat · {amount}
+Saved · {label}	Sparat · {label}
+Scroll  ·  Line {start1} of {len}	Scrolla  ·  Rad {start1} av {len}
+Scroll · {start1} of {len}	Scrolla · {start1} av {len}
+Search	Sök
+Search channels, people, messages and servers	Sök kanaler, personer, meddelanden och servrar
+Search limit is 64 characters.	Sökningen får vara högst 64 tecken.
+Search people and channels	Sök personer och kanaler
+Search permissions	Sök behörigheter
+Search · {chord_label}	Sök · {chord_label}
+Searching	Söker
+Searching messages	Söker i meddelanden
+See the licences folder beside the app.	Se licensmappen bredvid appen.
+Select	Markera
+Select all	Markera allt
+Select another person.	Välj en annan person.
+Selected channels	Valda kanaler
+Selected · {name}	Vald · {name}
+Selecting a channel here only changes its alerts.	Om du väljer en kanal här ändras bara dess aviseringar.
+Selection changed. Choose the target again.	Urvalet har ändrats. Välj målet igen.
+Selection changed. Open the menu again.	Urvalet har ändrats. Öppna menyn igen.
+Selection no longer available.	Urvalet är inte längre tillgängligt.
+Semi-perm.	Halvperm.
+Semi-permanent	Halvpermanent
+Semi-permanent · Until server restart	Halvpermanent · Tills servern startas om
+Send	Skicka
+Send a complaint to the server administrators.	Skicka ett klagomål till serverns administratörer.
+Send a private message below.	Skicka ett privat meddelande nedan.
+Send complaint	Skicka klagomål
+Send file	Skicka fil
+Send file to {channel_title}	Skicka fil till {channel_title}
+Send file to {title} · {path}	Skicka fil till {title} · {path}
+Send files · Enter	Skicka filer · Enter
+Send message	Skicka meddelande
+Send or cancel files before adding more.	Skicka eller avbryt filer innan du lägger till fler.
+Send text only	Skicka bara text
+Sending as {name} · {voice_host}	Skickar som {name} · {voice_host}
+Sending {name}	Skickar {name}
+Sent messages cannot be recalled.	Skickade meddelanden går inte att ta tillbaka.
+Sent {file}.	Skickade {file}.
+Separate tracks	Separata spår
+Separate with commas · Enter saves · Esc cancels	Skilj åt med kommatecken · Enter sparar · Esc avbryter
+September	september
+Server	Server
+Server  Draft	Server  Utkast
+Server  {count_label}	Server  {count_label}
+Server accepted	Servern godkände
+Server address	Serveradress
+Server address not found	Serveradressen hittades inte
+Server address or invite link	Serveradress eller inbjudningslänk
+Server alerts	Serveraviseringar
+Server changed. Open the bookmark again.	Servern har ändrats. Öppna bokmärket igen.
+Server chat	Serverchatt
+Server default	Serverns standard
+Server details	Serverinformation
+Server folder	Servermapp
+Server group	Servergrupp
+Server group added.	Servergruppen lades till.
+Server group changed.	Servergruppen ändrades.
+Server group removed.	Servergruppen togs bort.
+Server groups	Servergrupper
+Server invitation	Serverinbjudan
+Server kick accepted.	Utsparkningen från servern godkändes.
+Server list full. Remove a server first.	Serverlistan är full. Ta bort en server först.
+Server name	Servernamn
+Server not found. Check the address and spelling.	Servern hittades inte. Kontrollera adressen och stavningen.
+Server options	Serveralternativ
+Server password	Serverlösenord
+Server removed · Ctrl+Z to undo	Servern togs bort · Ctrl+Z för att ångra
+Server settings	Serverinställningar
+Server settings saved.	Serverinställningarna sparades.
+Server stopped	Servern har stoppats
+Server volume	Servervolym
+Server volume · Double-click to reset	Servervolym · Dubbelklicka för att återställa
+Server welcome	Välkomstmeddelande
+Server · {server}	Server · {server}
+Servers	Servrar
+Servers {number}	Servrar {number}
+Session	Session
+Session limit reached.	Sessionsgränsen är nådd.
+Session timed out	Sessionen tog för lång tid
+# Apply the value
+Set	Ställ in
+Set away	Markera mig som borta
+Set away message	Ange frånvaromeddelande
+Set key	Välj tangent
+Set only	Bara angivna
+Set talk power above 0 to moderate.	Ställ in talstyrka över 0 för att moderera.
+Settings	Inställningar
+Settings could not be saved	Det gick inte att spara inställningarna
+Settings folder unavailable.	Inställningsmappen är inte tillgänglig.
+Shift+Up/Down	Shift+Upp/Ned
+Shift+↑ ↓	Shift+↑ ↓
+Shortcut already in use.	Kortkommandot används redan.
+Shortcut changed · Left your config alone	Kortkommandot ändrades · Din konfiguration rördes inte
+Shortcut was edited · Check Hyprland settings	Kortkommandot har redigerats · Kontrollera Hyprland-inställningarna
+Shortcuts	Kortkommandon
+Shorten the message to 1024 bytes.	Korta ner meddelandet till 1024 byte.
+Shorten the reason to 80 bytes.	Korta ner orsaken till 80 byte.
+Shorten the topic or description.	Korta ner ämnet eller beskrivningen.
+Show details	Visa information
+Show host message	Visa värdmeddelande
+Show less	Visa mindre
+Show more	Visa mer
+Show on click only	Visa bara vid klick
+Show once	Visa en gång
+Show picture	Visa bild
+Show preview	Visa förhandsvisning
+Show private details?	Visa privata uppgifter?
+Show server banner	Visa serverbanner
+Show typing notices	Visa när någon skriver
+Side buttons are available for Push to talk.	Sidoknappar kan användas för push-to-talk.
+Signs	Symboler
+# Permission flag
+Skip	Hoppa över
+Skip interface animations.	Hoppa över animationer i gränssnittet.
+Skip · Negate	Hoppa över · Negera
+Small voice window	Litet röstfönster
+Small voice window off	Litet röstfönster av
+Small voice window on when you switch apps	Litet röstfönster på när du byter app
+Snooze 1 hour	Snooza 1 timme
+Snooze 10 min	Snooza 10 min
+Snooze or mark done	Snooza eller markera som klar
+So your last word is not cut off.	Så att ditt sista ord inte klipps av.
+Soft	Mjuk
+Soften fans, keyboards and street noise.	Dämpa fläktar, tangentbord och gatubuller.
+Softer	Lägre
+Some data couldn’t be read	En del data gick inte att läsa
+Some emoji are missing. Install Noto Color Emoji and reopen the app.	Vissa emojier saknas. Installera Noto Color Emoji och öppna appen igen.
+Some may already have arrived.	En del kan redan ha kommit fram.
+Some TeamSpeak 3 data couldn’t be read. Close TeamSpeak 3 and try again. Locked or unsupported items stay behind.	En del data från TeamSpeak 3 gick inte att läsa. Stäng TeamSpeak 3 och försök igen. Låsta objekt eller objekt som inte stöds följer inte med.
+# Playback
+Sound	Ljud
+Sound is off · {chord_label} to enable	Ljudet är av · {chord_label} för att slå på
+Sound louder	Högre ljud
+Sound name	Ljudnamn
+Sound off	Ljud av
+Sound options	Ljudalternativ
+Sound removed · Ctrl+Z to undo	Ljudet togs bort · Ctrl+Z för att ångra
+Sound restored.	Ljudet återställdes.
+Sound set	Ljuduppsättning
+sound set cues background noise comfort volume	ljuduppsättning signaler bakgrundsljud komfortbrus volym
+Sound softer	Lägre ljud
+Sound unavailable · Using the built-in cue	Ljudet är inte tillgängligt · Använder den inbyggda signalen
+Sound · {level}%	Ljud · {level} %
+# Audio clips
+Soundboard	Ljudpanel
+Soundboard settings	Inställningar för ljudpanelen
+Soundboard · Open {listener_title} to play	Ljudpanel · Öppna {listener_title} för att spela
+Sounds	Ljud
+Sounds · {count} · Choose a sound to preview it.	Ljud · {count} · Välj ett ljud för att provlyssna.
+Space to retry · Enter to change key	Blanksteg för att försöka igen · Enter för att byta tangent
+Space to use this channel · Enter to change key	Blanksteg för att använda kanalen · Enter för att byta tangent
+Speak above this level to open the mic.	Prata högre än den här nivån för att öppna mikrofonen.
+Speak to check your level.	Prata för att testa nivån.
+Speak to check your level. Only you see this meter.	Prata för att testa nivån. Bara du ser mätaren.
+Speakers	Högtalare
+Speaking	Pratar
+Start Bloody TS	Starta Bloody TS
+Start channel	Startkanal
+Start in	Starta i
+Start recording	Starta inspelning
+Starting recording…	Startar inspelningen…
+Stop	Stoppa
+Stop channel playback before previewing.	Stoppa uppspelningen i kanalen innan du provlyssnar.
+Stop listening to {name}	Sluta lyssna på {name}
+Stop preview	Stoppa provlyssningen
+Stop reconnecting	Sluta återansluta
+Stop recording	Stoppa inspelningen
+Stop test	Stoppa testet
+Stopping recording…	Stoppar inspelningen…
+Subchannels	Underkanaler
+Subject	Ämne
+Switch talk mode	Byt talläge
+Switch voice	Flytta rösten
+Switch voice from {source}?	Flytta rösten från {source}?
+System	System
+Tab   Message	Tab   Meddelande
+Tab changes the filter	Tab byter filter
+# Voice action
+Talk	Prata
+Talk here · {name}	Prata här · {name}
+Talk here · {server_title_for}	Prata här · {server_title_for}
+Talk power	Talstyrka
+Talk power must be between 0 and 75.	Talstyrkan måste vara mellan 0 och 75.
+Talk power · 0 to 75	Talstyrka · 0 till 75
+Talk with friends on any TeamSpeak 3 server.	Prata med vänner på valfri TeamSpeak 3-server.
+# Settings heading or page name. Use a noun, not an activity in progress.
+Talking (heading)	Tal
+# Active speaker status in the dock, Find and the desktop bar.
+Talking	Pratar
+Talking in {channel}	Pratar i {channel}
+Talking with you	Pratar med dig
+Target unavailable or busy.	Målet är upptaget eller inte tillgängligt.
+Teal	Blågrön
+TeamSpeak can’t send pictures in private chats. Send one in a channel.	TeamSpeak kan inte skicka bilder i privata chattar. Skicka den i en kanal.
+TeamSpeak connections are unavailable in this build.	TeamSpeak-anslutningar är inte tillgängliga i den här versionen.
+TeamSpeak error {code}	TeamSpeak-fel {code}
+TeamSpeak identity	TeamSpeak-identitet
+TeamSpeak identity file	TeamSpeak-identitetsfil
+TeamSpeak is unavailable. Local tests only. Voice is off.	TeamSpeak är inte tillgängligt. Bara lokala tester. Rösten är av.
+TeamSpeak only shows messages sent while you’re here.	TeamSpeak visar bara meddelanden som skickas medan du är här.
+TeamSpeak sends no earlier messages.	TeamSpeak skickar inga tidigare meddelanden.
+TeamSpeak test servers	TeamSpeaks testservrar
+TeamSpeak unavailable.	TeamSpeak är inte tillgängligt.
+TeamSpeak’s short name service is not answering. Try again in a few minutes, or use the full server address.	TeamSpeaks tjänst för korta namn svarar inte. Försök igen om några minuter eller använd den fullständiga serveradressen.
+Tell them why	Berätta varför
+Temporary	Tillfällig
+Temporary · Disappears when empty	Tillfällig · Försvinner när den är tom
+Test	Testa
+Test relay	Testrelä
+Test relay   ·   Local messages only	Testrelä   ·   Bara lokala meddelanden
+Test relay   ·   Only clients on this computer receive messages.	Testrelä   ·   Bara klienter på den här datorn får meddelanden.
+Test relay   ·   Voice off	Testrelä   ·   Rösten är av
+Test relay  {address}	Testrelä  {address}
+Test sound	Testa ljudet
+Test your audio locally.	Testa ljudet lokalt.
+Testing locally	Testar lokalt
+Testing locally · Mic off on server	Testar lokalt · Mikrofonen av på servern
+Text and copies here will be lost.	Text och kopior här försvinner.
+Text kept here will be lost.	Text som sparats här försvinner.
+Text on other servers will be lost.	Text på andra servrar försvinner.
+Text size	Textstorlek
+That address is too long.	Adressen är för lång.
+That file does not exist.	Filen finns inte.
+That nickname is in use. Choose another nickname.	Smeknamnet används redan. Välj ett annat.
+The channel list changed. Open the menu again.	Kanallistan har ändrats. Öppna menyn igen.
+The connection changed. Cancel and try again.	Anslutningen har ändrats. Avbryt och försök igen.
+The connection changed. Reopen this page from the server.	Anslutningen har ändrats. Öppna sidan igen från servern.
+The destination or draft changed. Emoji not inserted.	Mottagaren eller utkastet har ändrats. Emojin infogades inte.
+The file changed. Download it again.	Filen har ändrats. Ladda ner den igen.
+The file size changed. Download it again.	Filens storlek har ändrats. Ladda ner den igen.
+The file transfer stopped unexpectedly.	Filöverföringen stoppades oväntat.
+The invitation will stop working.	Inbjudan slutar fungera.
+The newer draft stays unchanged.	Det nyare utkastet ändras inte.
+The server cannot find that path.	Servern hittar inte sökvägen.
+The server controls who can read and send files.	Servern bestämmer vilka som kan läsa och skicka filer.
+The server did not answer. Check the address and port, then try again.	Servern svarade inte. Kontrollera adressen och porten och försök igen.
+The server does not allow this file operation.	Servern tillåter inte den här filåtgärden.
+The server has not confirmed the upload. Refresh to check.	Servern har inte bekräftat uppladdningen. Uppdatera för att kontrollera.
+The server is full. Try again when someone leaves.	Servern är full. Försök igen när någon lämnar.
+The server refused that nickname. Choose another nickname.	Servern nekade smeknamnet. Välj ett annat.
+The server refused the connection. Ask its administrator about the error below.	Servern nekade anslutningen. Fråga dess administratör om felet nedan.
+The server refused this request.	Servern nekade begäran.
+The server refused your picture change. {reason}	Servern nekade bytet av bild. {reason}
+The server rejected this identity	Servern avvisade identiteten
+The server returned an invalid name.	Servern skickade ett ogiltigt namn.
+Theme	Tema
+There are no changes to save.	Det finns inga ändringar att spara.
+Things	Saker
+This affects every server. You cannot undo it.	Det här påverkar alla servrar. Du kan inte ångra det.
+This can change your own access. Make sure another administrator can restore it.	Det här kan ändra din egen åtkomst. Se till att en annan administratör kan återställa den.
+This can turn message history on or off and change how long messages are kept.	Det här kan slå på eller av meddelandehistoriken och ändra hur länge meddelanden sparas.
+This can’t be undone.	Det här går inte att ångra.
+This changes their permissions on the server.	Det här ändrar personens behörigheter på servern.
+This changes who can connect. Check the password before saving.	Det här ändrar vilka som kan ansluta. Kontrollera lösenordet innan du sparar.
+This changes your permissions on the server.	Det här ändrar dina behörigheter på servern.
+This channel	Den här kanalen
+This channel changed. Cancel and select it again.	Kanalen har ändrats. Avbryt och välj den igen.
+This channel doesn’t allow uploads.	Kanalen tillåter inte uppladdningar.
+This channel is full.	Kanalen är full.
+This channel may not allow uploads.	Kanalen kanske inte tillåter uppladdningar.
+This chat	Den här chatten
+this chat	den här chatten
+This connection only    Tab  Filter	Bara den här anslutningen    Tab  Filter
+This destination is offline.	Mottagaren är offline.
+This evening · 18:00	I kväll · 18:00
+This forgets the bookmark, visit history and saved identity for this address.	Bokmärket, besökshistoriken och den sparade identiteten för adressen glöms bort.
+This identity is already in your list.	Identiteten finns redan i listan.
+This is {channel_title}	Det här är {channel_title}
+this list	den här listan
+This may already have arrived.	Det här kan redan ha kommit fram.
+This mode disconnects people after showing the host message.	I det här läget kopplas personer från när värdmeddelandet har visats.
+This name is in use.	Namnet används redan.
+This only clears the warning here.	Det här tar bara bort varningen här.
+This permanently deletes the private key. Without a backup you will lose access to your server groups, permissions and local conversations.	Det här tar bort den privata nyckeln permanent. Utan säkerhetskopia förlorar du åtkomsten till dina servergrupper, behörigheter och lokala konversationer.
+This person is no longer available on that server.	Personen är inte längre tillgänglig på servern.
+This person moved.	Personen har bytt kanal.
+This server	Den här servern
+this server	den här servern
+This server sent something Bloody TS does not understand yet, so the connection was closed.	Servern skickade något som Bloody TS inte förstår än, så anslutningen stängdes.
+This server’s identity has changed. It may have been reinstalled, or someone may be intercepting the connection.	Serverns identitet har ändrats. Den kan ha installerats om, eller så försöker någon avlyssna anslutningen.
+This session   Tab  Filter   Enter  Person   Ctrl+Enter  Channel	Den här sessionen   Tab  Filter   Enter  Person   Ctrl+Enter  Kanal
+This session and up to {days} days back	Den här sessionen och upp till {days} dagar bakåt
+This session only	Bara den här sessionen
+This site will see your IP address.	Webbplatsen kommer att se din IP-adress.
+This text will be deleted.	Texten tas bort.
+Time unknown	Okänd tid
+To	Till
+To keep your server permissions on another computer, include your private keys and protect the backup with a password.	För att behålla dina serverbehörigheter på en annan dator tar du med dina privata nycklar och skyddar säkerhetskopian med ett lösenord.
+To {name}	Till {name}
+Today	I dag
+Today {stamp}	I dag {stamp}
+Tomorrow	I morgon
+Tomorrow · 09:00	I morgon · 09:00
+Too many messages	För många meddelanden
+Top matches	Bästa träffar
+Topic	Ämne
+tracks wav	spår wav
+Traffic in	Inkommande trafik
+Traffic out	Utgående trafik
+Transfers	Överföringar
+Transfers · {len}	Överföringar · {len}
+Trust new identity and connect	Lita på den nya identiteten och anslut
+Try again	Försök igen
+Try another name or a shorter search.	Prova ett annat namn eller en kortare sökning.
+Try another name or filter.	Prova ett annat namn eller filter.
+Try another word or fewer filters.	Prova ett annat ord eller färre filter.
+Try searching after a few messages.	Prova att söka när det finns fler meddelanden.
+ts.example.com or ts3server://…	ts.example.com eller ts3server://…
+TS3 default	TS3-standard
+Turn off	Stäng av
+Turn off Channel Commander	Stäng av Channel Commander
+Turn off history and delete it?	Stänga av historiken och ta bort den?
+Turn off in other apps · Space	Stäng av i andra appar · Blanksteg
+Turn off voice activation first.	Stäng av röstaktivering först.
+Turn on	Slå på
+Turn on ({chord_label})	Slå på ({chord_label})
+Turn on sound first.	Slå på ljudet först.
+Turn on sound to listen.	Slå på ljudet för att lyssna.
+Turn on sound to preview.	Slå på ljudet för att provlyssna.
+Turn on the mic to play to the channel.	Slå på mikrofonen för att spela i kanalen.
+Turn sound on to hear yourself.	Slå på ljudet för att höra dig själv.
+Turn your mic on to play to the channel. Previews work without it.	Slå på mikrofonen för att spela i kanalen. Provlyssning fungerar utan den.
+Turn your sound on to use the soundboard.	Slå på ljudet för att använda ljudpanelen.
+Type a message first.	Skriv ett meddelande först.
+Type a name and press Enter.	Skriv ett namn och tryck på Enter.
+Type a new password	Skriv ett nytt lösenord
+Type a reply first.	Skriv ett svar först.
+Type or click the field.	Skriv eller klicka i fältet.
+Type or paste a WAV path	Skriv eller klistra in en WAV-sökväg
+Typing is held. Press Esc to continue.	Det du skriver hålls kvar. Tryck på Esc för att fortsätta.
+Unassigned	Inte tilldelad
+Unassigned input	Text utan mottagare
+Unassigned keys work only in Bloody TS.	Tangenter som inte är tilldelade fungerar bara i Bloody TS.
+Unavailable	Inte tillgänglig
+Unavailable · in-app alerts only	Inte tillgängligt · bara aviseringar i appen
+Unbind	Ta bort
+Unblock	Avblockera
+Unblock this person before sending a message.	Avblockera personen innan du skickar ett meddelande.
+Uncommitted input	Text som inte bekräftats
+Unconfirmed. Copy lost on close.	Inte bekräftat. Kopian försvinner när du stänger.
+Undo	Ångra
+Undo old key · {binding}	Ångra gammal tangent · {binding}
+Unexpected file response.	Oväntat filsvar.
+Unfollow	Sluta följa
+Unfollowed channels hide names and counts.	Kanaler du inte följer döljer namn och antal.
+Ungroup servers	Dela upp servermappen
+Unknown	Okänd
+Unknown date · Type YYYY-MM-DD or {yesterday}	Okänt datum · Skriv YYYY-MM-DD eller {yesterday}
+Unknown person	Okänd person
+Unknown sender	Okänd avsändare
+Unknown server	Okänd server
+Unlimited	Obegränsat
+Unlock	Lås upp
+Unmute voice for me	Slå på rösten för mig
+Unmute {server_title_for}	Slå på ljudet för {server_title_for}
+Unofficial   ·   Voice off	Inofficiell   ·   Rösten är av
+Unofficial client for TeamSpeak servers	Inofficiell klient för TeamSpeak-servrar
+Unofficial Linux client for TeamSpeak 3. No affiliation with TeamSpeak.	Inofficiell Linux-klient för TeamSpeak 3. Inte knuten till TeamSpeak.
+Unread	Oläst
+Unsent	Inte skickat
+Unsent draft	Oskickat utkast
+Unsent text and copies will be lost.	Oskickad text och kopior försvinner.
+Unsent text will be lost.	Oskickad text försvinner.
+Unsent text, including offline mail, will be lost.	Oskickad text, även offlinemeddelanden, försvinner.
+Unset	Inte angivet
+Unstable	Ostabil
+Unsupported operation	Åtgärden stöds inte
+Until I turn it off	Tills jag stänger av det
+Until removed	Tills det tas bort
+Until tomorrow	Till i morgon
+Until turned off	Tills det stängs av
+Until {stamp}	Till {stamp}
+Up Down	Upp Ned
+Updating your picture	Uppdaterar din bild
+Upload first, then send	Ladda upp först och skicka sedan
+Upload first, then send · Enter	Ladda upp först och skicka sedan · Enter
+Upload in progress	Laddar upp
+Upload unconfirmed.	Uppladdningen är inte bekräftad.
+Use a function key or a free Ctrl or Alt shortcut.	Använd en funktionstangent eller ett ledigt kortkommando med Ctrl eller Alt.
+Use a nickname of 3 to 30 characters.	Använd ett smeknamn på 3 till 30 tecken.
+Use a shorter server name.	Använd ett kortare servernamn.
+Use a shorter value without extra lines.	Använd ett kortare värde utan extra rader.
+Use a single file or folder name.	Använd ett enda fil- eller mappnamn.
+Use a single line up to 128 bytes.	Använd en enda rad på högst 128 byte.
+Use a single line.	Använd en enda rad.
+Use a whole number or leave the limit empty.	Använd ett heltal eller lämna gränsen tom.
+Use backup’s history settings	Använd säkerhetskopians historikinställningar
+Use bloody-ts control status, watch, show, hide, mic, sound, volume, ptt, away, dnd, join, connect, disconnect or quit.	Använd bloody-ts control status, watch, show, hide, mic, sound, volume, ptt, away, dnd, join, connect, disconnect eller quit.
+Use bloody-ts omarchy install or remove.	Använd bloody-ts omarchy install eller remove.
+Use current	Använd aktuell
+Use HH:MM or a future YYYY-MM-DD HH:MM.	Använd HH:MM eller ett kommande YYYY-MM-DD HH:MM.
+Use in games and other apps	Använd i spel och andra appar
+Use in offline message	Använd i offlinemeddelande
+Use in other apps	Använd i andra appar
+Use in other apps · Space	Använd i andra appar · Blanksteg
+Use key	Använd nyckel
+Use one line up to {count} characters.	Använd en rad på högst {count} tecken.
+Use picture	Använd bilden
+Use privilege key	Använd behörighetsnyckel
+Use server setting	Använd serverns inställning
+Use {key} in games and other apps too?	Använda {key} i spel och andra appar också?
+Use {key} in other apps?	Använda {key} i andra appar?
+Used by a whisper list or sound.	Används av en visklista eller ett ljud.
+Used by sound · {name}	Används av ljudet · {name}
+Used by the desktop talk shortcut.	Används av skrivbordets kortkommando för att prata.
+Used by whisper · {name}	Används av viskningen · {name}
+# A shortcut is already in use
+Used by {name}.	Används av {name}.
+Used often	Används ofta
+Valid for	Giltigt i
+Value	Värde
+version licences	version licenser
+View chat	Visa chatten
+View poke	Visa petningen
+View reminders	Visa påminnelser
+Viewing {name}	Visar {name}
+# Settings page for microphone and playback
+Voice	Röst
+Voice activation	Röstaktivering
+Voice activation stays on in other windows.	Röstaktivering är på även i andra fönster.
+Voice in {name}	Röst i {name}
+Voice in {owner}	Röst i {owner}
+Voice loss · in	Röstförlust · in
+Voice lost	Förlorad röst
+Voice off	Rösten är av
+Voice profile	Röstprofil
+Voice settings	Röstinställningar
+Volume	Volym
+Volume for you	Volym för dig
+Wait	Vänta
+Wait a moment before reacting again.	Vänta lite innan du reagerar igen.
+Wait before speaking…	Vänta med att prata…
+Wait for confirmation.	Vänta på bekräftelse.
+Wait for the current transfer.	Vänta på den pågående överföringen.
+Wait for the previous request, then refresh.	Vänta på den förra begäran och uppdatera sedan.
+Wait for the previous selection to finish.	Vänta tills det förra valet är klart.
+Wait for the server and try again.	Vänta på servern och försök igen.
+Wait for the server.	Vänta på servern.
+Waiting for desktop approval…	Väntar på skrivbordets godkännande…
+Waiting for the server…	Väntar på servern…
+Waiting for your last session to end…	Väntar på att din förra session ska avslutas…
+# Previous nickname
+Was {name}	Hette {name}
+Welcome message	Välkomstmeddelande
+Welcome to Bloody TS	Välkommen till Bloody TS
+What happened?	Vad hände?
+When voice moves here, switch devices, levels, talk mode, shortcuts and sounds.	När rösten flyttas hit byts även enheter, nivåer, talläge, kortkommandon och ljud.
+When you switch away · {chord_label}	När du byter fönster · {chord_label}
+# Settings heading or page name. Use a noun, not an activity in progress.
+Whisper (heading)	Viskning
+# Badge when a person is whispering to you.
+Whisper	Viskar
+Whisper from {recipient_name}	Viskning från {recipient_name}
+Whisper keys · known servers only	Visktangenter · bara kända servrar
+Whisper · {sending}	Viskar · {sending}
+Whispering	Viskar
+Whispering to {name}	Viskar till {name}
+Whispering to {name} · {detail}	Viskar till {name} · {detail}
+Who may whisper to you	Vem får viska till dig
+Whole number	Heltal
+# Shortcut group for app windows.
+Windows	Fönster
+Without keys, your server permissions won’t move.	Utan nycklar följer dina serverbehörigheter inte med.
+Word	Ord
+Working	Arbetar
+Working on {name}	Arbetar med {name}
+Working · {done} of {total}	Arbetar · {done} av {total}
+Write a local draft	Skriv ett lokalt utkast
+Write a message	Skriv ett meddelande
+Yes	Ja
+Yesterday	I går
+# Label next to your name
+You	Du
+You are already connected to this server with this identity.	Du är redan ansluten till servern med den här identiteten.
+You are away.	Du är borta.
+You are back.	Du är tillbaka.
+You are banned from this server. Contact its administrator.	Du är bannad från servern. Kontakta dess administratör.
+You are in	Du är i
+You are in {room} on {host}.	Du är i {room} på {host}.
+You are muted.	Din mikrofon är avstängd.
+You can review and remember each password at sign-in.	Du kan granska och spara varje lösenord när du loggar in.
+You can write again in this chat.	Du kan skriva i chatten igen.
+You don’t have permission to do this.	Du har inte behörighet att göra det här.
+You don’t have permission to make this change.	Du har inte behörighet att göra ändringen.
+You don’t have permission to read offline messages.	Du har inte behörighet att läsa offlinemeddelanden.
+You don’t have permission to send offline messages.	Du har inte behörighet att skicka offlinemeddelanden.
+You don’t have permission to view this list.	Du har inte behörighet att se listan.
+You have reminders waiting.	Du har påminnelser som väntar.
+You listen here	Du lyssnar här
+You may need another administrator to restore your access.	Du kan behöva hjälp av en annan administratör för att få tillbaka åtkomsten.
+You talk in	Du pratar i
+You talk in {room}	Du pratar i {room}
+You talk in {room} on {host}.	Du pratar i {room} på {host}.
+You were moved	Du flyttades
+You whisper to	Du viskar till
+Your account cannot change settings on this server.	Ditt konto kan inte ändra inställningar på servern.
+your channel	din kanal
+Your contacts	Dina kontakter
+Your data	Dina data
+Your desktop reduces motion.	Skrivbordet minskar rörelse.
+Your effective permissions here and where they come from.	Dina gällande behörigheter här och var de kommer ifrån.
+Your identity level is too low. Retry to raise it or ask the server administrator for help.	Din identitetsnivå är för låg. Försök igen för att höja den eller be serverns administratör om hjälp.
+Your local draft is kept until you close the app. Nothing is sent. Back or Esc returns here.	Ditt lokala utkast sparas tills du stänger appen. Ingenting skickas. Tillbaka eller Esc tar dig hit igen.
+Your microphone is off.	Din mikrofon är av.
+Your microphone works	Din mikrofon fungerar
+Your name for them	Ditt namn på personen
+Your previous keys stay in the profile folder.	Dina tidigare nycklar finns kvar i profilmappen.
+Your saved messages will stay on this computer.	Dina sparade meddelanden stannar på den här datorn.
+Your servers	Dina servrar
+Your whisper lists	Dina visklistor
+You’re all caught up	Du har läst allt
+You’re here with {count} other people. Say hello. @one	Du är här med {count} person till. Säg hej.
+You’re here with {count} other people. Say hello. @other	Du är här med {count} andra. Säg hej.
+You’re here with {first} and {second}. Say hello.	Du är här med {first} och {second}. Säg hej.
+You’re here with {name}. Say hello.	Du är här med {name}. Säg hej.
+You’re in this channel.	Du är i kanalen.
+You’re the first one here. Invite a friend.	Du är först här. Bjud in en vän.
+Zoom	Zoom
+{caption} · {config} · {hint} · Ctrl+C to copy	{caption} · {config} · {hint} · Ctrl+C för att kopiera
+{channel_title} visible again · {stamp}	{channel_title} synlig igen · {stamp}
+{codec}, quality {value}	{codec}, kvalitet {value}
+{count_label} new   Ctrl+J	{count_label} nya   Ctrl+J
+{count} bookmarks @one	{count} bokmärke
+{count} bookmarks @other	{count} bokmärken
+{count} days @one	{count} dag
+{count} days @other	{count} dagar
+{count} drafts @one	{count} utkast
+{count} drafts @other	{count} utkast
+{count} found	{count} hittade
+{count} held items @one	{count} väntande text
+{count} held items @other	{count} väntande texter
+{count} identities @one	{count} identitet
+{count} identities @other	{count} identiteter
+{count} messages @one	{count} meddelande
+{count} messages @other	{count} meddelanden
+{count} new	{count} nya
+{count} of 16 selected	{count} av 16 valda
+{count} people @one	{count} person
+{count} people @other	{count} personer
+{count} results @one	{count} resultat
+{count} results @other	{count} resultat
+{count} selected	{count} valda
+{count} selected · Right-click for actions	{count} valda · Högerklicka för åtgärder
+{count} servers @one	{count} server
+{count} servers @other	{count} servrar
+{count} unread messages @one	{count} oläst meddelande
+{count} unread messages @other	{count} olästa meddelanden
+{day} {month}	{day} {month}
+{done} of {total}	{done} av {total}
+{error} · Only in Bloody TS	{error} · Bara i Bloody TS
+{filter} · Choose a date or type YYYY-MM-DD	{filter} · Välj ett datum eller skriv YYYY-MM-DD
+{flag} · Draft	{flag} · Utkast
+{found} · All servers · {coverage}	{found} · Alla servrar · {coverage}
+{group} in subchannels will hear you.	{group} i underkanalerna kommer att höra dig.
+{group} in the parent channel will hear you.	{group} i den överordnade kanalen kommer att höra dig.
+{group} in this channel family will hear you.	{group} i den här kanalfamiljen kommer att höra dig.
+{group} in this channel will hear you.	{group} i den här kanalen kommer att höra dig.
+{group} on this server will hear you.	{group} på den här servern kommer att höra dig.
+{hours} h {minutes} min	{hours} h {minutes} min
+{key} works in Bloody TS only.	{key} fungerar bara i Bloody TS.
+{label} · By name	{label} · Efter namn
+{label} · Private	{label} · Privat
+{lead} {room}. You also hear {hear}.	{lead} {room}. Du hör också {hear}.
+{len} more  ·  Next ›	{len} till  ·  Nästa ›
+{len} quiet · Next ends {stamp}	{len} tysta · Nästa slutar {stamp}
+{link_host} will see your IP	{link_host} ser din IP-adress
+{mark} Draft	{mark} Utkast
+{name} (channel group)	{name} (kanalgrupp)
+{name} (server group)	{name} (servergrupp)
+{name} (you)	{name} (du)
+{name} can come back unless you ban them.	{name} kan komma tillbaka om du inte bannar personen.
+{name} is typing…	{name} skriver…
+{name} is typing…  ·  Bloody TS	{name} skriver…  ·  Bloody TS
+{name} poked you	{name} petade på dig
+{name} will be disconnected and cannot return until someone removes the ban.	{name} kopplas från och kan inte komma tillbaka förrän någon häver banningen.
+{name} will see your message at once.	{name} ser ditt meddelande direkt.
+{name} · {count} online	{name} · {count} online
+{n} B/s	{n} B/s
+{n} dB	{n} dB
+{n} kB/s	{n} kB/s
+{n} min	{n} min
+{n} ms	{n} ms
+{n} px	{n} px
+{n} s collected	{n} s insamlade
+{n}%	{n} %
+{people}  ·  Bloody TS	{people}  ·  Bloody TS
+{place} on {server}	{place} på {server}
+{prefix}Files to {channel_title}	{prefix}Filer till {channel_title}
+{reason} · Stayed in {name}	{reason} · Du är kvar i {name}
+{state} · {done} of {total}	{state} · {done} av {total}
+{summary}. TS3 files stay unchanged.	{summary}. TS3-filerna ändras inte.
+{tip}  ·  Only Bloody TS users see reactions	{tip}  ·  Bara Bloody TS-användare ser reaktioner
+{title} · Assigned	{title} · Tilldelad
+{title} · Unavailable	{title} · Inte tillgänglig
+{title} · You	{title} · Du
+{verb} {chord_label} to join or leave	{verb} {chord_label} för att gå med eller lämna
+← → Tabs   ↑ ↓ Move   Enter Open   Tab Actions	← → Flikar   ↑ ↓ Flytta   Enter Öppna   Tab Åtgärder
+↑ ↓  Choose    Enter  Apply    Esc  Cancel	↑ ↓  Välj    Enter  Använd    Esc  Avbryt
+↑ ↓  Select     Enter  Open message	↑ ↓  Välj     Enter  Öppna meddelande
+✓ Remove password	✓ Ta bort lösenord

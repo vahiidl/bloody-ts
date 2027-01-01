@@ -1,0 +1,25 @@
+{
+  "start": "Paleisti Bloody TS",
+  "offline": "Neprisijungta",
+  "online": "Prisijungta",
+  "desktopMic": "Darbalaukio mikrofonas įjungtas",
+  "micWarning": "Mikrofonas užsidarys greičiau nei po 10 sekundžių. Atleisk ir spausk dar kartą.",
+  "micClosed": "Mikrofonas užsidarė. Kad kalbėtum, spausk dar kartą.",
+  "micOff": "Mikr. išj.",
+  "soundOff": "Garsas išjungtas",
+  "mic": "Mikrofonas",
+  "sound": "Garsas",
+  "talking": "Kalba",
+  "away": "Pasitraukęs",
+  "back": "Atgal",
+  "volume": "Garsumas",
+  "open": "Atverti",
+  "leave": "Atsijungti",
+  "recent": "Žymės",
+  "empty": "Išsaugok žymę programoje Bloody TS, kad prisijungtum iš čia.",
+  "unread": {
+    "one": "%1 neskaityta žinutė",
+    "few": "%1 neskaitytos žinutės",
+    "other": "%1 neskaitytų žinučių"
+  }
+}

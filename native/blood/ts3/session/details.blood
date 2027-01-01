@@ -1,0 +1,109 @@
+namespace ts3session
+
+@derive(std.Json) priv struct Profile {
+    avatar: str = "",
+    talk_power: str = "", granted: bool = false, requesting: bool = false,
+    country: str = "", description: str = "", groups: str = "", role: str = "",
+    online: str = "", idle: str = ""
+}
+@derive(std.Json) priv struct ChannelInfo {
+    icon: str = "",
+    after: u64 = 0, lifetime: u8 = 0, default_room: bool = false,
+    topic: str = "", description: str = "", codec: str = "", quality: str = "",
+    limit: str = "", family: str = "", power: str = ""
+}
+priv fn detail(row: Row,key: str,previous: str,limit: u64) -> str {
+    if !row.fields.contains(key) {return previous.clone()}
+    let value = get(row,key)
+    if !text_ok(value,limit) {return ""}
+    value
+}
+priv fn profile(mut p: Peer,r: Row) {
+    if r.fields.contains("client_is_priority_speaker") {p.priority = get(r,"client_is_priority_speaker") == "1"}
+    if r.fields.contains("client_is_channel_commander") {p.commander = get(r,"client_is_channel_commander") == "1"}
+    p.profile.avatar = detail(r,"client_flag_avatar",p.profile.avatar,64)
+    p.profile.talk_power = detail(r,"client_talk_power",p.profile.talk_power,12)
+    if r.fields.contains("client_is_talker") {p.profile.granted = get(r,"client_is_talker") == "1"}
+    if r.fields.contains("client_talk_request") {p.profile.requesting = (number(r,"client_talk_request") ?? 0) > 0}
+    if r.fields.contains("client_database_id") {p.database = positive(r,"client_database_id") ?? 0}
+    p.profile.country = detail(r,"client_country",p.profile.country,8)
+    p.profile.description = detail(r,"client_description",p.profile.description,1024)
+    p.profile.groups = detail(r,"client_servergroups",p.profile.groups,1024)
+    p.profile.role = detail(r,"client_channel_group_id",p.profile.role,20)
+}
+// Some servers sign-extend negative 32-bit file IDs to unsigned decimal.
+priv fn resource_id(raw:str) -> str {
+    let n = std.num.parse_u64(raw) ?? 0
+    if n >= 18446744071562067968u64 {return "${n%4294967296u64}"}
+    let id = std.num.parse_i64(raw) ?? 0
+    if id == 0 || id < -2147483648 || id > 4294967295 {""} else {"$id"}
+}
+priv fn channel_info(mut c: Channel,r: Row) {
+    if r.fields.contains("channel_icon_id") {c.info.icon = resource_id(get(r,"channel_icon_id"))}
+    if get(r,"channel_flag_permanent") == "1" {c.info.lifetime = 2}
+    else if get(r,"channel_flag_semi_permanent") == "1" {c.info.lifetime = 1}
+    else if (c.info.lifetime == 2 && get(r,"channel_flag_permanent") == "0") ||
+            (c.info.lifetime == 1 && get(r,"channel_flag_semi_permanent") == "0") {c.info.lifetime = 0}
+    if r.fields.contains("channel_flag_default") {c.info.default_room = get(r,"channel_flag_default") == "1"}
+    c.info.topic = detail(r,"channel_topic",c.info.topic,1024)
+    c.info.description = detail(r,"channel_description",c.info.description,8192)
+    c.info.quality = detail(r,"channel_codec_quality",c.info.quality,3)
+    c.info.power = detail(r,"channel_needed_talk_power",c.info.power,12)
+    c.info.limit = detail(r,"channel_maxclients",c.info.limit,12)
+    c.info.family = detail(r,"channel_maxfamilyclients",c.info.family,12)
+    if r.fields.contains("channel_flag_maxclients_unlimited") {c.unlimited = get(r,"channel_flag_maxclients_unlimited") == "1"}
+    if r.fields.contains("channel_flag_maxfamilyclients_unlimited") {c.free_family = get(r,"channel_flag_maxfamilyclients_unlimited") == "1"}
+    if r.fields.contains("channel_flag_maxfamilyclients_inherited") {c.inherited = get(r,"channel_flag_maxfamilyclients_inherited") == "1"}
+}
+priv fn channel_details(c: Channel) -> ChannelInfo {
+    let info = c.info.clone()
+    if c.unlimited || info.limit == "-1" {info.limit = "Unlimited"}
+    if c.free_family || info.family == "-1" {info.family = "Unlimited"}
+    if c.inherited {info.family = "Inherited"}
+    info.codec = match c.codec {
+        0 => "Speex narrowband", 1 => "Speex wideband", 2 => "Speex ultra-wideband",
+        3 => "CELT mono", 4 => "Opus voice", 5 => "Opus music", _ => "Unknown"
+    }
+    info
+}
+priv fn group_names(mut a: Active,cmd: Command) {
+    let server = cmd.verb == "notifyservergrouplist"
+    let prefix = if server {"s"} else {"c"}
+    for row in cmd.rows {
+        let id = get(row,if server {"sgid"} else {"cgid"})
+        let name = get(row,"name")
+        if label(name) && id.len() <= 20 && a.groups.len() < 4096 {
+            a.groups.insert("$prefix$id",name)
+            let icon = resource_id(get(row,"iconid"))
+            if icon.is_empty() || icon == "0" {let _ = a.group_icons.remove("$prefix$id")}
+            else if (std.num.parse_i64(icon) ?? 0) != 0 {a.group_icons.insert("$prefix$id",icon)}
+        }
+    }
+}
+priv fn person_details(a: Active,p: Peer,mut badges:Vec<str>) -> Profile {
+    let info = p.profile.clone()
+    let names: Vec<str> = []
+    let bytes = 0u64
+    for id in std.text.split(p.profile.groups,",") {
+        let name = a.groups.get("s$id") ?? id.clone()
+        bytes += name.len()+2
+        if bytes > 2048 {names.push("…");break}
+        if a.group_icons.lookup("s$id") is .Some(icon) {badges.push(icon)}
+        names.push(name)
+    }
+    info.groups = std.text.join(names,", ")
+    if a.group_icons.lookup("c${p.profile.role}") is .Some(icon) {badges.push(icon)}
+    info.role = a.groups.get("c${p.profile.role}") ?? p.profile.role.clone()
+    info
+}
+
+// The tagged response only acknowledges the request. Bind the independent
+// data notification to this exact appearance in the roster.
+priv fn connection_info(mut a: Active,row: Row) -> bool {
+    let id = client(row,"clid") ?? {return false}
+    let i = peer_index(a,id)
+    if i == a.peers.len() || a.lookup_ticket == 0 || a.peers[i].ticket != a.lookup_ticket {return false}
+    a.peers[i].profile.online = detail(row,"connection_connected_time",a.peers[i].profile.online,20)
+    a.peers[i].profile.idle = detail(row,"connection_idle_time",a.peers[i].profile.idle,20)
+    true
+}

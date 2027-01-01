@@ -1,0 +1,163 @@
+namespace sonora
+
+priv fn interrupted() -> App needs {Unicode} fails {Invalid} {
+    let a = server_app()
+    a.start.home = false
+    begin_session(mut a.chat,1,1)
+    let e = server_welcome(a,TEST_PIN)
+    e.joined = 2
+    let _ = receive(mut a.chat,mut a.d,e)?
+    sync_voice(mut a)
+    a.audio.want_mic = true
+    a.audio.mic = true
+    edit_chat(mut a.chat,"was this sent?",false)
+    send_chat(mut a.chat,5,false)
+    assert !expire(mut a.chat,15000000000) && a.chat.pending.body == "was this sent?"
+    edit_chat(mut a.chat,"keep me",false)
+    let _ = receive(mut a.chat,mut a.d,Notice {event:"disconnected",session:1,error:"Connection timeout"})?
+    sync_voice(mut a)
+    a
+}
+
+test "retry remembers only confirmed channel and pin while drafts stay frozen" {
+    provide {Unicode} {
+        let a = interrupted()?
+        let old = chat_scope(a.chat)
+        assert a.chat.retry.room == 2 && !a.audio.want_mic && !a.audio.mic
+        assert a.chat.kind == "past" && a.chat.failures.contains(old) && a.chat.outbound.is_empty()
+        assert advance_retry(mut a.chat,10) && retry_wait(a.chat,10) == 1000
+        assert !advance_retry(mut a.chat,1000)
+        assert advance_retry(mut a.chat,2000000010) && a.chat.session == 2
+        assert a.chat.pin == TEST_PIN && a.chat.pending.kind == "connect"
+        assert !receive(mut a.chat,mut a.d,Notice {event:"disconnected",session:1,error:"Connection timeout"})?
+        assert receive(mut a.chat,mut a.d,Notice {event:"disconnected",session:2,error:"Init1 cookie timeout"})?
+        assert advance_retry(mut a.chat,3000000000) && a.chat.retry.seconds == 4
+        assert advance_retry(mut a.chat,7000000000) && a.chat.session == 3
+        assert retry_delay(20) == 60
+        let e = server_welcome(a,TEST_PIN)
+        e.rooms[1].locked = true
+        assert receive(mut a.chat,mut a.d,e)?
+        restore_channel(mut a.chat,mut a.d,7000000001)
+        assert !voice_live(a) && a.chat.pending.kind == "join"
+        let q = std.json.decode<Join>(a.chat.outbound)?
+        assert q.room == 2 && q.session == 3 && !a.chat.outbound.contains("keep me")
+        assert receive(mut a.chat,mut a.d,Notice {event:"roster",session:3,id:q.id,joined:2,rooms:e.rooms.clone()})?
+        restore_channel(mut a.chat,mut a.d,7000000002)
+        sync_voice(mut a)
+        assert a.chat.retry.room == 0 && a.chat.target == "2" && !a.audio.want_mic
+        assert chat_scope(a.chat) != old && (a.chat.drafts.get(old) ?? "") == "keep me"
+        let failed = a.chat.failures.get(old) ?? {assert false;return}
+        assert failed.unknown && failed.body == "was this sent?"
+        assert !a.chat.drafts.contains(chat_scope(a.chat)) && a.chat.outbound.is_empty()
+    }
+}
+
+test "Stop cancels both a scheduled and an active reconnect" {
+    provide {Unicode,Native} {
+        for active in [true,false] {
+            let a = interrupted()?
+            assert advance_retry(mut a.chat,100)
+            if active {assert advance_retry(mut a.chat,3000000000)}
+            let b = link_area(a)
+            chat_click(mut a,b.x+2,b.y+2,false,4000000000)
+            assert retry_wait(a.chat,4000000000) == -1 && !a.chat.connecting && a.chat.outbound.is_empty()
+            assert !advance_retry(mut a.chat,9000000000)
+            assert !receive(mut a.chat,mut a.d,server_welcome(a,TEST_PIN))?
+        }
+    }
+}
+
+test "kick ban refusal and explicit disconnect never retry even if notes resemble errors" {
+    provide {Unicode,Native} {
+        for why in ["Kicked from the server: UDP connection failed","Banned from the server: identity changed",
+                "TeamSpeak error 1028","TeamSpeak error 3329","Helper output closed","Connection timeout"] {
+            let a = server_app()
+            a.start.home = false
+            begin_session(mut a.chat,1,1)
+            let e = server_welcome(a,TEST_PIN)
+            assert receive(mut a.chat,mut a.d,e)?
+            if why == "Connection timeout" {
+                let b = link_area(a)
+                chat_click(mut a,b.x+1,b.y+1,false,10)
+                assert a.chat.pending.kind == "disconnect"
+            }
+            ended(mut a.chat,why)
+            assert a.chat.retry.room == 0 && !a.chat.changed
+            if why.starts_with("Kicked") || why.starts_with("Banned") {assert a.chat.notice == why}
+        }
+        let a = interrupted()?
+        a.chat.saved.clear()
+        assert advance_retry(mut a.chat,100) && a.chat.retry.room == 0 && !a.chat.connecting
+    }
+}
+
+test "bad channel password stops restoration and keeps the normal password prompt" {
+    provide {Unicode} {
+        let a = interrupted()?
+        assert advance_retry(mut a.chat,1) && advance_retry(mut a.chat,3000000000)
+        let e = server_welcome(a,TEST_PIN)
+        assert receive(mut a.chat,mut a.d,e)?
+        restore_channel(mut a.chat,mut a.d,3000000001)
+        let failed = Notice {event:"failed",session:2,id:a.chat.pending.id,error:"TeamSpeak error 781",wrong:true}
+        assert challenge(a,failed) is .Some(_)
+        assert receive(mut a.chat,mut a.d,failed)?
+        restore_channel(mut a.chat,mut a.d,3000000002)
+        assert a.chat.connected && a.chat.joined == 1 && a.chat.retry.room == 0 && a.chat.outbound.is_empty()
+    }
+}
+
+test "automatic retries restore the chosen mic only in the confirmed room" {
+    provide {Unicode,Native,std.Unsafe} {
+        for n in 0..18 {
+            let a = server_app()
+            a.start.home = false
+            begin_session(mut a.chat,1,1)
+            let e = server_welcome(a,TEST_PIN)
+            e.joined = 2
+            assert receive(mut a.chat,mut a.d,e)?
+            sync_voice(mut a)
+            a.audio.prefs.activation = n == 1 || n == 12
+            a.audio.want_mic = n != 2
+            a.audio.mic = n != 3
+            if n != 15 {a.audio.mic_device = "Headset"}
+            if n == 16 {a.privacy = true}
+            a.audio.held = true
+            if n == 4 {a.audio.testing = true}
+            if n == 5 {a.audio.whisper.sending = "Friends"}
+            if n == 6 {a.audio.error = "No input"}
+            if n == 7 {a.audio.board.playing = 0}
+            assert receive(mut a.chat,mut a.d,Notice {event:"disconnected",session:1,error:"Transport lost"})?
+            remember_retry_mic(mut a)
+            sync_voice(mut a)
+            assert !a.audio.held && !a.audio.want_mic && !a.audio.testing
+            if n == 8 {process_event(mut a,[0x300u64,0,0,0x4000003bu64<<32,0])}
+            if n == 9 {a.audio.prefs.input = "New device"}
+            if n == 10 {a.audio.prefs.activation = true}
+            if n == 11 {a.silent = true}
+            assert advance_retry(mut a.chat,1) && advance_retry(mut a.chat,3000000000)
+            if n == 12 || n == 17 {
+                ended(mut a.chat,"Session timed out")
+                if n == 17 {process_event(mut a,[0x300u64,0,0,0x4000003bu64<<32,0])}
+                assert advance_retry(mut a.chat,3000000001) && advance_retry(mut a.chat,8000000000)
+            }
+            e = server_welcome(a,TEST_PIN)
+            if n == 13 {e.r#self = "$TEST_PIN:BBBBBBBBBBBBBBBBBBBBBBBBBBB="}
+            assert receive(mut a.chat,mut a.d,e)?
+            let t = if n == 14 {61000000000u64} else {9000000000u64}
+            assert !retry_mic(a)
+            restore_channel(mut a.chat,mut a.d,t)
+            assert !retry_mic(a) && a.chat.pending.kind == "join"
+            assert receive(mut a.chat,mut a.d,Notice {event:"roster",session:a.chat.session,id:a.chat.pending.id,joined:2,rooms:e.rooms.clone()})?
+            let unmute = retry_mic(a)
+            assert unmute == (n < 2 || n == 12 || n == 14)
+            restore_channel(mut a.chat,mut a.d,t)
+            sync_voice(mut a)
+            assert !retry_mic(a) && !a.audio.held && !a.audio.want_mic
+            if unmute {
+                voice_toggle(mut a.audio,0)
+                assert a.audio.want_mic && !a.audio.held && a.audio.queue[0].action == "setup"
+                assert a.audio.queue[1].action == "mic" && a.audio.queue[1].on
+            }
+        }
+    }
+}

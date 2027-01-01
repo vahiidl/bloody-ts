@@ -1,0 +1,94 @@
+namespace ts3session
+
+priv fn inbox_fixture(mut s: Session) {
+    online(mut s,1)
+    dispatch(mut s,Request {op:"admin",session:1,id:18,kind:"inbox"})
+    let _ = transmit(mut s,1)
+    receive(mut s,1,"notifymessagelist msgid=42 cluid=$THEM subject=Hello nickname=Kai flag=0 timestamp=100",100)
+    receive(mut s,1,OK,100)
+    let _ = next_event(mut s)
+}
+test "offline messages use exact list snapshots and bind a reply to the listed sender" {
+    let s = new()
+    inbox_fixture(mut s)
+    let q = Request {op:"admin",session:1,id:19,kind:"read_mail",item:1,snapshot:17}
+    dispatch(mut s,q)
+    assert next_event(mut s).contains("changed") && take_command(mut s) is .None
+    q.snapshot = 18
+    q.id = 20
+    dispatch(mut s,q)
+    assert transmit(mut s,1) == "messageget msgid=42 return_code=20"
+    receive(mut s,1,"error id=0 return_code=20",100)
+    receive(mut s,1,"notifymessageget msgid=42 message=Hi\\sthere",100)
+    let r = std.json.decode<AdminReply>(next_event(mut s))?
+    assert r.records.len() == 1 && r.records[0].note == "Hi there"
+    assert r.records[0].uid == THEM && r.records[0].title == "Hello" && r.records[0].actor == "Kai"
+    q.id = 21
+    q.snapshot = 20
+    q.kind = "mark_read"
+    assert mail_command(s.active,q) == "messageupdateflag msgid=42 flag=1"
+    q.kind = "delete_mail"
+    dispatch(mut s,q)
+    assert transmit(mut s,1) == "messagedel msgid=42 return_code=21"
+    receive(mut s,1,"error id=0 return_code=21",100)
+    assert next_event(mut s).contains("delete_mail") && mail_command(s.active,q).is_empty()
+}
+test "offline messages reject a substituted sender or message ID" {
+    for row in ["msgid=42 cluid=$ME","msgid=41 cluid=$THEM"] {
+        let s = new()
+        inbox_fixture(mut s)
+        dispatch(mut s,Request {op:"admin",session:1,id:19,kind:"read_mail",item:1,snapshot:18})
+        let _ = transmit(mut s,1)
+        receive(mut s,1,"notifymessageget $row message=Hi",100)
+        receive(mut s,1,"error id=0 return_code=19",100)
+        let r = std.json.decode<AdminReply>(next_event(mut s))?
+        assert !r.error.is_empty() && r.records.is_empty() && s.active.admin.snapshot == 0
+    }
+}
+test "offline message sends escape user text and require a canonical UID" {
+    let s = new()
+    online(mut s,1)
+    let letter = Letter {uid:THEM,subject:"Hi | there",text:"hello world"}
+    let q = Request {op:"admin",session:1,id:18,kind:"send_mail",body:std.json.encode(letter)}
+    dispatch(mut s,q)
+    assert transmit(mut s,1) == "messageadd cluid=$THEM subject=Hi\\s\\p\\sthere message=hello\\sworld return_code=18"
+    receive(mut s,1,OK,100)
+    let r = std.json.decode<AdminReply>(next_event(mut s))?
+    assert r.kind == "send_mail" && r.error.is_empty()
+    letter.uid = "name"
+    q.body = std.json.encode(letter)
+    assert mail_command(s.active,q).is_empty()
+    receive(mut s,1,"notifynewmessage msgid=51",100)
+    assert next_event(mut s).contains("mail_waiting")
+}
+
+test "TeamSpeak inbox read flag and message body notification" {
+    let s = new()
+    online(mut s,1)
+    dispatch(mut s,Request {op:"admin",session:1,id:18,kind:"inbox"})
+    let _ = transmit(mut s,1)
+    receive(mut s,1,"notifymessagelist msgid=8 cluid=$THEM subject=Test flag_read=1",100)
+    receive(mut s,1,OK,100)
+    let reply = std.json.decode<AdminReply>(next_event(mut s))?
+    assert reply.records[0].selected
+    dispatch(mut s,Request {op:"admin",session:1,id:19,kind:"read_mail",item:1,snapshot:18})
+    let _ = transmit(mut s,1)
+    receive(mut s,1,"notifymessage msgid=8 cluid=$THEM subject=Test message=Hello flag_read=0",100)
+    receive(mut s,1,"error id=0 return_code=19",100)
+    let read = std.json.decode<AdminReply>(next_event(mut s))?
+    assert read.records[0].note == "Hello" && !read.records[0].selected
+}
+
+test "unread counts belong to the connected client only and include zero" {
+    let s = new()
+    online(mut s,1)
+    receive(mut s,1,"notifyclientupdated clid=9 client_unread_messages=12",100)
+    let _ = next_event(mut s)
+    assert take_event(mut s) is .None
+    for value in [2u64,0u64] {
+        receive(mut s,1,"notifyclientupdated clid=42 client_unread_messages=$value",100)
+        let _ = next_event(mut s)
+        let count = std.json.decode<WaitingMail>(next_event(mut s))?
+        assert count.event == "mail_count" && count.id == value && count.session == 1
+    }
+}

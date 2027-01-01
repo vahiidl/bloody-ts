@@ -1,0 +1,97 @@
+namespace sonora
+@derive(std.Json) struct Input { id: u64, key: str = "", text: str = "", op: str = "", args: Vec<str> = [] }
+@derive(std.Json) struct State {
+    room: str, title: str, search: bool, query: str, total: u64, page: u64,
+    selected: i32, rows: Vec<Vec<str>> = []
+}
+@derive(std.Json) struct Frame {
+    id: u64, begin_ns: u64, ns: u64, draw_ns: u64, glyphs: u64, missing: u64, state: State
+}
+priv fn state(a: App) -> State {
+    let r: view Row = a.d.entries[a.d.current].row
+    let s: view Search = a.search
+    let result = State { room:r.key.clone(), title:r.name.clone(), search:s.open, query:s.query.clone(),
+                         total:s.page.total, page:s.page.number, selected:s.selected }
+    for i in s.page.rows {
+        let hit: view Row = a.d.entries[i].row
+        result.rows.push([hit.key.clone(),hit.uid.clone(),hit.name.clone()])
+    }
+    result
+}
+priv fn save(c: Canvas,path: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let rgb = Vec.with_capacity<u8>(2557440)
+    for p in c.pixels {
+        rgb.push((p >> 16).to_u8())
+        rgb.push(((p >> 8) & 255).to_u8())
+        rgb.push((p & 255).to_u8())
+    }
+    std.sys.Fs.write(path,rgb)?
+}
+priv fn frame(mut c: Canvas,a: App,win: u64,begin: u64,id: u64,path: str,replay: bool) -> bool needs { Native,std.Unsafe,std.sys.Stdio,std.sys.Fs } {
+    let start = now()
+    desktop(mut c,a)
+    if !present(win,mut c) { return false }
+    let ns = now()
+    if !path.is_empty() { save(c,path) ?? { return false } }
+    if replay {
+        let f = Frame { id,begin_ns:begin,ns,draw_ns:ns-start,glyphs:c.glyphs,missing:c.missing,state:state(a) }
+        std.sys.Stdio.write_out("${std.json.encode(f)}\n") ?? { return false }
+    }
+    true
+}
+@derive(std.Json) struct Results { total: u64, pages: u64, rows: Vec<Row> = [] }
+priv fn operation(mut a: App,e: Input) -> str needs { Unicode } fails { Invalid } {
+    if e.op == "page" && e.args.len() == 2 {
+        let n = std.num.parse_u64(e.args[1]) ?? { fail Invalid {why:"Invalid page"} }
+        let p = page(a.d,e.args[0],n)
+        let res = Results { total:p.total,pages:(p.total+95)/96 }
+        for i in p.rows { res.rows.push(a.d.entries[i].row.clone()) }
+        return std.json.encode(res)
+    }
+    fail Invalid {why:"Unsupported operation"}
+}
+priv fn replay(mut a: App,mut c: Canvas,win: u64,path: str) -> u8 needs { Native,std.Unsafe,Unicode,std.sys.Stdio,std.sys.Fs } {
+    let line = std.bytes.Bytes.new()
+    let chunk = std.bytes.Bytes.new()
+    loop {
+        chunk.clear()
+        let n = std.sys.Stdio.read_in(mut chunk) ?? { return 2 }
+        if n == 0 {
+            if line.len() != 0 { std.sys.Stdio.eprintln("Unterminated replay record"); return 2 }
+            return 0
+        }
+        for b in chunk.view_of() {
+            if b != 10 {
+                if line.len() >= 8388608 { std.sys.Stdio.eprintln("Replay record too long"); return 2 }
+                line.push_byte(b)
+                continue
+            }
+            let e = std.json.decode_bytes<Input>(line) ?? { std.sys.Stdio.eprintln("Invalid replay input"); return 2 }
+            line.clear()
+            if e.op.is_empty() && e.text.is_empty() && e.key.is_empty() ||
+               (!e.key.is_empty() && !e.text.is_empty()) || (!e.op.is_empty() && (!e.key.is_empty() || !e.text.is_empty())) {
+                std.sys.Stdio.eprintln("Invalid replay event")
+                return 2
+            }
+            if !e.key.is_empty() && !supported(e.key) {
+                std.sys.Stdio.write_out("{\"id\":${e.id},\"ok\":false,\"error\":\"Unsupported key\"}\n") ?? { return 2 }
+                continue
+            }
+            let begin = now()
+            if !e.op.is_empty() {
+                let reply = try {
+                    let v = operation(mut a,e)?
+                    "{\"id\":${e.id},\"ok\":true,\"value\":$v}\n"
+                } catch { Invalid {why} => "{\"id\":${e.id},\"ok\":false,\"error\":${std.json.encode(why)}}\n" }
+                std.sys.Stdio.write_out(reply) ?? { return 2 }
+            } else {
+                dispatch(mut a,e.key,e.text)
+                if !frame(mut c,a,win,begin,e.id,path,true) { return 3 }
+            }
+        }
+    }
+}
+priv fn supported(key: str) -> bool {
+    key == "Ctrl+K" || key == "Return" || key == "Escape" || key == "Down" || key == "Up" ||
+    key == "Backspace" || key == "Alt+Left" || key == "Alt+Right"
+}

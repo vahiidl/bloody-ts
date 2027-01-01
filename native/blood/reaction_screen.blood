@@ -1,0 +1,135 @@
+namespace sonora
+struct ReactionHit {box: Area, number: u64, name: str, toolbar: bool = false, enabled: bool = true}
+struct Chip {name: str, people: str = "", count: u64 = 0, mine: bool = false}
+priv fn visible_reactions(a: App,p: Post) -> bool {
+    if !a.signals.prefs.reactions {return false}
+    for r in p.reactions {if relationship(a.chat,r.uid) != "blocked" {return true}}
+    false
+}
+priv fn reaction_groups(a: App,p: Post) -> Vec<Chip> {
+    let list: Vec<Chip> = []
+    for r in p.reactions {
+        if relationship(a.chat,r.uid) == "blocked" {continue}
+        let i = for j in 0..list.len() {if list[j].name == r.name {break j}} else {list.len()}
+        if i == list.len() {list.push(Chip {name:r.name.clone()})}
+        let me = r.uid == a.chat.uid
+        list[i].mine = list[i].mine || me
+        if list[i].count > 0 {list[i].people.push(", ")}
+        list[i].people.push(if me {"You"} else {local_name(a.chat,r.uid,r.author)})
+        list[i].count += 1
+    }
+    list
+}
+priv fn reaction_row(mut c: Canvas,a: App,p: Post,b: Area) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    let t = c.theme
+    let x = b.x
+    let h = least(b.h-2,if a.compact {22} else {26})
+    let chips = reaction_groups(a,p)
+    for i in 0..chips.len() {
+        let v: view Chip = chips[i]
+        let w = h+if v.count >= 10 {28} else {22}
+        let box = area(x,b.y+(b.h-h)/2,w,h)
+        if x+w > b.x+b.w {break}
+        if i+1 < chips.len() && x+w+46 > b.x+b.w {
+            let all = ""
+            for j in i..chips.len() {all.push("${face_for(chips[j].name)} ${chips[j].people}  ")}
+            let _ = hot(mut c,box,all)
+            ui_text(mut c,box,local_digits(c.lang,"+${chips.len()-i}"),s.small,true,t.dim,true)
+            break
+        }
+        let over = hot(mut c,box,phrase(c.lang,"{people}  ·  Bloody TS",["people","${v.people}"]))
+        c.ui.cues.marks.push(ControlCue {box,kind:POP,id:p.number,value:v.count.to_i32()})
+        if v.mine {fill(mut c,box,h/2,t.accent)}
+        fill(mut c,inset(box,if v.mine {1} else {0}),h/2,if over {t.hover} else if v.mine {t.chosen} else {t.raised})
+        picker_glyph(mut c,area(x+3,box.y+1,h,h-2),face_for(v.name))
+        ui_text(mut c,area(x+h+1,box.y,w-h-5,h),"${v.count}",s.small,true,t.ink,true)
+        if p.number < EARLY_ID {c.reaction_hits.push(ReactionHit {box,number:p.number,name:v.name.clone()})}
+        x += w+4
+    }
+}
+priv fn reaction_bar(mut c: Canvas,a: App,p: Post,b: Area) needs {Native,std.Unsafe} {
+    if b.w <= 32 {
+        fill(mut c,b,6,c.theme.floating)
+        ui_icon(mut c,b,"more",tr(c.lang,"Message actions"),"",false)
+        c.reaction_hits.push(ReactionHit {box:b,number:p.number,name:"@more",toolbar:true})
+        return
+    }
+    let emoji = reactable(a,p)
+    let reply = can_retry(a.chat) && !failed_here(a.chat)
+    let choices = ["thumbsup","heart","joy","","@reply","@more"]
+    let cell = action_cell(a.compact)
+    let cols = 6i32
+    fill(mut c,b,7,c.theme.border)
+    fill(mut c,inset(b,1),6,c.theme.floating)
+    logo_at(mut c,area(b.x+1,b.y+(b.h-12)/2,12,12),c.theme.ink)
+    for i in 0i32..6 {
+        let name = choices[i.to_u64()].clone()
+        let box = area(b.x+13+(i%cols)*cell,b.y+(b.h-cell)/2,cell,cell)
+        let enabled = if i < 4 {emoji} else {i == 5 || reply}
+        let tip = if name.is_empty() {tr(c.lang,"React with emoji")} else {phrase(c.lang,"React · :{name}:",["name","$name"])}
+        let action = i >= 4
+        if enabled && hot(mut c,box,if i == 5 {tr(c.lang,"More")} else if action {tr(c.lang,"Reply")} else {phrase(c.lang,"{tip}  ·  Only Bloody TS users see reactions",["tip","$tip"])}) {
+            c.ui.text = false
+            fill(mut c,box,5,if c.ui.down {c.theme.popup.pressed} else {c.theme.popup.hover})
+        }
+        let ink = if enabled {c.theme.ink} else {c.theme.faint}
+        if action {icon(mut c,if i == 5 {"more"} else {"reply"},box.x+(box.w-16)/2,box.y+(box.h-16)/2,ink)}
+        else if name.is_empty() {ui_text(mut c,box,"+",sizes(a).sub,true,ink,true)}
+        else {picker_glyph(mut c,inset(box,3),face_for(name))}
+        c.reaction_hits.push(ReactionHit {box,number:p.number,name,toolbar:true,enabled})
+    }
+}
+priv fn reaction_picker(mut a: App,number: u64) {
+    let i = viewed_post(a,number) ?? {return}
+    if !reactable(a,displayed_post(a.chat,i)) {return}
+    a.picker.reaction = number
+    a.picker.query = ""
+    find_emoji(mut a.picker)
+    message_modal(mut a,"chat_emoji")
+    a.guard.focus = 0
+}
+priv fn reaction_press(mut a: App,x: i32,y: i32,down: bool) -> bool {
+    let press = a.messages.pressed
+    a.messages.pressed = 0
+    if !down && press == 0 {return false}
+    for h in a.messages.hits.clone() {
+        if !h.box.has(x,y) {continue}
+        if !h.enabled {return true}
+        if down {
+            a.messages.version = draft_version(a)
+            a.messages.pressed = h.number
+            a.messages.pressed_box = h.box;a.messages.pressed_toolbar = h.toolbar
+            a.messages.symbol = h.name.clone()
+            return true
+        }
+        if press != h.number || h.name != a.messages.symbol || h.box != a.messages.pressed_box || h.toolbar != a.messages.pressed_toolbar {return true}
+        if h.name == "@reminder" {
+            a.messages.start = MessagePoint {number:h.number}
+            message_modal(mut a,"chat_reminder")
+            a.deck.reminders.error = ""
+            a.deck.reminders.text = ""
+            a.guard.focus = 0
+            return true
+        }
+        if h.name == "@files" {if viewed_post(a,h.number).is_some() && share_room(a) {open_files(mut a)};return true}
+        if h.name == "@zoom" || h.name == "@load" {photo_action(mut a,h.number,h.name == "@zoom");return true}
+        if h.name == "@more" || h.name == "@reply" {
+            let i = viewed_post(a,h.number) ?? {return true}
+            if h.name == "@reply" {
+                if can_retry(a.chat) && !failed_here(a.chat) {reply_to(mut a,i)}
+                return true
+            }
+            a.messages.start = MessagePoint {number:h.number}
+            a.messages.end = a.messages.start
+            a.messages.x = x;a.messages.y = y
+            a.messages.items = menu_items(a)
+            message_modal(mut a,"chat_menu")
+            a.guard.focus = -1
+        }
+        else if h.name.is_empty() {reaction_picker(mut a,h.number)}
+        else {react(mut a,h.number,h.name)}
+        return true
+    }
+    false
+}

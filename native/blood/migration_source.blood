@@ -1,0 +1,106 @@
+namespace sonora
+
+priv fn ts_source(mut rows:Vec<TransferRow>,group:str,data:str) {
+    let v = data.trim().clone()
+    if v.starts_with("@ByteArray(") && v.ends_with(")") {v = v[11..v.len()-1].clone()}
+    if v.starts_with("\u{feff}") {v = v[3..v.len()].clone()}
+    if v.starts_with("<") {ts_xml(mut rows,v)}
+    else {ts_ini(mut rows,v,group)}
+}
+
+priv fn ts_table(mut rows:Vec<TransferRow>,db:SqlHandle,sql:std.ffi.CStr,kind:str) -> bool needs {LocalDB,std.Unsafe} {
+    let q = query_local(db,sql,[]) ?? {return true}
+    defer {let _ = LocalDB.done(q.api.done,q.raw)}
+    let packed = ""
+    let ok = true
+    while LocalDB.step(q.api.step,q.raw) == 100 {
+        let key = try {local_text(q,0)?} catch {LocalError {} => {ok = false;continue}}
+        let value = try {local_text(q,1)?} catch {LocalError {} => {ok = false;continue}}
+        if value.trim().starts_with("<") || value.starts_with("@ByteArray(<") || value.contains("\n") {
+            let count = rows.len()
+            ts_source(mut rows,key,value)
+            if count == rows.len() && (kind == "bookmark" || kind == "identity") {ok = false}
+        }
+        else if kind == "identity" && value.contains("V") && value.len() > 48 && !key.contains("/") && !key.contains("\\") && std.text.ascii_lower_str(key) != "identity" {
+            ts_ini(mut rows,"id=$key\nidentity=$value",key)
+        } else if !key.contains("\n") && packed.len() < 2097152 {packed.push("$key=$value\n")}
+    }
+    ts_ini(mut rows,packed,kind)
+    ok
+}
+priv fn ts_database(mut rows:Vec<TransferRow>,api:SQL,path:str) -> bool needs {LocalDB,std.Unsafe} {
+    if api.handle == 0 {return false}
+    let raw = 0u64
+    // Immutable prevents SQLite from creating or updating journal and SHM
+    // files. Close TS3 first to include any pending WAL changes.
+    let escaped = path.replace("%","%25").replace("?","%3F").replace("#","%23")
+    provide {std.mem.Arena} {
+        let file = std.ffi.CStr.from_str("file:$escaped?immutable=1") ?? {return false}
+        if LocalDB.open(api.open,file,mut raw,0x01000041,0) != 0 {
+            if raw != 0 {let _ = LocalDB.close(api.close,raw)}
+            return false
+        }
+    }
+    let db = SqlHandle {api:api.clone(),raw}
+    defer {let _ = LocalDB.close(api.close,raw)}
+    try {local_sql(db,c"PRAGMA trusted_schema=OFF; PRAGMA temp_store=MEMORY; PRAGMA query_only=ON")?} catch {LocalError {} => {return false}}
+    let ok = ts_items(mut rows,db)
+    // Older releases omit whole tables. One missing table must not hide another.
+    if !ts_table(mut rows,db,c"SELECT key,value FROM bookmarks LIMIT 4096","bookmark") {ok = false}
+    if !ts_table(mut rows,db,c"SELECT key,value FROM identity LIMIT 4096","identity") {ok = false}
+    if !ts_table(mut rows,db,c"SELECT key,value FROM identities LIMIT 4096","identity") {ok = false}
+    if !ts_table(mut rows,db,c"SELECT key,value FROM contacts LIMIT 4096","contact") {ok = false}
+    if !ts_table(mut rows,db,c"SELECT key,value FROM hotkeys LIMIT 4096","hotkey") {ok = false}
+    if !ts_table(mut rows,db,c"SELECT key,value FROM whisperlists LIMIT 4096","whisper") {ok = false}
+    ok
+}
+priv fn ts_roots(home:str,config:str) -> Vec<str> {
+    if !home.starts_with("/") {return []}
+    let roots = ["$home/.ts3client","$home/.config/ts3client","$home/.config/TeamSpeak 3 Client"]
+    if config.starts_with("/") && config != "$home/.config" {roots.push("$config/ts3client")}
+    for id in ["com.teamspeak.TeamSpeak","com.teamspeak.TeamSpeak3"] {
+        let dir = "$home/.var/app/$id"
+        for name in [".ts3client","config/ts3client","config/TeamSpeak 3 Client","config/.ts3client"] {roots.push("$dir/$name")}
+    }
+    roots
+}
+priv fn ts_scan(mut a:App,roots:Vec<str>) needs {std.sys.Fs,Native,LocalDB,std.Unsafe} {
+    let rows:Vec<TransferRow> = []
+    let bad = false
+    for source in 0..roots.len() {
+        let dir = roots[source]
+        let found:Vec<TransferRow> = []
+        if !(std.sys.Fs.exists(dir) ?? false) {continue}
+        let db = "$dir/settings.db"
+        if std.sys.Fs.exists(db) ?? false {
+            if a.library.sql.handle == 0 {a.library.sql = load_sql()}
+            if !ts_database(mut found,a.library.sql,db) || found.is_empty() {bad = true}
+        }
+        for name in ["ts3clientui_qt.secrets.conf","bookmarks.ini","bookmarks.xml","identity.ini","identities.ini","contacts.ini","hotkeys.ini","whisperlists.ini","settings.ini"] {
+            let file = "$dir/$name"
+            if !(std.sys.Fs.exists(file) ?? false) {continue}
+            let bytes = std.sys.Fs.read_regular_bounded(file,4194304) ?? {bad = true;continue}
+            let text = bytes.to_str() ?? {bad = true;continue}
+            let start = found.len()
+            ts_source(mut found,name,text)
+            if found.len() == start && !text.trim().is_empty() {bad = true}
+        }
+        if !ts_arrange(mut rows,mut found,source) {bad = true}
+    }
+    let n = 0u64
+    let ids = 0u64
+    for row in rows {
+        if row.kind == "Bookmark" {n += 1}
+        if row.kind == "Identity" {ids += 1}
+    }
+    a.migration.unreadable = bad
+    a.migration.summary = if rows.is_empty() {if bad {tr(a.lang,"Some data couldn’t be read")} else {""}} else {
+        let labels:Vec<str> = []
+        if n != 0 {labels.push(counted(a.lang,n,"{count} bookmark","{count} bookmarks"))}
+        if ids != 0 {labels.push(counted(a.lang,ids,"{count} identity","{count} identities"))}
+        if labels.is_empty() {counted(a.lang,rows.len(),"Found {count} item","Found {count} items")}
+        else if labels.len() == 1 {phrase(a.lang,"Found {items}",["items",labels[0].clone()])}
+        else {phrase(a.lang,"Found {bookmarks} and {identities}",["bookmarks",labels[0].clone(),"identities",labels[1].clone()])}
+    }
+    if a.home.page == "migration" {a.migration.rows = move rows}
+}

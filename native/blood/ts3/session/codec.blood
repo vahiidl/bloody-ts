@@ -1,0 +1,138 @@
+namespace ts3session
+
+priv const MAX_COMMAND: u64 = 65536
+@derive(Copy) priv struct Invalid {}
+priv struct Row { fields: Map<str,str> = Map.new<str,str>() }
+priv struct Command { verb: str, rows: Vec<Row> = [] }
+
+priv fn label(s: str) -> bool {
+    if s.len() > 256 || s.trim().is_empty() { return false }
+    for c in s.chars() { if c < 32 || (c >= 127 && c <= 159) { return false } }
+    true
+}
+
+// Other clients may send longer messages than this client composes.
+priv fn incoming_ok(s: str) -> bool { text_ok(s,8192) }
+priv fn body_ok(s: str) -> bool { text_ok(s,1024) }
+priv fn text_ok(s: str, limit: u64) -> bool {
+    if s.len() > limit || s.trim().is_empty() { return false }
+    for c in s.chars() {
+        if (c < 32 && (c < 7 || c > 13)) || c == 127 { return false }
+    }
+    true
+}
+
+// Escape values only. Command names, flags and keys are fixed in the SDK.
+priv fn escape(value: str) -> str {
+    let encoded = ""
+    for c in value.chars() {
+        match c {
+            32 => encoded.push("\\s"),
+            47 => encoded.push("\\/"),
+            92 => encoded.push("\\\\"),
+            124 => encoded.push("\\p"),
+            7 => encoded.push("\\a"),
+            8 => encoded.push("\\b"),
+            9 => encoded.push("\\t"),
+            10 => encoded.push("\\n"),
+            11 => encoded.push("\\v"),
+            12 => encoded.push("\\f"),
+            13 => encoded.push("\\r"),
+            _ => encoded.push_scalar(c)
+        }
+    }
+    encoded
+}
+
+priv fn unescape(value: str) -> str fails { Invalid } {
+    let decoded = ""
+    let pending = false
+    for c in value.chars() {
+        if c < 32 || c == 127 { fail Invalid {} }
+        if pending {
+            let code: u32 = match c {
+                115 => 32, 47 => 47, 92 => 92, 112 => 124,
+                97 => 7, 98 => 8, 116 => 9, 110 => 10,
+                118 => 11, 102 => 12, 114 => 13,
+                _ => { fail Invalid {} }
+            }
+            decoded.push_scalar(code)
+            pending = false
+        } else if c == 92 { pending = true }
+        else { decoded.push_scalar(c) }
+    }
+    if pending { fail Invalid {} }
+    decoded
+}
+
+priv fn identifier(s: str) -> bool {
+    if s.is_empty() || s.len() > 96 { return false }
+    for c in s.chars() {
+        if !(c == 95 || (c >= 48 && c <= 57) || (c >= 97 && c <= 122) || (c >= 65 && c <= 90)) { return false }
+    }
+    true
+}
+
+priv fn parse(data: [u8]) -> Command fails { Invalid } {
+    if data.is_empty() || data.len() > MAX_COMMAND { fail Invalid {} }
+    let text = std.bytes.to_str(data) ?? { fail Invalid {} }
+    let end = text.find(" ") ?? text.len()
+    let verb = text[0..end].clone()
+    if !identifier(verb) { fail Invalid {} }
+    let limit = if verb == "notifypermoverview" || verb == "notifychannelsubscribed" || verb == "notifychannelunsubscribed" {2048u64} else {512u64}
+    let cmd = Command {verb}
+    if end == text.len() { cmd.rows.push(Row {}); return cmd }
+    // Scan delimiters in-place so a flood of empty rows/fields is cheap to reject.
+    let row = Row {}
+    let start = end + 1
+    while start <= text.len() {
+        let i = start
+        while i < text.len() && text.byte(i) != 32 && text.byte(i) != 124 { i += 1 }
+        if i == start || row.fields.len() >= 256 { fail Invalid {} }
+        let part = text[start..i]
+        let split = part.find("=") ?? part.len()
+        let key = part[0..split].clone()
+        if !identifier(key) { fail Invalid {} }
+        let value = if split < part.len() { unescape(part[split+1..part.len()])? } else { "" }
+        // Native TS3 prefixes the first permission row with the list
+        // target, then repeats the same target in the row itself.
+        if row.fields.contains(key) {
+            let prefix = match cmd.verb {
+                "notifyservergrouppermlist" => "sgid", "notifychannelgrouppermlist" => "cgid",
+                "notifychannelpermlist" => "cid", "notifyclientpermlist" => "cldbid", _ => ""
+            }
+            if !cmd.rows.is_empty() || key != prefix || row.fields.len() != 1 || get(row,key) != value {fail Invalid {}}
+        }
+        row.fields.insert(key,value)
+        if i == text.len() || text.byte(i) == 124 {
+            if cmd.rows.len() >= limit { fail Invalid {} }
+            cmd.rows.push(row)
+            row = Row {}
+        }
+        start = i + 1
+    }
+    cmd
+}
+
+priv fn get(r: Row, key: str) -> str { r.fields.get(key) ?? "" }
+priv fn number(r: Row, key: str) -> u64 fails { Invalid } {
+    let value = get(r,key)
+    let id = std.num.parse_u64(value) ?? { fail Invalid {} }
+    if value != "$id" { fail Invalid {} }
+    id
+}
+priv fn positive(r: Row, key: str) -> u64 fails { Invalid } {
+    let id = number(r,key)?
+    if id == 0 { fail Invalid {} }
+    id
+}
+priv fn client(r: Row, key: str) -> u16 fails { Invalid } {
+    let id = positive(r,key)?
+    if id > 65535 { fail Invalid {} }
+    id.to_u16()
+}
+priv fn title(r: Row, key: str) -> str fails { Invalid } {
+    let value = get(r,key)
+    if !label(value) { fail Invalid {} }
+    value
+}

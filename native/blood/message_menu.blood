@@ -1,0 +1,170 @@
+namespace sonora
+
+priv fn ordered_before(x: MessagePoint,y: MessagePoint) -> bool {
+    if (x.number >= EARLY_ID) != (y.number >= EARLY_ID) {return x.number >= EARLY_ID}
+    x.number < y.number || (x.number == y.number && x.at < y.at)
+}
+priv fn selected_messages(m: MessageUI) -> bool {
+    m.moved && m.start.number != 0 && m.end.number != 0 &&
+    (m.start.number != m.end.number || m.start.at != m.end.at)
+}
+priv fn selected_text(a: App) -> str {
+    if !selected_messages(a.messages) {return ""}
+    let forward = ordered_before(a.messages.start,a.messages.end)
+    let start = if forward {a.messages.start} else {a.messages.end}
+    let end = if forward {a.messages.end} else {a.messages.start}
+    let first = viewed_post(a,start.number) ?? {return ""}
+    let last = viewed_post(a,end.number) ?? {return ""}
+    let text = ""
+    for i in first..last+1 {
+        let p: view Post = displayed_post(a.chat,i)
+        if p.hidden || p.scope != a.messages.scope {continue}
+        let lo = if i == first {start.at} else {0u64}
+        let hi = if i == last {end.at} else {p.body.len()}
+        if lo > hi || hi > p.body.len() {return ""}
+        if i != first {text.push("\n")}
+        text.push(p.body[lo..hi].clone())
+    }
+    text
+}
+priv fn highlight_message(mut c: Canvas,m: MessageUI,run: view Run,number: u64,base: u64,x: i32,box: Area) {
+    if !selected_messages(m) {return}
+    let forward = ordered_before(m.start,m.end)
+    let start = if forward {m.start} else {m.end}
+    let end = if forward {m.end} else {m.start}
+    if ordered_before(MessagePoint {number,at:std.u64.MAX},start) || ordered_before(end,MessagePoint {number}) {return}
+    let lo = if number == start.number {start.at} else {0u64}
+    let hi = if number == end.number {end.at} else {std.u64.MAX}
+    for cell in run.cells {
+        if base+cell.start < lo || base+cell.start >= hi {continue}
+        let left = most(box.x,x+least(cell.before,cell.after))
+        let right = least(box.x+box.w,x+most(cell.before,cell.after))
+        if right <= left {continue}
+        let n = c.ranges.len()
+        if n > 0 && c.ranges[n-1].x+c.ranges[n-1].w == left {
+            c.ranges[n-1].w += right-left
+        } else {c.ranges.push(area(left,box.y,right-left,box.h))}
+        rect(mut c,left,box.y,right-left,box.h,c.theme.selection)
+    }
+}
+priv fn copy_message(mut a: App,text: str) needs {Native} {
+    if text.is_empty() {return}
+    provide {std.mem.Arena} {
+        let value = std.ffi.CStr.from_str(text) ?? {return}
+        if Native.copy(value) {feedback(mut a,"Copied")} else {a.chat.status = "Copy failed."}
+    }
+}
+priv fn menu_items(a: App) -> Vec<str> {
+    let list: Vec<str> = []
+    if can_retry(a.chat) && !failed_here(a.chat) {list.push("Reply")}
+    if viewed_post(a,a.messages.start.number) is .Some(i) && reactable(a,displayed_post(a.chat,i)) {list.push("React…")}
+    if viewed_post(a,a.messages.start.number) is .Some(i) && photo_height(a,displayed_post(a.chat,i)) > 0 &&
+       !a.shares.missing.contains(photo_key(displayed_post(a.chat,i).body)) {
+        list.push("Show picture")
+    }
+    if a.messages.start.link != 0 {
+        list.push("Open link")
+        if chosen_link(a) is .Some(link) && web_picture(link.url) {list.push("Show preview")}
+        list.push(if chosen_link(a) is .Some(v) && invite_url(v.url) {"Copy channel link"} else {"Copy link"})
+    }
+    if viewed_post(a,a.messages.start.number) is .Some(i) && kept_post(displayed_post(a.chat,i)) is .Some(_) {
+        list.push("Save message")
+        list.push(if post_reminder(a,displayed_post(a.chat,i)).is_some() {"Change reminder"} else {"Remind me"})
+    }
+    if viewed_post(a,a.messages.start.number) is .Some(i) && i >= a.chat.earlier.rows.len() && !displayed_post(a.chat,i).own && !displayed_post(a.chat,i).welcome && a.chat.connected {list.push("Mark unread from here")}
+    list.push("Copy text")
+    list
+}
+priv fn message_menu_box(a: App) -> Area {
+    let s = sizes(a)
+    let w = least(if a.messages.items.contains("Mark unread from here") {most(s.menu,248)} else {s.menu},a.width-16)
+    let h = 2*s.menu_pad+s.menu_head+s.menu_row*a.messages.items.len().to_i32()
+    area(std.num.clamp(a.messages.x,8,a.width-w-8),std.num.clamp(a.messages.y,8,a.height-h-8),w,h)
+}
+priv fn message_item(a: App,i: u64) -> Area {
+    let b = message_menu_box(a)
+    let s = sizes(a)
+    area(b.x+s.menu_pad,b.y+s.row_space+s.menu_pad+s.menu_head+i.to_i32()*s.menu_row,b.w-2*s.menu_pad,s.menu_row-2*s.row_space)
+}
+priv fn draw_message_menu(mut c: Canvas,a: App) needs {Native,std.Unsafe} {
+    let i = viewed_post(a,a.messages.start.number) ?? {return}
+    let s = sizes(a)
+    let b = message_menu_box(a)
+    ui_menu(mut c,b)
+    let p: view Post = displayed_post(a.chat,i)
+    picture(mut c,area(b.x+s.pad,b.y+s.menu_pad+(s.menu_head-s.avatar)/2,s.avatar,s.avatar),post_name(p),false,false,c.theme.floating,person_tint(a,p.sender,post_name(p)))
+    let x = b.x+s.pad+s.avatar+s.gap
+    let clock_w = most(s.stamp,42)
+    ui_text(mut c,area(x,b.y+s.menu_pad,b.x+b.w-x-clock_w-s.pad,s.menu_head),post_name(p),s.body,true,c.theme.ink,false)
+    if p.at > 0 {ui_text(mut c,area(b.x+b.w-clock_w-s.pad,b.y+s.menu_pad,clock_w,s.menu_head),local_digits(c.lang,stamp(p.at)),s.small,false,c.theme.dim,false)}
+    for j in 0..a.messages.items.len() {
+        let item = message_item(a,j)
+        ui_row(mut c,item,c.theme.floating,false,a.guard.focus == j.to_i32())
+        let cmd = a.messages.items[j].clone()
+        let image = match cmd {
+            "React…" => "plus", "Show preview" => "eye", "Reply" => "reply", "Copy link" | "Copy channel link" => "chain", "Open link" => "external",
+            "Show picture" => "eye", "Remind me" => "bell", "Change reminder" => "bell", "Mark unread from here" => "unread", "Save message" => "bookmark", _ => "copy"
+        }
+        if cmd == "React…" && (item.has(c.ui.x,c.ui.y) || (c.ui.keyboard && a.guard.focus == j.to_i32())) {
+            c.ui.tip = tr(c.lang,"Only Bloody TS users see reactions")
+            c.ui.anchor = item
+            c.ui.tip_right = b.x+b.w+s.gap
+        }
+        icon(mut c,image,item.x+s.row_pad,item.y+(item.h-s.icon)/2,c.theme.dim)
+        ui_text(mut c,area(item.x+s.row_pad+s.gap+s.icon,item.y,item.w-2*s.row_pad-s.gap-s.icon,item.h),tr(c.lang,a.messages.items[j]),s.body,false,c.theme.ink,false)
+    }
+}
+priv fn message_command(mut a: App,cmd: str) needs {Native} {
+    let i = viewed_post(a,a.messages.start.number) ?? {close_message(mut a);return}
+    close_message(mut a)
+    if cmd == "Mark unread from here" {let number = displayed_post(a.chat,i).number;mark_unread(mut a.chat,number)}
+    if cmd == "Show picture" {
+        let n = displayed_post(a.chat,i).number
+        let key = photo_key(displayed_post(a.chat,i).body)
+        let loaded = false
+        for k in a.shares.loaded {if k == key {loaded = true}}
+        photo_action(mut a,n,loaded)
+    }
+    if cmd == "Copy text" {let body = displayed_post(a.chat,i).body.clone(); copy_message(mut a,body)}
+    if (cmd == "Copy link" || cmd == "Copy channel link") && chosen_link(a) is .Some(span) {copy_message(mut a,copyable_url(span.url))}
+    if cmd == "Open link" {activate_link(mut a)}
+    if cmd == "Show preview" && chosen_link(a) is .Some(link) && web_picture(link.url) {
+        a.preview = Preview {url:link.url.clone()}
+        message_modal(mut a,"chat_preview")
+    }
+    if cmd == "Remind me" || cmd == "Change reminder" {
+        a.deck.reminders.text = ""
+        message_modal(mut a,"chat_reminder")
+        a.deck.reminders.error = ""
+        a.guard.focus = 0
+    }
+    if cmd == "Save message" && kept_post(displayed_post(a.chat,i)) is .Some(item) {
+        a.library.item = item
+        a.library.action = "save"
+    }
+    if cmd == "React…" {reaction_picker(mut a,a.messages.start.number)}
+    if cmd == "Reply" {reply_to(mut a,i)}
+}
+priv fn chat_menu_key(mut a: App,key: str,shift: bool) needs {Native} {
+    let n = a.messages.items.len().to_i32()
+    if key == "Escape" || n == 0 {close_message(mut a);return}
+    if key == "Return" && a.guard.focus >= 0 {message_command(mut a,a.messages.items[a.guard.focus.to_u64()]);return}
+    if key == "Copy" {message_command(mut a,"Copy text");return}
+    if key == "Tab" || key == "Down" || key == "Up" {
+        let back = key == "Up" || shift
+        a.guard.focus = if back && a.guard.focus < 0 {n-1} else {(a.guard.focus+n+if back {-1} else {1})%n}
+    }
+}
+priv fn chat_menu_click(mut a: App,x: i32,y: i32) needs {Native} {
+    for j in 0..a.messages.items.len() {
+        if message_item(a,j).has(x,y) {message_command(mut a,a.messages.items[j]);return}
+    }
+    close_message(mut a)
+}
+priv fn close_stale_menu(mut a: App) -> bool {
+    if a.guard.mode != "menu" || (a.guard.menu.uid.is_empty() && a.guard.menu.kind != "channel") {return false}
+    if !current_menu(a,a.guard.menu) {resume_editing(mut a);return true}
+    if a.guard.menu.roster == a.chat.roster {return false}
+    a.guard.menu.roster = a.chat.roster
+    true
+}

@@ -1,0 +1,95 @@
+namespace sonora
+test "small voice window shortcut, settings, restoration and conflict with an older binding" {
+    provide {Unicode,Native,std.Unsafe,std.sys.Host} {
+        let a = find_fixture()?
+        let tmp = std.r#test.TempDir.new()?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        a.start.store = tmp.join("servers.json")?
+        a.focused = true
+        assert !a.audio.prefs.mini
+        process_event(mut a,[0x300u64,0,1,109u64<<32,65])
+        assert a.audio.prefs.mini && a.audio.save
+        process_event(mut a,[0x300u64,0,1,109u64<<32,(1u64<<40)+65])
+        assert a.audio.prefs.mini && shortcut_group(16) == "Windows"
+        a.audio.prefs.corner = 3
+        assert store_voice(voice_path(a),a.audio.prefs)
+        let v = load_voice(voice_path(a))
+        assert v.mini && v.corner == 3
+        open_appearance(mut a)
+        for compact in [false,true] {
+            a.width = 320;a.height = 400;a.compact = compact
+            let b = appearance_control(a,4)
+            assert b.y >= 0 && b.y+b.h < a.height && b.x+b.w <= a.width
+            appearance_click(mut a,b.x+1,b.y+1)
+            assert !a.audio.prefs.mini
+            appearance_key(mut a,"Return",false)
+            assert a.audio.prefs.mini
+        }
+        a.keys.changes.push(Assignment {action:"Mic",chord:Chord {code:109,mods:3}})
+        assert command_key(a,109,65) == "Mic" && binding(a,16).mods != 3
+    }
+}
+test "secondary clicks are pinned to one visible voice session including on Home" {
+    provide {Unicode,ShortcutBus} {
+        let a = find_fixture()?
+        sync_voice(mut a)
+        toggle_mini(mut a)
+        let others: Vec<Background> = []
+        let m = Mini {id:22,w:276,h:128,address:a.chat.address.clone(),session:a.chat.session,room:a.chat.joined,overlay:true}
+        let click = [0x401u64,0,22,(0x41800000u64<<32)+0x10001,0x42c80000]
+        assert secondary_event(click,11) && !secondary_event(click,22)
+        assert !secondary_event([0x8001u64,0,22],11)
+        a.focused = true
+        assert !mini_event(mut m,mut a,mut others,0,click) && !a.audio.want_mic
+        assert !mini_event(mut m,mut a,mut others,0,[0x210u64,0,22]) && a.audio.prefs.mini
+        a.focused = false
+        assert mini_event(mut m,mut a,mut others,0,click) && a.audio.want_mic
+        assert mini_event(mut m,mut a,mut others,0,click) && !a.audio.want_mic
+        m.session += 1
+        assert !mini_event(mut m,mut a,mut others,0,click)
+        m.session -= 1
+        m.room += 1
+        assert !mini_event(mut m,mut a,mut others,0,click)
+        m.room -= 1
+        a.privacy = true
+        assert !mini_event(mut m,mut a,mut others,0,click)
+        a.privacy = false
+        show_home(mut a)
+        assert mini_event(mut m,mut a,mut others,0,click) && a.audio.want_mic
+        a.chat.connected = false
+        assert !same_call(m,a)
+        assert mini_event(mut m,mut a,mut others,0,[0x210u64,0,22]) && !a.audio.prefs.mini && !a.guard.quit
+    }
+}
+test "mini roster shows only the joined room and promotes active speakers beyond six rows" {
+    provide {Unicode} {
+        let a = server_app()
+        begin_session(mut a.chat,1,1)
+        let e = server_welcome(a,TEST_PIN)
+        for i in 0..8 {e.rooms[0].people.push(Person {uid:"guest$i",name:"Guest $i",ticket:10+i})}
+        let _ = receive(mut a.chat,mut a.d,e)?
+        a.audio.talking.push("guest7")
+        let indices = mini_people(a)
+        assert indices.len() >= 8 && a.d.entries[indices[0]].row.uid == "guest7"
+        for i in indices {assert a.d.entries[i].rid == a.chat.joined}
+    }
+}
+
+test "small groups put the speaker first and the layer has a clear transparent edge" {
+    provide {Unicode} {
+        let a = server_app()
+        begin_session(mut a.chat,1,1)
+        let e = server_welcome(a,TEST_PIN)
+        for i in 0..3 {e.rooms[0].people.push(Person {uid:"guest$i",name:"Guest $i",ticket:10+i})}
+        let _ = receive(mut a.chat,mut a.d,e)?
+        a.audio.talking.push("guest2")
+        assert a.d.entries[mini_people(a)[0]].row.uid == "guest2"
+        for light in [true,false] {
+            let c = Canvas {width:64,height:64,theme:roles(Palette {light}),pixels:Vec.filled<u32>(4096,0x101010)}
+            mini_edge(mut c,true)
+            assert c.pixels[0] == 0 && c.pixels[4095] == 0
+            assert c.pixels[32] >> 24 == 255 && c.pixels[32] != c.pixels[2080]
+            assert c.pixels[2080] == 0xff101010
+        }
+    }
+}

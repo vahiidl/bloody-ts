@@ -1,0 +1,25 @@
+#!/bin/bash
+# Keep the matching upstream and Debian sources beside each binary release.
+set -euo pipefail
+out=$(realpath "${1:?pass the bin/packages output directory}")
+[[ -e /.dockerenv || -e /run/.containerenv ]] || exit 2
+dir=$(mktemp -d)
+trap 'rm -rf -- "$dir"' EXIT
+cd "$dir"
+sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/debian.sources
+apt-get update -qq
+tar xOf "$out/bloody-ts-linux-x86_64.tar.gz" bloody-ts-linux-x86_64/licences/packages.txt > packages.txt
+awk '$1 != "SDL3" {print $1}' packages.txt |
+    xargs dpkg-query -W -f='${source:Package}=${source:Version}\n' | sort -u >sources.txt
+xargs apt-get source --download-only --only-source <sources.txt
+fetch() {
+    curl -fsSL "$2" -o "$1"
+    echo "$3  $1" | sha256sum -c -
+}
+fetch SDL3.tar.gz https://www.libsdl.org/release/SDL3-3.4.22.tar.gz 60311d7eb782ba4db8dcf29c01c25e04071973a464a31dd96016dcdbe3ec9427
+fetch type2-runtime.tar.gz https://codeload.github.com/AppImage/type2-runtime/tar.gz/refs/tags/20251108 4c4f6df4647c9f01f871d7edd3716d8aeeffda9d22ffbebe3fccd95a6ab52c95
+fetch fuse.tar.xz https://github.com/libfuse/libfuse/releases/download/fuse-3.15.0/fuse-3.15.0.tar.xz 70589cfd5e1cff7ccd6ac91c86c01be340b227285c5e200baa284e401eea2ca0
+fetch squashfuse.tar.gz https://github.com/vasi/squashfuse/archive/0.5.2.tar.gz db0238c5981dabbd80ee09ae15387f390091668ca060a7bc38047912491443d3
+tar --owner=0 --group=0 -cf "$out/linux-library-sources.tar" .
+cd "$out"
+sha256sum linux-library-sources.tar >> SHA256SUMS

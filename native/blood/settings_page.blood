@@ -1,0 +1,334 @@
+namespace sonora
+priv fn settings_x(a: App) -> i32 {
+    let side = side_width(a)
+    side+(a.width-side-sizes(a).frame-settings_width(a))/2
+}
+priv fn settings_width(a:App) -> i32 {
+    let s = sizes(a)
+    least(s.voice_max,a.width-side_width(a)-2*s.margin-s.frame)-2*s.card_inside
+}
+priv fn settings_field_width(w:i32) -> i32 {least(320,w*55/100)}
+priv const PAGE_RECORD: i32 = 5
+priv const PAGE_VOICE: i32 = 0
+priv const PAGE_WHISPER: i32 = 4
+priv const PAGE_NOTIFICATIONS: i32 = 1
+priv const PAGE_SOUNDS: i32 = 2
+priv const PAGE_APPEARANCE: i32 = 3
+priv const PAGE_BOARD: i32 = 6
+priv const PAGE_KEYS: i32 = 7
+priv const PAGE_PRIVACY: i32 = 8
+priv const PAGE_ABOUT: i32 = 10
+priv const PAGE_BACKUP: i32 = 9
+
+// The gear and Home both restore the last settings page. Direct voice
+// actions (including audio setup and the mic shortcut) still target Voice.
+priv fn settings_open(mut a: App) {
+    let page = a.extra.page
+    voice_open(mut a)
+    if page <= PAGE_VOICE || page > PAGE_ABOUT {a.extra.page = PAGE_VOICE;return}
+    if page == PAGE_RECORD {record_page(mut a);return}
+    adjust_voice(mut a,settings_target(page),false)
+}
+
+// Visual page order is independent of the controls in the Voice tab cycle.
+priv fn settings_target(page: i32) -> i32 {
+    if page == PAGE_RECORD {return V_RECORD}
+    if page == PAGE_WHISPER {return V_WHISPER}
+    if page == PAGE_NOTIFICATIONS {return V_NOTIFICATIONS}
+    if page == PAGE_SOUNDS {return V_SOUNDS}
+    if page == PAGE_APPEARANCE {return V_APPEARANCE}
+    if page == PAGE_BOARD {return V_BOARD}
+    if page == PAGE_KEYS {return V_KEYS}
+    if page == PAGE_ABOUT {return V_ABOUT}
+    if page == PAGE_BACKUP {return V_BACKUP}
+    if page == PAGE_PRIVACY {return V_PRIVACY}
+    V_INPUT
+}
+
+priv const SETTINGS_ORDER: [i32;11] = [PAGE_VOICE,PAGE_WHISPER,PAGE_BOARD,PAGE_RECORD,PAGE_APPEARANCE,PAGE_NOTIFICATIONS,PAGE_SOUNDS,PAGE_KEYS,PAGE_PRIVACY,PAGE_BACKUP,PAGE_ABOUT]
+priv const SETTINGS_NAMES: [str;11] = ["Voice","Notifications","Sounds","Appearance","Whisper","Recording","Soundboard","Shortcuts","Privacy","Backup","About"]
+priv fn settings_title(l:Language,i:u64) -> str {
+    if i == PAGE_RECORD.to_u64() {return tr(l,"Recording (heading)")}
+    if i == PAGE_WHISPER.to_u64() {return tr(l,"Whisper (heading)")}
+    tr(l,SETTINGS_NAMES[i])
+}
+priv fn settings_search(a:App) -> Area {
+    let s = sizes(a)
+    if side_width(a) == 0 {return area(0,0,0,0)}
+    area(s.rail+s.inset,s.header+s.inset,s.side-2*s.inset,s.find)
+}
+priv fn settings_match(l:Language,i:i32,q:str) -> bool {
+    if q.is_empty() {return true}
+    let terms = ["microphone mic speakers device volume noise echo input output push to talk activation release key",
+        "alerts quiet keywords desktop channel do not disturb","sound set cues background noise comfort volume",
+        "language theme size text compact motion window font","lists recipients","tracks wav","clips pads",
+        "keyboard keys bindings hotkeys","history messages typing reactions hide","export restore","version licences"]
+    let index = i.to_u64()
+    if text_in(SETTINGS_NAMES[index],q) || text_in(terms[index],q) ||
+       text_in(settings_title(l,index),q) || text_in(tr(l,terms[index]),q) {return true}
+    if i == PAGE_VOICE && (text_in("Listening",q) || text_in(tr(l,"Listening (heading)"),q)) {return true}
+    let labels:[str] = match i {
+        PAGE_VOICE => ["Push to talk","Even out voices","Hear myself","Release delay","Voice activation","Reduce background noise","Clean up my voice"],
+        PAGE_APPEARANCE => ["Theme","Same as system","Reduce motion","Text size","Small voice window","Omarchy bar"],
+        PAGE_SOUNDS => ["Equaliser","Volume"],
+        PAGE_PRIVACY => ["Hide private details"],
+        _ => []
+    }
+    for key in labels {if text_in(key,q) || text_in(tr(l,key),q) {return true}}
+    false
+}
+priv fn settings_group(a:App) -> i32 {
+    let s = sizes(a)
+    let top = settings_search(a)
+    least(s.group+s.group_gap,most(0,(rail_bottom(a)-top.y-top.h-11*s.row-s.inset)/3))
+}
+priv fn settings_tab(a:App,i:i32) -> Area {
+    let s = sizes(a)
+    let top = settings_search(a)
+    let group = settings_group(a)
+    let h = most(1,least(s.row,(rail_bottom(a)-top.y-top.h-3*group-s.inset)/11))
+    let y = top.y+top.h
+    for j in 0..SETTINGS_ORDER.len() {
+        let page = SETTINGS_ORDER[j]
+        if top.w == 0 {
+            if i != page {continue}
+            let start = if a.alerts.page == "equaliser" {tone_button(a,7).x+s.icon_button+s.tight} else {s.tight}
+            let step = least(s.icon_button,(voice_close(a).x-s.gap-start)/(PAGE_ABOUT+1))
+            return area(voice_close(a).x-s.gap-(PAGE_ABOUT+1-j.to_i32())*step,(s.header-s.icon_button)/2,step,s.icon_button)
+        }
+        if j%4 == 0 && a.guard.setting.is_empty() {y += group}
+        if !settings_match(a.lang,page,a.guard.setting) {continue}
+        if i == page {return area(top.x,y,top.w,h)}
+        y += h
+    }
+    area(0,0,0,0)
+}
+priv fn setting_key(mut a:App,key:str,ev:[u64]) needs {Native,std.Unsafe} {
+    let repeat = ((ev[4] >> 40)&255) != 0
+    if key == "Escape" {a.guard.filtering = false;a.guard.setting = "";return}
+    let hits:Vec<i32> = []
+    for page in SETTINGS_ORDER {if settings_match(a.lang,page,a.guard.setting) {hits.push(page)}}
+    if key == "Return" || key == "Up" || key == "Down" || key == "Tab" {
+        if hits.is_empty() {return}
+        let n = hits.len()
+        if key == "Return" {
+            if repeat {return}
+            let b = settings_tab(a,hits[a.guard.match_page%n])
+            let _ = settings_navigation(mut a,b.x+1,b.y+1)
+        } else {a.guard.match_page = (a.guard.match_page+if key == "Up" || (key == "Tab" && ev[4]&3 != 0) {n-1} else {1u64})%n}
+        return
+    }
+    let value = std.mem.take(mut a.guard.setting)
+    short_edit(mut a,mut value,"setting",ev[3],ev[4]&65535,repeat,layout_key(a,ev[3] >> 32,ev[4]&65535),64)
+    a.guard.setting = move value
+    a.guard.match_page = 0
+}
+priv fn settings_surface(t:Theme) -> u32 {t.card}
+priv fn sheet_card(mut c:Canvas,b:Area) {
+    let s = density(c.ui.compact)
+    let t = c.theme
+    fill(mut c,b,s.card_radius,settings_surface(t))
+}
+priv fn settings_card(mut c:Canvas,a:App,y:i32,end:i32) {
+    let s = sizes(a)
+    sheet_card(mut c,area(settings_x(a)-s.card_inside,y,settings_width(a)+2*s.card_inside,end-y))
+}
+priv fn card_padding(a:App) -> i32 {
+    if a.height < 630 {sizes(a).row_space} else {sizes(a).card_pad}
+}
+priv fn settings_rows(mut c:Canvas,a:App,y:i32,end:i32) {
+    let pad = card_padding(a)
+    settings_card(mut c,a,y-pad,end+pad)
+}
+// Paint in order. A divider belongs to the two neighbouring rows.
+priv fn setting_row(mut c:Canvas,b:Area,first:bool,enabled:bool,focus:bool) -> Area {
+    let hit = list_box(density(c.ui.compact),b)
+    let over = enabled && hit.has(c.ui.x,c.ui.y)
+    if !first && !over {setting_line(mut c,b)}
+    if over {c.ui.hovered_end = b.y+b.h}
+    if enabled {ui_row(mut c,hit,c.theme.card,false,focus)}
+    hit
+}
+priv fn setting_line(mut c:Canvas,b:Area) {
+    if c.ui.hovered_end == b.y {return}
+    rect(mut c,b.x,b.y,b.w,1,c.theme.line)
+}
+priv fn settings_page(mut c: Canvas,a: App,selected: i32) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    let t = c.theme
+    let side = side_width(a)
+    let x = if side > 0 {settings_x(a)-s.card_inside} else {s.margin}
+    c.ui.tab = selected
+    let titles = SETTINGS_NAMES
+    for i in 0..titles.len() {titles[i] = settings_title(c.lang,i)}
+    let icons = ["mic","bell","volume","sliders","talking","record","board","keyboard","lock","folder","info"]
+    rect(mut c,side,0,a.width-side,a.height,t.page)
+    content_frame(mut c,a,a.width)
+    if side > 0 {
+        rect(mut c,s.rail,0,s.side,rail_bottom(a),t.side)
+        ui_text(mut c,area(s.rail+s.pad,0,s.side-s.pad,s.header),tr(c.lang,"Settings"),s.sub,true,t.ink,false)
+        server_dock(mut c,a,plan(a))
+    }
+    let search = settings_search(a)
+    if side > 0 {
+        ui_field(mut c,search,a.guard.filtering || (selected == PAGE_VOICE && a.audio.row == V_FILTER),false,true)
+        icon(mut c,"search",search.x+s.gap,search.y+(search.h-s.icon)/2,t.dim)
+        let field = area(search.x+s.indent+s.tight,search.y,search.w-s.indent-s.tight-s.gap,search.h)
+        if a.guard.filtering {short_field(mut c,a,field,"setting",a.guard.setting,tr(c.lang,"Find a setting"))}
+        else {ui_text(mut c,field,tr(c.lang,"Find a setting"),s.body,false,t.dim,false)}
+    }
+    let n = 0u64
+    for j in 0..SETTINGS_ORDER.len() {
+        let i = SETTINGS_ORDER[j]
+        let b = settings_tab(a,i)
+        if b.w == 0 {continue}
+        let active = if a.guard.filtering {a.guard.match_page == n} else {i == selected}
+        n += 1
+        let group = settings_group(a)
+        if side > 0 && a.guard.setting.is_empty() && j%4 == 0 && group >= s.caption {
+            ui_text(mut c,area(s.rail+s.pad,b.y-group+least(s.group_gap,group-s.caption),s.side-2*s.pad,most(s.caption,group-s.group_gap)),[tr(c.lang,"Talking (heading)"),tr(c.lang,"App"),tr(c.lang,"Your data")][j/4],s.small,true,t.dim,false)
+        }
+        let focus = !a.guard.filtering && selected == PAGE_VOICE && !active && a.audio.row == settings_target(i)
+        if side > 0 {
+            ui_row(mut c,b,t.side,active,focus)
+            icon_at(mut c,icons[i.to_u64()],s.rail+s.pad,b.y+(b.h-s.large_icon)/2,s.large_icon.to_u64(),if active {t.accent} else {t.dim})
+            ui_text(mut c,area(s.rail+s.pad+s.indent,b.y,s.side-2*s.pad-s.indent,b.h),titles[i.to_u64()],s.body,false,t.ink,false)
+        } else {
+            ui_icon(mut c,b,icons[i.to_u64()],titles[i.to_u64()],if active {"on"} else {""},focus)
+        }
+    }
+    if side > 0 && n == 0 {ui_text(mut c,area(search.x,search.y+search.h,search.w,s.group),tr(c.lang,"No matching settings"),s.small,false,t.dim,true)}
+    let indent = if side > 0 || a.alerts.page == "equaliser" {s.indent} else {0i32}
+    let equaliser = selected == PAGE_SOUNDS && a.alerts.page == "equaliser"
+    if equaliser {
+        titles[selected.to_u64()] = tr(c.lang,"Equaliser")
+        ui_icon(mut c,tone_button(a,7),"left",tr(c.lang,"Back to Sounds"),"",a.alerts.row == 7)
+    } else if side > 0 {icon_at(mut c,icons[selected.to_u64()],x,(s.header-s.large_icon)/2,s.large_icon.to_u64(),t.dim)}
+    let end = if side == 0 {settings_tab(a,PAGE_VOICE).x-s.gap} else {voice_close(a).x}
+    if !a.deck.sets.active.is_empty() && (selected == PAGE_VOICE || selected == PAGE_KEYS || selected == PAGE_SOUNDS) {
+        titles[selected.to_u64()].push(" · ${a.deck.sets.active}")
+    }
+    if end > x+indent+s.narrow_name {ui_text(mut c,area(x+indent,0,end-x-indent,s.header),titles[selected.to_u64()],s.sub,true,t.ink,false)}
+    let closing = (selected == PAGE_APPEARANCE && a.guard.focus == 2) || (selected == PAGE_KEYS && a.guard.focus == key_count()+1) ||
+        (selected == PAGE_VOICE && a.audio.row == V_DONE) || (selected == PAGE_BOARD && a.audio.board.row == BOARD_DONE) ||
+        (selected == PAGE_RECORD && a.audio.recorder.row == 3)
+    ui_icon(mut c,voice_close(a),"close",tr(c.lang,"Close settings"),"",closing)
+}
+// Centre the first label on the same baseline regardless of control height.
+priv fn settings_top(a: App,h: i32) -> i32 {
+    let s = sizes(a)
+    if a.height < SHORT {return s.header+s.gap}
+    s.header+s.page_pad+s.pad+(s.heading-h)/2
+}
+// Geometry shared by two-line and single-line settings in both sizes.
+priv fn setting_height(a: App) -> i32 {
+    let s = sizes(a)
+    most(if a.height >= 920 {s.opt} else if a.compact {40} else {52},2*most(s.line,a.metrics.line))
+}
+priv fn setting_switch(s: UiSizes,b: Area) -> Area {
+    area(b.x+b.w-s.switch_w,b.y+(b.h-s.switch_h)/2,s.switch_w,s.switch_h)
+}
+priv fn alert_row(a: App,i: i32) -> Area {
+    let s = sizes(a)
+    let x = settings_x(a)
+    let w = settings_width(a)
+    let pad = if a.height < SHORT {s.gap} else {s.block}
+    let options = a.alerts.page == "options"
+    let start = if options {if a.height < SHORT {s.header+pad} else {settings_top(a,s.group)-pad}} else {settings_top(a,s.button)+s.button+s.gap}
+    let section = if !options {0i32} else if a.height < 630 {s.line+s.gap} else {s.line+s.section_before+s.section_after+2*s.card_pad}
+    let missing = if options && missing_notice(a) {s.small_button+s.tight} else {0i32}
+    let reserve = if a.alerts.editing {s.button+s.gap} else {0}
+    let count = if options {9i32} else {12}
+    let spacing = if options {0i32} else {s.block+2*card_padding(a)}
+    let h = least(setting_height(a),(a.height-start-pad-s.line-3*section-reserve-missing-spacing-card_padding(a))/count)
+    if options && i == 10 {
+        let bw = least(s.title_width,w)
+        return area(x+w-bw,start+count*h+3*section+missing+card_padding(a)+s.line+2*s.gap,bw,s.button)
+    }
+    if options {
+        let n = if i < 5 {1} else if i < 7 {2} else {3}
+        return area(x,start+(i-1)*h+n*section+if i > 1 {missing} else {0},w,h)
+    }
+    area(x,start+i*h+if i >= 10 {spacing} else {0},w,h)
+}
+priv fn option_column(w:i32) -> i32 {w-settings_field_width(w)}
+priv fn option_control(a: App,i: i32) -> Area {
+    let s = sizes(a)
+    let b = alert_row(a,i)
+    let w = settings_field_width(b.w)
+    let h = least(s.field,b.h-s.tight)
+    area(b.x+option_column(b.w),b.y+(b.h-h)/2,w,h)
+}
+priv fn sound_slider(a: App,i: i32) -> Area {
+    let s = sizes(a)
+    let b = alert_row(a,i)
+    let end = b.x+b.w-s.percent-s.switch_hit-s.gap
+    let width = least(if a.compact {220} else {264},most(42,(b.w-s.percent-s.switch_hit-s.gap)*if a.alerts.prefs.clips.is_empty() {45} else if b.w < 550 {30} else {34}/100))
+    area(end-width,b.y,width,b.h)
+}
+priv fn cue_switch(a: App,i: i32) -> Area {
+    let s = sizes(a)
+    let b = alert_row(a,i)
+    setting_switch(s,b)
+}
+priv fn settings_footer(mut c: Canvas,a: App,note: str) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    let last = alert_row(a,if a.alerts.page == "sounds" {11} else {option_count()-1})
+    let b = alert_row(a,option_count())
+    ui_text(mut c,area(last.x,last.y+last.h+card_padding(a)+s.gap,last.w,s.line),note,s.small,false,if a.alerts.failed {c.theme.warn} else {c.theme.dim},false)
+    if a.alerts.editing {ui_button(mut c,b,tr(c.lang,"Save keywords"),"primary",false)}
+}
+priv fn settings_navigation(mut a: App,x: i32,y: i32) -> bool {
+    if voice_close(a).has(x,y) {
+        if a.audio.whisper.editing && a.audio.whisper.draft.pin == a.chat.pin {
+            voice_open(mut a)
+            adjust_voice(mut a,V_WHISPER,false)
+            a.drop_edits = false
+            a.discard = true
+            return true
+        }
+        if a.alerts.editing {finish_keywords(mut a,false)}
+        resume_editing(mut a)
+        return true
+    }
+    if side_width(a) > 0 && press_voice_bar_in_settings(mut a,x,y) {return true}
+    if a.alerts.choice.field != 0 {return false}
+    if settings_search(a).has(x,y) {
+        a.guard.filtering = true
+        a.guard.match_page = 0
+        a.keys.picking = false
+        a.audio.recorder.editing = false
+        a.audio.whisper.field = -1
+        a.audio.whisper.picking = false
+        if a.alerts.editing {a.alerts.editing = false;a.alerts.pending_words = true}
+        a.audio.picking = false
+        return true
+    }
+    let page = for i in SETTINGS_ORDER {if settings_tab(a,i).has(x,y) {break i}} else {-1i32}
+    a.guard.filtering = false
+    a.guard.setting = ""
+    if page >= 0 {
+        let i = page
+        if a.alerts.editing {
+            a.alerts.pending_words = true
+            a.alerts.editing = false
+        }
+        if a.guard.mode == "find" || a.guard.mode == "appearance" {voice_open(mut a)}
+        leave_board(mut a.audio.board)
+        a.audio.recorder.page = false
+        a.audio.recorder.editing = false
+        a.audio.whisper.field = -1
+        a.audio.whisper.picking = false
+        a.audio.whisper.page = false
+        if i == PAGE_KEYS {keys_open(mut a);return true}
+        if a.guard.mode == "keys" {
+            a.keys.picking = false
+            voice_open(mut a)
+        }
+        if i == PAGE_RECORD {record_page(mut a);return true}
+        if i == PAGE_VOICE {a.extra.page = PAGE_VOICE;a.alerts.page = "";a.audio.row = V_TEST}
+        else {adjust_voice(mut a,settings_target(i),false)}
+        return true
+    }
+    false
+}

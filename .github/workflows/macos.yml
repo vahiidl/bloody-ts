@@ -1,0 +1,54 @@
+name: macOS Apple Silicon preview
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*.*.*']
+permissions:
+  contents: read
+jobs:
+  cross:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - run: native/blood/ports/runner-build macos-arm64
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: macos-test-input
+          path: ${{ runner.temp }}/bloody/output
+          retention-days: 1
+          if-no-files-found: error
+  macos:
+    needs: cross
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: macos-test-input
+          path: input
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.14'
+      - name: Link, sign and check the TS3 driver
+        run: native/blood/ports/macos input build-preview
+      - name: Check replay, identity, single instance and window
+        run: |
+          mkdir dist
+          python3 native/blood/ports/smoke.py "build-preview/Bloody TS.app/Contents/MacOS/bloody-ts" dist/window.png
+      - name: Create a drag-to-install image
+        run: |
+          mkdir image
+          mv "build-preview/Bloody TS.app" image/
+          hdiutil create -volname "Bloody TS" -srcfolder image -format UDZO dist/Bloody-TS-macos-arm64.dmg
+          hdiutil verify dist/Bloody-TS-macos-arm64.dmg
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: Bloody-TS-macos-arm64
+          path: dist
+          if-no-files-found: error

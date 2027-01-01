@@ -1,0 +1,84 @@
+name: Linux
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  packages:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Build with Blood 0.0.30 and assemble Linux packages
+        run: |
+          docker build -t builder -f .github/linux/build.Dockerfile .github/linux
+          mkdir dist
+          docker run --rm -v "$PWD:/work:ro" -v "$PWD/dist:/out" -e TMPDIR=/tmp builder bash -ec '
+            bin/release /tmp/app
+            native/blood/packaging/test-release /tmp/app/*.tar.gz
+            bin/packages /out /tmp/app/*linux-x86_64
+            .github/linux/sources /out
+          '
+      - name: Test without external networking
+        run: |
+          # Wire tests use loopback. Acceptance then needs loopback down.
+          docker run --rm --network none --cap-add NET_ADMIN -v "$PWD:/work:ro" \
+            -v "$PWD/dist:/out:ro" -e CI_LOOPBACK_ONLY=yes -e TMPDIR=/tmp builder bash -ec '
+              tar xf /out/bloody-ts-linux-x86_64.tar.gz -C /tmp
+              bin/test /tmp/bloody-ts-linux-x86_64/bloody-ts
+            '
+      - name: Run standalone session and independent wire peer tests
+        run: |
+          docker build -t peer -f .github/linux/peer.Dockerfile .github/linux
+          docker run --rm --network none -v "$PWD:/work:ro" peer bash -ec '
+            ./session/test /tmp/session
+            ./wire/test /tmp/wire
+          '
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: linux-x86_64
+          path: dist/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  smoke:
+    needs: packages
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: 'debian:12', format: deb }
+          - { os: 'ubuntu:24.04', format: deb }
+          - { os: 'registry.fedoraproject.org/fedora:42', format: rpm }
+          - { os: 'archlinux:base', format: arch }
+          - { os: 'debian:12', format: appimage }
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: linux-x86_64
+          path: dist
+      - name: Check installer and mapped window in a disposable desktop
+        env:
+          OS: ${{ matrix.os }}
+          FORMAT: ${{ matrix.format }}
+        run: |
+          chmod +x dist/*.AppImage
+          docker build --build-arg OS="$OS" -t smoke -f .github/linux/smoke.Dockerfile .github/linux
+          docker run --network none --rm -v "$PWD/dist:/packages:ro" -v "$PWD:/src:ro" smoke bash -ec '
+            cd /src/native/blood/packaging
+            if [[ $1 != appimage ]]; then ./test-installer; fi
+            ./test-package "$1"
+          ' -- "$FORMAT"

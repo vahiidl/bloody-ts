@@ -1,0 +1,87 @@
+namespace sonora
+
+test "roster patches retain the receiver and reindex shifted siblings and duplicate names" {
+    provide {Unicode} {
+        let a = alert_app()?
+        let e = server_welcome(a,TEST_PIN)
+        e.event = "roster"
+        let me = Person {uid:a.chat.uid.clone(),name:"Riley"}
+        let finn = Person {uid:"one",name:"Finn"}
+        let other = Person {uid:"two",name:"Finn",ticket:33,talking:true}
+        let scope = chat_scope(a.chat)
+        e.rooms[0].people = [other.clone(),me.clone(),finn.clone()]
+        let epochs = a.chat.room_epochs.clone()
+        a.d.current = a.d.rooms.get("1/2") ?? 0
+        let delta = MemberDelta {}
+        assert patch_members(mut a.d,mut delta,"Example",e.rooms)?
+        patch_targets(mut a.chat,a.d,delta)
+        assert a.d.people.get("1/one")? == 3 && a.d.current == 4 && a.d.entries[4].ancestor == 0
+        assert needs_code(a.d.known_names,"Finn") && a.d.entries[0].row.talking
+        assert available_target(a.chat,"direct/${a.chat.session}/two")
+        e.rooms[0].people = [me.clone(),finn.clone()]
+        e.rooms[1].people = [other.clone()]
+        assert receive(mut a.chat,mut a.d,e)?
+        assert a.d.people.get("1/two")? == 4 && a.d.entries[4].room == 3 && a.d.current == 3
+        assert a.d.entries[4].row.path == "Lobby / Games" && !a.d.entries[0].row.talking
+        assert a.d.entries[3].row.talking && a.d.entries[0].children == [3u64].to_vec()
+        e.rooms[0].people.push(other)
+        assert !patch_members(mut a.d,mut delta,"Example",e.rooms)?
+        assert a.d.people.get("1/two")? == 4
+        e.rooms[0].people = [me,finn]
+        e.rooms[1].people = []
+        assert receive(mut a.chat,mut a.d,e)?
+        assert !needs_code(a.d.known_names,"Finn") && !available_target(a.chat,"direct/${a.chat.session}/two")
+        assert chat_scope(a.chat) == scope && a.chat.room_epochs.get("1")? == epochs.get("1")?
+        assert a.d.roster_rows == [0u64,1,2,3].to_vec()
+    }
+}
+
+test "roster publication copies just changed scanlines and repairs both slots" {
+    provide {Native,std.Unsafe} {
+        let old = Native.zero(128*64,4)
+        let out = Native.zero(128*64,4)
+        assert old != 0 && out != 0
+        defer Native.free_text(old)
+        defer Native.free_text(out)
+        let pixels = Vec.filled<u32>(128*64,0)
+        pixels[128] = 77;pixels[256] = 88;pixels[8191] = 22
+        let w = SharedWindow {frames:2,row_damage:true}
+        w.previous = write_slot(mut w,old,out,pixels,128,64)
+        assert w.previous == [area(0,1,128,2),area(0,63,128,1)].to_vec()
+        assert Native.same_pixels(out,pixels,8192*4) == 0
+        let _ = write_slot(mut w,out,old,pixels,128,64)
+        assert Native.same_pixels(old,pixels,8192*4) == 0
+    }
+}
+
+test "an empty direct selection keeps the previous title when the person leaves" {
+    provide {Unicode} {
+        let a = alert_app()?
+        destination(mut a.chat,"direct","one")
+        let scope = chat_scope(a.chat)
+        let title = a.chat.labels.get(scope)?
+        let e = server_welcome(a,TEST_PIN)
+        e.event = "roster"
+        e.rooms[0].people = [Person {uid:a.chat.uid.clone(),name:"Riley"}]
+        assert receive(mut a.chat,mut a.d,e)?
+        assert a.chat.kind == "past" && a.chat.peer == title && !available_target(a.chat,scope)
+    }
+}
+
+test "membership updates reconcile a renamed room only once its draft is resolved" {
+    provide {Unicode} {
+        let a = alert_app()?
+        let scope = chat_scope(a.chat)
+        save_edit(mut a.chat,scope,"Keep private")
+        let e = server_welcome(a,TEST_PIN)
+        e.event = "roster"
+        e.rooms[0].name = "New name"
+        assert receive(mut a.chat,mut a.d,e)?
+        assert !available_target(a.chat,scope)
+        assert receive(mut a.chat,mut a.d,e)?
+        assert !available_target(a.chat,scope)
+        save_edit(mut a.chat,scope,"")
+        assert receive(mut a.chat,mut a.d,e)?
+        assert available_target(a.chat,scope)
+    }
+}

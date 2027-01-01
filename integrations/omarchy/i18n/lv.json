@@ -1,0 +1,25 @@
+{
+  "start": "Palaist Bloody TS",
+  "offline": "Nav savienots",
+  "online": "Savienots",
+  "desktopMic": "Darbvirsmas mikrofons ieslēgts",
+  "micWarning": "Mikrofons aizvērsies pēc mazāk nekā 10 sekundēm. Atlaid un nospied vēlreiz.",
+  "micClosed": "Mikrofons aizvērts. Lai runātu, nospied vēlreiz.",
+  "micOff": "Mikr. izslēgts",
+  "soundOff": "Skaņa izslēgta",
+  "mic": "Mikrofons",
+  "sound": "Skaņa",
+  "talking": "Runā",
+  "away": "Prombūtnē",
+  "back": "Atpakaļ",
+  "volume": "Skaļums",
+  "open": "Atvērt",
+  "leave": "Atvienoties",
+  "recent": "Grāmatzīmes",
+  "empty": "Saglabā grāmatzīmi Bloody TS, lai savienotos no šejienes.",
+  "unread": {
+    "one": "%1 nelasīta ziņa",
+    "zero": "%1 nelasītu ziņu",
+    "other": "%1 nelasītas ziņas"
+  }
+}

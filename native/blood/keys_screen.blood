@@ -1,0 +1,267 @@
+namespace sonora
+priv fn shortcut_index(i: i32) -> u64 {
+    let order = [0u64,1,2,HOLD_MUTE,4,6,3,18,8,9,10,11,12,13,7,5,14,16,19,20,21]
+    if i.to_u64() >= order.len() {return i.to_u64()+1}
+    order[i.to_u64()]
+}
+priv fn shortcut_group(i: i32) -> str {
+    if i < 6 {"Voice"} else if i < 10 {"Chat"} else if i < 18 {"Windows"} else if i < 21 {"Recording (heading)"} else if i == 21 {"Server"} else {"Voice"}
+}
+priv fn keys_open(mut a: App) {
+    if !a.chat.teamspeak || !a.manager || !a.focused || !a.chat.preedit.is_empty() {return}
+    if !a.guard.mode.is_empty() && a.guard.mode != "appearance" && a.guard.mode != "voice" {return}
+    if a.alerts.editing || a.alerts.choice.field != 0 {return}
+    a.audio.recorder.editing = false
+    a.audio.recorder.page = false
+    a.audio.whisper.page = false
+    a.audio.whisper.picking = false
+    if a.audio.testing {mic_test(mut a.audio,false)}
+    a.audio.picking = false
+    release_ptt(mut a.audio)
+    seal_input(mut a.input)
+    disarm(mut a)
+    a.extra.page = PAGE_KEYS
+    a.guard.mode = "keys"
+    a.keys.first = 0;a.keys.shift = 0.0
+    a.keys.error = ""
+    a.keys.picking = false
+}
+priv fn key_count() -> i32 {COMMANDS.len().to_i32()-1}
+priv fn key_row_height(a: App) -> i32 {
+    let s = sizes(a)
+    most(s.key_row,most(a.metrics.line,s.line)+s.caption+2*s.row_space)
+}
+priv fn shortcut_start(i:i32) -> bool {i == 0 || i == 6 || i == 10 || i == 18 || i == 21 || i == 22}
+priv fn shortcut_y(a:App,i:i32) -> i32 {
+    let s = sizes(a)
+    let blocks = 0i32
+    for start in [6i32,10,18,21,22] {if start <= i {blocks += 1}}
+    i*key_row_height(a)+blocks*(s.heading+s.section_before+s.section_after+2*card_padding(a))
+}
+priv fn keys_floor(a:App) -> i32 {keys_button(a,false).y-sizes(a).block-card_padding(a)}
+priv fn key_box(a: App) -> Area {
+    let x = settings_x(a)
+    area(x,0,settings_width(a),a.height)
+}
+priv fn key_capacity(a: App) -> i32 {
+    let room = keys_floor(a)-key_top(a)
+    let cap = most(1,room/key_row_height(a))
+    // Page commands retain a row of context even across section headings.
+    for i in 0i32..key_count() {
+        while cap > 1 && i+cap <= key_count() && shortcut_y(a,i+cap-1)+key_row_height(a)-shortcut_y(a,i) > room {cap -= 1}
+    }
+    cap
+}
+priv fn key_row(a: App,i: i32) -> Area {
+    let b = key_box(a)
+    let s = sizes(a)
+    let h = key_row_height(a)
+    list_box(s,area(b.x,key_top(a)+shortcut_y(a,i)-key_offset(a),b.w,h))
+}
+priv fn keys_button(a: App,close: bool) -> Area {
+    let b = key_box(a)
+    let s = sizes(a)
+    if close {return voice_close(a)}
+    let w = least(188,b.w)
+    area(b.x,b.y+b.h-s.button-s.gap,w,s.button)
+}
+priv fn keys_select(mut a: App,i: i32) {
+    if i != a.guard.focus {a.keys.alternate = false}
+    a.keys.shift = 0.0
+    let n = key_count()
+    a.guard.focus = std.num.clamp(i,0,n+1)
+    if a.guard.focus >= n {return}
+    let cap = key_capacity(a)
+    a.keys.first = std.num.clamp(a.keys.first,most(0,a.guard.focus+1-cap),a.guard.focus)
+    a.keys.first = least(a.keys.first,most(0,n-cap))
+}
+priv fn keys_activate(mut a: App,i: i32) {
+    if i == key_count()+1 {a.keys.picking = false;resume_editing(mut a);return}
+    if a.keys.picking {return}
+    a.keys.error = ""
+    keys_select(mut a,i)
+    if i == key_count() {restore_keys(mut a);return}
+    if i < COMMANDS.len().to_i32() {a.keys.picking = true}
+}
+priv fn keys_key(mut a: App,key: str,shift: bool) {
+    let i = a.guard.focus
+    let n = key_count()+2
+    if i == 6 && (key == "Right" || key == "Left") {
+        a.keys.alternate = key == "Right"
+        return
+    }
+    if key == "Copy" && i >= 0 && i < 4 && !a.keys.picking {
+        a.keys.copy_line = a.audio.desktop.lines[i.to_u64()].clone()
+        return
+    }
+    if key == "Space" && i == 26 {pin_join(mut a);return}
+    if key == "Space" && i >= 0 && i <= 3 {desktop_toggle(mut a,i);return}
+    if key == "Escape" || key == "Keys" {keys_activate(mut a,n-1)}
+    else if key == "Return" {
+        if i < key_count() && (i < a.keys.first || i >= key_last(a)) {keys_select(mut a,i)}
+        else {keys_activate(mut a,i)}
+    }
+    else if key == "Home" {keys_select(mut a,0)}
+    else if key == "End" {keys_select(mut a,n-1)}
+    else if key == "PageDown" || key == "PageUp" {key_page(mut a,key == "PageDown")}
+    else if key == "Up" || key == "Left" || (key == "Tab" && shift) {keys_select(mut a,(i+n-1)%n)}
+    else if key == "Down" || key == "Right" || key == "Tab" {keys_select(mut a,(i+1)%n)}
+}
+priv fn keys_click(mut a: App,x: i32,y: i32) {
+    if settings_navigation(mut a,x,y) {return}
+    if keys_button(a,true).has(x,y) {keys_activate(mut a,key_count()+1);return}
+    if keys_button(a,false).has(x,y) {keys_activate(mut a,key_count());return}
+    if y < key_top(a) || y >= keys_floor(a) {return}
+    for i in a.keys.first..key_last(a) {
+        let row = key_row(a,i)
+        if row.has(x,y) {
+            if i == 6 {
+                keys_select(mut a,i)
+                a.keys.alternate = search_binding_box(a,row,true).has(x,y)
+                keys_activate(mut a,i)
+                return
+            }
+            if i == 26 && x >= key_box(a).x+key_box(a).w-shortcut_cell(a,i,key_box(a).w).button {pin_join(mut a);return}
+            if i <= 3 && !a.audio.desktop.lines[i.to_u64()].is_empty() && hypr_copy_box(a,row).has(x,y) {
+                a.keys.copy_line = a.audio.desktop.lines[i.to_u64()].clone()
+                keys_select(mut a,i)
+            } else if i >= 0 && i <= 3 && x >= key_box(a).x+key_box(a).w-desktop_action_width(a,i) {desktop_toggle(mut a,i)}
+            else {keys_activate(mut a,i)}
+            return
+        }
+    }
+}
+priv fn search_binding_box(a:App,row:Area,alt:bool) -> Area {
+    let b = key_box(a)
+    let s = sizes(a)
+    let w = least(120,(b.w-64-s.gap)/2)
+    area(b.x+b.w-w-if alt {0} else {w+s.gap},row.y+(row.h-s.small_button)/2,w,s.small_button)
+}
+priv fn keys_screen(mut c: Canvas,a: App) needs {Native,std.Unsafe} {
+    let b = key_box(a)
+    let s = sizes(a)
+    let t = c.theme
+    settings_page(mut c,a,PAGE_KEYS)
+    let x = b.x
+    let w = b.w
+    let last = key_last(a)
+    let span = keys_floor(a)-key_top(a)
+    scrollbar(mut c,a,"keys",a.width-s.frame,key_top(a),span,span,shortcut_y(a,key_count()-1)+key_row_height(a)-span,key_offset(a))
+    let pad = card_padding(a)
+    ui_aligned(mut c,area(x+w-132,settings_top(a,s.group),132,s.group),tr(c.lang,"In other apps"),s.small,true,t.dim,false,true)
+    let help = if !a.keys.error.is_empty() {tr(c.lang,a.keys.error)} else if a.keys.picking {tr(c.lang,"Press a key combination. Esc cancels.")}
+               else if a.guard.focus == 26 {tr(c.lang,"Space to use this channel · Enter to change key")}
+               else if a.guard.focus == 0 && a.audio.prefs.activation {tr(c.lang,"Turn off voice activation first.")}
+               else if a.audio.portal_note == SHORTCUT_MISSING {tr(c.lang,"Keys work only in Bloody TS.")}
+               else if a.guard.focus >= 0 && a.guard.focus < 4 && !a.audio.desktop.error[a.guard.focus.to_u64()].is_empty() {tr(c.lang,"Space to retry · Enter to change key")}
+               else if a.audio.portal_note.starts_with("Unassigned") || a.audio.portal_note.starts_with("Allow") {tr(c.lang,a.audio.portal_note)}
+               else if a.audio.room == 0 {tr(c.lang,"Connect to use keys in other apps.")}
+               else {tr(c.lang,"Enter to change a shortcut")}
+    ui_text(mut c,area(x,settings_top(a,s.group),w-136,s.group),help,s.small,false,if a.keys.error.is_empty() {t.dim} else {t.alert},false)
+    let top = c.clip_top
+    let bottom = c.clip_bottom
+    c.clip_top = most(top,key_top(a)-s.heading-s.section_after-pad)
+    c.clip_bottom = least(bottom,keys_floor(a)+pad)
+    for i in a.keys.first..last {
+        if i != a.keys.first && !shortcut_start(i) {continue}
+        let row = key_row(a,i)
+        let end = for j in i+1..last {if shortcut_start(j) {break j}} else {last}
+        let tail = key_row(a,end-1)
+        let y = row.y-s.row_space
+        ui_text(mut c,area(x-s.card_inside,y-s.heading-pad-s.section_after,w,s.heading),tr(c.lang,shortcut_group(i)),s.sub,true,t.ink,false)
+        settings_rows(mut c,a,y,tail.y+tail.h+s.row_space)
+    }
+    c.clip_top = most(top,key_top(a))
+    for i in a.keys.first..last {
+        let row = key_row(a,i)
+        let focus = a.guard.focus == i
+        let cell = shortcut_cell(a,i,w)
+        let button = cell.button
+        let key = cell.key
+        let scope = cell.scope
+        let label = tr(c.lang,cell.label)
+        let name = cell.name.clone()
+        ui_row(mut c,row,t.card,focus && c.ui.keyboard,focus && a.focused)
+        if i == 6 {
+            let first = search_binding_box(a,row,false)
+            ui_text(mut c,area(x,row.y,first.x-x-s.tight,row.h),label,s.body,false,t.ink,false)
+            for alt in [false,true] {
+                let cap = search_binding_box(a,row,alt)
+                let active = focus && a.keys.alternate == alt
+                let title = if active && a.keys.picking {tr(c.lang,"Press keys…")} else {chord_label(binding(a,if alt {15u64} else {3}))}
+                ui_button(mut c,cap,title,"",active && c.ui.keyboard)
+            }
+            continue
+        }
+        let index = desktop_index(shortcut_index(i))
+        let hint = if i <= 3 {local_shortcut(c.lang,a.audio,index,name)} else if i == 26 {fixed_label(a)} else {""}
+        if i == 26 {ui_button(mut c,area(x+w-button,row.y+(row.h-s.small_button)/2,button,s.small_button),tr(c.lang,"Use current"),"",false)}
+        let height = if hint.is_empty() {row.h} else {row.h/2}
+        ui_text(mut c,area(x+scope,row.y,w-scope-key-button,height),label,s.body,false,t.ink,false)
+        let picking = focus && a.keys.picking
+        let cap = area(x+w-key-button,row.y+(height-least(height,s.small_button))/2,key,least(height,s.small_button))
+        let cw = least(cap.w,most(s.icon_button,column_width(mut c,name,s.small,true)+2*s.gap))
+        let keycap = area(cap.x+cap.w-cw-s.tight,cap.y,cw,cap.h)
+        if !picking {fill(mut c,keycap,s.row_radius,t.side)}
+        ui_text(mut c,if picking {cap} else {keycap},if picking {tr(c.lang,"Press keys…")} else {name},s.small,true,t.ink,true)
+        if !hint.is_empty() {
+            ui_text(mut c,area(x+scope,row.y+height,w-scope-button,row.h-height),hint,s.small,false,
+                if row.has(c.ui.x,c.ui.y) || focus {t.ink} else if i == 26 || a.audio.desktop.manual[index] {t.dim} else {t.warn},false)
+        }
+        if i <= 3 {
+            if !a.audio.desktop.lines[index].is_empty() {
+                let box = hypr_copy_box(a,row)
+                let _ = hot(mut c,box,tr(c.lang,"Copy binding · Ctrl+C"))
+                ui_button(mut c,box,tr(c.lang,"Copy"),"",false)
+            }
+            let b = setting_switch(s,area(x,row.y,w,row.h))
+            let available = (i != 0 || !a.audio.prefs.activation)
+            let enabled = available && (if i == 0 {a.audio.prefs.global_ptt} else {(a.audio.prefs.desktop_mutes & (1u8 << index.to_u8())) != 0})
+            if !a.audio.desktop.error[index].is_empty() {
+                let retry = area(x+w-76,row.y+(row.h-s.small_button)/2,76,s.small_button)
+                if available {let _ = hot(mut c,retry,tr(c.lang,"Retry · Space"))}
+                ui_button(mut c,retry,tr(c.lang,"Retry"),if available {""} else {"disabled"},focus)
+            } else {
+                if available {let _ = hot(mut c,b,if enabled {tr(c.lang,"Turn off in other apps · Space")} else {tr(c.lang,"Use in other apps · Space")})}
+                ui_switch(mut c,b,enabled,false,available)
+            }
+        } else if i != 26 && button > 0 && (focus || row.has(c.ui.x,c.ui.y)) {
+            ui_button(mut c,area(x+w-button,row.y+(row.h-s.small_button)/2,button,s.small_button),tr(c.lang,"Change"),"",false)
+        }
+    }
+    c.clip_top = top;c.clip_bottom = bottom
+    let footer = keys_button(a,false)
+    if footer.x+footer.w+100 < x+w {ui_text(mut c,area(x+w-100,footer.y,100,footer.h),local_digits(c.lang,"${a.keys.first+1}–$last / ${key_count()}"),s.small,false,t.dim,true)}
+    ui_button(mut c,keys_button(a,false),tr(c.lang,"Restore defaults"),"",a.guard.focus == key_count())
+}
+
+struct ShortcutCell {label: str,name: str,button: i32,key: i32,scope: i32}
+priv fn shortcut_cell(a: App,i: i32,w: i32) -> ShortcutCell {
+    let at = shortcut_index(i)
+    let label = KEY_LABELS[at].clone()
+    let name = chord_label(binding(a,at))
+    let button = if w < 360 {if manual_bindings(a.audio.desktop.manual) {114} else {76}}
+                 else {most(116,a.columns.change+2*sizes(a).btn_small_pad)}
+    let index = desktop_index(at)
+    if i > 0 && i <= 3 && !a.audio.desktop_keys[index].is_empty() {name = a.audio.desktop_keys[index].clone()}
+    let key = least(156,(w-button)*36/100)
+    let scope = 0i32
+    let global = at == 0 && !a.audio.binding.is_empty()
+    if global {name = a.audio.binding.clone()}
+    ShortcutCell {label,name,button,key,scope}
+}
+// Run in small idle batches only after the first frame. No dummy paint,
+// input publication or recurring timer once the visible rows are ready.
+priv fn warm_shortcuts(mut c: Canvas,a: App) needs {Native,std.Unsafe} {
+    let w = key_box(a).w
+    let limit = least(key_count(),key_capacity(a))
+    if w < 260 || c.motion.warm >= limit {c.motion.warm = -1;return}
+    if c.motion.warm < 6 {warm_search(mut c,a,c.motion.warm)}
+    let end = least(c.motion.warm+3,limit)
+    for i in c.motion.warm..end {
+        let v = shortcut_cell(a,i,w)
+        let _ = ui_shape(mut c,w-v.scope-v.key-v.button,tr(c.lang,v.label),sizes(a).body,false)
+        let _ = ui_shape(mut c,v.key,v.name,sizes(a).body,true)
+    }
+    c.motion.warm = if end == limit {-1} else {end}
+}

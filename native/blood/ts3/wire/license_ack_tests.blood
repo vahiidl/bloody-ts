@@ -1,0 +1,98 @@
+namespace wire
+
+priv fn empty_license(slot: LicenseAck) -> bool {
+    if slot.size != 0 || slot.seq != 0 || slot.received != 0 || slot.remaining != 0 { return false }
+    for b in slot.packet { if b != 0 { return false } }
+    for b in slot.reply { if b != 0 { return false } }
+    true
+}
+
+test "license candidate storage is fixed and only advances with a higher sequence" {
+    assert std.mem.size_of<LicenseAck>() <= 560
+    let slot = LicenseAck {}
+    remember_license(mut slot,0,[1u8;501],[2u8;15],0)
+    assert empty_license(slot)
+    for n in 0u64..256 {
+        remember_license(mut slot,n,[3u8;500],[4u8;15],n)
+        assert slot.size == 500 && slot.remaining == 0
+    }
+    for _ in 0..4096 {
+        remember_license(mut slot,255,[5u8;499],[6u8;15],SECOND)
+        remember_license(mut slot,254,[7u8;496],[8u8;15],SECOND)
+    }
+    assert slot.seq == 255 && slot.received == 255 && slot.size == 500
+    assert slot.packet[499] == 3 && slot.reply[14] == 4 && slot.remaining == 0
+    expire_license(mut slot,255+30*SECOND-1)
+    assert slot.size == 500
+    expire_license(mut slot,255+30*SECOND)
+    assert empty_license(slot)
+}
+
+test "only armed slots answer and repeated ACKs cannot extend the original deadline" {
+    provide { std.sys.Host,Native } {
+        provide { std.os.Libc } {
+            let peer = std.sys.bind_udp(std.sys.SocketAddr.localhost(0))?
+            defer std.sys.Net.close_quiet(move peer)
+            std.os.fcntl_nonblocking(peer.borrow().raw_fd(),true)?
+            let port = std.sys.Net.local_port(peer)?
+            let fd = std.sys.dial_udp(std.sys.SocketAddr.localhost(port))?
+            defer std.sys.Net.close_quiet(move fd)
+            let raw = fd.borrow().raw_fd()
+            let frame = [2u8;500]
+            let reply = [3u8;15]
+            let r = Core {fd:raw,step:.Active,status:.Secure,started:1,last:2,ping:3,cid:17}
+            r.keys.iv = bytes([4u8;64])
+            r.keys.mac = bytes([5u8;8])
+            r.pending.push(Retry {packet:bytes("pending"),seq:22,first:12,due:37})
+            remember_license(mut r.license_ack,1,frame,reply,0)
+            assert !replay_license(mut r.license_ack,raw,frame)
+            let buf = [0u8;16]
+            assert (std.os.recv(peer,mut buf) ?? 0) == 0
+            r.license_ack.remaining = 10
+            for i in 1u64..10 {
+                let now = 30*SECOND-10+i
+                expire_license(mut r.license_ack,now)
+                assert dispatch(mut r,frame,now)
+                assert std.os.recv(peer,mut buf)? == 15
+                assert std.bytes.common_prefix_len(buf,reply) == 15
+            }
+            assert r.license_ack.remaining == 1 && r.license_ack.received == 0
+            assert r.step == .Active && r.status == .Secure && r.cid == 17
+            assert r.started == 1 && r.last == 2 && r.ping == 3
+            assert r.pending.len() == 1 && r.pending[0].due == 37 && r.pending[0].first == 12
+            assert r.tx[6] == 0 && r.command.expected == 0 && r.inbox.is_empty()
+            assert std.bytes.common_prefix_len(r.keys.iv,[4u8;64]) == 64
+            assert std.bytes.common_prefix_len(r.keys.mac,[5u8;8]) == 8
+            expire_license(mut r.license_ack,30*SECOND)
+            assert empty_license(r.license_ack)
+            assert !replay_license(mut r.license_ack,raw,frame)
+            assert (std.os.recv(peer,mut buf) ?? 0) == 0
+        }
+    }
+}
+
+test "failed verification and shutdown discard pending and armed license records" {
+    provide { std.sys.Host,Native } {
+        provide { std.os.Libc } {
+            let r = Core {step:.License}
+            remember_license(mut r.license_ack,0,[2u8;17],[3u8;15],1)
+            r.inbox.push(bytes("invalid"))
+            assert !confirm(mut r,2)
+            assert r.license_ack.remaining == 0
+            finish(mut r,.Failed,"Server authentication failed")
+            assert empty_license(r.license_ack)
+            for armed in [false,true] {
+                let c = Connection {core:Core {}}
+                remember_license(mut c.core.license_ack,1,[2u8;500],[3u8;15],1)
+                if armed { c.core.license_ack.remaining = 10 }
+                close(mut c)
+                assert empty_license(c.core.license_ack)
+                release(move c)
+                remember_license(mut r.license_ack,1,[2u8;500],[3u8;15],1)
+                if armed { r.license_ack.remaining = 10 }
+                finish(mut r,.Failed,"Connection timeout")
+                assert empty_license(r.license_ack)
+            }
+        }
+    }
+}

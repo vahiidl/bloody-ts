@@ -1,0 +1,35 @@
+namespace ts3session
+
+// The sender's client number can be recycled while their channel is out
+// of view. Remember only the identity and resolve it again for each reply.
+priv struct ReplyLookup {
+    uid:str = "", body:str = "", peer:u16 = 0, ambiguous:bool = false
+}
+priv fn reply_lookup(mut s:Session,q:Request) {
+    let uid = q.target[65..q.target.len()].clone()
+    s.active.reply = ReplyLookup {uid:uid.clone(),body:q.body.clone()}
+    s.active.pending = Pending {id:q.id}
+    queue(mut s,"clientgetids cluid=${escape(uid)} return_code=reply${q.id}")
+}
+priv fn reply_ids(mut a:Active,cmd:Command) {
+    if a.reply.uid.is_empty() {return}
+    for r in cmd.rows {
+        if get(r,"cluid") != a.reply.uid {continue}
+        let id = client(r,"clid") ?? {continue}
+        if a.reply.peer != 0 && id != a.reply.peer {a.reply.ambiguous = true}
+        a.reply.peer = id
+    }
+}
+priv fn resolve_reply(mut s:Session,code:u64) {
+    let reply = std.mem.replace(mut s.active.reply,ReplyLookup {})
+    let id = s.active.pending.id
+    let i = peer_index(s.active,reply.peer)
+    if code != 0 || reply.ambiguous || reply.peer == 0 || reply.peer == s.active.clid ||
+        (i < s.active.peers.len() && s.active.peers[i].uid != reply.uid) {
+        s.active.pending = Pending {}
+        rejected(mut s,generation(s),id,"Cannot confirm this person is online. Follow their channel and try again.")
+        return
+    }
+    s.active.pending.peer = reply.peer
+    queue(mut s,"sendtextmessage targetmode=1 target=${reply.peer} msg=${escape(reply.body)} return_code=$id")
+}

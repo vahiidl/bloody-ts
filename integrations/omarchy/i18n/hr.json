@@ -1,0 +1,25 @@
+{
+  "start": "Pokreni Bloody TS",
+  "offline": "Nije povezano",
+  "online": "Povezano",
+  "desktopMic": "Mikrofon uključen prečacem radne površine",
+  "micWarning": "Mikrofon se zatvara za manje od 10 sekundi. Pusti i pritisni ponovno.",
+  "micClosed": "Mikrofon zatvoren. Pritisni ponovno za govor.",
+  "micOff": "Mikr. isklj.",
+  "soundOff": "Zvuk isključen",
+  "mic": "Mikrofon",
+  "sound": "Zvuk",
+  "talking": "Govori",
+  "away": "Odsutnost",
+  "back": "Natrag",
+  "volume": "Glasnoća",
+  "open": "Otvori",
+  "leave": "Prekini vezu",
+  "recent": "Oznake",
+  "empty": "Spremi oznaku u Bloody TS-u za povezivanje odavde.",
+  "unread": {
+    "one": "%1 nepročitana poruka",
+    "few": "%1 nepročitane poruke",
+    "other": "%1 nepročitanih poruka"
+  }
+}

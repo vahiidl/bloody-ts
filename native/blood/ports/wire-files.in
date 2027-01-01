@@ -1,0 +1,33 @@
+namespace wire
+priv fn profile_dir() -> str needs {Native,std.sys.Env} {
+    let root = std.os.env("LOCALAPPDATA") ?? {return ""}
+    let dir = "$root/bloody-ts"
+    if !Native.secure(std.bytes.of_str(dir),true,true) {return ""}
+    let tag = profile_tag()
+    if tag.is_empty() {return dir}
+    let child = "$dir/profile-$tag"
+    if Native.secure(std.bytes.of_str(child),true,true) {child} else {""}
+}
+priv fn lock_dir(dir:str) -> i32 needs {Native} {
+    if dir.is_empty() {return -1}
+    Native.lock_path(std.bytes.of_str("$dir/identity.lock"),false)
+}
+priv fn release_lock(lock:i32) needs {Native} {Native.unlock_path(lock)}
+priv fn read_file(path:str,private_file:bool) -> FileData needs {Native} {
+    let buf = [0u8;16384]
+    let n = Native.load_private(std.bytes.of_str(path),private_file,mut buf)
+    if n <= 0 {return FileData {missing:n == 0,damaged:n == -2}}
+    let body = std.bytes.to_str(buf[..n.to_u64()]) ?? {return FileData {damaged:true}}
+    FileData {text:body.clone()}
+}
+priv fn install(path:str,text:str,replace:bool) -> bool needs {Native} {
+    if text.is_empty() {return false}
+    let nonce = [0u8;16]
+    Native.random(mut nonce)
+    let tmp = "$path.${std.enc.hex_str(nonce)}"
+    if !Native.write_new(std.bytes.of_str(tmp),std.bytes.of_str(text),true) {return false}
+    if Native.publish(std.bytes.of_str(tmp),std.bytes.of_str(path),replace) {return true}
+    let _ = delete_private(tmp)
+    false
+}
+priv fn delete_private(path:str) -> bool needs {Native} {Native.erase(std.bytes.of_str(path))}

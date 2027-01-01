@@ -1,0 +1,334 @@
+namespace sonora
+// A folder lives with its bookmarks. Its first member in rail order owns
+// the visible header, even after the recent list changes order.
+@derive(std.Json) struct RailFolder {id:u64 = 0, name:str = "", tint:u64 = 0, closed:bool = false}
+priv const FOLDER:u64 = RAIL+SERVER_LIMIT
+priv const FOLDER_TINT:u64 = 2880
+
+priv fn rail_slots(h:Chat) -> Vec<u64> {
+    folder_slots(h,rail_indices(h))
+}
+priv fn folder_slots(h:Chat,order:view Vec<u64>) -> Vec<u64> {
+    visible_folder_slots(h,order,0)
+}
+priv fn visible_folder_slots(h:Chat,order:view Vec<u64>,closing:u64) -> Vec<u64> {
+    let slots:Vec<u64> = []
+    let seen:Vec<u64> = []
+    for i in order {
+        let f:view RailFolder = h.saved[i].folder
+        if f.id == 0 {slots.push(RAIL+i);continue}
+        if seen.contains(f.id) {continue}
+        seen.push(f.id)
+        slots.push(FOLDER+i)
+        if !f.closed || f.id == closing {
+            for j in order {if h.saved[j].folder.id == f.id {slots.push(RAIL+j)}}
+        }
+    }
+    slots
+}
+priv fn new_folder(l:Language,h:Chat) -> RailFolder {
+    let id = 1u64
+    for v in h.saved {if v.folder.id >= id && v.folder.id < 1000000000 {id = v.folder.id+1}}
+    RailFolder {id,name:phrase(l,"Servers {number}",["number",number_text(l,id)]),tint:(id-1)%6}
+}
+priv fn rail_changed(mut a:App) {
+    a.home.revision += 1
+    a.chat.save_due = true
+}
+priv fn update_folder(mut a:App,id:u64,f:RailFolder) {
+    if id == 0 {return}
+    for i in 0..a.chat.saved.len() {
+        if a.chat.saved[i].folder.id == id {a.chat.saved[i].folder = f.clone()}
+    }
+    rail_changed(mut a)
+}
+priv fn toggle_folder(mut a:App,i:u64) {
+    let f = a.chat.saved[i].folder.clone()
+    f.closed = !f.closed
+    update_folder(mut a,f.id,f)
+    a.deck.fold_id = f.id
+    a.deck.closing_folder = if f.closed && !a.reduce {f.id} else {0u64}
+    a.deck.fold_end = 0
+    a.deck.fold_revision += 1
+}
+priv fn folder_menu(mut m:ContextMenu,a:App,i:u64) {
+    if i >= a.chat.saved.len() {return}
+    let v:view Saved = a.chat.saved[i]
+    m.kind = "folder";m.pos = i;m.address = v.address.clone()
+    m.title = v.folder.name.clone()
+    offer(mut m,"folder_toggle",if v.folder.closed {"Open folder"} else {"Close folder"},"folder")
+    offer(mut m,"folder_edit","Edit folder…","edit")
+    offer(mut m,"folder_up","Move up","up")
+    offer(mut m,"folder_down","Move down","down")
+    offer(mut m,"folder_disband","Ungroup servers","close")
+}
+priv fn folder_options(mut m:ContextMenu,a:App) {
+    let id = a.chat.saved[m.pos].folder.id
+    offer(mut m,"folder_new","New server folder…","plus")
+    if id != 0 {offer(mut m,"folder_remove","Remove from folder","leave")}
+    offer(mut m,"folder_before","Move server up","up")
+    offer(mut m,"folder_after","Move server down","down")
+    for slot in rail_slots(a.chat) {
+        if slot < FOLDER {continue}
+        let f:view RailFolder = a.chat.saved[slot-FOLDER].folder
+        if f.id != id {m.options.push(MenuChoice {action:"folder_join",slot:slot-FOLDER,text:phrase(a.lang,"Move to {name}",["name",f.name.clone()]),icon:"folder"})}
+    }
+}
+priv fn folder_command(mut a:App,i:u64,choice:MenuChoice) {
+    let cmd = choice.action.clone()
+    let f = a.chat.saved[i].folder.clone()
+    if cmd == "folder_toggle" {toggle_folder(mut a,i);return}
+    if cmd == "folder_disband" {update_folder(mut a,f.id,RailFolder {});return}
+    if cmd == "folder_new" || cmd == "folder_edit" {
+        let over = !at_start(a) && a.chat.connected
+        home_page(mut a,"folder",SLOT_NAME)
+        a.home.over_chat = over
+        a.home.folder = if cmd == "folder_new" {new_folder(a.lang,a.chat)} else {f}
+        a.home.address = rail_key(a.chat.saved[i])
+        a.home.prefilled = true
+        a.home.name = a.home.folder.name.clone()
+        return
+    }
+    if cmd == "folder_remove" {
+        let j = for n in 0..a.chat.saved.len() {if n != i && a.chat.saved[n].folder.id == f.id {break n}} else {i}
+        if j != i {drop_server(mut a,i,false,j,true,1)}
+        else {a.chat.saved[i].folder = RailFolder {};rail_changed(mut a)}
+        return
+    }
+    if cmd == "folder_join" {drop_server(mut a,i,false,choice.slot,true,0);return}
+    let group = cmd == "folder_up" || cmd == "folder_down"
+    let up = cmd == "folder_up" || cmd == "folder_before"
+    let order:Vec<u64> = []
+    for slot in rail_slots(a.chat) {
+        if slot >= FOLDER {
+            if group || f.id == 0 {order.push(slot-FOLDER)}
+        } else if a.chat.saved[slot-RAIL].folder.id == (if group {0u64} else {f.id}) {order.push(slot-RAIL)}
+    }
+    for k in 0..order.len() {
+        if order[k] != i || (up && k == 0) || (!up && k+1 == order.len()) {continue}
+        let j = order[if up {k-1} else {k+1}]
+        drop_server(mut a,i,group,j,a.chat.saved[j].folder.id != 0 && (group || f.id == 0),if up {-1} else {1})
+        return
+    }
+}
+priv fn folder_dialog(mut f:Flow,a:App) {
+    tile(mut f,"title",tr(a.lang,"Server folder"),NO_SLOT,most(sizes(a).heading,f.line))
+    f.y += sizes(a).block-f.gap
+    home_field(mut f,tr(a.lang,"Folder name"),tr(a.lang,"Servers"),SLOT_NAME)
+    tile(mut f,"section",tr(a.lang,"Colour"),NO_SLOT,f.line)
+    f.y += f.label_gap-f.gap
+    for i in 0..6 {
+        let x = f.x+i.to_i32()*(f.w+f.gap)/6
+        let end = f.x+(i.to_i32()+1)*(f.w+f.gap)/6-f.gap
+        let b = area(x,f.y,end-x,f.ctl)
+        f.items.push(Tile {box:b,kind:"tint",slot:FOLDER_TINT+i,id:i})
+    }
+    f.y += f.ctl+f.gap
+    if !a.home.error.is_empty() {tile(mut f,"error",a.home.error,NO_SLOT,f.line)}
+    action_buttons(mut f,tr(a.lang,"Save"),false)
+}
+priv fn folder_tint(mut c:Canvas,a:App,r:Tile,b:Area,active:bool) needs {Native} {
+    let hover = hot(mut c,b,[tr(c.lang,"Accent"),tr(c.lang,"Cyan"),tr(c.lang,"Purple"),tr(c.lang,"Pink"),tr(c.lang,"Teal"),tr(c.lang,"Orange")][r.id])
+    let s = sizes(a)
+    if hover || (active && c.ui.keyboard) {ui_focus(mut c,b)}
+    let color = c.theme.people[r.id]
+    fill(mut c,b,s.radius,color)
+    if hover && c.ui.down {press_ring(mut c,b,s.radius,c.theme.letters[r.id],pressed_color(color,c.theme.letters[r.id]))}
+    if a.home.folder.tint == r.id {icon(mut c,"check",b.x+(b.w-s.icon)/2,b.y+(b.h-s.icon)/2,c.theme.letters[r.id])}
+}
+priv fn folder_edit(mut a:App,slot:u64) {
+    if slot == BACK_HOME {finish_bookmark(mut a);return}
+    if slot >= FOLDER_TINT && slot < FOLDER_TINT+6 {a.home.folder.tint = slot-FOLDER_TINT;return}
+    if slot != SLOT_CONNECT {return}
+    let i = rail_key_index(a.chat,a.home.address)
+    if i >= a.chat.saved.len() {finish_bookmark(mut a);return}
+    a.home.folder.name = a.home.name.trim().clone()
+    if !valid(a.home.folder.name) || a.home.folder.name.is_empty() {a.home.error = "Enter a folder name.";return}
+    if !a.home.pair_source.is_empty() {
+        let from = rail_key_index(a.chat,a.home.pair_source)
+        if from >= a.chat.saved.len() {finish_bookmark(mut a);return}
+        drop_server(mut a,from,false,i,false,0)
+    }
+    a.chat.saved[i].folder = a.home.folder.clone()
+    update_folder(mut a,a.home.folder.id,a.home.folder)
+    finish_bookmark(mut a)
+}
+// Centre drops group servers. An edge always inserts at the displayed
+// boundary. A header stands for its entire group, even when folded.
+priv fn drop_server(mut a:App,i:u64,group:bool,j:u64,header:bool,zone:i32) {
+    if i == j && !header {return}
+    let source = a.chat.saved[i].folder.id
+    let dest = a.chat.saved[j].folder.clone()
+    if group && source == dest.id {return}
+    let join = zone == 0 && !group
+    if join && (i == j || (source != 0 && source == dest.id)) {return}
+    let moving:Vec<u64> = []
+    let rest:Vec<u64> = []
+    let pos = 0u64
+    let boundary = header || group || source != dest.id
+    let found = false
+    for k in rail_indices(a.chat) {
+        let id = a.chat.saved[k].folder.id
+        if k == i || (group && id == source) {moving.push(k);continue}
+        if k == j || (boundary && dest.id != 0 && id == dest.id) {
+            if zone >= 0 {pos = rest.len()+1} else if !found {pos = rest.len()}
+            found = true
+        }
+        rest.push(k)
+    }
+    if !found {return}
+    if join {
+        let f = if dest.id == 0 {new_folder(a.lang,a.chat)} else {dest}
+        a.chat.saved[j].folder = f.clone()
+        a.chat.saved[i].folder = f
+    } else if !group && boundary {a.chat.saved[i].folder = RailFolder {}}
+    for k in 0..moving.len() {a.chat.saved[moving[k]].position = pos+k+1}
+    for k in 0..rest.len() {a.chat.saved[rest[k]].position = k+1+if k < pos {0u64} else {moving.len()}}
+    rail_changed(mut a)
+}
+// The rail uses monograms. Show the first four in the same order as
+// the open folder and leave the outer corners for its combined marks.
+priv fn folder_preview(mut c:Canvas,a:App,b:Area,servers:[u64],n:u64) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    let gap = s.dot
+    let pad = if a.compact {s.dot} else {s.tight}
+    let size = (b.w-2*pad-gap)/2
+    let step = size+gap
+    let top = b.y+(b.h-size-if n > 2 {step} else {0})/2
+    for i in 0..std.num.min(n,4u64) {
+        let name = server_title(a.chat.saved[servers[i]])
+        let letters = initials(name)
+        let letter = if letters.is_empty() {"#"} else {letters[0..std.text.next_grapheme(letters,0)].clone()}
+        let k = tint_index(name)
+        let x = if n == 1 || (n == 3 && i == 2) {b.x+(b.w-size)/2} else {b.x+pad+(i%2).to_i32()*step}
+        let tile = area(x,top+(i/2).to_i32()*step,size,size)
+        fill(mut c,tile,s.tight,c.theme.people[k])
+        let ink = inset(tile,s.dot)
+        action_label(mut c,ink,letter,c.theme.letters[k],ink.h-s.hair,false)
+    }
+}
+priv fn folder_icon(mut c:Canvas,a:App,i:u64,y:i32,order:view Vec<u64>) needs {Native,std.Unsafe} {
+    let v:view Saved = a.chat.saved[i]
+    let f:view RailFolder = v.folder
+    let t = c.theme
+    let s = sizes(a)
+    let b = area((s.rail-s.rail_badge)/2,y,s.rail_badge,s.rail_badge)
+    let k = f.tint%6
+    let slot = FOLDER+i
+    let status = Badge {address:v.address.clone(),online:true,retry:false,unread:false,mentions:0,retained:false}
+    let current = false
+    let voice = false
+    let count = 0u64
+    let servers = [0u64;4]
+    for j in order {
+        if a.chat.saved[j].folder.id != f.id {continue}
+        if count < 4 {servers[count] = j}
+        let item = rail_status(a,RAIL+j)
+        count += 1
+        status.unread = status.unread || item.unread
+        status.listening = status.listening || item.listening
+        status.talking = status.talking || item.talking
+        if item.online && (item.address == a.deck.listening || (item.address == a.chat.address && voice_live(a))) {voice = true}
+        status.mentions += item.mentions
+        if item.online && a.chat.connected && item.address == a.chat.address {current = true}
+    }
+    c.home_hits.push(HomeHit {slot,box:b})
+    let title = if f.closed {tr(c.lang,"Open")} else {tr(c.lang,"Close")}
+    let total = counted(c.lang,count,"{count} server","{count} servers")
+    let tip = "$title ${f.name} · $total"
+    if voice {tip.push(tr(c.lang," · Mic here"))}
+    if status.listening {tip.push(tr(c.lang," · Listening"))}
+    let hover = hot(mut c,b,tip)
+    if hover || (a.focused && server_page(a) && slot == a.start.slot) {ui_focus(mut c,b)}
+    if !a.deck.over.is_empty() {drop_hint(mut c,a,b,rail_key(a.chat.saved[i]),true)}
+    let color = if f.closed {folder_surface(t,t.people[k],hover)} else {t.people[k]}
+    fill(mut c,b,s.rail_radius,color)
+    if a.deck.group_drag && a.deck.drag == rail_key(a.chat.saved[i]) && !a.deck.dragging {
+        press_ring(mut c,b,s.rail_radius,if f.closed {t.ink} else {t.letters[k]},color)
+    }
+    if f.closed {
+        folder_preview(mut c,a,b,servers,count)
+    } else {
+        icon_at(mut c,"folder",b.x+(b.w-s.large_icon)/2,y+(b.h-s.large_icon)/2,s.large_icon.to_u64(),t.letters[k])
+    }
+    if f.closed && current {rounded(mut c,0,y+(b.h-s.logo)/2,s.marker,s.logo,s.hair,t.ink)}
+    if f.closed {
+        // One mark at this size. Unread activity takes priority over audio.
+        if status.mentions > 0 || status.unread {
+            voice = false
+            status.talking = false
+            status.listening = false
+            status.online = false
+        }
+        rail_marks(mut c,a,b,status,voice)
+    }
+}
+priv fn drop_hint(mut c:Canvas,a:App,b:Area,address:str,header:bool) {
+    if a.deck.over.is_empty() || a.deck.over != address || a.deck.over_header != header {return}
+    if a.deck.drop_zone == 0 {
+        fill(mut c,inset(b,-3),sizes(a).rail_radius+3,c.theme.accent)
+        fill(mut c,inset(b,-1),sizes(a).rail_radius+1,c.theme.rail)
+        return
+    }
+    let d = sizes(a).rail_gap/2
+    let y = if a.deck.drop_zone < 0 {b.y-d} else {b.y+b.h+d}
+    rounded(mut c,b.x,y-1,b.w,3,1,c.theme.ink)
+}
+
+priv const HOME_FOLDER:u64 = 2600
+priv fn folder_cards(mut f:Flow,a:App) {
+    let order = rail_indices(a.chat)
+    let s = sizes(a)
+    for slot in folder_slots(a.chat,order) {
+        if slot < FOLDER {continue}
+        let i = slot-FOLDER
+        let folder:view RailFolder = a.chat.saved[i].folder
+        let ids:Vec<u64> = []
+        for j in order {if a.chat.saved[j].folder.id == folder.id && home_match(a,a.chat.saved[j]) {ids.push(j)}}
+        if ids.is_empty() {continue}
+        f.y += s.section_before
+        let b = area(f.x,f.y,f.w,most(s.group,f.ctl))
+        f.items.push(Tile {kind:"home_folder",box:b,id:i,slot:HOME_FOLDER+i,text:"${folder.name} · ${ids.len()}"})
+        f.y += b.h
+        if !folder.closed || (long_home(a) && !a.home.query.is_empty()) {server_sheet(mut f,a,ids,0)}
+    }
+}
+priv fn folder_heading(mut c:Canvas,a:App,r:Tile,b:Area,active:bool) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    let f:view RailFolder = a.chat.saved[r.id].folder
+    let tint = c.theme.people[f.tint%6]
+    let hover = hot(mut c,b,if f.closed {tr(c.lang,"Open folder")} else {tr(c.lang,"Close folder")})
+    if active && c.ui.keyboard {ui_focus(mut c,b)}
+    fill(mut c,b,s.radius,tint_surface(c.theme.canvas,tint,hover,c.ui.down))
+    let y = b.y+(b.h-16)/2
+    icon(mut c,if f.closed {"right"} else {"down"},b.x+s.gap,y,c.theme.dim)
+    icon(mut c,"folder",b.x+s.gap+20,y,c.theme.names[f.tint%6])
+    ui_text(mut c,area(b.x+2*s.gap+36,b.y,b.w-3*s.gap-36,b.h),r.text,s.body,true,c.theme.ink,false)
+}
+priv fn press_ring(mut c:Canvas,b:Area,radius:i32,ink:u32,color:u32) {
+    fill(mut c,inset(b,2),most(2,radius-2),ink)
+    fill(mut c,inset(b,4),most(1,radius-4),color)
+}
+priv fn rail_page(a:App,u:Ui) -> bool {
+    if placement_open(a) || a.discard {return false}
+    if a.guard.mode.is_empty() {return policy_active(a) || !dimmed(a,u,u.x,u.y)}
+    if u.layer.w > 0 && u.layer.has(u.x,u.y) && u.layer.x > 0 {return false}
+    a.guard.mode == "appearance" || a.guard.mode == "keys" || a.guard.mode == "voice" ||
+        (a.guard.mode == "find" && (a.finder.messages.page == "saved" || a.finder.messages.page == "privacy"))
+}
+priv fn rail_ghost(mut c:Canvas,a:App) needs {Native,std.Unsafe} {
+    if a.deck.drag.is_empty() || !a.deck.dragging {return}
+    let i = rail_key_index(a.chat,a.deck.drag)
+    if i >= a.chat.saved.len() {return}
+    let s = sizes(a)
+    let d = s.rail_badge
+    let b = area(std.num.clamp(c.ui.x+s.gap,rail_width(a)+2,a.width-d-2),std.num.clamp(c.ui.y-d/2,2,a.height-d-2),d,d)
+    c.ui.cues.drag = inset(b,-2)
+    fill(mut c,inset(b,-2),s.rail_radius+2,c.theme.canvas)
+    let v:view Saved = a.chat.saved[i]
+    if a.deck.group_drag {
+        let k = v.folder.tint%6
+        fill(mut c,b,s.rail_radius,c.theme.people[k])
+        icon(mut c,"folder",b.x+d/2-8,b.y+d/2-8,c.theme.letters[k])
+    } else {server_badge(mut c,b,server_title(v),true,false,v.pin)}
+}

@@ -1,0 +1,6 @@
+    fn secure(path:[u8],folder:bool,create:bool) -> bool = "btw_secure";
+    fn lock_path(path:[u8],shared:bool) -> i32 = "btw_lock";
+    fn unlock_path(fd:i32) = "btw_unlock";
+    fn write_new(path:[u8],data:[u8],sync:bool) -> bool = "btw_write_new";
+    fn publish(src:[u8],dst:[u8],replace:bool) -> bool = "btw_publish";
+    fn erase(path:[u8]) -> bool = "btw_remove";

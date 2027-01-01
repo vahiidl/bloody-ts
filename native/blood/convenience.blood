@@ -1,0 +1,99 @@
+namespace sonora
+struct Convenience {
+    quote_search: SearchJump = SearchJump {}, quote_return: Reading = Reading {},
+    text_px: i32 = 0, spacing: i32 = 0, type_drag: i32 = 0,
+    batch: EditBatch = EditBatch {}, sequence: u64 = 0,
+    system_reduce: bool = false, glide: Glide = Glide {},
+    drop: Area = area(0,0,0,0),
+    side: i32 = 0, details: i32 = 0, split: i32 = 0, grip:i32 = 0, pointer: u64 = 0,
+    menu: EditPopup = EditPopup {}, replaying: bool = false,
+    edits: Map<str,EditHistory> = Map.new<str,EditHistory>(), bookmark: Option<Saved> = .None, pad: Option<Pad> = .None,
+    hint_owner: str = "", hint: str = "", until: u64 = 0, page: i32 = 0,
+    views: Map<str,Reading> = Map.new<str,Reading>(),
+    field: str = "", selected: bool = false, short: Editor = Editor {}, short_value: str = ""
+}
+priv fn notice_owner(a: App) -> str {
+    "${a.guard.mode}/${a.home.page}/${a.finder.messages.page}/${a.extra.menu.owner}/${at_start(a)}"
+}
+priv fn feedback(mut a: App,text: str) needs {Native} {
+    a.extra.hint_owner = notice_owner(a)
+    a.extra.hint = text.clone()
+    a.extra.until = now()+2000000000
+}
+priv fn restore_removed(mut a: App) -> bool {
+    if !a.shares.removed.is_empty() && a.shares.undo_version == draft_version(a) && undo_share(mut a) {return true}
+    if a.guard.mode == "voice" && a.audio.board.page && a.audio.board.menu < 0 && a.audio.board.rename < 0 {
+        let .Some(pad) = a.extra.pad else {return false}
+        let current = pad_at(a,pad.slot)
+        if pad.pin != a.chat.pin || !current.path.is_empty() || current.key.code != 0 || !current.name.is_empty() {return false}
+        let restore = pad.clone()
+        if pad.key.code != 0 && (audio_reserved(a.audio.prefs,pad.key) || assigned(a,pad.key) < COMMANDS.len()) {restore.key.code = 0}
+        store_pad(mut a,move restore)
+        a.extra.pad = .None
+        a.audio.board.note = "Sound restored."
+        return true
+    }
+    if !a.guard.mode.is_empty() || !server_page(a) || !a.home.page.is_empty() || a.home.browsing ||
+       a.home.book.active || a.chat.connecting || !a.home.quick.is_empty() {return false}
+    let .Some(row) = a.extra.bookmark else {return false}
+    if a.chat.saved.len() >= SERVER_LIMIT || bookmark_index(a.chat,row.address,row.shortcut) != SERVER_LIMIT {return false}
+    a.chat.saved.push(row.clone())
+    a.extra.bookmark = .None
+    a.chat.save_due = true
+    a.home.revision += 1
+    true
+}
+priv fn remember_view(mut a: App) {
+    if !a.chat.teamspeak || !a.chat.connected {return}
+    let key = chat_scope(a.chat)
+    if a.extra.views.len() >= 128 {a.extra.views = Map.new<str,Reading>()}
+    if a.scroll == 0 && history_shift(a) == 0 {let _ = a.extra.views.remove(key)}
+    else {a.extra.views.insert(key,reading(a))}
+}
+priv fn recall_view(mut a: App) {
+    let key = chat_scope(a.chat)
+    let v = a.extra.views.get(key) ?? {return}
+    if v.session != a.chat.session {return}
+    a.scroll = v.scroll;a.scroll_byte = v.index;a.anchor_char = v.byte
+    if v.zone == 6 {a.wheel_delta = v.delta;a.wheel_region = 6;a.wheel_scope = key}
+}
+priv fn tooltip_command(a: App,tip: str) -> str {
+    let i = if tip == tr(a.lang,"Mute microphone") || tip == tr(a.lang,"Enable microphone") {1u64}
+        else if tip == tr(a.lang,"Mute sound") || tip == tr(a.lang,"Enable sound") {2}
+        else if tip == tr(a.lang,"Find") || tip == tr(a.lang,"Find people and channels") {3}
+        else if tip == tr(a.lang,"Voice settings") {4} else if tip == tr(a.lang,"Interface settings") {7}
+        else if tip == tr(a.lang,"Inbox") || tip.starts_with("${tr(a.lang,"Inbox")} · ") {18} else if tip == tr(a.lang,"Search") {15} else if tip == tr(a.lang,"Home") {11} else {return tip.clone()}
+    "$tip · ${chord_label(binding(a,i))}"
+}
+
+priv fn quick_visit(mut a: App,key: str,repeat: bool,time: u64) -> bool {
+    if !a.home.page.is_empty() || paused_input(a) || !a.chat.preedit.is_empty() {return false}
+    if key == "NextServer" || (key.starts_with("Rail") && key.len() == 5) {
+        let v = rail_indices(a.chat)
+        if repeat || v.is_empty() {return true}
+        let n = 0u64
+        if key == "NextServer" {
+            let current = saved_index(a.chat,a.chat.address)
+            for j in 0..v.len() {if v[j] == current {n = (j+1)%v.len();break}}
+            for step in 0..v.len() {
+                let i = (n+step)%v.len()
+                let first = saved_index(a.chat,a.chat.saved[v[i]].address)
+                if v[i] == first || !bookmark_busy(a,first) {n = i;break}
+            }
+        } else {n = key.byte(4).to_u64()-49}
+        if n < v.len() {rail_select(mut a,RAIL+v[n],time)}
+        return true
+    }
+    if key != "NextRoom" && key != "PreviousRoom" {return false}
+    let count = live_rows(a)
+    if count == 0 {return true}
+    let scope = chat_scope(a.chat)
+    let step = if key == "NextRoom" {1u64} else {count-1}
+    let pos = for j in 0..count {if row_scope(a,j) == scope {break j}} else {if step == 1 {count-1} else {0u64}}
+    for _ in 0..count {
+        pos = (pos+step)%count
+        if skip_row(a,pos) || !a.d.entries[a.d.roster_rows[pos]].row.uid.is_empty() {continue}
+        a.nav = "";choose(mut a,pos);break
+    }
+    true
+}

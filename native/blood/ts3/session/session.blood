@@ -1,0 +1,269 @@
+namespace ts3session
+
+@derive(Copy, Eq) pub enum Login { Stale, InvalidIdentity, MissingVersionSignature, Queued }
+pub struct Identity { pub pin: str, pub uid: str, pub key_offset: u64, pub long_uid: str = "" }
+@derive(Copy, Eq) priv enum Phase {
+    Idle, Connecting, ClientInit, AwaitingSecure, Bootstrap, Ready
+}
+
+@derive(Copy) priv struct Pending {
+    version: u64 = 0, grant: u16 = 0, ticket: u64 = 0,
+    id: u64 = 0, room: u64 = 0, peer: u16 = 0,
+    admin: bool = false, action: bool = false, accepted: bool = false, moved: bool = false
+}
+priv struct Active {
+    guests: u64 = 0,
+    correspondents:Set<str> = Set.new<str>(), reply:ReplyLookup = ReplyLookup {},
+    selected: bool = false, followed: Set<u64> = Set.new<u64>(),
+    recent: Vec<Activity> = [],
+    signals: SignalGate = SignalGate {},
+    policy: Policy = Policy {},
+    files: Listing = Listing {},
+    mail_count: Option<u64> = .None, subscribe_new: bool = false, default_server_group: u64 = 0,
+    channel_version: u64 = 0,
+    admin: AdminState = AdminState {}, late_lists: Set<str> = Set.new<str>(),
+    whisper_failed: bool = false, record_token: str = "", record_ok: bool = false,
+    movement: str = "", password: str = "", encryption: u8 = 255,
+    generation: u64 = 0, address: str = "", nickname: str = "", phase: Phase = .Idle,
+    pin: str = "", uid: str = "", long_uid: str = "", clid: u16 = 0, server_icon: str = "", server: str = "", listed: bool = false,
+    rooms: Vec<Channel> = [], peers: Vec<Peer> = [], joined: u64 = 0,
+    group_icons: Map<str,str> = Map.new<str,str>(),
+    groups: Map<str,str> = Map.new<str,str>(), lookup_ticket: u64 = 0,
+    tickets: u64 = 0, requests: Set<u64> = Set.new<u64>(), pending: Pending = Pending {},
+    // Frozen roster/message pairs for a move whose tagged result is pending.
+    // Only the last roster can still be replaced, until a message uses it.
+    deferred: Vec<str> = [], pending_roster: str = "",
+    outbox: Vec<std.bytes.Bytes> = [], held: bool = false,
+    armed: bool = false, since: u64 = 0
+}
+
+pub struct Session {
+    priv active: Active = Active {},
+    priv used: Set<u64> = Set.new<u64>(),
+    priv events: Vec<str> = []
+}
+
+pub fn new() -> Session { Session {} }
+pub fn generation(s: Session) -> u64 { s.active.generation }
+pub fn address(s: Session) -> str { s.active.address.clone() }
+pub fn ready(s: Session) -> bool { s.active.phase == .Ready }
+pub fn can_wait(s: Session) -> bool {
+    ready(s) && s.active.pending.id == 0 && !outstanding(s.active) && s.events.is_empty()
+}
+pub fn client_id(s: Session) -> Option<u16> {
+    if s.active.clid == 0 { return .None }
+    .Some(s.active.clid)
+}
+
+@derive(std.Json) priv struct End { event: str = "disconnected", session: u64, error: str }
+@derive(std.Json) priv struct Failure { event: str = "failed", session: u64, id: u64, error: str }
+@derive(std.Json) priv struct Sent { event: str = "sent", session: u64, id: u64, at: i64 }
+
+priv fn current(s: Session, g: u64) -> bool { g != 0 && s.active.generation == g }
+
+priv fn finish(mut s: Session, reason: str) {
+    let session = generation(s)
+    if session == 0 { return }
+    // Forget the pending operation without claiming that the server rejected it.
+    s.active = Active {}
+    s.events.push(std.json.encode(End {session,error:reason.clone()}))
+}
+
+priv fn event_count(s: Session) -> u64 {
+    s.events.len() + s.active.deferred.len() + (if s.active.pending_roster.is_empty() { 0u64 } else { 1u64 })
+}
+
+priv fn emit(mut s: Session, move event: str) {
+    if event_count(s) >= 15 || event.len() > 1048576 {
+        finish(mut s,"Session event limit reached")
+        return
+    }
+    s.events.push(event)
+}
+
+priv fn freeze_roster(mut a: Active) {
+    if !a.pending_roster.is_empty() {
+        a.deferred.push(std.mem.take(mut a.pending_roster))
+    }
+}
+
+// The held history shares the same 15 slots as published events. Never
+// release part of a join on overflow. Slot 16 is always for termination.
+priv fn membership_event(mut s: Session, move event: str, roster: bool) fails { Invalid } {
+    if !s.active.pending.moved {
+        emit(mut s,event)
+        return
+    }
+    if event.len() > 1048576 { fail Invalid {} }
+    if roster {
+        if s.active.pending_roster.is_empty() && event_count(s) >= 15 { fail Invalid {} }
+        s.active.pending_roster = event
+    } else {
+        if event_count(s) >= 15 { fail Invalid {} }
+        freeze_roster(mut s.active)
+        s.active.deferred.push(event)
+    }
+}
+
+priv fn confirm_join(mut s: Session) {
+    freeze_roster(mut s.active)
+    s.active.pending = Pending {}
+    s.events.append_move(std.mem.take(mut s.active.deferred))
+}
+
+pub fn take_event(mut s: Session) -> Option<str> {
+    .Some(s.events.remove(0) ?? { return .None })
+}
+
+priv fn queue(mut s: Session, command: str) {
+    if command.len() > MAX_COMMAND || s.active.outbox.len() >= 16 {
+        finish(mut s,"Command limit reached")
+        return
+    }
+    let bytes = std.bytes.Bytes.new()
+    bytes.push_str(command)
+    s.active.outbox.push(bytes)
+}
+
+// A login can only be taken by the driver bound to this generation,
+// never through the ordinary command path.
+pub fn take_clientinit(mut s: Session, g: u64) -> Option<std.bytes.Bytes> {
+    if !current(s,g) || s.active.phase != .ClientInit { return .None }
+    take_next(mut s)
+}
+
+pub fn take_command(mut s: Session) -> Option<std.bytes.Bytes> {
+    if !ready(s) { return .None }
+    take_next(mut s)
+}
+
+// Exactly one command may be in the driver's hands until wire accepts it
+// or the connection is destroyed.
+priv fn take_next(mut s: Session) -> Option<std.bytes.Bytes> {
+    if s.active.held { return .None }
+    let bytes = s.active.outbox.remove(0) ?? { return .None }
+    s.active.held = true
+    .Some(bytes)
+}
+
+pub fn submitted(mut s: Session, g: u64) -> bool {
+    if !current(s,g) || !s.active.held { return false }
+    s.active.held = false
+    s.active.signals.held = 0
+    if s.active.phase == .ClientInit { s.active.phase = .AwaitingSecure }
+    true
+}
+
+// Only the driver's fresh wire.Secure transition may open incoming traffic.
+// Never remember an early callback for a future submission.
+pub fn secure(mut s: Session, g: u64) -> bool {
+    if !current(s,g) || s.active.phase != .AwaitingSecure { return false }
+    s.active.phase = .Bootstrap
+    true
+}
+
+// Ask on login and on a change of view. A refusal leaves the smaller view.
+pub fn subscription_due(s: Session) -> bool {s.active.subscribe_new}
+pub fn view_all(mut s: Session, g: u64) -> bool {
+    if !current(s,g) || !ready(s) || outstanding(s.active) || s.active.pending.id != 0 { return false }
+    s.active.subscribe_new = false
+    adjust_view(mut s)
+    true
+}
+
+priv fn outstanding(a: Active) -> bool { a.held || !a.outbox.is_empty() }
+
+pub fn cancel(mut s: Session, g: u64) {
+    if current(s,g) { finish(mut s,"") }
+}
+pub fn lost(mut s: Session, g: u64) {
+    if current(s,g) { finish(mut s,"Transport lost") }
+}
+
+// Call on activation and after requests, then regularly, including while blocked.
+pub fn tick(mut s: Session, g: u64, monotonic_ns: u64) {
+    if current(s,g) && s.active.files.reply.id != 0 {
+        let since = s.active.files.since
+        if since == 0 {s.active.files.since = monotonic_ns}
+        else if monotonic_ns < since || monotonic_ns-since >= 10000000000 {file_done(mut s,"File request timed out.")}
+    }
+    if !current(s,g) || (ready(s) && s.active.pending.id == 0) { return }
+    if !s.active.armed {
+        s.active.since = monotonic_ns
+        s.active.armed = true
+        return
+    }
+    if s.active.pending.admin && s.active.pending.accepted && monotonic_ns >= s.active.since &&
+        monotonic_ns-s.active.since >= 1000000000 {
+        // An untagged late result cannot safely be used for a later request.
+        let _ = s.active.late_lists.insert(s.active.admin.kind.clone())
+        admin_done(mut s,"The server did not return this list. Reconnect before trying again.")
+        return
+    }
+    // Give a send (including private recipient lookup) the wire retry window.
+    // The wire resends the same packet. Never issue another chat command.
+    let message = s.active.pending.room == 0 && !s.active.pending.action
+    let limit = if ready(s) && !message { 10000000000u64 } else { 30000000000u64 }
+    if monotonic_ns < s.active.since || monotonic_ns - s.active.since >= limit {
+        finish(mut s,"Session timed out")
+    }
+}
+
+priv fn pin_ok(pin: str) -> bool {
+    if pin.len() != 64 { return false }
+    for c in pin.chars() {
+        if !(c >= 48 && c <= 57) && !(c >= 97 && c <= 102) { return false }
+    }
+    true
+}
+
+// Bloody TS is an unofficial client and has no TeamSpeak-issued signature of
+// its own. Like every other third-party TS3 client (ReSpeak/tsclientlib, TS3J,
+// HoneyBBQ), it presents the public version signature TeamSpeak ships with its
+// official client so an ordinary server accepts clientinit. The matching
+// version string and platform below must be sent verbatim, because the server
+// verifies the signature over them. Source: ReSpeak/tsdeclarations Versions.csv
+// row `3.?.? [Build: 5680278000],Linux` (far-future build, so it clears any
+// server minimum-version check). Our own per-install identity is unchanged;
+// this value is a published constant, not a per-user credential.
+priv const CLIENT_VERSION: str = "3.?.?\\s[Build:\\s5680278000]"
+priv const CLIENT_PLATFORM: str = "Linux"
+priv fn application_signature() -> Option<str> {
+    .Some("Hjd+N58Gv3ENhoKmGYy2bNRBsNNgm5kpiaQWxOj5HN2DXttG6REjymSwJtpJ8muC2gSwRuZi0R+8Laan5ts5CQ==")
+}
+
+// Called only at wire.AwaitingClientInit, after verified identity proof.
+// This does not imply fresh key confirmation or membership.
+pub fn awaiting_clientinit(mut s: Session, g: u64, identity: Identity) -> Login {
+    prepare_login(mut s,g,identity,application_signature())
+}
+
+priv fn prepare_login(mut s: Session, g: u64, identity: Identity, credential: Option<str>) -> Login {
+    if !current(s,g) || s.active.phase != .Connecting { return .Stale }
+    if !pin_ok(identity.pin) || !uid_ok(identity.uid) {
+        finish(mut s,"Invalid server or client identity")
+        return .InvalidIdentity
+    }
+    let .Some(signature) = credential else {
+        finish(mut s,"Bloody TS requires its own TeamSpeak-issued version signature")
+        return .MissingVersionSignature
+    }
+    s.active.pin = identity.pin.clone()
+    s.active.uid = identity.uid.clone()
+    s.active.long_uid = identity.long_uid.clone()
+    s.active.phase = .ClientInit
+    let name = escape(s.active.nickname)
+    let sign = escape(signature)
+    let init = "clientinit client_nickname=$name client_version=$CLIENT_VERSION client_platform=$CLIENT_PLATFORM"
+    init.push(" client_input_hardware=0 client_output_hardware=0 client_default_channel")
+    init.push(" client_default_channel_password client_server_password")
+    if !s.active.password.is_empty() {
+        init.push("=${escape(s.active.password)}")
+        s.active.password = ""
+    }
+    init.push(" client_meta_data")
+    init.push(" client_version_sign=$sign client_key_offset=${identity.key_offset}")
+    init.push(" client_nickname_phonetic client_default_token hwid")
+    queue(mut s,init)
+    .Queued
+}

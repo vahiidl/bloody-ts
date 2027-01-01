@@ -1,0 +1,101 @@
+namespace sonora
+
+// Keep the full quote in the scoped draft. Editing, review, recovery,
+// byte limits and retry therefore all operate on the exact same text.
+priv fn quote_end(text: str) -> u64 {
+    if !text.starts_with("> ") {return 0}
+    let end = text.find("\n") ?? {return 0}
+    if end > 304 || !text[2..end].contains(": ") {return 0}
+    end+1
+}
+priv fn quote_line(p: Post) -> str {
+    let start = if p.quote > 0 {p.quote+1} else {0u64}
+    let body = p.body[start..p.body.len()].clone()
+    let first = body.find("\n") ?? body.len()
+    let source = display_text("> ${post_name(p)}: ${body[0..first]}")
+    let line = source.replace("[","［").replace("]","］").replace("\n"," ").replace("\r"," ")
+    if line.len() <= 300 {return line}
+    let cut = line.floor_char_boundary(297)
+    "${line[0..cut]}…"
+}
+priv fn reply_to(mut a: App,i: u64) {
+    if !editable_here(a) || a.messages.version != draft_version(a) {
+        a.chat.status = "Check the destination and draft before replying."
+        return
+    }
+    let line = quote_line(displayed_post(a.chat,i))
+    let scope = chat_scope(a.chat)
+    let draft = composer_words(a.chat)
+    if draft.len()+line.len()+1 > 8192 {a.chat.status = "Quote does not fit in the draft.";return}
+    save_edit(mut a.chat,scope,"$line\n$draft")
+    if a.messages.version == draft_version(a) {return}
+    a.chat.quotes.insert(scope.clone(),"$line\n")
+    a.tree = false
+    a.draft_focus = true
+    a.editor.previous = ""
+    a.editor.reset = true
+    a.editor.caret = draft.len()
+    a.editor.anchor = a.editor.caret
+    a.guard.edit = a.chat.serial
+}
+priv fn composer_words(h: Chat) -> str {
+    let scope = chat_scope(h)
+    let draft = h.drafts.get(scope) ?? ""
+    let prefix = h.quotes.get(scope) ?? {return draft}
+    if !draft.starts_with(prefix) {return draft}
+    draft[prefix.len()..draft.len()].clone()
+}
+priv fn save_words(mut h: Chat,words: str) -> bool {
+    let scope = chat_scope(h)
+    let prefix = h.quotes.get(scope) ?? ""
+    if prefix.len()+words.len() > 8192 {return false}
+    let before = h.serial
+    save_edit(mut h,scope,"$prefix$words")
+    if !prefix.is_empty() && h.serial != before {h.quotes.insert(scope,prefix)}
+    true
+}
+priv fn needs_recipient(a: App) -> bool {
+    a.editor.restored || !can_retry(a.chat) || paused_input(a) || failed_here(a.chat)
+}
+priv fn reply_height(a: App) -> i32 {
+    if a.chat.kind == "past" || !a.chat.quotes.contains(chat_scope(a.chat)) {return 0}
+    sizes(a).small_button+8
+}
+priv fn reply_box(a: App,p: Plan) -> Area {
+    let s = sizes(a)
+    let min_y = p.chat.y+p.chat.h+sender_height(a)+8+if needs_recipient(a) {most(s.line,a.metrics.line)+8} else {0}
+    let y = if p.compose.y-min_y <= s.small_button+s.block {p.compose.y-s.small_button} else {min_y}
+    area(p.compose.x,y,p.compose.w,s.small_button)
+}
+priv fn reply_close(b: Area) -> Area {area(b.x+b.w-b.h,b.y,b.h,b.h)}
+priv fn draw_reply(mut c: Canvas,a: App,p: Plan,draft: str) needs {Native,std.Unsafe} {
+    if reply_height(a) == 0 {return}
+    let b = reply_box(a,p)
+    if b.y+b.h > p.compose.y {return}
+    let s = sizes(a)
+    let colon = draft.find(": ") ?? {return}
+    fill(mut c,b,s.radius,c.theme.raised)
+    rect(mut c,b.x,b.y,s.marker,b.h,c.theme.accent)
+    let title = phrase(c.lang,"Replying to {colon}",["colon","${draft[2..colon]}"])
+    let available = b.w-2*s.pad-b.h
+    let w = least(available*2/3,column_width(mut c,title,s.body,true)+s.gap)
+    let end = quote_end(draft)
+    if end <= colon+2 {return}
+    ui_text(mut c,area(b.x+s.pad,b.y,w,b.h),title,s.body,true,c.theme.ink,false)
+    ui_text(mut c,area(b.x+s.pad+w+s.tight,b.y,available-w-s.tight,b.h),draft[colon+2..end-1].clone(),s.body,false,c.theme.dim,false)
+    ui_icon(mut c,reply_close(b),"close",tr(c.lang,"Remove quote"),"",false)
+    c.reply_version = draft_version(a)
+}
+priv fn remove_quote(mut a: App,x: i32,y: i32) -> bool {
+    if a.messages.reply_version == 0 || a.messages.reply_version != draft_version(a) || !editable_here(a) {return false}
+    let scope = chat_scope(a.chat)
+    let draft = a.chat.drafts.get(scope) ?? ""
+    let end = quote_end(draft)
+    if end == 0 || !reply_close(reply_box(a,plan(a))).has(x,y) {return false}
+    save_edit(mut a.chat,scope,draft[end..draft.len()].clone())
+    a.editor.viewport = 0
+    a.editor.reset = true
+    a.guard.returned = true
+    a.guard.edit = a.chat.serial
+    true
+}

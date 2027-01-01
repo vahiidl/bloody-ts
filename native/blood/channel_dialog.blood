@@ -1,0 +1,104 @@
+namespace sonora
+priv fn channel_dialog(mut c: Canvas,mut f: Flow,a: App,name: str) needs {Native,std.Unsafe} {
+    let t: view ServerTools = a.home.tools
+    let v: view ChannelSpec = t.channel
+    let s = sizes(a)
+    let create = t.kind == "create_channel"
+    let edit = t.kind == "edit_channel"
+    let title = match t.kind {
+        "create_channel" => tr(c.lang,"Create a channel"), "edit_channel" => tr(c.lang,"Edit channel"),
+        "delete_channel" => tr(c.lang,"Delete channel?"), "position_channel" => tr(c.lang,"Move channel"),
+        "ask_talk" => tr(c.lang,"Ask to talk?"), _ => tr(c.lang,"Give permission to talk?")
+    }
+    sheet_title(mut f,s,title)
+    if !current_tools(a,t) || channel_revision(a) != v.version {
+        home_copy(mut c,mut f,tr(c.lang,"The channel list changed. Open the menu again."),"error")
+        sheet_single(mut f,s,BACK_HOME,tr(c.lang,"Close"))
+        return
+    }
+    if create {
+        home_field(mut f,tr(c.lang,"Name"),tr(c.lang,"Channel name"),ROOM_NAME)
+        home_field(mut f,tr(c.lang,"Password"),tr(c.lang,"Optional"),ROOM_PASSWORD)
+        if !t.more_options {home_copy(mut c,mut f,if v.lifetime == "Temporary" {tr(c.lang,"Temporary · Disappears when empty")} else {v.lifetime.clone()},"copy")}
+        tile(mut f,"more_options",if t.more_options {tr(c.lang,"Fewer options")} else {tr(c.lang,"More options")},ROOM_MORE,f.ctl)
+    }
+    if edit || (create && t.more_options) {
+        if edit {home_field(mut f,tr(c.lang,"Name"),tr(c.lang,"Channel name"),ROOM_NAME)}
+        home_field(mut f,tr(c.lang,"Topic"),tr(c.lang,"Optional"),ROOM_TOPIC)
+        home_field(mut f,tr(c.lang,"Description"),if edit {tr(c.lang,"Leave unchanged")} else {tr(c.lang,"Optional")},ROOM_DESCRIPTION)
+        if create {placement_buttons(mut f,a,v)}
+        tile(mut f,"section",tr(c.lang,"Kind"),NO_SLOT,f.line)
+        let step = (f.w+f.gap)/3
+        for i in 0..3 {
+            let b = area(f.x+i.to_i32()*step,f.y,step-f.gap,f.ctl)
+            let label = if i == 1 && f.w < s.list_short {tr(c.lang,"Semi-perm.")} else {tr(c.lang,ROOM_KINDS[i])}
+            f.items.push(Tile {box:b,kind:if v.lifetime == ROOM_KINDS[i] {"tab_selected"} else {"tab"},text:label,slot:ROOM_TYPE+i})
+        }
+        f.y += f.ctl+f.gap
+        let explanation = match v.lifetime {
+            "Temporary" => tr(c.lang,"Temporary · Disappears when empty"),
+            "Semi-permanent" => tr(c.lang,"Semi-permanent · Until server restart"),
+            _ => tr(c.lang,"Permanent · Stays until deleted")
+        }
+        home_copy(mut c,mut f,explanation,"copy")
+        f.y += f.gap
+        let full = f.w
+        let y = f.y
+        f.w = (full-f.gap)/2
+        home_field(mut f,tr(c.lang,"Max people"),tr(c.lang,"Unlimited"),ROOM_LIMIT)
+        f.x += f.w+f.gap
+        f.y = y
+        home_field(mut f,tr(c.lang,"Quality · 0 to 10"),"6",ROOM_QUALITY)
+        f.x -= f.w+f.gap
+        f.w = full
+        let top = f.y
+        if edit && full >= s.panel_min {f.w = (full-f.gap)/2}
+        home_field(mut f,tr(c.lang,"Talk power · 0 to 75"),"0",ROOM_POWER)
+        if edit && full >= s.panel_min {f.x += f.w+f.gap; f.y = top}
+        if edit {home_field(mut f,tr(c.lang,"Password"),if t.locked {tr(c.lang,"Keep current password")} else {tr(c.lang,"Optional")},ROOM_PASSWORD)}
+        if edit && full >= s.panel_min {f.x -= f.w+f.gap; f.w = full}
+        home_copy(mut c,mut f,tr(c.lang,"Set talk power above 0 to moderate."),"copy")
+        if t.locked {home_button(mut f,ROOM_REMOVE_PASSWORD,if v.clear {tr(c.lang,"✓ Remove password")} else {tr(c.lang,"Remove password")},if v.clear {"tab_selected"} else {"neutral"})}
+    } else if t.kind == "position_channel" {
+        home_copy(mut c,mut f,v.name,"section")
+        placement_buttons(mut f,a,v)
+    } else if t.kind == "delete_channel" {
+        home_copy(mut c,mut f,phrase(c.lang,"Delete {name}? The server will refuse if someone is still in the channel.",["name","${v.name}"]),"copy")
+    } else if t.kind == "ask_talk" {home_copy(mut c,mut f,phrase(c.lang,"Ask a moderator for permission to talk in {name}.",["name","${v.name}"]),"copy")}
+    else if t.kind == "give_talk" {home_copy(mut c,mut f,phrase(c.lang,"Allow {name} to talk in {name2}.",["name","$name","name2","${t.source.name}"]),"copy")}
+    if create {f.footer = f.y}
+    home_copy(mut c,mut f,a.editor.error,"error")
+    home_copy(mut c,mut f,a.home.error,"error")
+    if create && t.request != 0 && t.request == a.chat.pending.id {
+        form_pair(mut f,BACK_HOME,tr(c.lang,"Cancel"),NO_SLOT,tr(c.lang,"Creating…"),false)
+        return
+    }
+    let button = match t.kind {
+        "delete_channel" => tr(c.lang,"Delete"), "position_channel" => tr(c.lang,"Move"), "create_channel" => tr(c.lang,"Create channel"),
+        "give_talk" => tr(c.lang,"Allow"), "ask_talk" => tr(c.lang,"Ask to talk"), _ => tr(c.lang,"Save")
+    }
+    action_buttons(mut f,button,t.kind == "delete_channel")
+}
+priv fn needs_talk(a: App,e: Entry) -> bool {
+    if e.profile.granted || e.room >= a.d.entries.len() {return false}
+    let needed = std.num.parse_u64(a.d.entries[e.room].info.power) ?? 0
+    let power = std.num.parse_u64(e.profile.talk_power) ?? 0
+    needed > power
+}
+priv fn listen_only(a: App) -> bool {
+    if !a.chat.teamspeak || !a.chat.connected || a.chat.kind != "room" || a.chat.target != "${a.chat.joined}" || connection_banner(a) {return false}
+    let me = a.d.people.get("1/${a.chat.uid}") ?? {return false}
+    needs_talk(a,a.d.entries[me])
+}
+priv fn ask_box(a: App,p: Plan) -> Area {
+    let s = sizes(a)
+    area(p.compose.x+p.compose.w-s.latest,s.header+(s.banner-s.small_button)/2,s.latest,s.small_button)
+}
+priv fn talk_banner(mut c: Canvas,a: App,p: Plan) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    let b = ask_box(a,p)
+    let me = a.d.people.get("1/${a.chat.uid}") ?? {return}
+    let asked = a.d.entries[me].profile.requesting
+    ui_text(mut c,area(p.compose.x,s.header,p.compose.w-b.w-s.gap,s.banner),tr(c.lang,"Listen only · Moderated channel"),s.body,true,c.theme.ink,false)
+    ui_button(mut c,b,if asked {tr(c.lang,"Requested")} else {tr(c.lang,"Ask to talk")},if asked {"disabled"} else {"neutral"},false)
+}

@@ -1,0 +1,121 @@
+namespace sonora
+
+// Only IDs on the verified server route a bookmark. Paths are for display.
+@derive(std.Json) struct Landing {
+    mode: str = "", id: u64 = 0, path: str = "", last: u64 = 0, last_path: str = ""
+}
+struct Invitation {active: bool = false, bookmark: bool = false, ask_address: bool = false, id: u64 = 0, path: str = ""}
+struct Arrival {
+    invite: Invitation = Invitation {}, request: u64 = 0, scope: str = "",
+    cache: bool = false, hold: u64 = 0
+}
+priv fn channel_path_title(r: Row) -> str {
+    if r.path.is_empty() {r.name.clone()} else {"${r.path} / ${r.name}"}
+}
+priv fn resolve_channel(d: Directory,v: Invitation) -> u64 {
+    if v.id != 0 {
+        let i = d.rooms.get("1/${v.id}") ?? {return 0}
+        if !v.path.is_empty() && channel_path_title(d.entries[i].row) != v.path {return 0}
+        return v.id
+    }
+    for i in 0..d.entries.len() {
+        let r: view Entry = d.entries[i]
+        if r.room == i && channel_path_title(r.row) == v.path {return r.rid}
+    }
+    0
+}
+priv fn show_arrival(mut a: App) {
+    let i = a.d.rooms.get("1/${a.chat.joined}") ?? {return}
+    let details = !a.panel_room.is_empty() && show_channel(a)
+    remember_view(mut a)
+    a.d.current = i
+    a.tree = false
+    a.highlight = ""
+    a.panel_offset = 0
+    a.panel_room = ""; a.panel_scope = ""; a.person = ""
+    if details {
+        a.panel_room = "${a.chat.joined}"
+        a.panel_scope = scope_key(a.chat,"room",a.panel_room)
+    }
+    destination(mut a.chat,"room","${a.chat.joined}")
+    reset_history(mut a)
+    recall_view(mut a)
+    a.draft_focus = true
+    for j in 0..a.d.roster_rows.len() {if a.d.roster_rows[j] == i {reveal_row(mut a,j);break}}
+}
+priv fn missed_channel(mut a: App,why: str) {
+    let i = a.d.rooms.get("1/${a.chat.joined}") ?? {return}
+    a.chat.arrival.hold = a.chat.joined
+    a.chat.status = phrase(a.lang,"{reason} · Stayed in {name}",["name",a.d.entries[i].row.name.clone(),"reason",tr(a.lang,why)])
+}
+priv fn go_to_channel(mut a: App,v: Invitation,time: u64) {
+    if !a.chat.connected || (v.id == 0 && v.path.is_empty()) {return}
+    let id = resolve_channel(a.d,v)
+    if id == 0 {missed_channel(mut a,"Channel no longer available");return}
+    if id == a.chat.joined {show_arrival(mut a);return}
+    let seq = a.chat.sequence
+    request_join(mut a.chat,id,time)
+    if seq != a.chat.sequence {
+        a.chat.arrival.request = a.chat.pending.id
+        a.chat.arrival.scope = chat_scope(a.chat)
+    }
+}
+priv fn arrival_event(mut a: App,e: Notice,time: u64,previous: u64,version: u64) {
+    if !a.chat.teamspeak || !a.chat.connected {return}
+    let pending = a.chat.arrival.request
+    if pending != 0 && e.event == "failed" && pending == e.id {
+        a.chat.arrival.request = 0
+        missed_channel(mut a,match e.error {
+            "TeamSpeak error 781" => "Channel password required",
+            "TeamSpeak error 768" | "TeamSpeak error 769" => "Channel unavailable",
+            "This channel is full." | "TeamSpeak error 777" => "Channel full",
+            _ => "Channel access denied"
+        })
+        return
+    }
+    let initial = e.event == "connected"
+    if !initial && e.event != "roster" {return}
+    let updated = initial || version != e.channel_version
+    if !updated && previous == e.joined && pending == 0 {return}
+    let i = saved_index(a.chat,a.chat.address)
+    if i >= a.chat.saved.len() || a.chat.saved[i].pin != a.chat.pin {return}
+    if updated {
+        a.chat.arrival.cache = true
+        let id = a.chat.saved[i].landing.id
+        if id != 0 && a.d.rooms.lookup("1/$id") is .Some(j) {
+            let path = channel_path_title(a.d.entries[j].row)
+            if path != a.chat.saved[i].landing.path {
+                a.chat.saved[i].landing.path = path
+                a.chat.save_due = true
+            }
+        }
+    }
+    if initial {
+        let v = std.mem.replace(mut a.chat.arrival.invite,Invitation {})
+        a.chat.arrival.request = 0
+        a.chat.arrival.hold = 0
+        if !v.active || v.bookmark {
+            let l: view Landing = a.chat.saved[i].landing
+            if l.mode == "pick" {v.id = l.id}
+            if l.mode == "last" {v.id = l.last}
+        }
+        // A dropped connection has its own recovery destination.
+        if a.chat.retry.room != 0 {return}
+        go_to_channel(mut a,v,time)
+    } else if pending != 0 && e.id == pending {
+        a.chat.arrival.request = 0
+        if chat_scope(a.chat) == a.chat.arrival.scope && a.chat.preedit.is_empty() {show_arrival(mut a)}
+    } else if pending != 0 && a.chat.pending.id != pending {
+        a.chat.arrival.request = 0
+        missed_channel(mut a,"Channel no longer available")
+    }
+    if a.chat.arrival.request != 0 || a.chat.arrival.hold == e.joined {return}
+    a.chat.arrival.hold = 0
+    let j = a.d.rooms.get("1/${e.joined}") ?? {return}
+    let path = channel_path_title(a.d.entries[j].row)
+    if a.chat.saved[i].landing.last != e.joined || a.chat.saved[i].landing.last_path != path {
+        a.chat.saved[i].landing.last = e.joined
+        a.chat.saved[i].landing.last_path = path
+        a.chat.save_due = true
+    }
+}

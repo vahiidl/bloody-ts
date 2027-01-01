@@ -1,0 +1,78 @@
+namespace sonora
+const APPEARANCE: u64 = 0x8001
+@derive(Copy) struct Appearance {
+    shell:ShellSpace = ShellSpace {}, spacing:i32 = 100,
+    corners: i32 = -1, file_radius:i32 = 0, hypr_radius: i32 = -1,
+    requested: Type = Type {}, measured_w: i32 = 0, measured_h: i32 = 0,
+    body_px: i32 = 14, title_px: i32 = 26, line_px: i32 = 20,
+    alternate: bool = false, missing_since: u64 = 0, confirm: i32 = -1,
+    gio: u64 = 0, config_id: u32 = 0, text_scale: f64 = 0.0, theme_scale: f64 = 1.0
+}
+struct Paths { legacy: str = "", hypr: bool = false, primary: str, alternate: str, config: str, installed: str, plasma: bool = false, x11: bool = false, keyfile: bool = false }
+priv fn preferences(path: str) -> str needs { std.sys.Fs } {
+    let bytes = std.sys.Fs.read_regular_bounded(path,65536) ?? {return ""}
+    bytes.to_str() ?? ""
+}
+// A present but malformed, unreadable or oversized file is not removal.
+priv fn apply_palette(mut c: Canvas,p: Paths) needs { Native,std.Unsafe,std.sys.Fs } {
+    let missing = absent(p.primary)
+    let state_missing = missing && (p.primary == p.alternate || absent(p.alternate))
+    let both_missing = state_missing && absent(p.legacy)
+    if missing && c.custom && (!c.appearance.alternate || both_missing) {
+        let t = now()
+        if c.appearance.missing_since == 0 && c.appearance.confirm >= 0 {
+            c.appearance.missing_since = t
+            schedule_theme_check(c.appearance.confirm)
+        }
+        if c.appearance.missing_since != 0 && t-c.appearance.missing_since < 500000000 { return }
+    } else { c.appearance.missing_since = 0 }
+    let source = if state_missing {p.legacy.clone()} else if missing {p.alternate.clone()} else {p.primary.clone()}
+    if !both_missing {
+        if valid_colors(preferences(source)) is .Some(palette) {
+            // Keep the accepted scale through the same grace period as
+            // its colors, even while the entire directory is absent.
+            let dir = std.path.parent(source) ?? ""
+            let shell = preferences("$dir/shell.toml")
+            c.appearance.theme_scale = shell_base(shell) ?? 0.0
+            c.appearance.shell = shell_space(ShellSpace {},shell)
+            c.appearance.file_radius = theme_rounding(preferences("$dir/hyprland.lua")) ?? theme_rounding(preferences("$dir/hyprland.conf")) ?? -1
+            c.appearance.corners = if c.appearance.hypr_radius >= 0 {c.appearance.hypr_radius} else {c.appearance.file_radius}
+            c.theme = roles(palette)
+            c.custom = true
+            c.appearance.alternate = missing
+            c.appearance.missing_since = 0
+            return
+        }
+        if c.custom { return }
+    }
+    c.custom = false
+    c.appearance.spacing = 100
+    c.appearance.corners = -1
+    c.appearance.hypr_radius = -1
+    c.appearance.theme_scale = 1.0
+    c.appearance.missing_since = 0
+    c.theme = roles(Palette { light:Native.system_theme() == 1 })
+}
+priv fn apply_appearance(mut c: Canvas) needs { Settings,Native,std.Unsafe,std.sys.Fs,std.sys.Env } {
+    let p = paths()
+    let old = c.theme
+    let before = c.appearance
+    if c.ui.desktop is .Some(previous) {c.theme = previous}
+    apply_palette(mut c,p)
+    apply_type(mut c,p)
+    c.ui.desktop = .Some(c.theme)
+    if c.ui.scheme != 0 {c.theme = roles(Palette {light:c.ui.scheme == 2})}
+    c.motion.system_reduce = reduced_motion(c.appearance.gio,p)
+    if old != c.theme || before.spacing != c.appearance.spacing || before.corners != c.appearance.corners || before.config_id != c.appearance.config_id ||
+       before.requested != c.appearance.requested {
+        c.backdrop = Backdrop {}
+        c.motion.restyle = true
+    }
+}
+priv fn release_set(set: [Font]) needs { Native } {
+    for f in set {
+        Native.free_font(f.hb)
+        if f.size != 0 {let _ = Native.free_size(f.size)}
+        else {let _ = Native.release(f.face)}
+    }
+}

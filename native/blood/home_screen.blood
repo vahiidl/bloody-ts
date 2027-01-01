@@ -1,0 +1,432 @@
+namespace sonora
+// Build one flow for keyboard order, focus reveal, pointer hits and paint.
+struct Tile {
+    box: Area, kind: str, text: str = "", slot: u64 = NO_SLOT, id: u64 = 0, context: i32 = 0
+}
+struct Flow { expand:i32 = 0, footer:i32 = 0, x: i32, w: i32, y: i32, line: i32, ctl: i32, gap: i32 = 8, label_gap: i32 = 6, field: i32 = 40, items: Vec<Tile> = [] }
+priv fn tile(mut f: Flow,kind: str,text: str,slot: u64,h: i32) {
+    f.items.push(Tile {box:Area {x:f.x,y:f.y,w:f.w,h},kind:kind.clone(),text:text.clone(),slot})
+    f.y += h+f.gap
+}
+priv fn home_copy(mut c: Canvas,mut f: Flow,message: str,kind: str) needs {Native,std.Unsafe} {
+    if message.is_empty() {return}
+    let display = if kind == "error" {tr(c.lang,message)} else {message.clone()}
+    for r in wrapped(mut c,display,f.w) {
+        tile(mut f,kind,display[r.start..r.end].clone(),NO_SLOT,f.line)
+        f.y -= f.gap
+    }
+    f.y += f.gap
+}
+priv fn home_button(mut f: Flow,slot: u64,title: str,style: str) {
+    tile(mut f,style,title,slot,f.ctl)
+}
+priv fn home_field(mut f: Flow,title: str,hint: str,slot: u64) {
+    tile(mut f,"section",title,NO_SLOT,f.line)
+    f.y += f.label_gap-f.gap
+    tile(mut f,"field",hint,slot,f.field)
+    f.y += f.gap
+}
+priv fn visit_time(seconds: u64) -> str needs { Native } {
+    local_visit(Language {},seconds)
+}
+priv fn local_visit(l:Language,seconds:u64) -> str needs {Native} {
+    let date = Vec.filled<i32>(9,0)
+    if seconds == 0 || seconds > 9223372036 || !Native.local_time(seconds.to_i64()*1000000000,mut date.items.slice_mut(0,9),true) {return tr(l,"Time unknown")}
+    let ts = [0u64,0u64]
+    if wall_time(mut ts) {return calendar_label(l,date,ts[0])}
+    calendar_label(l,date,0)
+}
+priv fn visit_label(date: Vec<i32>,today: u64) -> str needs {Native} {
+    calendar_label(Language {},date,today)
+}
+priv fn calendar_label(l:Language,date:Vec<i32>,today:u64) -> str needs {Native} {
+    let local = Vec.filled<i32>(9,0)
+    let seconds = today.to_i64()
+    for i in 0..2 {
+        if !Native.local_time(seconds*1000000000,mut local.items.slice_mut(0,9),true) {break}
+        if date[0] == local[0] && date[1] == local[1] && date[2] == local[2] {
+            return if i == 0 {tr(l,"Today")} else {tr(l,"Yesterday")}
+        }
+        // Aim for yesterday at noon even across a daylight saving change.
+        seconds -= (local[3]+12).to_i64()*3600
+    }
+    let months = ["January","February","March","April","May","June","July","August","September","October","November","December"]
+    phrase(l,"{day} {month}",["day",local_digits(l,"${date[2]}"),"month",tr(l,months[(date[1]-1).to_u64()])])
+}
+priv fn matches_public(s: Saved,query: str) -> bool {
+    text_in("${s.server} ${s.address}",query)
+}
+priv fn text_in(raw:str,query:str) -> bool {
+    if query.trim().is_empty() {return true}
+    label_lower(raw).contains(label_lower(query.trim()))
+}
+priv fn label_lower(text:str) -> str {
+    if std.bytes.is_ascii(text) {return std.text.ascii_lower_str(text)}
+    let out = ""
+    for c in text.chars() {out.push_scalar(label_case(c))}
+    out
+}
+priv fn has_visit(a: App,id: u64) -> bool {
+    id < a.chat.saved.len() && !a.chat.saved[id].pin.is_empty()
+}
+struct HomeSections {marks: Vec<u64> = [], recent: Vec<u64> = [], official: Vec<u64> = []}
+priv fn home_width(a:App) -> i32 {
+    let s = sizes(a)
+    least(s.page_max,a.width-side_width(a)-2*s.margin)
+}
+priv fn home_x(a:App) -> i32 {(a.width+side_width(a)-sizes(a).frame-home_width(a))/2}
+priv fn long_home(a:App) -> bool {a.compact || a.chat.saved.len() > 12}
+priv fn home_match(a:App,v:Saved) -> bool {
+    !long_home(a) || a.home.query.is_empty() || text_in("${server_title(v)} ${v.address} ${v.name} ${v.folder.name}",a.home.query)
+}
+priv fn tile_columns(a:App,w:i32,count:u64) -> i32 {
+    if a.compact || a.home.browsing || long_home(a) || count == 0 {return 0}
+    let s = sizes(a)
+    if w >= 3*s.tile_min+2*s.block {return 3}
+    if w >= 2*s.tile_min+s.block {return 2}
+    1
+}
+priv fn home_sections(a: App) -> HomeSections {
+    let sections = HomeSections {}
+    for i in 0..a.chat.saved.len() {
+        if a.chat.saved[i].folder.id != 0 || !home_match(a,a.chat.saved[i]) {continue}
+        if a.chat.saved[i].bookmark {sections.marks.push(i)}
+        else if has_visit(a,i) {sections.recent.push(i)}
+    }
+    let list = public_servers()
+    for i in 0..list.len() {
+        let saved = saved_index(a.chat,list[i].address)
+        if saved == SERVER_LIMIT || !a.chat.saved[saved].bookmark {sections.official.push(PUBLIC+i)}
+    }
+    sections
+}
+priv fn start_card(mut f:Flow,s:UiSizes,pad:i32) -> u64 {
+    let i = f.items.len()
+    f.items.push(Tile {kind:"sheet",box:area(f.x-s.pad,f.y,f.w+2*s.pad,0)})
+    f.y += pad
+    i
+}
+priv fn end_card(mut f:Flow,i:u64,pad:i32) {
+    f.y += pad
+    f.items[i].box.h = f.y-f.items[i].box.y
+}
+priv fn server_cards(mut f: Flow,a: App,ids: view Vec<u64>,group: u64) {
+    let s = sizes(a)
+    let narrow = f.w-(s.icon_button+s.large_icon)/2-s.gap < 362
+    let h = most(s.list_row,if a.compact && !narrow {f.line+s.gap} else {f.line+s.caption+s.gap})
+    for id in ids {
+        let key = CARD+2*(id+group*256)
+        let more = area(f.x+f.w-(s.icon_button+s.large_icon)/2,f.y+(h-s.icon_button)/2,s.icon_button,s.icon_button)
+        let box = area(f.x,f.y,more.x-f.x-most(s.gap,s.row_pad),h)
+        f.items.push(Tile {box,kind:if has_visit(a,id) {"recent"} else {"card"},id})
+        f.items.push(Tile {box,kind:"connect",slot:key,id})
+        f.items.push(Tile {box:more,kind:"more",slot:key+1,id})
+        f.y += h
+    }
+}
+priv fn server_sheet(mut f:Flow,a:App,ids:view Vec<u64>,group:u64) {
+    let s = sizes(a)
+    f.y += s.section_after
+    let cols = tile_columns(a,f.w,ids.len())
+    if cols == 0 {
+        f.x += s.row_pad
+        f.w -= 2*s.row_pad
+        server_cards(mut f,a,ids,group)
+        f.x -= s.row_pad
+        f.w += 2*s.row_pad
+        return
+    }
+    let h = most(s.tile_height,2*s.pad+s.rail_badge+s.block+most(f.line,s.small_button))
+    for j in 0..ids.len() {
+        let id = ids[j]
+        let index = j.to_i32()%cols
+        let x = f.x+index*(f.w+s.block)/cols
+        let w = f.x+(index+1)*(f.w+s.block)/cols-s.block-x
+        let box = area(x,f.y,w,h)
+        let key = CARD+2*(id+group*256)
+        f.items.push(Tile {box,kind:"server_tile",id,slot:NO_SLOT})
+        let more = area(x+w-s.pad-(s.icon_button+s.large_icon)/2,f.y+s.pad+(s.rail_badge-s.icon_button)/2,s.icon_button,s.icon_button)
+        let action = tile_action(a,a.chat.saved[id])
+        let connect = area(x+w-s.pad-action,f.y+h-s.pad-s.small_button,action,s.small_button)
+        f.items.push(Tile {box:connect,kind:"tile_open",slot:key,id})
+        f.items.push(Tile {box:more,kind:"more",slot:key+1,id})
+        if index+1 == cols || j+1 == ids.len() {f.y += h+s.block}
+    }
+    f.y -= s.block
+}
+priv fn tile_action(a:App,v:Saved) -> i32 {
+    let s = sizes(a)
+    if home_action(a,v).live {most(s.col_action-2*s.pad,a.columns.open_tile+2*s.btn_small_pad)} else {most(s.col_action,a.columns.connect+2*s.btn_small_pad)}
+}
+priv fn server_action_width(a:App) -> i32 {
+    let s = sizes(a)
+    most(s.col_action,most(a.columns.open_tile,a.columns.connect)+2*s.btn_small_pad)
+}
+priv fn paint_bookmark(mut c:Canvas,a:App,r:Tile,b:Area) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    let t = c.theme
+    let v = selected_server(a,r.id)
+    let live = home_action(a,v).live
+    let title = server_title(v)
+    let face = area(b.x+s.pad,b.y+s.pad,s.rail_badge,s.rail_badge)
+    sheet_card(mut c,b)
+    let key = CARD+2*(r.id+if selected_server(a,r.id).bookmark {0} else {256})
+    let selected = a.start.slot == key
+    let over = hot(mut c,b,"")
+    if selected || over {fill(mut c,b,s.card_radius,row_color(t,selected,over,c.ui.down,t.card))}
+    server_badge(mut c,face,title,live,false,v.pin)
+    server_quiet_mark(mut c,a,face,v.pin)
+    let x = face.x+face.w+s.face_gap
+    let w = b.x+b.w-x-s.pad-s.icon_button
+    let mid = face.y+face.h/2
+    ui_text(mut c,area(x,mid-s.line,w,s.line),title,s.body,true,t.ink,false)
+    ui_text(mut c,area(x,mid,w,s.line),v.address,s.small,false,t.dim,false)
+    let y = b.y+b.h-s.pad-s.small_button
+    let label = if live {home_presence(a,v)} else if v.visited > 0 {local_visit(c.lang,v.visited)} else {""}
+    let width = b.w-2*s.pad-tile_action(a,v)-s.gap
+    let voice = live && a.audio.mic && a.audio.sound && v.address == a.chat.address && (a.deck.listening.is_empty() || a.deck.listening == v.address) && a.chat.joined != 0
+    let listen = false
+    if live && !voice {for badge in a.deck.badges {if badge.address == v.address && badge.listening {listen = true; break}}}
+    let mark = if voice || listen {s.icon+s.tight} else {0i32}
+    let ink = if voice {t.live} else {t.dim}
+    if mark > 0 {icon(mut c,if voice {"sound"} else {"ear"},face.x,y,ink)}
+    ui_text(mut c,area(face.x+mark,y,width-mark,s.caption),label,s.small,false,ink,false)
+    if !v.name.is_empty() {
+        ui_text(mut c,area(face.x,y+if label.is_empty() {0} else {s.caption},width,if label.is_empty() {s.small_button} else {s.caption}),phrase(c.lang,"as {name}",["name",v.name.clone()]),s.small,false,t.dim,false)
+    }
+}
+priv fn home_group(mut f: Flow,a: App,name: str,ids: view Vec<u64>,group: u64) {
+    if ids.is_empty() {return}
+    let s = sizes(a)
+    f.y += s.section_before
+    let h = most(s.group,f.line)
+    f.items.push(Tile {box:area(f.x,f.y,f.w,h),kind:"home_heading",text:name.clone(),id:group})
+    f.y += h
+    server_sheet(mut f,a,ids,group)
+}
+priv fn home_more(mut c:Canvas,mut f:Flow,a:App) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    f.y += s.section_before
+    tile(mut f,"home_heading",tr(c.lang,"More"),NO_SLOT,s.group)
+    let x = f.x-s.row_pad
+    for slot in [TS_OPEN,START_BROWSE,START_MIC] {
+        if slot == TS_OPEN && (!a.chat.teamspeak || a.start.store.is_empty() || a.privacy) {continue}
+        let text = if slot == TS_OPEN {tr(c.lang,"Import from TeamSpeak 3")} else if slot == START_BROWSE {tr(c.lang,"Public servers")} else {tr(c.lang,"Check your microphone")}
+        let w = least(f.w,column_width(mut c,text,s.body,false)+s.indent+2*s.row_pad+s.tight)
+        if x+w > f.x+f.w {f.y += s.button+s.gap;x = f.x-s.row_pad}
+        f.items.push(Tile {box:area(x,f.y,w,s.button),kind:"home_link",slot,text:text.clone()})
+        x += w+s.gap
+    }
+    f.y += s.button
+    home_copy(mut c,mut f,a.migration.note,"copy")
+}
+priv fn home_content(mut c: Canvas,mut f: Flow,a: App) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    if !welcome_fields(a) || a.home.browsing || a.home.book.active {
+        f.x = home_x(a)
+        f.w = home_width(a)
+    }
+    if a.home.book.active {contacts_panel(mut c,mut f,a);return}
+    if a.home.browsing {
+        tile(mut f,"field",tr(c.lang,"Find by name or address"),SEARCH_PUBLIC,f.field)
+        let found: Vec<u64> = []
+        let list = public_servers()
+        for i in 0..list.len() {if matches_public(list[i],a.home.query) {found.push(PUBLIC+i)}}
+        if found.is_empty() {home_copy(mut c,mut f,tr(c.lang,"No matches. Try another name or address."),"copy")}
+        else {home_group(mut f,a,tr(c.lang,"TeamSpeak test servers"),found,3)}
+        return
+    }
+    if a.home.left && !a.chat.connected {home_copy(mut c,mut f,tr(c.lang,"Disconnected"),"copy")}
+    if !a.d.entries.is_empty() && !a.start.parked && !a.chat.connected && reviewable(a) {home_button(mut f,RETURN_CHAT,tr(c.lang,"Back to chat"),"neutral")}
+    let sections = home_sections(a)
+    if welcome_fields(a) {
+        welcome_flow(mut c,mut f,a)
+        return
+    }
+    let pad = s.card_inside
+    f.x += s.pad;f.w -= 2*s.pad
+    let card = start_card(mut f,s,pad)
+    f.x += pad-s.pad;f.w -= 2*(pad-s.pad)
+    tile(mut f,"address_label",tr(c.lang,"Server address or invite link"),NO_SLOT,s.caption)
+    f.y += s.item-s.gap
+    let connect = if connected_address(a,a.home.quick) {tr(c.lang,"Open server")} else {tr(c.lang,"Connect")}
+    let bw = most(most(s.primary,em(a.metrics,s.col_action)),column_width(mut c,connect,s.body,true)+2*s.btn_pad)
+    let entry = area(f.x,f.y,f.w-bw-s.gap,f.field)
+    f.items.push(Tile {box:entry,kind:"field",slot:SLOT_ADDRESS,text:tr(c.lang,"ts.example.com or ts3server://…")})
+    f.items.push(Tile {box:area(f.x+f.w-bw,f.y,bw,f.field),kind:"primary",text:connect,slot:SLOT_CONNECT})
+    f.y += f.field
+    if a.home.page.is_empty() {
+        if !a.editor.error.is_empty() {home_copy(mut c,mut f,a.editor.error,"error")}
+        else if !a.home.error.is_empty() {home_copy(mut c,mut f,a.home.error,"error")}
+    }
+    end_card(mut f,card,pad)
+    f.x -= pad;f.w += 2*pad
+    if long_home(a) {
+        f.y += s.block
+        tile(mut f,"field",tr(c.lang,"Filter servers"),SEARCH_PUBLIC,f.field)
+    }
+    let before = f.items.len()
+    folder_cards(mut f,a)
+    home_group(mut f,a,tr(c.lang,"Bookmarks"),sections.marks,0)
+    home_group(mut f,a,tr(c.lang,"Recent"),sections.recent,1)
+    if before == f.items.len() {home_copy(mut c,mut f,tr(c.lang,"No matching servers"),"copy")}
+    home_more(mut c,mut f,a)
+    if (a.width < NARROW || a.height < SHORT) && a.start.parked && can_sample(a) {
+        f.y += s.page_pad
+        home_button(mut f,SLOT_SAMPLE,tr(c.lang,"Resume sample"),"neutral")
+    }
+    if a.width >= NARROW && a.height < SHORT {
+        f.y += s.page_pad
+        home_button(mut f,IDENTITY,tr(c.lang,"Client identity"),"neutral")
+    }
+}
+priv struct HomeAction {live:bool, label:str}
+priv fn home_presence(a:App,v:Saved) -> str {
+    let owner = if a.deck.listening.is_empty() {a.chat.address.clone()} else {a.deck.listening.clone()}
+    if owner != v.address {
+        for b in a.deck.badges {if b.address == v.address && b.listening {return tr(a.lang,"You listen here")}}
+        return tr(a.lang,"Connected")
+    }
+    if owner == a.chat.address && a.d.rooms.lookup("1/${a.chat.joined}") is .Some(i) {
+        let room = clean_name(a.d.entries[i].row.name)
+        if a.audio.mic && a.audio.sound {return phrase(a.lang,"You talk in {room}",["room",room])}
+        return phrase(a.lang,"In {room}",["room",room])
+    }
+    tr(a.lang,"Connected")
+}
+priv fn home_action(a:App,saved:Saved) -> HomeAction {
+    let i = saved_index(a.chat,saved.address)
+    let selected = i == SERVER_LIMIT || a.chat.saved[i].shortcut == saved.shortcut
+    let live = selected && connected_address(a,saved.address)
+    HomeAction {live,label:if live {"Open"} else {"Connect"}}
+}
+priv fn paint_server_row(mut c: Canvas,a: App,r: Tile,b: Area,focus: bool) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    let t = c.theme
+    let heading = r.kind == "columns"
+    let public = a.home.browsing
+    let actions = b.w >= 362
+    let nick = b.w >= s.list_actions && !public
+    let visits = b.w >= s.list_full && !public
+    let gap = s.face_gap
+    let end = b.x+b.w
+    let right = end
+    let saved = selected_server(a,r.id)
+    let live = !heading && home_action(a,saved).live
+    if !heading {
+        ui_row(mut c,list_box(s,b),t.canvas,r.slot == a.start.slot,focus)
+        if !a.deck.over.is_empty() && a.deck.over == rail_key(saved) {
+            fill(mut c,b,s.row_radius,t.accent)
+            fill(mut c,inset(b,s.focus),s.row_radius-s.focus,t.hover)
+        }
+    }
+    if !heading || actions || live {
+        let action = server_action_width(a)
+        right -= action
+        if !heading {
+            ui_button(mut c,area(right,b.y+(b.h-s.small_button)/2,action,s.small_button),if live {tr(c.lang,"Open")} else {tr(c.lang,"Connect")},"",false)
+        }
+        right -= gap
+        if visits || (live && actions) {
+            let status = if visits {s.col_visit} else {most(76,column_width(mut c,tr(c.lang,"Connected"),s.small,false)+s.tight)}
+            right -= status
+            let visit = if heading {tr(c.lang,"Last visit")} else if live {home_presence(a,saved)} else if saved.visited == 0 {"—"} else {local_visit(c.lang,saved.visited)}
+            ui_text(mut c,area(right,b.y,status,b.h),visit,if heading || live {s.small} else {s.body},false,if live {t.ink} else {t.dim},false)
+            right -= gap
+        }
+    }
+    if nick {
+        right -= s.col_nick
+        ui_text(mut c,area(right,b.y,s.col_nick,b.h),if heading {tr(c.lang,"Nickname")} else {saved.name.clone()},if heading {s.small} else {s.body},false,t.dim,false)
+        right -= gap
+    }
+    if heading {ui_text(mut c,area(b.x,b.y,right-b.x,b.h),r.text,s.body,true,t.ink,false);return}
+    let title = server_title(saved)
+    let face = area(b.x,b.y+(b.h-s.message)/2,s.message,s.message)
+    server_badge(mut c,face,title,live,false,saved.pin)
+    server_quiet_mark(mut c,a,face,saved.pin)
+    let x = face.x+s.message+gap
+    let inline_status = live && !actions
+    let status_ink = if inline_status {t.ink} else {t.dim}
+    let address = if inline_status {phrase(c.lang,"Connected · {name}",["name","${saved.name}"])} else if !nick && !public {"${saved.name} · ${saved.address}"} else {saved.address.clone()}
+    let mid = b.y+b.h/2
+    if a.compact && actions && right-x > s.title_width {
+        let w = least((right-x)/2,shape_text(c.fonts,title,true,true).width+s.dot)
+        ui_text(mut c,area(x,b.y,w,b.h),title,s.body,true,t.ink,false)
+        ui_text(mut c,area(x+w+s.gap,b.y,right-x-w-s.gap,b.h),address,s.small,false,status_ink,false)
+    } else if a.compact && b.h < s.line+s.caption {
+        ui_text(mut c,area(x,b.y,right-x,b.h),title,s.body,true,t.ink,false)
+    } else {
+        ui_text(mut c,area(x,mid-s.line+s.dot,right-x,s.line),title,s.body,true,t.ink,false)
+        ui_text(mut c,area(x,mid+s.dot,right-x,s.caption),address,s.small,false,status_ink,false)
+    }
+}
+priv fn dialog_content(mut c: Canvas,mut f: Flow,a: App) needs {Native,std.Unsafe} {
+    let mode = a.home.page.clone()
+    if mode == "migration" {migration_dialog(mut c,mut f,a);return}
+    if mode == "voice_sets" {set_dialog(mut c,mut f,a);return}
+    if mode == "folder" {folder_dialog(mut f,a);return}
+    if mode == "portrait" {portrait_dialog(mut c,mut f,a);return}
+    if mode == "contact" {contact_editor(mut c,mut f,a);return}
+    if mode == "tools" {tools_dialog(mut c,mut f,a); return}
+    if mode == "password" {access_dialog(mut c,mut f,a);return}
+    if mode == "identity" || mode == "replace" {identity_dialog(mut c,mut f,a,false);return}
+    if mode == "bookmark" {start_in_dialog(mut c,mut f,a);return}
+    let adding = mode == "add"
+    let remove = mode == "remove"
+    let busy = a.chat.connecting || a.home.switching
+    if adding && a.home.invite.active && !busy && !a.home.attempt {invite_dialog(mut c,mut f,a);return}
+    let s = sizes(a)
+    let failed = adding && a.home.attempt && !busy
+    if busy || failed {
+        let size = prompt_size(s)
+        f.items.push(Tile {box:area(f.x+(f.w-size)/2,f.y,size,size),kind:"mark",text:if busy {"server"} else {"alert"}})
+        f.y += size+s.block
+        let title = if a.chat.last.until != 0 {LAST_SESSION.clone()} else if busy {tr(c.lang,"Connecting…")} else {tr(c.lang,"Could not connect")}
+        tile(mut f,"center_title",title,NO_SLOT,most(s.heading,f.line))
+        f.y -= f.gap
+        if busy {
+            home_copy(mut c,mut f,"${a.home.address} · ${a.home.name}","center_note")
+            if a.chat.last.until == 0 && !a.chat.status.is_empty() && !a.chat.status.starts_with("Connecting") {home_copy(mut c,mut f,start_status(a).text,"center_note")}
+            f.x += (f.w-s.primary)/2
+            f.w = s.primary
+            f.y += s.block-f.gap
+            home_button(mut f,SLOT_CONNECT,tr(c.lang,"Cancel"),"neutral")
+            return
+        }
+        home_copy(mut c,mut f,if a.editor.error.is_empty() {start_status(a).text} else {a.chat.status.clone()},"center_note")
+        f.y += s.block
+    } else {
+        let title = if adding {tr(c.lang,"Add a server")} else if remove {tr(c.lang,"Remove server?")} else if mode == "rename" {tr(c.lang,"Rename server")} else {tr(c.lang,"Login nickname")}
+        tile(mut f,"title",title,NO_SLOT,most(s.heading,f.line))
+    }
+    let card = if failed {start_card(mut f,s,s.pad)} else {NO_SLOT}
+    let selected = selected_server(a,a.home.selection)
+    if !adding {home_copy(mut c,mut f,selected.address,"copy")}
+    if remove {home_copy(mut c,mut f,tr(c.lang,"This forgets the bookmark, visit history and saved identity for this address."),"error")}
+    else if adding {login_fields(mut f,a)}
+    else {home_field(mut f,if mode == "rename" {tr(c.lang,"Server name")} else {tr(c.lang,"Nickname")},"",SLOT_NAME)}
+    if adding {
+        home_field(mut f,tr(c.lang,"Server address or invite link"),tr(c.lang,"ts.example.com or ts3server://…"),SLOT_ADDRESS)
+        if a.home.error == ADDRESS_WARNING {home_copy(mut c,mut f,ADDRESS_WARNING,"error")}
+    }
+    let status = if !a.editor.error.is_empty() {a.editor.error.clone()} else if !a.home.error.is_empty() {a.home.error.clone()}
+        else {""}
+    if status != ADDRESS_WARNING {home_copy(mut c,mut f,status,"error")}
+    if adding && a.chat.changed && chosen_profile(a) == a.chat.profile && a.chat.address == a.home.address && a.home.attempt {
+        home_button(mut f,SLOT_TRUST,tr(c.lang,"Trust new identity and connect"),"danger")
+    }
+    if adding {
+        let width = f.w
+        f.w = least(f.w,most(s.col_visit,column_width(mut c,tr(c.lang,"Save bookmark"),s.body,true)+2*s.pad))
+        tile(mut f,"neutral",tr(c.lang,"Save bookmark"),SAVE_ONLY,s.small_button)
+        f.w = width
+    }
+    let label = if adding {if connected_address(a,a.home.address) {tr(c.lang,"Open server")} else if a.home.attempt {tr(c.lang,"Retry")} else {tr(c.lang,"Connect")}} else if remove {tr(c.lang,"Remove")} else {tr(c.lang,"Save")}
+    action_buttons(mut f,label,remove)
+    if failed {
+        fit_actions(mut c,mut f,s)
+        f.y -= f.gap
+        end_card(mut f,card,s.pad)
+    }
+}

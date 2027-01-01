@@ -1,0 +1,77 @@
+namespace sonora
+
+priv const TS_OPEN:u64 = 2898
+priv const TS_ROW:u64 = 5500
+priv const TS_PASSWORDS:u64 = 6000
+
+priv fn migration_card(mut c:Canvas,mut f:Flow,a:App) needs {Native,std.Unsafe} {
+    if !a.chat.teamspeak || a.start.store.is_empty() || a.privacy {return}
+    let full = f.w
+    f.w = least(full,sizes(a).source_width)
+    f.y += sizes(a).block
+    home_copy(mut c,mut f,a.migration.note,"copy")
+    if !a.migration.summary.is_empty() && welcome_fields(a) {
+        tile(mut f,"section",tr(c.lang,"From TeamSpeak 3"),NO_SLOT,f.line)
+        home_copy(mut c,mut f,a.migration.summary,"copy")
+        home_button(mut f,TS_OPEN,tr(c.lang,"Choose what to import…"),"neutral")
+    } else {
+        f.w = least(full,260)
+        home_button(mut f,TS_OPEN,tr(c.lang,"Import from TeamSpeak 3…"),"neutral")
+    }
+    f.w = full
+}
+priv fn migration_dialog(mut c:Canvas,mut f:Flow,a:App) needs {Native,std.Unsafe} {
+    sheet_title(mut f,sizes(a),tr(c.lang,"From TeamSpeak 3"))
+    let rows:view Vec<TransferRow> = a.migration.rows
+    if a.migration.unreadable {
+        home_copy(mut c,mut f,tr(c.lang,"Some TeamSpeak 3 data couldn’t be read. Close TeamSpeak 3 and try again. Locked or unsupported items stay behind."),"error")
+    }
+    if rows.is_empty() {
+        if !a.migration.unreadable {home_copy(mut c,mut f,tr(c.lang,"No supported items found. Close TeamSpeak 3 and try again."),"copy")}
+        sheet_single(mut f,sizes(a),BACK_HOME,tr(c.lang,"Close"))
+        return
+    }
+    home_copy(mut c,mut f,phrase(c.lang,"{summary}. TS3 files stay unchanged.",["summary","${a.migration.summary}"]),"copy")
+    let passwords = false
+    for kind in ["Identity","Bookmark","Contact","Whisper"] {
+        let header = true
+        for i in 0..rows.len() {
+            let r:view TransferRow = rows[i]
+            if r.kind != kind {continue}
+            if header {
+                let label = if kind == "Contact" {tr(c.lang,"Contacts for this identity")} else if kind == "Whisper" {tr(c.lang,"Whisper keys · known servers only")} else if kind == "Identity" {tr(c.lang,"Identities")} else {tr(c.lang,"Bookmarks")}
+                tile(mut f,"section",label,NO_SLOT,f.line)
+                header = false
+            }
+            let name = if r.folder.is_empty() {r.name.clone()} else {"${r.folder} / ${r.name}"}
+            if kind == "Identity" && r.primary {name.push(tr(c.lang,"  ·  TS3 default"))}
+            if kind == "Identity" && !r.nickname.is_empty() {name.push("  ·  ${r.nickname}")}
+            if kind == "Bookmark" {
+                name.push("  ·  ${r.value}")
+                if !r.identity_label.is_empty() {name.push("  ·  ${r.identity_label}")}
+            }
+            if kind == "Whisper" {name.push("  ·  ${r.nickname}")}
+            if !r.password.is_empty() {passwords = true}
+            tile(mut f,if r.selected {"voice_current"} else {"voice_choice"},name,TS_ROW+i,f.ctl)
+        }
+    }
+    if for r in rows {if r.kind == "Bookmark" && !r.owner.is_empty() {break true}} else {false} {
+        home_copy(mut c,mut f,tr(c.lang,"Bookmarks without a matching imported identity use Bloody TS Default."),"copy")
+    }
+    if passwords {
+        tile(mut f,if a.migration.passwords {"voice_current"} else {"voice_choice"},tr(c.lang,"Fill in readable passwords at the next sign-in"),TS_PASSWORDS,f.ctl)
+        home_copy(mut c,mut f,tr(c.lang,"You can review and remember each password at sign-in."),"copy")
+    } else {home_copy(mut c,mut f,tr(c.lang,"No readable passwords found. Encrypted passwords stay behind."),"copy")}
+    f.footer = f.y
+    action_buttons(mut f,tr(c.lang,"Import"),false)
+}
+priv fn migration_action(mut a:App,slot:u64) {
+    if slot == BACK_HOME {show_home(mut a);return}
+    if slot == SLOT_CONNECT {a.migration.apply = true}
+    else if slot == TS_PASSWORDS {a.migration.passwords = !a.migration.passwords}
+    else if slot >= TS_ROW && slot-TS_ROW < a.migration.rows.len() {
+        let i = slot-TS_ROW
+        a.migration.rows[i].selected = !a.migration.rows[i].selected
+    }
+    a.home.revision += 1
+}

@@ -1,0 +1,233 @@
+namespace sonora
+// Keep shortcut targets independent of mutable roster positions. Never infer
+// a recipient from the visible nickname or from the abbreviated badge.
+struct Thread {key: str,uid: str,name: str,owner: str,restored: bool = false,online: bool = true}
+priv fn remember_thread(mut h: Chat,p: Post) {
+    if !p.scope.starts_with("direct/") || !p.chat_id.starts_with("direct/") {return}
+    h.thread_revision += 1
+    let uid = p.chat_id[7..p.chat_id.len()].clone()
+    let name = if p.own {h.peer.clone()} else {post_name(p)}
+    for i in 0..h.threads.len() {
+        if h.threads[i].uid == uid && h.threads[i].owner == h.uid {let _ = h.threads.try_remove(i);break}
+    }
+    if h.threads.len() >= 128 {let _ = h.threads.try_remove(0)}
+    h.threads.push(Thread {key:p.scope.clone(),uid,name,owner:h.uid.clone(),online:h.live.contains(p.scope)})
+}
+priv fn thread_name(a: App,t: Thread) -> str {
+    let name = if a.d.people.lookup("1/${t.uid}") is .Some(i) {a.d.entries[i].row.name.clone()} else {t.name.clone()}
+    let label = local_name(a.chat,t.uid,name)
+    if label_collision(a,t.uid,label) {actor(1,t.uid,label)} else {label}
+}
+priv fn thread_visible(a: App,t: Thread) -> bool {
+    t.owner == a.chat.uid && relationship(a.chat,t.uid) != "blocked"
+}
+// Published keys remain in their current slots during pointer use. Resolve
+// indices again because receiving a DM also reorders the backing list.
+priv fn hold_threads(mut a: App,x: i32,y: i32) -> bool {
+    let old = a.thread_lock
+    let inside = a.manager && a.chat.teamspeak && a.chat.connected && a.focused && !at_start(a) &&
+        x >= rail_width(a) && x < plan(a).width && y >= sizes(a).header && y < rail_bottom(a) && plan(a).tree
+    a.thread_lock = if inside {a.chat.session} else {0u64}
+    old != 0 && old != a.thread_lock
+}
+priv fn frozen_threads(a: App) -> bool {
+    a.thread_lock != 0 && a.thread_lock == a.chat.session && a.chat.connected
+}
+priv fn thread_limit(a: App) -> u64 {
+    if !a.chat.teamspeak || a.chat.threads.is_empty() || !a.chat.connected {return 0}
+    let max = if a.height < 500 {1u64} else {3u64}
+    if frozen_threads(a) {return std.num.min(max,a.published_rows.threads.len())}
+    let n = 0u64
+    for t in a.chat.threads {if thread_visible(a,t) {n += 1;if n == max {break}}}
+    n
+}
+priv fn thread_height(a: App) -> i32 {
+    let n = thread_limit(a)
+    if n == 0 {return 0}
+    let s = sizes(a)
+    s.group_gap+s.group+s.here+n.to_i32()*most(s.row,a.metrics.line+s.tight)
+}
+priv fn thread_area(a: App,p: Plan,pos: u64) -> Area {
+    let b = mail_area(a,p)
+    let s = sizes(a)
+    area(b.x,b.y+if mail_total(a.chat) > 0 {b.h} else {0}+s.group_gap+s.group+s.here+pos.to_i32()*b.h,b.w,b.h)
+}
+priv fn recent_threads(a: App) -> Vec<u64> {
+    let n = thread_limit(a)
+    let list: Vec<u64> = []
+    if frozen_threads(a) {
+        for key in a.published_rows.threads {
+            if list.len() >= n {break}
+            for i in 0..a.chat.threads.len() {
+                let t: view Thread = a.chat.threads[i]
+                if key == t.key && thread_visible(a,t) {list.push(i);break}
+            }
+        }
+        return list
+    }
+    for j in 0..a.chat.threads.len() {
+        if list.len() >= n {break}
+        let i = a.chat.threads.len()-1-j
+        if thread_visible(a,a.chat.threads[i]) {list.push(i)}
+    }
+    list
+}
+priv fn thread_list(mut c: Canvas,a: App,p: Plan) needs {Native,std.Unsafe} {
+    let list = recent_threads(a)
+    if list.is_empty() {return}
+    let s = sizes(a)
+    let first = thread_area(a,p,0)
+    ui_text(mut c,area(rail_width(a)+s.pad,first.y-s.heading,first.w-s.pad,s.heading),tr(c.lang,"Private messages"),s.small,true,c.theme.dim,false)
+    for j in 0..list.len() {
+        let v: view Thread = a.chat.threads[list[j]]
+        let b = thread_area(a,p,j)
+        let active = chat_scope(a.chat) == v.key
+        let live = a.chat.live.contains(v.key)
+        let unread = a.chat.unread.get(v.key) ?? 0
+        ui_row(mut c,b,c.theme.side,active,false)
+        let face = area(rail_width(a)+s.pad,b.y+(b.h-s.avatar)/2,s.avatar,s.avatar)
+        let name = thread_name(a,v)
+        let tint = person_tint(a,v.uid,name)
+        let color = c.theme.people[tint]
+        if !live {c.theme.people[tint] = mix(color,c.theme.side,50)}
+        picture(mut c,face,name,false,false,c.theme.side,tint)
+        c.theme.people[tint] = color
+        if live {draw_portrait(mut c,a,v.uid,face)}
+        let x = face.x+face.w+s.gap
+        let end = b.x+b.w-s.inset
+        if b.has(c.ui.x,c.ui.y) {
+            let close = thread_close_box(a,b)
+            ui_icon(mut c,close,"close",tr(c.lang,"Close chat"),"",false)
+            end = close.x
+        } else if unread > 0 {
+            end -= s.badge_wide
+            mention_badge(mut c,area(end,b.y+(b.h-s.badge)/2,s.badge_wide,s.badge),unread)
+        }
+        if quiet_private(a,v.uid) {
+            end -= s.icon
+            quiet_mark(mut c,a,"${a.chat.pin}/direct/${v.uid}",end,b.y+b.h/2)
+            end -= s.tight
+        }
+        ui_text(mut c,area(x,b.y,end-x,b.h),name,s.body,unread > 0,if live {c.theme.ink} else {c.theme.dim},false)
+    }
+}
+priv fn open_scope(mut a: App,key: str) -> bool {
+    if !a.chat.connected || !available_target(a.chat,key) || a.chat.connecting || !a.chat.preedit.is_empty() {return false}
+    if key == server_scope(a.chat) {destination(mut a.chat,"server","")}
+    else if key.starts_with("direct/${a.chat.session}/") {
+        let prefix = "direct/${a.chat.session}/"
+        let uid = key[prefix.len()..key.len()].clone()
+        if uid == a.chat.uid || relationship(a.chat,uid) == "blocked" {return false}
+        if a.d.people.lookup("1/$uid") is .Some(i) {
+            a.chat.peer = a.d.entries[i].row.name.clone()
+            a.d.current = a.d.entries[i].room
+        } else {a.chat.peer = a.chat.replies.get(uid) ?? {return false}}
+        destination(mut a.chat,"direct",uid)
+    } else {
+        let rid = review_room(key)
+        if rid == 0 || scope_key(a.chat,"room","$rid") != key {return false}
+        let i = a.d.rooms.lookup("1/$rid") ?? {return false}
+        a.d.current = i
+        destination(mut a.chat,"room","$rid")
+    }
+    a.person = "";a.panel_room = "";a.panel_scope = "";a.panel_offset = 0
+    jump_latest(mut a)
+    true
+}
+priv fn open_thread(mut a: App,t: Thread) {
+    if !thread_visible(a,t) {return}
+    if a.chat.live.contains(t.key) && (!person_key(t.uid) || peer_online(a,t.uid) || a.chat.replies.contains(t.uid)) {
+        let _ = open_scope(mut a,t.key)
+        return
+    }
+    a.chat.peer = thread_name(a,t)
+    a.person = ""
+    destination(mut a.chat,"past",t.key)
+    jump_latest(mut a)
+}
+priv fn thread_click(mut a: App,p: Plan,x: i32,y: i32) -> bool {
+    let list = recent_threads(a)
+    for j in 0..list.len() {
+        if thread_area(a,p,j).has(x,y) {
+            let t = a.chat.threads[list[j]].clone()
+            if thread_close_box(a,thread_area(a,p,j)).has(x,y) {close_thread(mut a,t.key);return true}
+            open_thread(mut a,t)
+            return true
+        }
+    }
+    false
+}
+priv fn past_uid(a: App) -> str {
+    if a.chat.kind != "past" || !a.chat.connected || !a.chat.target.starts_with("direct/") {return ""}
+    let key = a.chat.target.clone()
+    let tail = key[7..key.len()]
+    let cut = tail.find("/") ?? {return ""}
+    let uid = tail[cut+1..tail.len()].clone()
+    if !person_key(uid) || !uid.starts_with("${a.chat.pin}:") || !canonical_uid(uid[65..uid.len()]) ||
+       uid == a.chat.uid || relationship(a.chat,uid) == "blocked" {return ""}
+    if key != scope_key(a.chat,"direct",uid) {
+        for t in a.chat.threads {if t.key == key && t.owner == a.chat.uid {return uid}}
+        return ""
+    }
+    uid
+}
+priv fn offline_mail(mut a: App) {
+    let uid = past_uid(a)
+    if !uid.is_empty() {
+        let words = offline_words(a)
+        let name = channel_title(a)
+        open_tools(mut a,"server","")
+        if a.home.page != "tools" {return}
+        a.home.tools.mail = MailForm {name,letter:Letter {uid:uid[65..uid.len()].clone(),text:words}}
+        mail_page(mut a,"compose",SLOT_NAME)
+    }
+}
+
+// A person can reappear with the same UID during this connection. Detach
+// unsent words at departure, before a fresh editor can reuse that scope.
+priv fn park_departed(mut a: App) {
+    if !a.chat.teamspeak || a.chat.drafts.is_empty() {return}
+    let keys: Vec<str> = []
+    for key in a.chat.drafts.keys_view() {
+        if !key.starts_with("direct/${a.chat.session}/") || a.chat.live.contains(key) {continue}
+        let revision = a.chat.versions.get(key) ?? 0
+        if a.chat.pending.scope == key && a.chat.pending.revision == revision {continue}
+        if a.chat.failures.get_view(key) is .Some(f) && f.revision == revision {continue}
+        keys.push(key.clone())
+    }
+    for key in keys {
+        let body = a.chat.drafts.get(key) ?? {continue}
+        if a.input.held.len() >= 128 || a.input.bytes+body.len() > 262144 {
+            continue
+        }
+        let name = a.chat.labels.get(key) ?? "Unavailable"
+        a.input.sequence += 1
+        a.input.tail_id = 0
+        a.input.bytes += body.len()
+        let prefix = "direct/${a.chat.session}/"
+        let uid = key[prefix.len()..key.len()].clone()
+        let saved = "offline/${a.chat.uid}/$uid"
+        for item in a.input.held {if item.key == saved {saved = "held/${a.input.sequence}";break}}
+        a.input.held.push(Item {kind:"Unassigned input",id:a.input.sequence,key:saved,
+            title:phrase(a.lang,"Private draft · {name} · {address}",["name",name.clone(),"address",a.chat.address.clone()]),audience:name,body})
+        let _ = a.chat.drafts.remove(key)
+        let _ = a.chat.quotes.remove(key)
+        let _ = a.chat.versions.remove(key)
+        reconcile_work(mut a.chat,key)
+    }
+}
+
+priv fn thread_close_box(a:App,b:Area) -> Area {
+    let n = sizes(a).icon+2*sizes(a).tight
+    area(b.x+b.w-n,b.y,n,b.h)
+}
+priv fn close_thread(mut a:App,key:str) {
+    for i in 0..a.chat.threads.len() {
+        if a.chat.threads[i].key != key || !thread_visible(a,a.chat.threads[i]) {continue}
+        let _ = a.chat.threads.try_remove(i)
+        a.thread_lock = 0
+        a.chat.thread_revision += 1
+        if key == chat_scope(a.chat) {let _ = open_scope(mut a,server_scope(a.chat))}
+        return
+    }
+}

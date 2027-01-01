@@ -1,0 +1,13 @@
+Package {
+    name: "voice"
+    version: "0.1.0"
+    deps: [
+        Dep { name: "clips", source: .Path { path: "../clips" }, caps: [] }
+        Dep { name: "ts3session", source: .Path { path: "../session" }, caps: [] }
+        Dep { name: "wire", source: .Path { path: "../wire" }, allow_ffi: true }
+    ]
+    ffi: Ffi {
+        symbols: ["opus_*", "SDL_*", "bloody_ts_capture_limit"]
+        common: Link { libs: ["opus", "SDL3"] }
+    }
+}

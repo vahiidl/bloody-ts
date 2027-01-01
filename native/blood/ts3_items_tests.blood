@@ -1,0 +1,124 @@
+namespace sonora
+// Fixture writer independent of the decoder. Test values have no usable
+// key and never require a local TeamSpeak installation.
+priv fn put_ts_int(mut b:std.bytes.Bytes,n:u64) {
+    let v = n
+    while v >= 128 {b.push_byte((128 | (v & 127)).to_u8());v >>= 7}
+    b.push_byte(v.to_u8())
+}
+priv fn put_ts_field(mut b:std.bytes.Bytes,tag:u64,v:[u8]) {
+    put_ts_int(mut b,8*tag+2)
+    put_ts_int(mut b,v.len())
+    b.push_bytes(v)
+}
+priv fn put_ts_item(db:SqlHandle,num:u64,id:str,folder:str,after:str,kind:u64,body:[u8]) needs {LocalDB} fails {LocalError} {
+    let b = std.bytes.Bytes.new()
+    put_ts_field(mut b,2,id)
+    b.push_bytes([32u8,0])
+    put_ts_field(mut b,5,"ffffffff-ffff-ffff-ffff-ffffffffffff")
+    b.push_bytes([48u8,kind.to_u8()])
+    put_ts_field(mut b,7,folder)
+    put_ts_field(mut b,8,after)
+    b.push_byte(72)
+    put_ts_int(mut b,1700000000)
+    put_ts_field(mut b,16+kind,body)
+    provide {std.mem.Arena} {
+        let sql = std.ffi.CStr.from_str("INSERT INTO ProtobufItems VALUES(1700000000,'$num',X'${std.enc.hex_str(b)}')") ?? {fail LocalError {}}
+        local_sql(db,sql)?
+    }
+}
+test "binary TS3 settings preserve default identity and folder with children in linked order" {
+    provide {std.os.Libc,std.sys.Host,Native,LocalDB,std.Unsafe} {
+        let tmp = std.r#test.TempDir.new()?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let dir = tmp.join(".ts3client")?
+        let file = "$dir/settings.db"
+        let api = load_sql()
+        if api.handle == 0 {return}
+        let db = local_open(api,file)?
+        local_sql(db,c"CREATE TABLE ProtobufItems(timestamp INTEGER UNSIGNED NOT NULL,key VARCHAR NOT NULL UNIQUE,value VARCHAR); INSERT INTO ProtobufItems VALUES(0,'Checksum',x'ffff')")?
+        let group = "00000000-0000-4000-8000-000000000001"
+        let first = "00000000-0000-4000-8000-000000000002"
+        let body = std.bytes.Bytes.new()
+        put_ts_field(mut body,1,"Practice")
+        put_ts_field(mut body,2,"practice.invalid")
+        body.push_byte(24);put_ts_int(mut body,9998)
+        put_ts_field(mut body,4,"Riley")
+        put_ts_field(mut body,6,"Other")
+        put_ts_field(mut body,7,"example")
+        put_ts_field(mut body,31,"Unknown field")
+        put_ts_item(db,1,"00000000-0000-4000-8000-000000000003",group,first,0,body)?
+        body.clear()
+        put_ts_field(mut body,1,"Lobby")
+        put_ts_field(mut body,2,"lobby.invalid")
+        put_ts_item(db,2,first,group,"",0,body)?
+        body.clear()
+        put_ts_field(mut body,1,"Band")
+        body.push_bytes([16u8,0])
+        put_ts_item(db,3,group,"","",6,body)?
+        body.clear()
+        put_ts_field(mut body,1,"42V${"A".repeat(200)}")
+        put_ts_field(mut body,2,"Studio")
+        put_ts_field(mut body,3,"Robin")
+        body.push_bytes([40u8,1])
+        put_ts_item(db,4,"00000000-0000-4000-8000-000000000004","","",1,body)?
+        assert LocalDB.close(api.close,db.raw) == 0
+        let a = server_app()
+        home_page(mut a,"migration",BACK_HOME)
+        assert write_private("$dir/ts3clientui_qt.secrets.conf","[Identities]\n1/id=Studio\n1/identity=42V${"A".repeat(200)}\nSelectedIdentity=Studio\n",false)
+        let before = std.enc.hex_str(std.sys.Fs.read_regular_bounded(file,131072)?)
+        ts_scan(mut a,[dir])
+        assert before == std.enc.hex_str(std.sys.Fs.read_regular_bounded(file,131072)?)
+        assert !a.migration.unreadable && a.migration.rows.len() == 3
+        let r = a.migration.rows
+        assert r[0].name == "Lobby" && r[0].owner == "Studio" && r[0].folder == "Band"
+        assert r[1].owner == "Other" && r[1].nickname == "Riley" && r[1].password == "example" && r[1].value == "practice.invalid:9998"
+        assert r[2].primary && r[2].nickname == "Robin" && r[2].value.starts_with("42V")
+    }
+}
+test "TS3 unreadable and partially readable databases offer an explanation" {
+    provide {std.os.Libc,std.sys.Host,Native,LocalDB,std.Unsafe} {
+        let tmp = std.r#test.TempDir.new()?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let dir = tmp.join("source")?
+        let api = load_sql()
+        if api.handle == 0 {return}
+        let db = local_open(api,"$dir/settings.db")?
+        local_sql(db,c"CREATE TABLE ProtobufItems(timestamp INTEGER,key VARCHAR,value VARCHAR); INSERT INTO ProtobufItems VALUES(0,'1',x'8201ffffffffffffffffffff02')")?
+        let body = std.bytes.Bytes.new()
+        put_ts_field(mut body,2,"Missing key")
+        put_ts_item(db,2,"broken","","",1,body)?
+        assert LocalDB.close(api.close,db.raw) == 0
+        let a = server_app()
+        home_page(mut a,"migration",BACK_HOME)
+        ts_scan(mut a,[dir.clone()])
+        assert a.migration.unreadable && !a.migration.summary.is_empty() && a.migration.rows.is_empty()
+        assert write_private("$dir/bookmarks.ini","[one]\nAddress=room.invalid",false)
+        ts_scan(mut a,[dir])
+        assert a.migration.unreadable && a.migration.rows.len() == 1
+    }
+}
+test "old TS3 bookmark text blocks resolve Parent and Qt SelectedIdentity" {
+    provide {std.os.Libc,std.sys.Host,Native,LocalDB,std.Unsafe} {
+        let tmp = std.r#test.TempDir.new()?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let dir = tmp.join("source")?
+        let api = load_sql()
+        if api.handle == 0 {return}
+        let db = local_open(api,"$dir/settings.db")?
+        local_sql(db,c"CREATE TABLE Bookmarks(timestamp INTEGER UNSIGNED NOT NULL,key VARCHAR NOT NULL UNIQUE,value VARCHAR)")?
+        let folder = "{00000000-0000-4000-8000-000000000001}"
+        let id = "{00000000-0000-4000-8000-000000000002}"
+        change_local(db,c"INSERT INTO Bookmarks VALUES(1,?,?)",[id,"Name=Lobby\nAddress=room.invalid\nPort=9987\nNick=Robin\nUuid=$id\nParent=$folder\n"])?
+        change_local(db,c"INSERT INTO Bookmarks VALUES(1,?,?)",[folder,"Name=Friends\nUuid=$folder\nParent=\n"])?
+        assert LocalDB.close(api.close,db.raw) == 0
+        let ini = "[Identities]\nsize=1\n1\\id=Studio\n1\\nickname=Riley\n1\\identity=42V${"B".repeat(128)}\nSelectedIdentity=Studio\n"
+        assert write_private("$dir/ts3clientui_qt.secrets.conf",ini,false)
+        let a = server_app()
+        home_page(mut a,"migration",BACK_HOME)
+        ts_scan(mut a,[dir])
+        let r = a.migration.rows
+        assert r.len() == 2 && r[0].folder == "Friends" && r[0].owner == "Studio"
+        assert r[0].nickname == "Robin" && r[1].nickname == "Riley" && r[1].primary
+    }
+}

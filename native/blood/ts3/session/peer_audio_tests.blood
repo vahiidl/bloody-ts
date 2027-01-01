@@ -1,0 +1,12 @@
+namespace ts3session
+
+test "partial microphone and speaker notifications preserve other mute flags" {
+    let s = new()
+    online(mut s,1)
+    receive(mut s,1,"notifyclientupdated clid=9 client_input_hardware=0 client_output_muted=1",101)
+    let r = std.json.decode<Roster>(next_event(mut s))?
+    assert r.rooms[0].people[0].muted && r.rooms[0].people[0].deaf
+    receive(mut s,1,"notifyclientupdated clid=9 client_input_hardware=1",102)
+    let n = std.json.decode<Roster>(next_event(mut s))?
+    assert !n.rooms[0].people[0].muted && n.rooms[0].people[0].deaf
+}

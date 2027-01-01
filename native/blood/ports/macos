@@ -1,0 +1,37 @@
+#!/bin/bash
+# Finish on an Apple Silicon runner with its installed Xcode toolchain.
+# INPUT contains the three *.objects directories and the rendered assets.
+set -euo pipefail
+input=$(cd "${1:?usage: ports/macos INPUT OUT}" && pwd -P)
+mkdir -p "${2:?use a fresh output directory}"
+out=$(cd "$2" && pwd -P)
+cd "$(dirname "$0")/.."
+app="$out/Bloody TS.app"
+bundle=$app/Contents
+bin=$bundle/MacOS
+mkdir -p "$bin" "$bundle/Resources"
+cp -R "$input/assets/." "$bundle/Resources/"
+python3 ports/mac-libs.py "$out/download" "$out/prefix" "$bundle"
+lib=$out/prefix/lib
+cc=(clang -arch arm64 -mmacosx-version-min=15.0 -O2 -Wno-deprecated-declarations
+    -I"$out/prefix/include" -L"$lib" -Wl,-rpath,@executable_path/../Frameworks)
+for entry in checkdriver.main ts3helper.main; do
+    name=bloody-ts-helper
+    if [[ $entry == checkdriver.main ]]; then name=checkdriver; fi
+    "${cc[@]}" "$input/$entry.objects/"*.o ts3/wire/primitives.c ports/network.c \
+        -lcrypto -lgcrypt -lsodium -lSDL3 -lopus -o "$bin/$name"
+done
+"${cc[@]}" "$input/sonora.main.objects/"*.o ports/desktop.c ports/mac-session.c \
+    -lSDL3 -lopus "$lib/libfreetype.6.dylib" -lharfbuzz -lutf8proc -lpng16 -lz -lfribidi -lfontconfig -o "$bin/bloody-ts"
+cp ports/Info.plist "$bundle/"
+for file in "$bundle/Frameworks/"*.dylib "$bin/"*; do
+    otool -L "$file"
+    codesign --force --sign - "$file"
+done
+# Keep the acceptance consumer and its libraries outside the signed app.
+mkdir -p "$out/test/MacOS"
+mv "$bin/checkdriver" "$out/test/MacOS/"
+ln -s "$bundle/Frameworks" "$out/test/Frameworks"
+codesign --force --sign - "$app"
+codesign --verify --deep --strict "$app"
+"$out/test/MacOS/checkdriver"

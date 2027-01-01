@@ -1,0 +1,37 @@
+namespace sonora
+
+// Keep target library names and optional allocator extensions out of
+// the callers. SDL owns module handles. Zero means unavailable.
+priv fn desktop_library() -> u64 needs {Native} {Native.load_object(c"libgio-2.0.so.0")}
+priv fn jpeg_library() -> u64 needs {Native} {Native.load_object(c"libturbojpeg.so.0")}
+priv fn sql_library() -> u64 needs {Native} {Native.load_object(c"libsqlite3.so.0")}
+priv fn backup_library() -> u64 needs {Native} {
+    let h = Native.load_object(c"libsodium.so.26")
+    if h == 0 {h = Native.load_object(c"libsodium.so.23")}
+    if h == 0 {h = Native.load_object(c"libsodium.so")}
+    h
+}
+extern service Heap { @indirect fn trim(fp:u64,pad:u64) -> i32; }
+// glibc can retain several MiB in free chunks after the last decoded
+// picture is dropped. Other allocators need not offer this extension.
+priv fn release_image_heap() needs {Native,Heap} {
+    let lib = Native.load_object(c"libc.so.6")
+    if lib == 0 {return}
+    defer Native.unload(lib)
+    let trim = Native.symbol(lib,c"malloc_trim")
+    if trim != 0 {let _ = Heap.trim(trim,0)}
+}
+
+// Disable curlrc, glob expansion, non-web protocols, automatic redirects,
+// cookies and credentials. Only the exact URL confirmed in the dialog is
+// fetched. Keep it off the process command line.
+priv fn preview_request(mut p: Helper,url: str) -> bool needs {Child} {
+    if !web_picture(url) {return false}
+    let args = [c"/usr/bin/curl".as_ptr(),c"-q".as_ptr(),c"--silent".as_ptr(),c"--fail".as_ptr(),
+        c"--globoff".as_ptr(),c"--proto".as_ptr(),c"=http,https".as_ptr(),c"--max-filesize".as_ptr(),
+        c"2097152".as_ptr(),c"--max-time".as_ptr(),c"10".as_ptr(),c"--config".as_ptr(),c"-".as_ptr(),0u64]
+    p.process = Child.launch(args,true)
+    if !attach(mut p) {return false}
+    p.bytes = std.bytes.of_str("url = \"$url\"\n")
+    true
+}

@@ -1,0 +1,284 @@
+namespace sonora
+priv fn warning_fixture(reason: str) -> App needs { Unicode } fails { Invalid } {
+    let d = Directory {}
+    let h = connected(mut d)?
+    let body = ""
+    for n in 0..27 {body.push("jiggy yyyy\n")}
+    edit_chat(mut h,body,false)
+    send_chat(mut h,0,false)
+    h.outbound = ""
+    assert receive(mut h,mut d,Notice {event:"failed",session:7,id:1,error:reason.clone()})?
+    let a = App {manager:true,d,chat:h,width:320,height:400,focused:true}
+    review_failure(mut a)
+    a.guard.page = ReviewPage {valid:true,byte:11,top:1,limit:10}
+    a.guard.offset = 1
+    a
+}
+priv fn publish_warning(mut a: App,mut c: Canvas) needs { Native,std.Unsafe } {
+    let prior = suspend_display(mut c)
+    c.review_page = ReviewPage {}
+    review_screen(mut c,a)
+    let _ = accept_display(mut a,c,prior,true)
+}
+
+test "Review budgets the bold rejection and caption before adding a row" {
+    provide { Native,std.Unsafe,Unicode } {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {library:lib,width:320,height:400}
+        defer close_fonts(c)
+        let a = warning_fixture("The room is no longer available. Ask the administrator for access before trying again.")?
+        for family in ["DejaVu Sans","monospace","serif","Noto Sans"] {
+            for size in [14i32,32] {
+                assert acquire_type(mut c,family,"",Type {body:size,title:size*2,line:size+2},320,400)
+                a.metrics = effective_type(c)
+                let last = 0u64
+                for h in [400i32,405,406,407,408,421,422,423,424,425,480] {
+                    a.height = h
+                    c.height = h
+                    let rows = audience_rows(c.lang,c.fonts,a.chat,a.guard.item,270).rows
+                    for state in [0i32,1,2,3] {
+                        a.chat.connected = state != 0
+                        a.guard.resend = state == 2
+                        a.guard.armed = state == 3
+                        let plan = plan_reason(mut c,a,270,rows)
+                        let p = review_reserved(mut c,a,rows,plan.reserve)
+                        assert p.visible >= 1 && p.body+p.visible.to_i32()*p.step+4+plan.reserve <= h-170
+                        if state == 0 {assert p.visible >= last; last = p.visible}
+                        else {assert p.visible == last}
+                        let cap = reason_ink(mut c,"H").h
+                        assert plan.scale*cap >= 256*least(cap,12)
+                        assert plan.lines.len() > 1
+                        if plan.count == 0 {assert reason_height(plan.lines) <= plan.reserve}
+                        if family == "DejaVu Sans" && h == 423 && size == 32 {assert p.visible == 2 && plan.count == 0}
+                        if family == "DejaVu Sans" && h == 407 && size == 14 {assert p.visible == 5 && plan.count == 0}
+                    }
+                }
+            }
+        }
+    }
+}
+
+test "Review warning pages cover all stored bytes and keep the body independent" {
+    provide { Native,std.Unsafe,Unicode } {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {library:lib,width:320,height:400}
+        defer close_fonts(c)
+        assert acquire_type(mut c,"DejaVu Sans","",Type {body:32,title:59,line:34},320,400)
+        let wall = ""
+        for n in 0..256 {wall.push("W")}
+        let mixed = ""
+        for n in 0..10 {mixed.push("عربي é [ok] 日本 ")}
+        for text in [wall.clone(),mixed.clone()] {
+            assert valid(text)
+            let a = warning_fixture(text)?
+            a.metrics = effective_type(c)
+            let original = a.guard.item.body.clone()
+            let stops = review_stops(text)
+            for mode in [0i32,1,2] {
+                a.chat.connected = mode != 0
+                a.guard.resend = mode == 2
+                let rebuilt = ""
+                let pages = 0u64
+                while pages < 256 {
+                    publish_warning(mut a,mut c)
+                    let r = a.guard.page.reason
+                    assert visible_reason(a) && r.start == rebuilt.len() && r.end > r.start
+                    assert stops.contains(r.start) && stops.contains(r.end)
+                    assert r.box.y+r.box.h <= a.height-170
+                    rebuilt.push(text[r.start..r.end].clone())
+                    pages += 1
+                    guard_key(mut a,"Down",true)
+                    assert a.guard.page.byte == 11 && a.guard.offset == 1
+                    if r.after == 0 {break}
+                }
+                assert pages > 1 && rebuilt == text && a.guard.item.body == original
+                let end = text.len()
+                for n in 0..pages {
+                    let r = a.guard.page.reason
+                    assert r.end == end
+                    end = r.start
+                    guard_key(mut a,"Up",true)
+                    publish_warning(mut a,mut c)
+                }
+                assert end == 0 && a.guard.reason_byte == 0 && a.chat.outbound.is_empty()
+            }
+        }
+    }
+}
+
+test "Review warning gestures use the published box and never carry a fraction to another reader" {
+    provide { Native,std.Unsafe,Unicode } {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {library:lib,width:320,height:400}
+        defer close_fonts(c)
+        assert acquire_type(mut c,"DejaVu Sans","",Type {body:32,title:59,line:34},320,400)
+        let wall = ""
+        for n in 0..256 {wall.push("W")}
+        let a = warning_fixture(wall)?
+        a.metrics = effective_type(c)
+        publish_warning(mut a,mut c)
+        let first = a.guard.page.reason
+        let box = first.box
+        assert first.after > 0
+        review_wheel(mut a,box.x,box.y,1.0,false)
+        assert a.guard.reason_byte == 0 && a.guard.offset == 1
+        review_wheel(mut a,box.x,box.y,-0.5,false)
+        review_wheel(mut a,box.x-1,box.y,-0.5,false)
+        review_wheel(mut a,box.x,box.y,-0.5,false)
+        assert a.guard.reason_byte == 0 && a.guard.offset == 1
+        let old = reading(a)
+        let prior = suspend_display(mut c)
+        review_wheel(mut a,box.x+box.w-1,box.y+box.h-1,0.5,true)
+        let intent = reading(a)
+        assert a.guard.reason_byte == first.after
+        review_screen(mut c,a)
+        assert c.review_page.reason.start == first.after && a.guard.page.reason.start == 0
+        rollback_display(mut a,mut c,move prior)
+        restore_reading(mut a,old)
+        assert a.guard.reason_byte == 0 && a.guard.review_delta == 0.0 && a.guard.page.byte == 11
+        restore_reading(mut a,intent)
+        publish_warning(mut a,mut c)
+        assert a.guard.page.reason.start == first.after
+        key_event(mut a,"Down",true,true,true,0)
+        assert a.guard.reason_byte == first.after
+        review_wheel(mut a,box.x,box.y,-0.5,false)
+        a.guard.armed = true
+        publish_warning(mut a,mut c)
+        assert !visible_reason(a) && a.guard.review_delta == 0.0
+        guard_key(mut a,"Down",true)
+        assert a.guard.offset == 1
+        disarm(mut a)
+        publish_warning(mut a,mut c)
+        review_wheel(mut a,box.x,box.y,-0.5,false)
+        assert a.guard.reason_byte == first.after && a.guard.review_delta == 0.5
+        a.guard.item.id += 1
+        review_wheel(mut a,box.x,box.y,-0.5,false)
+        assert !visible_reason(a) && a.guard.review_delta == 0.0 && a.guard.reason_byte == first.after
+        review_failure(mut a)
+        restore_reading(mut a,intent)
+        assert a.guard.reason_byte == 0 && a.guard.review_delta == 0.0
+        publish_warning(mut a,mut c)
+        assert visible_reason(a)
+        review_wheel(mut a,box.x,box.y,-0.5,false)
+        review_next(mut a)
+        assert a.guard.review_delta == 0.0 && !visible_reason(a)
+        publish_warning(mut a,mut c)
+        review_wheel(mut a,box.x,box.y+box.h,-1.0,false)
+        assert a.guard.reason_byte == 0 && a.guard.offset == 1
+        a.guard.resend = true
+        publish_warning(mut a,mut c)
+        review_wheel(mut a,box.x,box.y,-0.5,false)
+        disarm(mut a)
+        publish_warning(mut a,mut c)
+        guard_key(mut a,"Down",true)
+        review_wheel(mut a,box.x,box.y,-1.0,false)
+        assert a.guard.cancelled && a.guard.reason_byte == 0 && a.guard.review_delta == 0.0
+        assert a.chat.outbound.is_empty() && a.chat.failures.len() == 1
+    }
+}
+
+test "Review scales only an indivisible stack and preserves the surrounding words" {
+    provide { Native,std.Unsafe,Unicode } {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {library:lib,width:320}
+        defer close_fonts(c)
+        let stack = "e"
+        for n in 0..30 {stack.push(std.text.from_scalar(0x301))}
+        for font in ["Noto Sans Mono","Noto Sans"] {
+            for h in [360i32,400] {
+                c.height = h
+                assert acquire_type(mut c,font,"",Type {body:32,title:59,line:34},320,h)
+                for text in ["Denied $stack","$stack granted","$stack$stack  $stack","عربي $stack é 日本 $stack OK"] {
+                    assert valid(text)
+                    let a = warning_fixture(text)?
+                    a.guard.item.audience = "An audience with two rows"
+                    a.height = h
+                    a.metrics = effective_type(c)
+                    let rtl = shape_text(c.fonts,text,true,true).rtl
+                    let stops = review_stops(text)
+                    for mode in [0i32,1,2] {
+                        a.chat.connected = mode != 0
+                        a.guard.resend = mode == 2
+                        let plan = plan_reason(mut c,a,270,2)
+                        let total = plan.lines.len()
+                        assert plan.count == 1 && total >= 2
+                        let slot = plan.reserve-plan.cue_height-2
+                        let position = 0u64
+                        for i in 0..total {
+                            let line: view ReasonLine = plan.lines[i]
+                            let cue = reason_ink(mut c,"${plan.cue} ${i+1}/$total  ${plan.hint}")
+                            assert cue.h*plan.scale <= plan.cue_height*256 && cue.w*plan.scale <= 270*256
+                            assert line.start == position && stops.contains(line.end)
+                            assert shape_text(c.fonts,line.text,true,true).rtl == rtl
+                            let ink = reason_ink(mut c,line.text)
+                            assert ink.w > 0 && ink.h > 0
+                            if line.height > slot {assert text[line.start..line.end].trim() == stack}
+                            publish_warning(mut a,mut c)
+                            let r = a.guard.page.reason
+                            assert r.start == position && r.end == line.end && r.box.y+r.box.h <= h-170
+                            position = r.end
+                            guard_key(mut a,"Down",true)
+                        }
+                        assert position == text.len()
+                        for i in 0..total {
+                            let r = a.guard.page.reason
+                            assert r.end == position
+                            position = r.start
+                            guard_key(mut a,"Up",true)
+                            publish_warning(mut a,mut c)
+                        }
+                        assert position == 0 && a.guard.page.byte == 11 && a.chat.outbound.is_empty()
+                    }
+                }
+            }
+        }
+    }
+}
+
+test "Review keeps a stack anchor through denied and accepted ordinary wrapping" {
+    provide { Native,std.Unsafe,Unicode } {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {library:lib,width:320,height:400}
+        defer close_fonts(c)
+        assert acquire_type(mut c,"Noto Sans Mono","",Type {body:32,title:59,line:34},320,400)
+        let text = "Denied e"
+        for n in 0..30 {text.push(std.text.from_scalar(0x301))}
+        let a = warning_fixture(text)?
+        a.guard.item.audience = "An audience with two rows"
+        a.metrics = effective_type(c)
+        publish_warning(mut a,mut c)
+        let box = a.guard.page.reason.box
+        review_wheel(mut a,box.x,box.y,-0.5,false)
+        review_wheel(mut a,box.x,box.y,-0.5,false)
+        publish_warning(mut a,mut c)
+        assert a.guard.page.reason.start == 7
+        review_wheel(mut a,box.x,box.y,0.5,false)
+        let old = reading(a)
+        let prior = suspend_display(mut c)
+        a.height = 740; c.height = 740
+        review_screen(mut c,a)
+        assert c.review_page.reason.box.h == 0
+        rollback_display(mut a,mut c,move prior)
+        restore_reading(mut a,old)
+        assert a.guard.page.reason.start == 7 && a.guard.review_delta == 0.0
+        review_wheel(mut a,box.x,box.y,0.5,false)
+        assert a.guard.reason_byte == 7
+        a.height = 740; c.height = 740
+        publish_warning(mut a,mut c)
+        assert a.guard.page.reason.box.h == 0 && a.guard.page.reason.byte == 7
+        a.height = 400; c.height = 400
+        publish_warning(mut a,mut c)
+        assert a.guard.page.reason.start == 7 && a.guard.page.reason.end == text.len()
+        assert a.guard.page.byte == 11 && a.guard.review_delta == 0.0
+    }
+}

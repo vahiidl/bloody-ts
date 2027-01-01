@@ -1,0 +1,29 @@
+namespace sonora
+// assets/logo.svg holds the mark once per size, each drawn for its own pixels.
+const LOGO_SIZES: [u64; 6] = [16,20,24,28,36,64]
+
+// The largest drawing that fits, centred and in the theme's text colour.
+priv fn logo_at(mut c: Canvas,b: Area,color: u32) {
+    let left = 0u64
+    let size = 0u64
+    let next = 0u64
+    for n in LOGO_SIZES {
+        if n.to_i32() <= least(b.w,b.h) {left = next;size = n}
+        next += n
+    }
+    let x = b.x+(b.w-size.to_i32())/2
+    let y = b.y+(b.h-size.to_i32())/2
+    cover(mut c,area(x,y,size.to_i32(),size.to_i32()))
+    let .Some(sheet) = c.images.get_view("logo") else {return}
+    if x < 0 || x+size.to_i32() > c.width || sheet.w != next || sheet.h < size {return}
+    for j in 0..size {
+        let at_y = y+j.to_i32()
+        if at_y < 0 || at_y >= c.height || !paint_y(c,at_y) {continue}
+        let src = (j*sheet.w+left)*4+3
+        let dst = (at_y*c.width+screen_x(c,x,size.to_i32())).to_u64()
+        for i in 0..size {
+            let alpha = sheet.pixels[src+i*4].to_u32()
+            if alpha == 255 {c.pixels[dst+i] = color} else if alpha != 0 {c.pixels[dst+i] = blend(c.pixels[dst+i],color,alpha)}
+        }
+    }
+}

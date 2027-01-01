@@ -1,0 +1,148 @@
+namespace sonora
+priv fn east_asian(code: u32) -> bool {
+    (code >= 0x1100 && code <= 0x11ff) || (code >= 0x2e80 && code <= 0x9fff) ||
+    (code >= 0xa960 && code <= 0xa97f) || (code >= 0xac00 && code <= 0xd7ff) ||
+    (code >= 0xf900 && code <= 0xfaff) || (code >= 0xfe10 && code <= 0xfe4f) ||
+    (code >= 0xff01 && code <= 0xffef) || (code >= 0x1aff0 && code <= 0x1b16f) ||
+    (code >= 0x20000 && code <= 0x323af)
+}
+priv fn cjk_slot(fonts: [Font],base: u64,code: u32) -> u64 needs { Native } {
+    if fonts.len() <= 7 {return base}
+    let preferred = if fonts.len() == 8 {7u64} else {7+base}
+    if Native.glyph_id(fonts[preferred].face,code.to_u64()) != 0 {return preferred}
+    if fonts.len() > 8 && Native.glyph_id(fonts[8-base].face,code.to_u64()) != 0 {return 8-base}
+    for i in 9..fonts.len() {
+        if Native.glyph_id(fonts[i].face,code.to_u64()) != 0 {return i}
+    }
+    base
+}
+// One unit per logical grapheme. Only genuinely incompatible fallback
+// faces need pieces, which still share a single editor cell.
+@derive(Copy) struct BidiUnit { lo: u64, hi: u64, face: u64, level: u8, pieces: u64, count: u64 = 0, mixed: bool = false }
+@derive(Copy) struct FacePart { at: u64, face: u64 }
+
+// FriBidi supplies the visual order only. HarfBuzz takes logical runs to
+// preserve joining forms, positioning, mirroring and combining marks.
+priv fn shape_text(fonts: [Font],s: str,bold: bool,measure: bool) -> Run needs { Native,std.Unsafe } {
+    shape_full(fonts,s,bold,measure,false)
+}
+priv fn shape_full(fonts: [Font],s: str,bold: bool,measure: bool,track: bool) -> Run needs { Native,std.Unsafe } {
+    shape_sized(fonts,s,bold,measure,track,14)
+}
+priv fn shape_sized(fonts: [Font],s: str,bold: bool,measure: bool,track: bool,emoji_px: u64) -> Run needs {Native,std.Unsafe} {
+    let uncached = ChatGlyphs {}
+    shape_with_cache(fonts,s,bold,measure,track,emoji_px,mut uncached)
+}
+priv fn shape_with_cache(fonts: [Font],s: str,bold: bool,measure: bool,track: bool,emoji_px: u64,mut cache: ChatGlyphs) -> Run needs {Native,std.Unsafe} {
+    let run = Run {measure,track,emoji_px}
+    let base = if bold { 1u64 } else { 0u64 }
+    if s.is_empty() { return run }
+    if std.bytes.is_ascii(s) {shape_glyphs(mut run,fonts[base],s,false,0,mut cache);return run}
+    let codes = chars(s)
+    let n = codes.len()
+    let order = Vec.filled<i32>(n,0)
+    let levels = Vec.filled<u8>(n,0)
+    let direction = 64u32
+    if Native.bidi(codes,n.to_i32(),mut direction,0,0,mut order.items.slice_mut(0,n),mut levels.items.slice_mut(0,n)) == 0 {
+        run.missing = n
+        return run
+    }
+    run.rtl = (direction & 1) != 0
+    // FriBidi can reorder a base with its marks intact, even in an RTL
+    // span. Project its scalar permutation onto grapheme starts. Each start
+    // occurs exactly once, independent of where the other scalars went.
+    let starts = Vec.filled<u64>(n,n)
+    let units: Vec<BidiUnit> = []
+    let pieces: Vec<FacePart> = []
+    let index = 0u64
+    for (i,c) in s.char_indices() {
+        let scalar = index
+        index += 1
+        let arabic = c >= 1536 && c <= 2303
+        if !units.is_empty() && i < units[units.len()-1].hi {
+            let last = units.len()-1
+            let unit = units[last]
+            if levels[scalar] != unit.level {units[last].mixed = true}
+            // Keep emoji, variation selectors, join controls and CJK
+            // sequences intact. A Latin base may lack an Arabic mark.
+            let alt = if arabic {base+2} else {base}
+            if unit.face == 4 || unit.face >= 7 || c == 8204 || c == 8205 ||
+                (c >= 0xfe00 && c <= 0xfe0f) || (c >= 0xe0100 && c <= 0xe01ef) {continue}
+            let next = if alt != unit.face && Native.glyph_id(fonts[unit.face].face,c.to_u64()) == 0 &&
+                Native.glyph_id(fonts[alt].face,c.to_u64()) != 0 {alt} else {unit.face}
+            let prior = if unit.count == 0 {unit.face} else {pieces[pieces.len()-1].face}
+            if next != prior {
+                pieces.push(FacePart {at:i,face:next})
+                units[last].count += 1
+            }
+            continue
+        }
+        let fallback = fonts.len() > 7 && (east_asian(c) || (c >= 0x80 && c <= 0x52f) || (c >= 0x1e00 && c <= 0x1fff))
+        let missing = !arabic && (c > 0x2000 || fallback) &&
+                      Native.glyph_id(fonts[base].face,c.to_u64()) == 0
+        let f = base
+        if arabic || c == 8204 || c == 8205 {f = base+2}
+        else if fallback && fonts[7].regional && east_asian(c) {f = cjk_slot(fonts,base,c)}
+        else if (missing || (emoji_px != 14 && emoji_base(c))) && c > 0x2000 && Native.glyph_id(fonts[4].face,c.to_u64()) != 0 {f = 4}
+        else if missing && c > 0x2000 && Native.glyph_id(fonts[5].face,c.to_u64()) != 0 {f = 5}
+        else if missing && fallback {f = cjk_slot(fonts,base,c)}
+        starts[scalar] = units.len()
+        units.push(BidiUnit {lo:i,hi:std.text.next_grapheme(s,i),face:f,level:levels[scalar],pieces:pieces.len()})
+    }
+    let visual: Vec<u64> = []
+    for scalar in order {
+        let i = starts[scalar.to_u64()]
+        if i != n {visual.push(i)}
+    }
+    let at = 0u64
+    while at < visual.len() {
+        let start = visual[at]
+        let unit = units[start]
+        let rtl = (unit.level & 1) != 0
+        at += 1
+        if unit.face == 4 || unit.count != 0 {
+            let left = run.width
+            if unit.face == 4 {
+                if cache.enabled {chat_emoji(mut run,fonts[4],s[unit.lo..unit.hi],mut cache)}
+                else {emoji_run(mut run,fonts[4],s[unit.lo..unit.hi])}
+            }
+            else {
+                run.track = false
+                let pos = unit.lo
+                let f = unit.face
+                for j in unit.pieces..unit.pieces+unit.count {
+                    let part = pieces[j]
+                    shape_at(mut run,fonts[f],s[pos..part.at],rtl,pos)
+                    pos = part.at
+                    f = part.face
+                }
+                shape_at(mut run,fonts[f],s[pos..unit.hi],rtl,pos)
+                run.track = track
+            }
+            if track {
+                run.cells.push(Cluster {start:unit.lo,end:unit.hi,
+                    before:if rtl {run.width} else {left},after:if rtl {left} else {run.width}})
+            }
+            continue
+        }
+        let last = start
+        while at < visual.len() {
+            let k = visual[at]
+            let next = units[k]
+            if unit.mixed || next.mixed || next.face != unit.face || next.level != unit.level || next.count != 0 ||
+                (rtl && k+1 != last) || (!rtl && k != last+1) {break}
+            last = k
+            at += 1
+        }
+        let lo = units[std.num.min(start,last)].lo
+        let hi = units[std.num.max(start,last)].hi
+        if cache.enabled && unit.face == 0 {shape_glyphs(mut run,fonts[0],s[lo..hi],rtl,lo,mut cache)}
+        else if cache.enabled && unit.face >= 7 {
+            let style = cache.style
+            cache.style = style+32*(unit.face-6)
+            shape_glyphs(mut run,fonts[unit.face],s[lo..hi],rtl,lo,mut cache)
+            cache.style = style
+        } else {shape_at(mut run,fonts[unit.face],s[lo..hi],rtl,lo)}
+    }
+    run
+}

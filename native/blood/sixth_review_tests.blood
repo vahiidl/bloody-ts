@@ -1,0 +1,114 @@
+namespace sonora
+test "read only TS3 discovery combines Flatpak settings and older INI without saving a password" {
+    provide {std.os.Libc,std.sys.Host,Native,Child,LocalDB,Unicode,std.Unsafe} {
+        let tmp = std.r#test.TempDir.new()?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let root = tmp.path()
+        let dir = "$root/.var/app/com.teamspeak.TeamSpeak/config/ts3client"
+        let a = server_app()
+        a.start.store = "$root/servers.json"
+        let dbfile = "$dir/settings.db"
+        let api = load_sql()
+        if api.handle == 0 {return}
+        let db = local_open(api,dbfile)?
+        local_sql(db,c"CREATE TABLE bookmarks(key,value); INSERT INTO bookmarks VALUES('Bookmarks','<Bookmarks><Folder name=\"Friends\"><Bookmark><Name>Study</Name><Identity>Work</Identity><Address>study.invalid</Address><Password>example</Password></Bookmark></Folder></Bookmarks>')")?
+        assert LocalDB.close(api.close,db.raw) == 0
+        let ini = "[Bookmarks]\n1\\Name=Game\n1\\Address=game.invalid\n1\\Folder=Friends\n1\\Password=opaque\n1\\Encrypted=true\n[Identity]\nid=Work\nidentity=0V${"A".repeat(88)}\n"
+        assert write_private("$dir/bookmarks.ini",ini,false)
+        let before = std.sys.Fs.read_regular_bounded(dbfile,131072)?
+        let roots = ts_roots(root,"$root/config")
+        ts_scan(mut a,roots)
+        assert a.migration.summary == "Found 2 bookmarks and 1 identity" && a.migration.rows.is_empty()
+        home_page(mut a,"migration",BACK_HOME)
+        ts_scan(mut a,roots)
+        assert a.migration.rows.len() == 3 && a.migration.rows[0].owner == "Work"
+        assert a.migration.rows[1].password.is_empty() && !a.migration.passwords
+        migration_action(mut a,TS_ROW+2)
+        migration_action(mut a,TS_PASSWORDS)
+        ts_apply(mut a,"")
+        assert a.chat.saved.len() == 2 && a.chat.saved[0].folder.name == "Friends"
+        assert a.chat.saved[1].folder.id == a.chat.saved[0].folder.id
+        assert !std.json.encode(a.chat.saved).contains("example")
+        challenge_page(mut a,PasswordPrompt {address:"study.invalid"})
+        assert a.home.password.value == "example" && !a.home.password.remember && a.migration.pending.is_empty()
+        assert std.enc.hex_str(before) == std.enc.hex_str(std.sys.Fs.read_regular_bounded(dbfile,131072)?)
+        assert !(std.sys.Fs.exists("$dbfile-shm")?) && !(std.sys.Fs.exists("$dbfile-wal")?)
+    }
+}
+test "first character in a private chat keeps its position and Jump to lists each person once" {
+    provide {Unicode,Native} {
+        let a = find_fixture()?
+        a.width = 1280
+        destination(mut a.chat,"direct","Kai")
+        let scope = chat_scope(a.chat)
+        a.chat.threads.push(Thread {key:scope.clone(),owner:a.chat.uid.clone(),uid:"Kai",name:"Café Central"})
+        let _ = bind_editor(mut a)
+        let h = plan(a).chat.h
+        replace_text(mut a,"a")
+        assert !needs_recipient(a) && plan(a).chat.h == h
+        let p = plan(a)
+        let b = thread_area(a,p,0)
+        let m = ContextMenu {}
+        assert quiet_thread(mut m,a,p,b.x+1,b.y+1) && m.kind == "person" && m.scope == scope
+        assert m.options.len() > 3 && m.options[m.options.len()-1].action == "close_thread"
+        find_query(mut a,"Café Central")
+        assert a.finder.threads.is_empty() && a.finder.results.len() == 1
+        find_close(mut a)
+        close_thread(mut a,scope)
+        assert a.chat.threads.is_empty() && a.chat.drafts.get(scope)? == "a"
+    }
+}
+test "channel footer stays in place on scroll and export switch stays in place on toggle" {
+    provide {Unicode,Native,std.Unsafe} {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {width:800,height:760,clip_bottom:760,pixels:Vec.filled<u32>(608000,0)}
+        defer close_fonts(c)
+        assert fonts(mut c,lib)
+        for compact in [true,false] {
+            let a = tools_fixture()?
+            a.compact = compact
+            a.width = 800
+            open_tools(mut a,"server","")
+            tools_activate(mut a,NEW_ROOM,1)
+            tools_activate(mut a,ROOM_MORE,1)
+            a.home.error = "Server did not grant permission"
+            let f = sheet_flow(a,10,10,600)
+            channel_dialog(mut c,mut f,a,"")
+            assert f.footer > 0 && f.items[f.items.len()-3].kind == "error"
+            let y = 0i32
+            for offset in [0i32,2000] {
+                c.home_hits.clear()
+                a.start.follow = false
+                a.start.scroll = offset
+                paint_flow(mut c,a,f,area(0,0,640,480),true,false)
+                let hit = c.home_hits[c.home_hits.len()-1]
+                assert hit.slot == SLOT_CONNECT && hit.box.y > 0 && hit.box.y+hit.box.h <= 480
+                assert y == 0 || hit.box.y == y
+                y = hit.box.y
+            }
+            a.home.identity.mode = "backup_out"
+            let total = 0i32
+            for keys in [false,true] {
+                a.home.identity.keys = keys
+                let g = sheet_flow(a,10,10,460)
+                backup_dialog(mut c,mut g,a)
+                assert total == 0 || total == g.y+g.expand
+                total = g.y+g.expand
+            }
+        }
+    }
+}
+test "Qt sections do not share fields and only known people get whisper keys" {
+    let a = server_app()
+    let uid = "BBBBBBBBBBBBBBBBBBBBBBBBBBA="
+    let rows:Vec<TransferRow> = []
+    ts_ini(mut rows,"[Contacts]\n1\\Nickname=Jo\n1\\UID=$uid\n1\\Status=friend\n[Whispers]\n1\\Name=Talk to Jo\n1\\Server=chat.invalid\n1\\Target=$uid\n1\\Hotkey=F9\n[Bookmarks]\n1\\Name=Games\n1\\Address=chat.invalid\n1\\Password=$uid","")
+    assert rows.len() == 3 && rows[0].kind == "Contact" && rows[0].owner == "friend"
+    assert rows[1].kind == "Whisper" && !rows[1].selected && !ts_whisper(mut a,rows[1])
+    assert rows[2].kind == "Bookmark" && rows[2].password.is_empty()
+    a.chat.saved = [Saved {address:"chat.invalid",name:"Guest",pin:TEST_PIN}]
+    assert ts_whisper(mut a,rows[1]) && !ts_whisper(mut a,rows[1])
+    assert a.audio.prefs.lists[0].targets[0].uid == "$TEST_PIN:$uid"
+}

@@ -1,0 +1,25 @@
+{
+  "start": "Spustiť Bloody TS",
+  "offline": "Nepripojené",
+  "online": "Pripojené",
+  "desktopMic": "Mikrofón zapnutý cez plochu",
+  "micWarning": "Mikrofón sa zatvorí o menej ako 10 sekúnd. Pusti kláves a stlač ho znova.",
+  "micClosed": "Mikrofón zatvorený. Hovoriť budeš po ďalšom stlačení.",
+  "micOff": "Mikrofón vyp.",
+  "soundOff": "Zvuk vypnutý",
+  "mic": "Mikrofón",
+  "sound": "Zvuk",
+  "talking": "Hovorí",
+  "away": "Preč",
+  "back": "Späť",
+  "volume": "Hlasitosť",
+  "open": "Otvoriť",
+  "leave": "Odpojiť",
+  "recent": "Záložky",
+  "empty": "Ulož si v Bloody TS záložku a pripojíš sa odtiaľto.",
+  "unread": {
+    "one": "%1 neprečítaná správa",
+    "few": "%1 neprečítané správy",
+    "other": "%1 neprečítaných správ"
+  }
+}

@@ -1,0 +1,87 @@
+namespace wire
+
+// The header, challenge echo and solution consume 18 + 232 + 64 bytes.
+// Budget the exact escaped fields before dialing the same parsed address.
+priv fn introduction(addr: std.sys.SocketAddr, alpha: [u8], encoded: str) -> Option<str> {
+    let host = addr.ip().text()
+    let pubkey = encoded.replace("/","\\/")
+    let line = "clientinitiv alpha=${field64(alpha)} omega=$pubkey ot=1 ip=$host"
+    if line.len() > 500-314 { return .None }
+    .Some(move line)
+}
+
+priv fn init_header(step: u8) -> std.bytes.Bytes needs { Native } {
+    let p = bytes("TS3INIT1")
+    p.push_u16_be(101)
+    p.push_u16_be(0)
+    p.push_byte(0x88)
+    let stamp = Native.stamp()
+    if stamp <= EPOCH || stamp > 4294967295 { return std.bytes.Bytes.new() }
+    p.push_u32_be((stamp-EPOCH).to_u32())
+    p.push_byte(step)
+    p
+}
+priv fn initial(mut r: Core, now: u64) -> bool needs { Native,std.os.Libc,std.sys.Clock } {
+    let p = init_header(0)
+    if p.is_empty() { return false }
+    let unix = std.sys.Clock.wall().ns/1000000000
+    if unix <= 0 || unix > 4294967295 { return false }
+    Native.random(mut r.cookie)
+    p.push_u32_be(unix.to_u32())
+    p.push_bytes(r.cookie)
+    p.push_u64_be(0)
+    r.pending.clear()
+    r.step = .Cookie
+    track(mut r,0,move p,now)
+}
+priv fn init_step(mut r: Core, d: [u8], now: u64) -> bool needs { Native,std.os.Libc,std.sys.Clock } {
+    if d.len() < 12 || std.bytes.common_prefix_len(d,"TS3INIT1") != 8 || short(d,8) != 101 { return true }
+    let payload = d[11..]
+    if payload[0] == 127 && r.step == .Puzzle && r.restarts < 2 {
+        r.restarts += 1
+        return initial(mut r,now)
+    }
+    if payload[0] == 1 && r.step == .Cookie && payload.len() == 21 {
+        for i in 0..4 { if payload[17+i] != r.cookie[3-i] { return true } }
+        let p = init_header(2)
+        if p.is_empty() { return false }
+        p.push_bytes(payload[1..])
+        r.step = .Puzzle
+        r.pending.clear()
+        return track(mut r,0,move p,now)
+    }
+    if payload[0] == 3 && r.step == .Puzzle && payload.len() == 233 {
+        let p = init_header(4)
+        if p.is_empty() { return false }
+        let result = [0u8;64]
+        if !Native.modexp(payload[1..65],payload[65..129],word(payload,129).to_u32(),mut result) { return false }
+        p.push_bytes(payload[1..])
+        p.push_bytes(result)
+        p.push_str(r.intro)
+        if p.len() > 500 { return false }
+        r.step = .License
+        r.pending.clear()
+        return track(mut r,0,move p,now)
+    }
+    true
+}
+
+priv fn confirm(mut r: Core, now: u64) -> bool needs { Native,std.os.Libc,std.sys.Clock } {
+    let cmd = r.inbox.try_remove(0) ?? { return false }
+    if !r.inbox.is_empty() || !r.command.queue.is_empty() || r.command.fragments != 0 { return false }
+    let unix = std.sys.Clock.wall().ns/1000000000
+    if unix < 0 { return false }
+    let reply = authorize(mut r.keys,mut r.pin,r.id,r.alpha,cmd,unix.to_u64()) ?? { return false }
+    erase(mut r.id.secret)
+    let packet = seal(r.keys.iv,1,0,0x22,reply,true) ?? { return false }
+    r.pending.clear()
+    r.step = .Confirm
+    r.tx[2] = 2
+    if !track(mut r,1,move packet,now) { return false }
+    // Only the final sequence of the fully validated license can be replayed.
+    // Ten attempts cover the normal retry schedule within thirty seconds.
+    if r.license_ack.size != 0 && r.license_ack.seq+1 == r.command.expected {
+        r.license_ack.remaining = 10
+    } else { r.license_ack = LicenseAck {} }
+    true
+}

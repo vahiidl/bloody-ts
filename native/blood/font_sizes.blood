@@ -1,0 +1,32 @@
+namespace sonora
+// FreeType allows several independent sizes to share one face, including
+// the selected collection index and variation. Only the paint thread uses
+// the face. Keep its body size active outside of each styled glyph run.
+priv fn restore_size(size: u64) needs {Native} {
+    if size != 0 {let _ = Native.activate(size)}
+}
+priv fn activate_style(f: Font) -> u64 needs {Native,std.Unsafe} {
+    if f.size == 0 {return 0}
+    let prior = ptr(f.face+160)
+    let _ = Native.activate(f.size)
+    prior
+}
+priv fn face_size(face: u64,px: u32,color: bool) -> i32 needs {Native} {
+    if color && Native.strike(face,0) == 0 {return 0}
+    Native.size(face,0,px)
+}
+priv fn style_font(face: u64,px: u32,color: bool) -> Option<Font> needs {Native,std.Unsafe} {
+    let prior = ptr(face+160)
+    let size = 0u64
+    if prior == 0 || Native.new_size(face,mut size) != 0 {return .None}
+    defer restore_size(prior)
+    if Native.activate(size) == 0 {
+        let err = face_size(face,px,color)
+        if err == 0 {
+            let hb = Native.font(face)
+            if hb != 0 {return .Some(Font {face,hb,size})}
+        }
+    }
+    let _ = Native.free_size(size)
+    .None
+}

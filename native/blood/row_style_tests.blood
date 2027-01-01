@@ -1,0 +1,122 @@
+namespace sonora
+test "row states separate nested actions and field outlines from separators" {
+    for light in [false,true] {
+        let t = roles(Palette {light})
+        assert contrast(t.card,t.line) < contrast(t.card,t.border)
+        assert contrast(t.card,t.border) < contrast(t.card,t.field_edge)
+        assert contrast(t.card,t.field_edge) < contrast(t.card,t.field_hover)
+        assert contrast(t.canvas,t.field_hover) >= if light {2.10} else {2.40}
+        assert t.hover != t.chosen && t.chosen != t.chosen_hover && t.chosen_hover != t.row_pressed
+        assert t.button != t.button_hover && t.button_hover != t.button_pressed
+        for bg in [t.panel.hover] {
+            assert contrast(bg,t.button) >= 1.17
+            assert row_color(t,true,true,true,t.side) == t.ground.held
+        }
+    }
+}
+
+test "settings row hides only the two bordering lines and publishes the padded target" {
+    let t = roles(Palette {})
+    for compact in [false,true] {
+        let c = Canvas {width:160,height:200,clip_bottom:200,theme:t,pixels:Vec.filled<u32>(32000,t.card)}
+        let s = density(compact)
+        c.ui.compact = compact
+        c.ui.x = 19;c.ui.y = 70
+        for i in 0i32..4 {
+            let b = area(20,10+40*i,120,40)
+            let hit = setting_row(mut c,b,i == 0,true,false)
+            assert hit.x+s.row_pad == b.x && hit.x+hit.w-s.row_pad == b.x+b.w
+            assert hit == c.ui.items[i.to_u64()]
+        }
+        assert c.ui.row_hot && control_at(c.ui,19,70) == list_box(s,area(20,50,120,40))
+        assert c.pixels[160*70+20] == t.panel.hover
+        assert c.pixels[160*50+20] == t.card && c.pixels[160*90+20] == t.card
+        assert c.pixels[160*130+20] == t.line && c.pixels[160*130+19] == t.card
+        ui_begin(mut c.ui)
+        let _ = setting_row(mut c,area(20,50,120,40),true,false,false)
+        assert !c.ui.row_hot && c.ui.items.is_empty()
+    }
+}
+
+test "opening voice leaves the ring off until keyboard navigation" {
+    let t = roles(Palette {})
+    let c = Canvas {width:80,height:80,clip_bottom:80,theme:t,pixels:Vec.filled<u32>(6400,t.canvas)}
+    let b = area(16,16,48,48)
+    c.ui.keyboard = keyboard_focus(true,"Voice")
+    ui_focus(mut c,b)
+    assert c.pixels[80*40+13] == t.canvas
+    c.ui.keyboard = keyboard_focus(false,"Tab")
+    ui_focus(mut c,b)
+    assert c.pixels[80*40+13] == t.accent
+    motion_event(mut c,0x401)
+    assert !c.ui.keyboard
+}
+
+test "file actions take precedence over a clickable row and keep a single tab stop" {
+    provide {Native} {
+        let a = server_app()
+        a.files.entries = [FileEntry {name:"Schedule",folder:true,size:0,date:0}]
+        let more = area(570,136,28,28)
+        let row = area(400,130,200,40)
+        a.files.view.buttons = [LibraryHit {box:area(500,136,64,28),cmd:"open",row},LibraryHit {box:more,cmd:"more"}]
+        file_click(mut a,580,150)
+        assert a.files.menu == 1
+        a.files.menu = 0
+        a.files.view.buttons = [LibraryHit {box:more,cmd:"more",row}]
+        file_click(mut a,405,150)
+        assert a.files.menu == 1
+    }
+}
+
+test "square theme keeps the keyboard outline hollow" {
+    let c = Canvas {width:24,height:24,clip_bottom:24,pixels:Vec.filled<u32>(576,0)}
+    c.appearance.corners = 0
+    icon_at(mut c,"keyboard",2,2,20,0xffffff)
+    assert c.pixels[4*24+12] == 0xffffff && c.pixels[12*24+2] == 0xffffff
+    assert c.pixels[7*24+12] == 0 && c.pixels[13*24+6] == 0
+}
+
+test "partial groups keep three columns and the menu never activates a bookmark" {
+    let a = server_app()
+    show_home(mut a)
+    a.width = 2560
+    a.height = 1440
+    a.focused = true
+    for i in 0..4 {a.chat.saved.push(Saved {bookmark:true,address:"test$i.invalid",name:"Riley",alias:"Group $i"})}
+    assert home_x(a)+home_width(a) == 1980
+    assert tile_columns(a,1040,4) == 3 && tile_columns(a,1040,6) == 3 && tile_columns(a,1040,5) == 3
+    assert tile_columns(a,1040,1) == 3 && tile_columns(a,440,1) == 1
+    for compact in [false,true] {
+        a.compact = compact
+        let f = sheet_flow(a,home_x(a),0,home_width(a))
+        server_sheet(mut f,a,home_sections(a).marks,0)
+        if !compact {assert f.y == f.items[9].box.y+f.items[9].box.h && f.items[9].box.y > f.items[0].box.y}
+        let open = f.items[1].box
+        let menu = f.items[2].box
+        assert menu.w == sizes(a).icon_button
+        assert !bar_covers(if compact {list_box(sizes(a),open)} else {open},menu)
+        show_servers(mut a)
+        let body = area(600,150,260,32)
+        a.home.hits = [HomeHit {slot:CARD,box:open,select:body},HomeHit {slot:CARD+1,box:menu}]
+        let event = center_event(body)
+        assert rail_gesture(mut a,event,1)
+        event[0] = 0x402
+        assert rail_gesture(mut a,event,2)
+        assert !a.chat.connecting && a.start.slot == CARD
+        activate_server(mut a,CARD+1,1)
+        assert !a.chat.connecting && a.guard.mode == "menu" && a.guard.menu.address == "test0.invalid"
+        resume_editing(mut a)
+    }
+    a.compact = false
+    for i in 4..13 {a.chat.saved.push(Saved {bookmark:true,address:"test$i.invalid",name:"Riley",alias:"Group $i"})}
+    assert long_home(a) && tile_columns(a,1040,6) == 0
+    provide {Unicode} {
+        show_servers(mut a)
+        focus_slot(mut a,SEARCH_PUBLIC)
+        let _ = bind_editor(mut a)
+        let before = a.home.quick.clone()
+        replace_text(mut a,"Group 12")
+        assert a.home.quick == before
+    }
+    assert home_sections(a).marks == [12u64]
+}

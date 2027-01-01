@@ -1,0 +1,481 @@
+namespace sonora
+
+// Owner is the verified server fingerprint joined to our client UID.
+// A peer's base64 UID may contain slashes. Never split the peer suffix.
+@derive(std.Json,std.Eq) struct Kept {
+    owner: str = "", chat: str = "", sender: str = "", server: str = "",
+    place: str = "", author: str = "", body: str = "", at: u64 = 0
+}
+struct Library {
+    typing_until: u64 = 0,
+    saved_until: u64 = 0, saved_scope: str = "", saved_session: u64 = 0,
+    write_numbers: Vec<u64> = [], chips: Vec<u64> = [],
+    bound: u64 = 0, session: u64 = 0,
+    sql: SQL = SQL {}, unavailable: bool = false, checked: bool = false, days: u64 = 0, last_purge: u64 = 0,
+    since: u64 = 0, writes: Vec<Kept> = [], action: str = "", item: Kept = Kept {},
+    error: str = "", note: str = "", stored: u64 = 0, saved: u64 = 0
+}
+struct Excerpt {text: str = "", start: u64 = 0, end: u64 = 0}
+struct MessageSearch {
+    chips: Vec<SearchFacet> = [], menu: FilterMenu = FilterMenu {},
+    restore: MatchLocation = MatchLocation {}, top: u64 = 0,
+    locations: Vec<MatchLocation> = [], live_ids: Set<u64> = Set.new<u64>(),
+    notices: bool = false,
+    excerpts: Vec<Excerpt> = [],
+    view: LibraryView = LibraryView {}, page: str = "", group: str = "", owner: str = "", chat: str = "",
+    hits: Vec<Kept> = [], first: u64 = 0, more: bool = false, query: str = "",
+    upper: u64 = 9223372036854775807, previous: Vec<u64> = [], cursor: u64 = 0,
+    resume: u64 = 0, scanning: bool = false,
+    focus: i32 = -1, detail: bool = false, offset: u64 = 0, confirm: str = ""
+}
+priv fn local_path(a: App) -> str {
+    let dir = profile_folder(a)
+    if !std.path.is_abs_in(std.path.host_flavor(),dir) {return ""}
+    "$dir/messages/local.sqlite3"
+}
+priv fn conversation_id(h: Chat,scope: str) -> str {
+    if scope == server_scope(h) {return "server"}
+    let peer = "direct/${h.session}/"
+    if scope.starts_with(peer) {return "direct/${scope[peer.len()..scope.len()]}"}
+    let room = "room/${h.session}/"
+    if !scope.starts_with(room) {return ""}
+    let rest = scope[room.len()..scope.len()]
+    let i = rest.find("/") ?? {return ""}
+    "room/${rest[i+1..rest.len()]}"
+}
+priv fn kept_post(p: Post) -> Option<Kept> {
+    if p.hidden || p.owner.is_empty() || p.chat_id.is_empty() || p.sender.is_empty() ||
+       (p.own && p.state != "Server accepted") {return .None}
+    let body = if p.quote > 0 {"> ${p.body}"} else {p.body.clone()}
+    for span in p.spans {
+        if !span.url.is_empty() && p.body[span.start..span.end] != span.url {
+            body.push("\n${span.url}")
+        }
+    }
+    .Some(Kept {owner:p.owner.clone(),chat:p.chat_id.clone(),sender:p.sender.clone(),
+        server:p.host.clone(),place:if p.chat_id == "server" {"Server chat"} else {p.audience.clone()},
+        author:post_name(p),body,at:p.at})
+}
+priv fn retain_accepted(mut a: App,e: Notice) {
+    if !a.chat.teamspeak || a.library.days == 0 || (e.event != "message" && e.event != "sent") {return}
+    for n in 0..a.chat.posts.len() {
+        let p: view Post = a.chat.posts[post_slot(a.chat,a.chat.posts.len()-1-n)]
+        if p.number <= a.library.since {return}
+        if e.event == "sent" && (p.request != e.id || !p.own) {continue}
+        if e.event == "message" && (p.own || p.sender != e.uid) {return}
+        if kept_post(p) is .Some(item) {a.library.writes.push(item);a.library.write_numbers.push(p.number)}
+        return
+    }
+}
+priv fn words_lower(s: str) -> str needs {Unicode} {
+    if std.bytes.is_ascii(s) {return std.text.ascii_lower_str(s)}
+    let out = ""
+    // Keep a single scalar per input letter for hit_excerpt. As in Find,
+    // a plain i also matches a dotted or dotless Turkish I.
+    for c in s.chars() {out.push_scalar(if c == 0x131 {105u32} else {Unicode.lower(c.to_i32()).to_u32()})}
+    out
+}
+// Keep a short piece around the match. Case conversion may change UTF-8
+// byte widths, so take offsets from the original text at scalar boundaries.
+priv fn hit_excerpt(body: str,words: str) -> Excerpt needs {Unicode} {
+    let at = 0u64
+    let end = 0u64
+    if !words.is_empty() {
+        let lower = words_lower(body)
+        let pos = lower.find(words) ?? lower.len()
+        if pos < lower.len() {
+            at = pos
+            end = at+words.len()
+            if !std.bytes.is_ascii(body) {
+                let left = std.text.char_count(lower[0..at].clone())
+                let right = left+std.text.char_count(words)
+                let i = 0u64
+                at = 0
+                end = 0
+                for ch in body.chars() {
+                    if i >= right {break}
+                    end += std.text.from_scalar(ch).len()
+                    i += 1
+                    if i == left {at = end}
+                }
+            }
+        }
+    }
+    let from = if body.len() <= 38 {0u64} else {at}
+    for _i in 0..12 {
+        if from == 0 {break}
+        from = std.text.prev_grapheme(body,from)
+    }
+    let prefix = if from == 0 {""} else {"…"}
+    let to = from
+    for _i in 0..100 {
+        if to >= body.len() {break}
+        to = std.text.next_grapheme(body,to)
+    }
+    let text = prefix.clone()
+    for ch in body[from..to].chars() {text.push_scalar(if ch < 32 {32u32} else {ch})}
+    Excerpt {text,start:prefix.len()+at-from,end:prefix.len()+end-from}
+}
+priv fn insert_kept(db: SqlHandle,item: Kept,saved: bool,time: u64) needs {LocalDB,Unicode} fails {LocalError} {
+    let words = words_lower("${item.author}\n${item.place}\n${item.server}\n${item.body}")
+    let flag = if saved {"1"} else {"0"}
+    let record = std.json.encode(item)
+    let args: Vec<str> = [item.owner.clone(),item.chat.clone(),"$time",flag,words,record]
+    change_local(db,c"INSERT INTO messages(owner,chat,seen,saved,words,record) SELECT ?1,?2,?3,?4,?5,?6 WHERE ?4='0' OR NOT EXISTS(SELECT 1 FROM messages WHERE saved=1 AND record=?6)",args)?
+}
+// Bound each event-loop slice even for a missing term or thousands of
+// blocked senders. A page resumes by row id, never a growing SQL OFFSET.
+priv fn read_hits(db: SqlHandle,mut a: App,time: u64) needs {Native,LocalDB,std.Unsafe,Unicode} fails {LocalError} {
+    let m: view MessageSearch = a.finder.messages
+    let owner = if m.page == "saved" {""} else {m.owner.clone()}
+    let chat = if m.group == "chat" {m.chat.clone()} else {""}
+    let saved = if m.page == "saved" {"1"} else {"0"}
+    let words = words_lower(a.finder.query.trim())
+    let alias = for p in a.chat.contacts {
+        if !words.is_empty() && !p.alias.is_empty() && words_lower(p.alias).contains(words) {break true}
+    } else {false}
+    if !words.is_empty() && !alias {
+        for s in a.chat.saved {if !s.alias.is_empty() && words_lower(s.alias).contains(words) {alias = true;break}}
+    }
+    // Older indexes still contain dotless i. Recheck these searches against
+    // the original text within the same bounded slice as contact aliases.
+    if words.contains("i") && a.lang.code == "tr" {alias = true}
+    let cutoff = if saved == "1" {0u64} else {time-std.num.min(time,a.library.days*86400)}
+    let params: Vec<str> = [saved,"${m.cursor}",if alias {""} else {words.clone()},"$cutoff"]
+    let st = SqlHandle {}
+    if owner.is_empty() {
+        st = query_local(db,c"SELECT id, CASE WHEN seen>?4 AND instr(words,?3)>0 THEN record END, CASE WHEN seen>?4 AND instr(words,?3)>0 THEN EXISTS(SELECT 1 FROM messages s WHERE s.saved=1 AND s.record=messages.record) END FROM messages WHERE saved=?1 AND id<=?2 ORDER BY id DESC LIMIT 128",params)?
+    } else {
+        params.push(owner)
+        if chat.is_empty() {
+            st = query_local(db,c"SELECT id, CASE WHEN seen>?4 AND instr(words,?3)>0 THEN record END, CASE WHEN seen>?4 AND instr(words,?3)>0 THEN EXISTS(SELECT 1 FROM messages s WHERE s.saved=1 AND s.record=messages.record) END FROM messages WHERE saved=?1 AND id<=?2 AND owner=?5 ORDER BY id DESC LIMIT 128",params)?
+        } else {
+            params.push(chat)
+            st = query_local(db,c"SELECT id, CASE WHEN seen>?4 AND instr(words,?3)>0 THEN record END, CASE WHEN seen>?4 AND instr(words,?3)>0 THEN EXISTS(SELECT 1 FROM messages s WHERE s.saved=1 AND s.record=messages.record) END FROM messages WHERE saved=?1 AND id<=?2 AND owner=?5 AND chat=?6 ORDER BY id DESC LIMIT 128",params)?
+        }
+    }
+    defer {let _ = LocalDB.done(st.api.done,st.raw)}
+    for _i in 0..128 {
+        let code = LocalDB.step(st.api.step,st.raw)
+        if code == 101 {return}
+        if code != 100 {fail LocalError {}}
+        let id = LocalDB.number(st.api.number,st.raw,0)
+        if id <= 0 {fail LocalError {}}
+        a.finder.messages.cursor = id.to_u64()-1
+        if search_window(a) && a.finder.messages.live_ids.contains(id.to_u64()) {continue}
+        if LocalDB.bytes(st.api.bytes,st.raw,1) == 0 {continue}
+        let record = local_text(st,1)?
+        let item = std.json.decode<Kept>(record) ?? {fail LocalError {}}
+        if item.body.len() > 32768 || item.body.contains("\0") || !person_key(item.owner) {fail LocalError {}}
+        if relationship(a.chat,item.sender) == "blocked" || relationship(a.chat,kept_peer(a.chat,item)) == "blocked" {continue}
+        if alias && !words_lower(saved_host(a.chat,item)).contains(words) && !words_lower(local_name(a.chat,item.sender,item.author)).contains(words) &&
+            !words_lower("${item.author}\n${item.place}\n${item.server}\n${item.body}").contains(words) {continue}
+        if !matches_filters(a,item) {continue}
+        if a.finder.messages.hits.len() == 50 {
+            a.finder.messages.more = true
+            a.finder.messages.cursor = id.to_u64()
+            return
+        }
+        a.finder.messages.locations.push(MatchLocation {row:id.to_u64(),starred:LocalDB.number(st.api.number,st.raw,2) == 1})
+        a.finder.messages.excerpts.push(hit_excerpt(item.body,words))
+        a.finder.messages.hits.push(item)
+    }
+    a.finder.messages.scanning = true
+}
+priv fn valid_days(n: u64) -> bool {n == 0 || n == 7 || n == 30 || n == 90}
+priv fn run_library(db: SqlHandle,mut a: App,time: u64,search: bool) needs {Native,LocalDB,std.Unsafe,Unicode} fails {LocalError} {
+    let action = a.library.action.clone()
+    let update = !a.library.chips.is_empty() || !action.is_empty() || !a.library.writes.is_empty() || time >= a.library.last_purge+3600
+    local_setup(db,update)?
+    let days = local_value(db,c"SELECT days FROM prefs WHERE id=1")?
+    if !valid_days(days) {fail LocalError {}}
+    let previous = days
+    if action == "enable" {days = 30}
+    if action == "days" && days != 0 {days = if days == 7 {30u64} else if days == 30 {90u64} else {7u64}}
+    if action == "off" {days = 0}
+    if action == "delete" {local_sql(db,c"DELETE FROM messages; DELETE FROM recovery")?}
+    if days != previous {change_local(db,c"UPDATE prefs SET days=?1 WHERE id=1",["$days"])?}
+    let purge = update && (time >= a.library.last_purge+3600 || days != previous)
+    if purge {
+        if days == 0 {local_sql(db,c"DELETE FROM messages WHERE saved=0; DELETE FROM recovery")?}
+        else {
+            let cutoff = time-std.num.min(time,days*86400)
+            change_local(db,c"DELETE FROM recovery WHERE seen<=?1",["$cutoff"])?
+            change_local(db,c"DELETE FROM messages WHERE saved=0 AND seen<=?1",["$cutoff"])?
+        }
+    }
+    let expired = purge && local_value(db,c"SELECT changes()")? > 0
+    if expired && a.library.bound > 0 {
+        // SQLite can reuse ids after the last row expires.
+        a.library.bound = std.num.min(a.library.bound,local_value(db,c"SELECT coalesce(max(id),0) FROM messages WHERE saved=0")?)
+    }
+    // Freeze the upper bound before writing this session's first message.
+    let start = days > 0 && a.chat.connected && (a.library.session != a.chat.session || a.library.days == 0 || action == "delete")
+    if start {
+        a.library.bound = local_value(db,c"SELECT coalesce(max(id),0) FROM messages WHERE saved=0")?
+        a.library.session = a.chat.session
+        a.chat.earlier = Earlier {}
+    }
+    if days > 0 && action != "delete" && a.library.days != 0 {
+        // Two different wire messages can render to identical history text.
+        // Bind chips to the row created for that precise live post.
+        for n in 0..a.library.writes.len() {
+            insert_kept(db,a.library.writes[n],false,time)?
+            if n >= a.library.write_numbers.len() {continue}
+            for offset in 0..a.chat.posts.len() {
+                let i = post_slot(a.chat,a.chat.posts.len()-1-offset)
+                if a.chat.posts[i].number == a.library.write_numbers[n] {
+                    a.chat.posts[i].history_id = local_value(db,c"SELECT last_insert_rowid()")?
+                    break
+                }
+            }
+        }
+        for number in a.library.chips {
+            for p in a.chat.posts {
+                if p.number != number || p.history_id == 0 {continue}
+                let item = kept_post(p) ?? {break}
+                change_local(db,c"INSERT OR REPLACE INTO reactions(message,data) SELECT id,?2 FROM messages WHERE id=?3 AND saved=0 AND record=?1",
+                    [std.json.encode(item),std.json.encode(p.reactions),"${p.history_id}"])?
+                break
+            }
+        }
+    }
+    if action == "save" {insert_kept(db,a.library.item,true,time)?}
+    if action == "remove" {change_local(db,c"DELETE FROM messages WHERE saved=1 AND record=?1",[std.json.encode(a.library.item)])?}
+    if action == "shutdown" && days > 0 {write_shutdown(db,a,time)?}
+    local_sql(db,c"COMMIT")?
+    if action == "save" || action == "remove" || action == "delete" {
+        mark_saved(mut a.chat,a.library.item,action)
+    }
+    if (days == 0) != (a.library.days == 0) || action == "delete" {a.library.since = a.chat.next_post}
+    if a.library.days != days || action == "delete" || expired {
+        a.chat.earlier = Earlier {}
+    }
+    if days == 0 || action == "delete" {clear_restored(mut a.chat)}
+    else if a.chat.connected && (start || expired || days != a.library.days) {
+        restore_threads(db,mut a.chat,a.library.bound,time-std.num.min(time,days*86400))?
+        if start {restore_shutdown(db,mut a,time-std.num.min(time,days*86400))?}
+    }
+    a.library.days = days
+    if earlier_target(mut a) {
+        earlier_page(db,mut a.chat,days,time)?
+        if a.jump.row > 0 && a.jump.number == 0 && returning_search(a) {
+            for p in a.chat.earlier.rows {
+                if p.history_id != a.jump.row {continue}
+                a.jump.number = p.number
+                a.scroll_byte = p.number
+                a.anchor_char = 0
+                break
+            }
+            if a.jump.number == 0 {
+                a.chat.status = "Original message unavailable."
+                a.jump.row = 0
+            }
+        }
+    }
+    if purge {a.library.last_purge = time}
+    if search {
+        if a.finder.messages.page == "privacy" {
+            a.library.stored = local_value(db,c"SELECT count(*) FROM messages WHERE saved=0")?
+            a.library.saved = local_value(db,c"SELECT count(*) FROM messages WHERE saved=1")?
+        } else if !a.finder.messages.scanning && !a.finder.messages.more {read_hits(db,mut a,time)?}
+    }
+}
+priv fn library_store(mut a: App,time: u64,search: bool) needs {LocalDB,std.os.Libc,Native,std.sys.Fs,std.Unsafe,Unicode} fails {LocalError} {
+    if a.library.sql.handle == 0 && !a.library.unavailable {
+        a.library.sql = load_sql()
+        a.library.unavailable = a.library.sql.handle == 0
+    }
+    if a.library.unavailable {fail LocalError {}}
+    let file = local_path(a)
+    if file.is_empty() {fail LocalError {}}
+    if a.library.action.is_empty() && a.library.writes.is_empty() && a.library.chips.is_empty() && !(std.sys.Fs.exists(file) ?? true) {return}
+    let db = local_open(a.library.sql,file)?
+    defer {let _ = LocalDB.close(db.api.close,db.raw)}
+    run_library(db,mut a,time,search)?
+}
+// Combine incoming posts while the user is typing. A synchronous
+// SQLite commit per post can starve the keyboard on a busy disk.
+// Explicit library actions, searches and leaving the chat always flush.
+priv fn batch_history(a: App,t: u64) -> bool {
+    a.library.typing_until > t && !a.library.writes.is_empty() && a.library.writes.len() < 32 &&
+    a.library.action.is_empty() && a.library.chips.is_empty() && a.chat.connected &&
+    a.chat.session == a.library.session && !a.chat.earlier.pending && a.guard.mode.is_empty() &&
+    a.focused && a.editor.owner.starts_with("chat/") && a.chat.pending.kind.is_empty()
+}
+priv fn library_wait(a: App,t: u64) -> i32 {
+    if !a.library.writes.is_empty() && a.chat.teamspeak {
+        return if batch_history(a,t) {wait_ms(a.library.typing_until,t)} else {0}
+    }
+    if a.chat.earlier.pending {return 1}
+    if a.guard.mode != "find" {return -1}
+    if a.finder.messages.resume > 0 {return wait_ms(a.finder.messages.resume,t)}
+    if a.finder.messages.scanning {return 3}
+    -1
+}
+priv fn reset_page(mut m: MessageSearch) {
+    m.top = 0
+    m.restore = MatchLocation {}
+    m.first = 0
+    m.upper = 9223372036854775807
+    m.previous.clear()
+}
+priv fn service_library(mut a: App) -> bool needs {LocalDB,std.os.Libc,Native,std.sys.Fs,std.Unsafe,Unicode} {
+    if !a.chat.teamspeak {return false}
+    let earlier = earlier_target(mut a)
+    let previous_cursor = a.chat.earlier.cursor
+    let open = a.guard.mode == "find" && !inbox_active(a) && a.finder.messages.page != "recent"
+    let refresh = open && (a.finder.pending || (!a.library.action.is_empty() && a.library.action != "save"))
+    if refresh {
+        if a.finder.messages.query != a.finder.query {
+            if search_window(a) {
+                parse_filters(mut a)
+                if !a.finder.messages.menu.prompt.is_empty() || !a.finder.messages.chips.is_empty() {
+                    a.finder.messages.page = "search"
+                    a.finder.tag_focus = false
+                }
+            }
+            reset_page(mut a.finder.messages)
+            a.finder.messages.resume = now()+100000000
+            a.library.note = ""
+        }
+        a.finder.messages.query = a.finder.query.clone()
+        a.finder.messages.hits.clear()
+        a.finder.messages.locations.clear()
+        a.finder.messages.live_ids = Set.new<u64>()
+        a.finder.messages.excerpts.clear()
+        a.finder.messages.more = false
+        a.finder.messages.cursor = a.finder.messages.upper
+        a.finder.messages.scanning = a.finder.messages.menu.prompt.is_empty() && !empty_dates(a.finder.messages) &&
+            (!a.finder.messages.page.is_empty() || !a.finder.query.trim().is_empty())
+        if !a.finder.messages.scanning {a.finder.messages.resume = 0}
+        if !a.finder.messages.page.is_empty() {
+            a.finder.pending = false
+            a.finder.first = 0; a.finder.selected = 0
+            a.finder.results.clear()
+            a.finder.revision += 1
+        }
+    }
+    let search = open && a.finder.messages.scanning && (a.finder.messages.resume == 0 || now() >= a.finder.messages.resume)
+    let inbox = a.library.days > 0 && a.chat.connected && a.library.session != a.chat.session && a.library.error.is_empty()
+    if !inbox && !earlier && !search && a.library.action.is_empty() && a.library.writes.is_empty() && a.library.chips.is_empty() &&
+       (a.library.checked || (!a.chat.connected && !a.chat.connecting)) {return refresh}
+    let checked = a.library.checked
+    a.library.checked = true
+    if search {
+        a.finder.messages.resume = 0
+        a.finder.messages.scanning = false
+        if search_window(a) && a.finder.messages.cursor == a.finder.messages.upper && a.library.days > 0 {
+            for p in a.chat.posts {if p.history_id != 0 {let _ = a.finder.messages.live_ids.insert(p.history_id)}}
+        }
+        reminder_hits(mut a)
+        session_hits(mut a)
+    }
+    if !a.library.action.is_empty() || !search || a.library.days > 0 {a.library.error = ""}
+    let ts = [0u64,0u64]
+    try {
+        if !wall_time(mut ts) {fail LocalError {}}
+        let memory = checked && search && search_window(a) && a.library.days == 0 &&
+            a.library.action.is_empty() && !earlier && a.library.writes.is_empty() && a.library.chips.is_empty()
+        if !memory {library_store(mut a,ts[0],search)?}
+    } catch { LocalError {} => {
+        a.library.error = "Can’t access message storage. Check permissions and disk space."
+        if search {a.finder.messages.hits.clear()}
+        if a.library.unavailable {a.library.error = "History unavailable. Install SQLite 3 and restart."}
+        a.chat.status = a.library.error.clone()
+    }}
+    if a.library.error.is_empty() && a.library.action == "save" {
+        if search_window(a) {
+            for i in 0..a.finder.messages.hits.len() {
+                if a.finder.messages.hits[i] == a.library.item {a.finder.messages.locations[i].starred = true}
+            }
+        }
+        a.library.saved_until = now()+2000000000
+        a.library.saved_scope = chat_scope(a.chat)
+        a.library.saved_session = a.chat.session
+        a.library.note = "Message saved on this computer."
+        if !open {feedback(mut a,"Message saved on this computer.")}
+    }
+    if earlier && (previous_cursor == a.chat.earlier.cursor || !a.library.error.is_empty()) {
+        a.chat.earlier.cursor = 0
+    }
+    a.chat.earlier.pending = false
+    a.library.writes.clear()
+    a.library.write_numbers.clear()
+    a.library.chips.clear()
+    a.library.action = ""
+    a.library.item = Kept {}
+    if search && !a.finder.messages.scanning && a.finder.messages.page.is_empty() {
+        if !a.finder.pending {append_previews(mut a)}
+        a.finder.revision += 1
+        return true
+    }
+    if search && !a.finder.messages.scanning {
+        let restore = a.finder.messages.restore
+        for i in 0..a.finder.messages.hits.len() {
+            a.finder.results.push(i)
+            let pos = a.finder.messages.locations[i]
+            if restore.reminder != 0 && pos.reminder == restore.reminder {
+                a.finder.selected = i
+                a.finder.messages.detail = true
+            }
+            if (restore.number != 0 && pos.number == restore.number) || (restore.row != 0 && pos.row == restore.row) {a.finder.selected = i}
+        }
+        if restore.number != 0 || restore.row != 0 {a.finder.first = a.finder.messages.top.to_i32()}
+        a.finder.messages.restore = MatchLocation {}
+        a.finder.revision += 1
+        a.finder.pending = false
+        a.finder.roster = a.chat.roster
+    }
+    earlier || refresh || (search && !a.finder.messages.scanning) || !a.library.error.is_empty()
+}
+
+// Retention is shared by connections of one identity. Rows, cursors and the bound preceding the first live
+// message belong to the individual connection, even while it is parked.
+priv fn service_libraries(mut a: App,mut others: Vec<Background>) -> bool needs {LocalDB,std.os.Libc,Native,std.sys.Fs,std.Unsafe,Unicode} {
+    let delete = a.library.action == "delete"
+    let defer_write = !a.library.writes.is_empty() && batch_history(a,now())
+    let changed = !defer_write && service_library(mut a)
+    let reset = delete && a.library.error.is_empty()
+    if reset && (a.deck.reminders.broken || !a.deck.reminders.rows.is_empty()) {
+        a.deck.reminders.change = "delete"
+        let _ = service_reminders(mut a,quiet_clock())
+    }
+    for i in 0..others.len() {
+        let b: view App = others[i].state
+        if b.chat.profile == a.chat.profile && (reset || b.library.days != a.library.days) {
+            let restart = reset || b.library.days == 0 || a.library.days == 0
+            others[i].state.library.days = a.library.days
+            others[i].state.chat.earlier = Earlier {}
+            if restart {
+                others[i].state.library.bound = 0
+                others[i].state.library.session = 0
+            }
+            others[i].state.library.checked = false
+            if reset || a.library.days == 0 {
+                clear_restored(mut others[i].state.chat)
+                others[i].state.library.writes.clear()
+                others[i].state.library.write_numbers.clear()
+                others[i].state.library.chips.clear()
+                others[i].state.library.since = others[i].state.chat.next_post
+            }
+        }
+        if !others[i].state.library.writes.is_empty() || !others[i].state.library.chips.is_empty() {
+            let _ = service_library(mut others[i].state)
+        }
+    }
+    changed
+}
+priv fn mark_saved(mut h: Chat,item: Kept,action: str) {
+    for i in 0..h.earlier.rows.len()+h.posts.len() {
+        let p: view Post = displayed_post(h,i)
+        if action != "delete" {
+            if p.at != item.at || p.sender != item.sender || p.owner != item.owner || p.chat_id != item.chat {continue}
+            let saved = kept_post(p) ?? {continue}
+            if std.json.encode(saved) != std.json.encode(item) {continue}
+        }
+        let n = h.earlier.rows.len()
+        if i < n {h.earlier.rows[n-1-i].starred = action == "save"}
+        else {h.posts[post_slot(h,i-n)].starred = action == "save"}
+    }
+}

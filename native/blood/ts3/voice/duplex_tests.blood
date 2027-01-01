@@ -1,0 +1,109 @@
+namespace voice
+
+priv fn transitions(mut v: Session) needs { Opus } {
+    let enc = encoder(4)
+    defer Opus.free_encoder(enc)
+    let pcm = [0i16;960]
+    let d = compress(enc,signal()) ?? { assert false; return }
+    enqueue(mut v.call.mixer,audio(2,8,d),"old")
+    for _ in 0..3 { mix(mut v.call.mixer,mut pcm) }
+    let first = take_talking(mut v) ?? { assert false; return }
+    assert first.active && first.uid == "old" && take_talking(mut v) is .None
+    prune(mut v.call.mixer,ts3session.new())
+    assert v.call.mixer.speakers.is_empty()
+    enqueue(mut v.call.mixer,audio(1,8,d),"new")
+    for _ in 0..3 { mix(mut v.call.mixer,mut pcm) }
+    let stop = take_talking(mut v) ?? { assert false; return }
+    let next = take_talking(mut v) ?? { assert false; return }
+    assert !stop.active && stop.uid == "old" && next.active && next.uid == "new"
+}
+
+test "talking transitions bind the original identity across client ID reuse" {
+    provide { Opus } {
+        let v = Session {}
+        transitions(mut v)
+        release_call(mut v.call)
+        drop_session(move v)
+    }
+}
+
+test "test monitoring consumes one local slot, mixes and limits the selected output" {
+    let v = Session {testing:true,pending:true,local:[20000i16;960]}
+    let pcm = [2000i32;960]
+    volume(mut v,200,50)
+    render_local(mut v,mut pcm)
+    assert pcm[0] == 11000 && pcm[959] == 11000 && !v.pending
+    render_local(mut v,mut pcm)
+    assert pcm[0] == 5500
+    v.pending = true
+    pcm[0] = 20000
+    render_local(mut v,mut pcm)
+    assert pcm[0] == 20000
+    scale(mut v.local,200)
+    assert v.local[0] == 32767 && !v.call.transmitting
+    drop_session(move v)
+}
+
+test "the speaker gets whole callbacks even when its period exceeds one Opus frame" {
+    // Advance a virtual callback and 5 ms helper turns separately. A fixed
+    // 960-sample threshold used to run dry on every 1024-sample callback.
+    for rate in [44100i32,48000,96000] {
+        for period in [256i32,512,1024,2048] {
+            let refill = refill_bytes(rate,period)/2
+            let queued = 0i64
+            let clock = 0i32
+            for _ in 0..2000 {
+                if queued < refill.to_i64()*rate.to_i64() {
+                    queued += 960*rate.to_i64()
+                }
+                assert queued <= 5760*rate.to_i64()
+                clock += rate
+                while clock >= period*200 {
+                    clock -= period*200
+                    queued -= period.to_i64()*48000
+                    assert queued >= 0
+                }
+            }
+        }
+    }
+    assert refill_bytes(48000,1024) == 2528
+    assert refill_bytes(48000,128) == 960
+    assert refill_bytes(8000,2000) == backlog-frame_bytes
+    assert refill_bytes(0,0) == frame_bytes
+}
+
+test "large callbacks in any phase cannot consume a packet ahead of its arrival" {
+    // At 2048 samples a callback after 15 ms used to demand frame 1
+    // five milliseconds before a perfectly punctual peer could send it.
+    for period in [128i32,256,512,1024,1536,2048,4096] {
+        let refill = refill_bytes(48000,period)
+        let delay = preroll_steps(refill,0).to_i32()
+        assert delay >= 2 && delay < 12
+        if period <= 256 {assert delay == 2}
+        for initial in [0i32,960] {
+            let steps = preroll_steps(refill,initial*2).to_i32()
+            if period <= 256 && initial == 960 {assert steps == 1}
+            for phase in 0..21 {
+                let until = phase.to_i32()*240
+                let queued = initial
+                let rendered = 0i32
+                for turn in 0..128 {
+                    if until <= 0 {
+                        queued = std.num.max(0,queued-period)
+                        until += period
+                    }
+                    if queued*2 < refill {
+                        rendered += 1
+                        queued += 960
+                        // Capture and output are not in phase. The sender
+                        // may supply a pair after a 20 ms wait, plus a
+                        // helper turn for encoding and one for the network.
+                        let arrived = 1+std.num.max(0,turn.to_i32()-6)/4
+                        assert rendered <= arrived+steps
+                    }
+                    until -= 240
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,19 @@
+namespace ts3
+priv fn valid_pad(q: VoiceRequest) -> bool {
+    if q.board_id == 0 || q.volume > 100 || q.ticket == 0 || q.pin.len() != 64 {return false}
+    if q.clip == 4 {return std.path.is_abs_in(std.path.host_flavor(),q.path) && q.path.len() <= 4096 && !q.path.contains("\0") && std.text.ascii_lower_str(q.path).ends_with(".wav")}
+    q.clip >= 1 && q.clip <= 3 && q.path.is_empty()
+}
+priv fn play_pad(mut v: voice.Session,mut c: wire.Connection,s: ts3session.Session,mut a: Controls,q: VoiceRequest,now: u64)
+    needs {voice.Audio,voice.Opus,wire.Native,std.os.Libc} {
+    if q.on && q.board_id <= a.board_id {return}
+    a.board_id = std.num.max(a.board_id,q.board_id)
+    a.board_message = ""
+    voice.cancel_sound(mut v)
+    if !q.on {return}
+    if a.hold.down || !ts3session.may_broadcast(s,q.pin,q.ticket) {
+        a.board_message = "Cannot play here. Check talk permission and release the talk key."
+        return
+    }
+    a.board_message = voice.start_sound(mut v,mut c,s,q.pin,q.ticket,q.clip,q.path,q.volume,now)
+}

@@ -1,0 +1,109 @@
+namespace ts3
+
+/// Implement on the helper thread. All operations must return immediately.
+/// Cancellation includes EOF. A refused event terminates this generation.
+pub service Helper {
+    fn cancelled() -> bool
+    fn request() -> Option<std.bytes.Bytes> from {}
+    fn event(json: str) -> bool
+}
+
+pub struct Outcome { pub session: u64, pub error: str, pub terminal_delivered: bool }
+@derive(std.Json) priv struct End { event: str = "disconnected", session: u64, error: str }
+@derive(std.Json) priv struct Header { op: str, session: u64 }
+
+priv fn end(g: u64, error: str) -> Outcome needs { Helper } {
+    let line = std.json.encode(End {session:g,error:error.clone()})
+    let delivered = g != 0 && Helper.event(line)
+    Outcome {session:g,error:error.clone(),terminal_delivered:delivered}
+}
+
+// One helper invocation consumes only one generation. A fresh call must
+// have fresh input and sink state. Never trust a request to supply a pin.
+priv fn header(frame: [u8]) -> Option<Header> {
+    if frame.is_empty() || frame.len() > 1048576 || !std.bytes.is_valid_utf8(frame) { return .None }
+    let h = std.json.decode_bytes<Header>(frame) ?? { return .None }
+    if h.session == 0 { return .None }
+    .Some(h)
+}
+
+priv fn endpoint(address: str) -> Option<std.sys.SocketAddr> {
+    if address.len() > 53 || address.contains("%") { return .None }
+    let a = std.sys.SocketAddr.parse(address) ?? { return .None }
+    if a.port() == 0 || a.scope_id() != 0 || a.text() != address { return .None }
+    .Some(a)
+}
+
+priv fn reason(mut s: ts3session.Session) -> str {
+    let .Some(line) = ts3session.take_event(mut s) else { return "Session ended unexpectedly" }
+    let terminal = std.json.decode<End>(line) ?? { return "Invalid session termination" }
+    if terminal.event != "disconnected" { return "Session ended unexpectedly" }
+    terminal.error
+}
+
+/// Run one generation on a dedicated helper thread. Never call on the UI
+/// thread. Obtain the pin from a trusted source, or pass wire.FIRST_USE and
+/// store the fingerprint reported as the prefix of the connected identity.
+pub fn run(connect: [u8], pin: str) -> Outcome needs {std.sys.Threads, std.sys.Env,std.sys.Fs,Helper, wire.Native, voice.Audio, voice.Opus, std.Unsafe, std.sys.Net, std.sys.Clock, std.os.Libc } {
+    provide { Timed } { run_with_wake(connect,pin) }
+}
+
+// A pipe adapter may opt into sleeping on input and UDP readiness.
+// Other users of run keep their original poll interval.
+pub service Wake { fn input_fd() -> i32 }
+priv layer Timed: Wake { fn input_fd() -> i32 { -1 } }
+pub fn run_with_wake(connect: [u8], pin: str) -> Outcome needs {std.sys.Threads, std.sys.Env,std.sys.Fs,Helper, Wake, wire.Native, voice.Audio, voice.Opus, std.Unsafe, std.sys.Net, std.sys.Clock, std.os.Libc } {
+    let .Some(h) = header(connect) else { return end(0,"Invalid connect request") }
+    let s = ts3session.new()
+    let g = h.session
+    if h.op != "connect" || !ts3session.helper(mut s,connect) { return end(g,"Invalid connect request") }
+    if ts3session.generation(s) != g { return end(g,reason(mut s)) }
+    let .Some(addr) = endpoint(ts3session.address(s)) else {
+        return end(g,"Enter a numeric IP address and port")
+    }
+    if pin != wire.FIRST_USE && (pin.len() != 64 || !std.enc.is_lower_hex(pin)) {
+        return end(g,"A 64-character lowercase server pin from the operator is required")
+    }
+    if Helper.cancelled() { return end(g,"") }
+    let trusted = pin.clone()
+    let retried = false
+    loop {
+        ts3session.tick(mut s,g,std.sys.Clock.now())
+        let c = wire.open(addr.ip().text(),addr.port(),trusted)
+        let result = serve(mut s,g,trusted,move c)
+        let error = result.error
+        let verified = result.pin
+        if verified.len() == 64 && error == "TeamSpeak error 1028" {
+            return password_required(g,verified)
+        }
+        if retried || verified.len() != 64 || !error.starts_with("Security level ") { return end(g,error) }
+        let target = std.num.parse_u64(error[15..error.len()]) ?? { return end(g,error) }
+        let problem = improve(g,target)
+        if !problem.is_empty() || Helper.cancelled() { return end(g,problem) }
+        // No membership or user command preceded this explicit refusal.
+        // Retry only once, against the same authenticated server.
+        trusted = verified
+        retried = true
+        s = ts3session.new()
+        if !ts3session.helper(mut s,connect) { return end(g,"Invalid connect request") }
+    }
+}
+
+@derive(std.Json) priv struct Challenge {
+    event: str = "disconnected", session: u64, error: str = "TeamSpeak error 1028", server: str
+}
+priv fn password_required(g: u64,verified: str) -> Outcome needs { Helper } {
+    let delivered = Helper.event(std.json.encode(Challenge {session:g,server:verified.clone()}))
+    Outcome {session:g,error:"TeamSpeak error 1028",terminal_delivered:delivered}
+}
+
+priv struct Attempt { error: str, pin: str }
+priv fn serve(mut s: ts3session.Session, g: u64, pin: str, move c: wire.Connection) -> Attempt
+    needs {std.sys.Threads, Helper, Wake, wire.Native, voice.Audio, voice.Opus, std.Unsafe, std.sys.Net, std.sys.Clock, std.os.Libc } {
+    let error = drive(mut s,g,pin,mut c)
+    let verified = wire.server_pin(c)
+    ts3session.cancel(mut s,g)
+    wire.close(mut c)
+    wire.release(move c)
+    Attempt {error,pin:verified}
+}

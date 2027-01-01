@@ -1,0 +1,201 @@
+namespace sonora
+// Keep the hit map and the canvas at the destination. Each track samples
+// the last submitted pixels once, so reversing a highlight starts exactly
+// where the pointer left it. The shared clock sleeps when the list empties.
+const FRAME_READY:u64 = 0x8007
+@derive(Copy) struct Tween {
+    box:Area, rtl:bool = false, start:u64 = 0, span:u64, part:i32 = 256,
+    saved:u64 = 0, kind:i32 = 0, distance:i32 = 0, paper:u32 = 0
+}
+priv fn release_tracks(tracks:[Tween]) needs {Native} {
+    for v in tracks {if v.saved != 0 {Native.free_text(v.saved)}}
+}
+priv fn overlaps(x:Area,y:Area) -> bool {
+    x.x < y.x+y.w && y.x < x.x+x.w && x.y < y.y+y.h && y.y < x.y+x.h
+}
+priv fn tween(mut c:Canvas,logical:Area,ms:u64,kind:i32,distance:i32,base:u32) needs {Native} {
+    let b = screen_area(c,logical)
+    let paper = if c.lang.rtl && kind == KNOB {(b.w-base.to_i32()).to_u32()} else {base}
+    if b.w <= 0 || b.h <= 0 || b.x < 0 || b.y < 0 || b.x+b.w > c.width || b.y+b.h > c.height {return}
+    let travel = if c.lang.rtl && kind == KNOB {0-distance} else {distance}
+    let i = c.shm.tracks.len()
+    while i > 0 {
+        i -= 1
+        let v = c.shm.tracks[i]
+        if v.part != 0 && overlaps(v.box,b) {
+            if (v.kind == GROW || v.kind == PANEL_IN) && kind == CROSS {continue}
+            if kind == KNOB && v.kind == KNOB && b == v.box {travel += v.distance*v.part/256}
+            // Damage the old bounds even if the new effect is smaller.
+            c.shm.tracks[i].part = 0
+        }
+    }
+    if ms > 0 {c.shm.tracks.push(Tween {box:b,rtl:c.lang.rtl,span:ms*1000000,kind,distance:travel,paper})}
+}
+priv fn prepare_tracks(mut tracks:Vec<Tween>,old:u64,width:i32,mut areas:Vec<Area>) needs {Native} {
+    for i in 0..tracks.len() {
+        let v = tracks[i]
+        let b = v.box
+        areas.push(b)
+        if v.part == 0 || v.saved != 0 || v.kind >= RISE {continue}
+        let row = 4*b.w.to_u64()
+        let saved = Native.allocate(row*b.h.to_u64())
+        if saved == 0 {continue}
+        tracks[i].saved = saved
+        for y in 0..b.h.to_u64() {
+            let at = (b.y.to_u64()+y)*width.to_u64()+b.x.to_u64()
+            let _ = Native.copy_raw(saved+y*row,old+4*at,row)
+        }
+    }
+}
+const CROSS:i32 = 0
+const GROW:i32 = 1
+const SHRINK:i32 = 2
+const UNFOLD:i32 = 3
+const FOLD:i32 = 4
+const PANEL_IN:i32 = 5
+const PANEL_OUT:i32 = 6
+const RISE:i32 = 7
+const SHAKE:i32 = 8
+const POP:i32 = 9
+const CONTENT:i32 = 13
+
+// Compose from the two endpoints, never by re-scaling a previous tick.
+// Shrinking uses the saved foreground over the new, already painted base.
+priv fn scale_picture(source:u64,out:u64,w:i32,h:i32,pitch:i32,x:i32,y:i32,dw:i32,dh:i32,alpha:i32) needs {Native} {
+    if source == 0 {return}
+    defer Native.destroy_surface(source)
+    let target = Native.wrap_dest(w,h,0x16161804,out,pitch*4)
+    if target == 0 {return}
+    defer Native.destroy_surface(target)
+    let _ = Native.surface_mode(source,1) && Native.surface_alpha(source,std.num.clamp(alpha,1,255).to_u8()) &&
+        Native.scale_into(source,0,target,[x,y,dw,dh],1)
+}
+priv fn paint_tracks(tracks:[Tween],pixels:[u32],out:u64,width:i32) needs {Native,std.Unsafe} {
+    for v in tracks {
+        if v.part == 0 {continue}
+        let b = v.box
+        let at = (b.y*width+b.x).to_u64()
+        let dst = out+4*at
+        let p = v.part
+        let stride = width.to_u64()
+        let n = b.w.to_u64()
+        if v.kind < RISE && v.saved == 0 {continue}
+        if v.kind == CROSS {
+            between(v.saved,b.w,pixels[at..pixels.len()],dst,width,b.w,b.h,256-p)
+        } else if v.kind == RISE || v.kind == SHAKE {
+            let dy = if v.kind == RISE {least(b.h-1,(v.distance*p+128)/256)} else {0i32}
+            let dx = if v.kind == SHAKE {if p > 144 {-3i32} else if p > 60 {3} else if p > 12 {-1} else {0}} else {0i32}
+            for y in 0..b.h.to_u64() {
+                let row = dst+4*y*stride
+                let _ = Native.solid(row,v.paper,n)
+                if dx != 0 && b.w > 3 {
+                    let i = at+y*stride+most(0,0-dx).to_u64()
+                    let count = n-most(dx,0-dx).to_u64()
+                    let _ = Native.copy_pixels(row+4*most(0,dx).to_u64(),pixels[i..i+count],4*count)
+                }
+            }
+            if dx == 0 {
+                let _ = blit_frame(pixels[at..pixels.len()],dst+4*stride*dy.to_u64(),width,b.w,b.h-dy,255-p/3)
+            }
+        } else if v.kind == CONTENT {
+            let dx = least(b.w-1,(v.distance*p+128)/256).to_u64()
+            for y in 0..b.h.to_u64() {
+                let i = at+y*stride
+                let row = out+4*i
+                if v.rtl {
+                    let _ = Native.copy_pixels(row,pixels[i+dx..i+n],4*(n-dx))
+                    let _ = Native.solid(row+4*(n-dx),pixels[i+n-1],dx)
+                } else {
+                    let _ = Native.solid(row,pixels[i],dx)
+                    let _ = Native.copy_pixels(row+4*dx,pixels[i..i+n-dx],4*(n-dx))
+                }
+            }
+        } else if v.kind == KNOB {
+            // Translate the thumb and extend the constant parts of the
+            // track. At either end, sample only the available side.
+            let r = b.h/2
+            let x = v.paper.to_i32()
+            let delta = v.distance*p/256
+            delta = std.num.clamp(delta,r-x,b.w-r-x)
+            let left = x-r+delta
+            let right = x+r+delta
+            for y in 0..b.h.to_u64() {
+                let row = dst+4*y*stride
+                let base = at+y*stride
+                let _ = Native.copy_pixels(row+4*left.to_u64(),pixels[base+(x-r).to_u64()..base+(x+r).to_u64()],8*r.to_u64())
+                if delta > 0 {let _ = Native.solid(row+4*(x-r).to_u64(),pixels[base+most(0,x-r-1).to_u64()],delta.to_u64())}
+                if delta < 0 {let _ = Native.solid(row+4*right.to_u64(),pixels[base+least(b.w-1,x+r).to_u64()],(0-delta).to_u64())}
+            }
+        } else if v.kind == FOLD || v.kind == UNFOLD {
+            // Slide the following rows with the fold. The strip exposed
+            // above them grows into the newly inserted row.
+            let step = least(b.h,v.distance)
+            let hidden = (step*p+128)/256
+            let visible = step-hidden
+            for y in 0i32..b.h {
+                let row = dst+y.to_u64()*stride*4
+                if v.kind == FOLD && y < hidden {
+                    let _ = Native.copy_raw(row,v.saved+(y+visible).to_u64()*n*4,4*n)
+                } else if v.kind == UNFOLD && y >= visible {
+                    let _ = Native.copy_raw(row,v.saved+(y-visible).to_u64()*n*4,4*n)
+                } else {
+                    let src = if v.kind == FOLD {y-hidden} else {y+hidden}
+                    let i = at+src.to_u64()*stride
+                    let _ = Native.copy_pixels(row,pixels[i..i+n],4*n)
+                }
+            }
+        } else if v.kind == PANEL_IN || v.kind == PANEL_OUT {
+            let closing = v.kind == PANEL_OUT
+            let dx = least(b.w-1,(v.distance*(if closing {256-p} else {p})+128)/256)
+            let x = dx.to_u64()
+            if !closing {
+                let edge = if v.rtl {n-x} else {0u64}
+                for y in 0..b.h.to_u64() {let _ = Native.copy_raw(dst+(y*stride+edge)*4,v.saved+(y*n+edge)*4,x*4)}
+            }
+            let start = at+if closing != v.rtl {x} else {0u64}
+            between(v.saved+if closing != v.rtl {0u64} else {4*x},b.w,pixels[start..pixels.len()],dst+if v.rtl {0u64} else {x*4},width,b.w-dx,b.h,256-p)
+        } else {
+            let closing = v.kind == SHRINK
+            let pop = v.kind == POP
+            let amount = if closing {256-p} else {p}
+            let shrink = if pop {6i32} else {40i32}
+            let dw = least(b.w-1,(b.w*amount+128*shrink)/(256*shrink))
+            let dh = least(b.h-1,(b.h*amount+128*shrink)/(256*shrink))
+            if !closing {
+                for y in 0..b.h.to_u64() {
+                    let row = dst+y*stride*4
+                    if pop {let _ = Native.solid(row,v.paper,n)}
+                    else {let _ = Native.copy_raw(row,v.saved+y*n*4,n*4)}
+                }
+            }
+            let source = if closing {Native.wrap_dest(b.w,b.h,0x16161804,v.saved,b.w*4)}
+                else {Native.wrap_source(b.w,b.h,0x16161804,pixels[at..pixels.len()],width*4)}
+            scale_picture(source,dst,b.w,b.h,width,if pop {dw/2} else if ((v.distance&1) != 0) != v.rtl {dw} else {0},
+                if pop {dh/2} else if (v.distance&2) != 0 {dh} else {0},b.w-dw,b.h-dh,if pop {255} else {256-amount})
+        }
+    }
+}
+priv fn step_tracks(mut w:SharedWindow,t:u64) -> bool {
+    let running = false
+    for i in 0..w.tracks.len() {
+        let v = w.tracks[i]
+        if v.part == 0 {continue}
+        let p = if v.start == 0 {256i32} else {remaining(t,v.start,v.span)}
+        if v.kind == CONTENT && v.distance*p < 128 {w.tracks[i].part = 0;continue}
+        let from = if v.kind == GROW {206i32} else {248i32}
+        w.tracks[i].part = if p <= 3 {0} else {p*from/256}
+        if w.tracks[i].part > 0 {running = true}
+    }
+    running
+}
+priv fn settle_tracks(mut w:SharedWindow,t:u64) needs {Native} {
+    let i = w.tracks.len()
+    while i > 0 {
+        i -= 1
+        let v = w.tracks[i]
+        if v.part == 0 {
+            if v.saved != 0 {Native.free_text(v.saved)}
+            let _ = w.tracks.remove(i) ?? {break}
+        } else if v.start == 0 {w.tracks[i].start = t}
+    }
+}

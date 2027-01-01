@@ -1,0 +1,88 @@
+namespace sonora
+
+// Linux x86_64 ABI. Opaque foreign handles stay within this process.
+shareable extern service Changes {
+    fn destroy_cue(stream: u64) = "SDL_DestroyAudioStream";
+    fn ready(fd: i32,@ptr mut events: [u32],count: i32,wait: i32) -> i32 = "epoll_wait";
+    fn target(path: std.ffi.CStr,mut buf: [u8]) -> i64 = "readlink";
+    fn ticks() -> u64 = "SDL_GetTicks";
+    fn post_event(@ptr mut ev: [u64]) -> bool = "SDL_PushEvent";
+    fn monitor(flags: i32) -> i32 = "inotify_init1";
+    fn watch(fd: i32,path: std.ffi.CStr,mask: u32) -> i32 = "inotify_add_watch";
+    fn wake(init: u32,flags: i32) -> i32 = "eventfd";
+    fn signal(fd: i32,buf: [u8]) -> i64 = "write";
+    fn drain(fd: i32,mut buf: [u8]) -> i64 = "read";
+    fn listen(@ptr mut set: [i32],n: u64,wait: i32) -> i32 = "poll";
+    fn close_fd(fd: i32) -> i32 = "close";
+}
+priv fn paths() -> Paths needs { std.sys.Env } {
+    let home = std.os.env("HOME") ?? ""
+    let state = std.os.env("XDG_STATE_HOME") ?? ""
+    let config = std.os.env("XDG_CONFIG_HOME") ?? ""
+    let base = if home.starts_with("/") { "$home/.local/state" } else { "" }
+    let suffix = "/omarchy/current/theme/colors.toml"
+    let primary = if base.is_empty() { "" } else { "$base$suffix" }
+    let backend = std.os.env("GSETTINGS_BACKEND") ?? ""
+    Paths { legacy:if home.starts_with("/") {"$home/.config$suffix"} else {""},
+            hypr:!(std.os.env("HYPRLAND_INSTANCE_SIGNATURE") ?? "").is_empty(),
+            plasma:plasma_session(std.os.env("XDG_CURRENT_DESKTOP") ?? "",std.os.env("KDE_FULL_SESSION") ?? ""),
+            x11:(std.os.env("XDG_SESSION_TYPE") ?? "") == "x11", keyfile:backend == "keyfile",installed:"$home/.config",primary:primary.clone(),alternate:if state.starts_with("/") { "$state$suffix" } else {primary},
+            config:if config.starts_with("/") {config} else {"$home/.config"} }
+}
+priv fn run_window(mut a: App,mut c: Canvas,win: u64,listener: i32,helper: str) -> u8 needs { SessionSocket,JPEG,Vault,LocalDB,std.os.Libc, Chime,ShortcutBus,Settings,std.sys.Threads,Changes,Native,Child,std.Unsafe,Unicode,std.sys.Stdio,std.sys.Fs,std.sys.Env } {
+    // Ask SDL for its native XImage before the first window surface.
+    // It can use MIT-SHM locally and fall back to XPutImage remotely.
+    if a.x11 {c.x11_surface = Native.hint(c"SDL_FRAMEBUFFER_ACCELERATION",c"0")}
+    c.shm = shared_window(win)
+    defer close_shared(c.shm)
+    let stop = Changes.wake(0,0x80800)
+    if stop < 0 { return pipe_events(mut a,mut c,win,listener,helper) }
+    let confirm = Changes.wake(0,0x80800)
+    if confirm < 0 { let _ = Changes.close_fd(stop); return pipe_events(mut a,mut c,win,listener,helper) }
+    let task = Watch {paths:paths(),stop,confirm}
+    let result = std.sys.Thread.spawn(task,std.sys.Thread.Options {},follow)
+    match result {
+        .Ok(thread) => {
+            c.appearance.confirm = confirm
+            let code = pipe_events(mut a,mut c,win,listener,helper)
+            let _ = Changes.signal(stop,[1u8,0,0,0,0,0,0,0])
+            let _ = std.sys.Thread.join(move thread)
+            let _ = Changes.close_fd(stop)
+            let _ = Changes.close_fd(confirm)
+            code
+        },
+        .Err(_) => { let _ = Changes.close_fd(confirm); let _ = Changes.close_fd(stop); pipe_events(mut a,mut c,win,listener,helper) }
+    }
+}
+
+priv fn reduced_motion(gio: u64,p: Paths) -> bool needs {Native,Settings,std.sys.Fs} {
+    if p.plasma {
+        let factor = plasma_key(preferences("${p.config}/kdeglobals"),"[KDE]","AnimationDurationFactor")
+        return factor == "0" || factor == "0.0"
+    }
+    if p.keyfile {return plasma_key(preferences("${p.config}/glib-2.0/settings/keyfile"),"[org/gnome/desktop/interface]","enable-animations") == "false"}
+    if gio == 0 {return false}
+    let source = Native.symbol(gio,c"g_settings_schema_source_get_default")
+    let lookup = Native.symbol(gio,c"g_settings_schema_source_lookup")
+    let has = Native.symbol(gio,c"g_settings_schema_has_key")
+    let open = Native.symbol(gio,c"g_settings_new_full")
+    let read = Native.symbol(gio,c"g_settings_get_boolean")
+    let close = Native.symbol(gio,c"g_object_unref")
+    let free_schema = Native.symbol(gio,c"g_settings_schema_unref")
+    for f in [source,lookup,has,open,read,close,free_schema] {if f == 0 {return false}}
+    let src = Settings.gio_source(source)
+    if src == 0 {return false}
+    let schema = Settings.gio_lookup(lookup,src,c"org.gnome.desktop.interface",1)
+    if schema == 0 {return false}
+    defer Settings.gio_drop(free_schema,schema)
+    if Settings.gio_has(has,schema,c"enable-animations") == 0 {return false}
+    let settings = Settings.gio_open(open,schema,0,0)
+    if settings == 0 {return false}
+    defer Settings.gio_drop(close,settings)
+    Settings.animations(read,settings,c"enable-animations") == 0
+}
+
+
+priv fn schedule_theme_check(fd: i32) needs {Native} {let _ = Native.confirm(fd,1)}
+priv fn activation_token() -> str needs {std.sys.Env} {std.os.env("XDG_ACTIVATION_TOKEN") ?? ""}
+priv fn on_hyprland() -> bool needs {std.sys.Env} {hypr_session(std.os.env("XDG_CURRENT_DESKTOP") ?? "")}

@@ -1,0 +1,143 @@
+namespace sonora
+priv fn reminder_date(t: u64) -> str needs {Native} {
+    let v = [0i32;9]
+    if t > 9223372036 || !Native.local_time(t.to_i64()*1000000000,mut v,true) {return ""}
+    "${v[0]}-${two_digits(v[1])}-${two_digits(v[2])}"
+}
+priv fn local_reminder(l:Language,t:u64) -> str needs {Native} {
+    "${local_date(l,reminder_date(t))} ${local_digits(l,stamp(t))}"
+}
+priv fn reminder_label(t: u64) -> str needs {Native} {
+    "${reminder_date(t)} ${stamp(t)}"
+}
+// Resolve the typed local calendar minute through the desktop timezone.
+// Round trip to reject skipped minutes at the spring clock change.
+priv fn reminder_time(text: str) -> u64 needs {Native} {
+    if text.len() != 16 || !std.bytes.is_ascii(text) {return 0}
+    let y = std.num.parse_u64(text[0..4]) ?? {return 0}
+    if y < 1971 || y > 2261 {return 0}
+    let m = std.num.parse_u64(text[5..7]) ?? {return 0}
+    let d = std.num.parse_u64(text[8..10]) ?? {return 0}
+    let hh = std.num.parse_u64(text[11..13]) ?? {return 0}
+    let mm = std.num.parse_u64(text[14..16]) ?? {return 0}
+    let target = ((((y*100+m)*100+d)*100+hh)*100+mm)
+    let low = 0u64
+    let high = 9223372036u64
+    while low+1 < high {
+        let t = (high+low)/2
+        let v = [0i32;9]
+        if !Native.local_time(t.to_i64()*1000000000,mut v,true) {return 0}
+        let date = (((v[0].to_u64()*100+v[1].to_u64())*100+v[2].to_u64())*100+v[3].to_u64())*100+v[4].to_u64()
+        if date < target {low = t} else {high = t}
+    }
+    if reminder_label(high) == text {high} else {0}
+}
+priv fn custom_minute(text: str,t: u64) -> u64 needs {Native} {
+    if text.len() != 5 {return reminder_time(text)}
+    let due = reminder_time("${reminder_date(t)} $text")
+    if due > t {return due}
+    reminder_time("${reminder_date(next_date(t))} $text")
+}
+priv fn reminder_close(a: App) -> Area {
+    let b = reminder_box(a)
+    sheet_close(sizes(a),b)
+}
+priv fn reminder_tomorrow(t: u64) -> u64 needs {Native} {
+    reminder_time("${reminder_date(next_date(t))} 09:00")
+}
+priv fn editing_alarm(a: App) -> bool {
+    if a.deck.reminders.rows.is_empty() {return false}
+    let i = viewed_post(a,a.messages.start.number) ?? {return false}
+    post_reminder(a,displayed_post(a.chat,i)).is_some()
+}
+priv fn reminder_box(a: App) -> Area {
+    let s = sizes(a)
+    let w = least(a.width-2*s.gutter,s.dialog)
+    let h = 2*s.dialog_pad+s.heading+4*s.menu_row+s.field+2*s.line+s.button+3*s.block+s.gap
+    area((a.width-w)/2,(a.height-h)/2,w,h)
+}
+priv fn reminder_button(a: App,i: i32) -> Area {
+    let s = sizes(a)
+    let b = inset(reminder_box(a),s.dialog_pad)
+    let y = b.y+s.heading+s.block
+    if i < 3 {return area(b.x,y+i*s.menu_row,b.w,s.menu_row)}
+    if i == 6 {return area(b.x,y+3*s.menu_row,b.w,s.menu_row)}
+    if i == 5 {return area(b.x,b.y+b.h-s.button,least(s.primary,(b.w-2*s.gap)/3),s.button)}
+    if i == 3 {return area(b.x,y+4*s.menu_row+s.block,b.w,s.field)}
+    let button = sheet_action(s,b,i == 4)
+    if b.w < 3*s.primary+2*s.gap {
+        button.w = (b.w-2*s.gap)/3
+        button.x = b.x+b.w-button.w-if i == 4 {0} else {button.w+s.gap}
+    }
+    button
+}
+priv fn reminder_pick(mut a: App,i: i32) needs {Native} {
+    if i == 7 {close_message(mut a);return}
+    let t = quiet_clock()
+    a.guard.focus = i
+    if i == 3 {return}
+    let due = match i {
+        0 => t+600,1 => t+3600,2 => reminder_time("${reminder_date(t)} 18:00"),6 => reminder_tomorrow(t),5 => 0u64,
+        _ => custom_minute(a.deck.reminders.text.trim().clone(),t)
+    }
+    if i != 5 && due <= t {
+        a.deck.reminders.error = if i == 2 {"18:00 has passed. Choose another time."} else {"Use HH:MM or a future YYYY-MM-DD HH:MM."}
+        if i >= 3 {a.guard.focus = 3}
+        return
+    }
+    let j = viewed_post(a,a.messages.start.number) ?? {close_message(mut a);return}
+    let p: view Post = displayed_post(a.chat,j)
+    let item = kept_post(p) ?? {close_message(mut a);return}
+    let r = reminder_for(p,item)
+    change_reminder(mut a,r,due)
+    a.deck.reminders.text = ""
+    close_message(mut a)
+}
+priv fn reminder_key(mut a: App,key: str,shift: bool) needs {Native} {
+    if key == "Escape" {close_message(mut a)}
+    else if key == "Return" {reminder_pick(mut a,if a.guard.focus == 3 {4} else {a.guard.focus})}
+    else if key == "Up" || key == "Down" || key == "Tab" {
+        let order = [0i32,1,2,6,3,7,4,5]
+        let n = if editing_alarm(a) {8u64} else {7}
+        let current = for j in 0..n {if order[j] == a.guard.focus {break j}} else {0u64}
+        a.guard.focus = order[(current+if key == "Up" || shift {n-1} else {1u64})%n]
+    }
+}
+priv fn reminder_click(mut a: App,x: i32,y: i32) needs {Native} {
+    if reminder_close(a).has(x,y) || !reminder_box(a).has(x,y) {if !keep_message_edit(mut a) {close_message(mut a)};return}
+    for i in 0i32..8 {if i == 5 && !editing_alarm(a) {continue};if reminder_button(a,i).has(x,y) {reminder_pick(mut a,i);return}}
+}
+priv fn draw_reminder(mut c: Canvas,a: App) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    let t = c.theme
+    let b = reminder_box(a)
+    let x = b.x+s.dialog_pad
+    let w = b.w-2*s.dialog_pad
+    ui_veil(mut c)
+    ui_dialog(mut c,b)
+    ui_icon(mut c,reminder_close(a),"close",tr(c.lang,"Close · Esc"),"",false)
+    let edit = editing_alarm(a)
+    ui_text(mut c,area(x,b.y+s.dialog_pad,w,s.heading),if edit {tr(c.lang,"Change time")} else {tr(c.lang,"Remind me")},s.title,true,t.ink,false)
+    if edit {ui_button(mut c,reminder_button(a,5),tr(c.lang,"Remove"),"danger",a.guard.focus == 5)}
+    for i in [0i32,1,2,6] {
+        let label = match i {0 => tr(c.lang,"In 10 minutes"),1 => tr(c.lang,"In 1 hour"),2 => tr(c.lang,"This evening · 18:00"),_ => tr(c.lang,"Tomorrow · 09:00")}
+        let row = reminder_button(a,i)
+        ui_row(mut c,row,t.floating,false,a.guard.focus == i)
+        ui_text(mut c,area(x+s.gap,row.y,w-s.gap,row.h),label,s.body,false,t.ink,false)
+    }
+    let field = reminder_button(a,3)
+    let active = a.guard.focus == 3
+    ui_field(mut c,field,active,!a.deck.reminders.error.is_empty(),true)
+    let inner = inset(field,s.gap)
+    let hint = tr(c.lang,"HH:MM or YYYY-MM-DD HH:MM")
+    if active {short_field(mut c,a,inner,"reminder",a.deck.reminders.text,hint)}
+    else {ui_text(mut c,inner,if a.deck.reminders.text.is_empty() {hint.clone()} else {a.deck.reminders.text.clone()},s.body,false,t.dim,false)}
+    ui_button(mut c,reminder_button(a,7),tr(c.lang,"Cancel"),"",a.guard.focus == 7)
+    ui_button(mut c,reminder_button(a,4),tr(c.lang,"Set"),"primary",a.guard.focus == 4)
+    let y = field.y+field.h+s.gap
+    let msg = a.deck.reminders.error.clone()
+    let due = custom_minute(a.deck.reminders.text.trim().clone(),quiet_clock())
+    let preview = if due > 0 {phrase(c.lang,"Local time · {reminder_label}",["reminder_label",local_reminder(c.lang,due)])} else {tr(c.lang,"A time alone sets the next occurrence.")}
+    ui_text(mut c,area(x,y,w,s.line),if msg.is_empty() {preview.clone()} else {msg.clone()},s.small,false,if msg.is_empty() {t.dim} else {t.alert},false)
+    ui_text(mut c,area(x,y+s.line,w,s.line),tr(c.lang,"Only you see this."),s.small,false,t.dim,false)
+}

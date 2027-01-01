@@ -1,0 +1,86 @@
+namespace sonora
+// Only the visible roster and message headers participate. Different
+// names for one UID and repeated posts from one author are unambiguous.
+// Empty UIDs are invalid on input, so an empty value marks a collision.
+struct VisibleNames { first: Map<str,str> = Map.new<str,str>() }
+priv fn see_name(mut names: VisibleNames,name: str,uid: str) {
+    if name.is_empty() || uid.is_empty() {return}
+    if names.first.get_view(name) is .Some(prior) {
+        if prior != uid && !prior.is_empty() {names.first.insert(name.clone(),"")}
+    } else {names.first.insert(name.clone(),uid.clone())}
+}
+priv fn needs_code(names: VisibleNames,name: str) -> bool {
+    if names.first.get_view(name) is .Some(uid) {return uid.is_empty()}
+    false
+}
+// Message author text can change independently of the selected peer.
+// Only the live roster may label an active direct destination.
+priv fn direct_name(a: App) -> str {
+    if a.chat.kind != "direct" {return ""}
+    let i = a.d.people.get("1/${a.chat.target}") ?? {return a.chat.replies.get(a.chat.target) ?? ""}
+    a.d.entries[i].row.name.clone()
+}
+priv fn roster_names(a: App,p: Plan) -> VisibleNames {
+    let names = VisibleNames {}
+    if p.tree {
+        let start = chat_start(a)
+        for i in start..std.num.min(start+chat_capacity(a),live_rows(a)) {
+            let r: view Row = a.d.entries[a.d.roster_rows[i]].row
+            see_name(mut names,r.name,r.uid)
+        }
+    }
+    if (!p.stacked || !p.tree) && a.chat.kind == "direct" {
+        see_name(mut names,direct_name(a),a.chat.target)
+    }
+    if a.chat.teamspeak {
+        // Check the whole snapshot without walking hidden branches per frame.
+        for name in names.first.keys_view().to_vec() {
+            if needs_code(a.d.known_names,name) {names.first.insert(name.clone(),"")}
+        }
+    }
+    names
+}
+priv fn message_names(mut names: VisibleNames,h: Chat,lines: [LineRef]) {
+    for line in lines {
+        if !line.header {continue}
+        let post: view Post = displayed_post(h,line.index)
+        see_name(mut names,post.nickname,post.sender)
+    }
+}
+priv fn post_name(p: Post) -> str {
+    if p.nickname.is_empty() {p.author.clone()} else {p.nickname.clone()}
+}
+priv fn delivery_note(state: str) -> str {
+    if state == "Server accepted" {""} else {state.clone()}
+}
+priv fn post_heading(mut c: Canvas,b: Area,p: Post) needs {Native,std.Unsafe} {
+    let name = post_name(p)
+    let code = if needs_code(c.names,name) && !p.sender.is_empty() {badge(1,p.sender)} else {""}
+    let state = delivery_note(p.state)
+    // Keep status and identity independent of the width or direction
+    // of an untrusted nickname. Only the name may be abbreviated.
+    let x = b.x
+    let w = b.w
+    if !state.is_empty() {
+        let width = least(w/2,shape_text(c.fonts,state,true,true).width+2)
+        w -= width
+        review_text(mut c,Area {x:x+w,y:b.y,w:width,h:b.h},state,true,c.theme.warn)
+        w -= 8
+    }
+    if !code.is_empty() {
+        let width = least(w/2,shape_text(c.fonts,code,true,true).width+2)
+        review_text(mut c,Area {x,y:b.y,w:width,h:b.h},code,true,c.theme.accent)
+        x += width+6
+        w -= width+6
+    }
+    let text = room_label(c.fonts,name,true,w)
+    review_text(mut c,Area {x,y:b.y,w,h:b.h},text,true,c.theme.accent)
+}
+priv fn show_byte_count(n: u64) -> bool {n >= 922}
+priv fn composer_hint(c: Canvas,width: i32) -> str needs {Native,std.Unsafe} {
+    for hint in [tr(c.lang,"Enter   Send    Shift+Enter   New line    Ctrl+U   Review"),
+                 tr(c.lang,"Enter   Send    Shift+Enter   New line"),tr(c.lang,"Enter   Send")] {
+        if shape_text(c.fonts,hint,false,true).width <= width {return hint.clone()}
+    }
+    ""
+}

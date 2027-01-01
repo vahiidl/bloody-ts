@@ -1,0 +1,84 @@
+namespace sonora
+
+// Zero inherits the server choice, channel zero addresses the server.
+// A mute silences incoming events without changing any voice permissions.
+@derive(std.Json) struct AlertRule {
+    pin: str, channel: u64, mode: u8 = 0, muted: bool = false
+}
+
+priv fn alert_rule(a: App,id: u64) -> AlertRule {
+    for rule in a.alerts.prefs.rules {
+        if rule.pin == a.chat.pin && rule.channel == id {return rule.clone()}
+    }
+    AlertRule {pin:a.chat.pin.clone(),channel:id,mode:if id == 0 {2u8} else {0u8}}
+}
+
+priv fn store_rule(mut a: App,move value: AlertRule) {
+    if value.pin.len() != 64 || !std.enc.is_lower_hex(value.pin) {return}
+    let rules = std.mem.take(mut a.alerts.prefs.rules)
+    for i in 0..rules.len() {
+        if rules[i].pin == value.pin && rules[i].channel == value.channel {
+            let _ = rules.try_remove(i)
+            break
+        }
+    }
+    let initial = if value.channel == 0 {2u8} else {0u8}
+    if value.muted || value.mode != initial {
+        if rules.len() >= 512 {
+            a.alerts.prefs.rules = rules
+            a.alerts.full = true
+            return
+        }
+        rules.push(move value)
+    }
+    a.alerts.full = false
+    a.alerts.prefs.rules = rules
+    a.alerts.save = true
+}
+
+priv fn quiet(a: App,room: u64) -> bool {
+    quiet_on(a.alerts.prefs,a.chat.pin,room)
+}
+priv fn quiet_on(p: AlertPrefs,pin: str,room: u64) -> bool {
+    p.dnd || (!p.pauses.is_empty() && (paused(p,pin) || (room != 0 && paused(p,"$pin/$room"))))
+}
+
+priv fn notify_message(a: App,room: u64,personal: bool) -> bool {
+    if quiet(a,room) {return false}
+    let mode = alert_rule(a,room).mode
+    if mode == 0 {mode = alert_rule(a,0).mode}
+    mode == 1 || (mode == 2 && personal)
+}
+
+priv fn mode_name(value: u8) -> str {
+    match value {
+        1 => "All", 2 => "Mentions", 3 => "No alerts", _ => "Use server setting"
+    }
+}
+
+priv fn rule_channel(a: App) -> u64 {
+    if a.alerts.channel != 0 && a.d.rooms.contains("1/${a.alerts.channel}") {return a.alerts.channel}
+    a.chat.joined
+}
+
+priv fn choose_rule_channel(mut a: App,back: bool) {
+    let count = a.d.entries.len()
+    let pos = a.d.rooms.get("1/${rule_channel(a)}") ?? {return}
+    for _ in 0..count {
+        pos = if back {(pos+count-1)%count} else {(pos+1)%count}
+        if a.d.entries[pos].room == pos && room_spacer(a.d.entries[pos]) is .None {
+            a.alerts.channel = a.d.entries[pos].rid
+            break
+        }
+    }
+}
+
+priv fn change_rule(mut a: App,i: i32,back: bool) {
+    if i == 7 {choose_rule_channel(mut a,back);return}
+    let id = if i >= 8 {rule_channel(a)} else {0u64}
+    let rule = alert_rule(a,id)
+    let start = if id == 0 {1u8} else {0u8}
+    let n = 4u8-start
+    rule.mode = start+(rule.mode-start+if back {n-1} else {1})%n
+    store_rule(mut a,move rule)
+}

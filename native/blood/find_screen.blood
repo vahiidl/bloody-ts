@@ -1,0 +1,239 @@
+namespace sonora
+@derive(Copy) struct FindLayout {limit:i32 = 0,compact:bool = false,prompt:i32 = 0,box: Area,head: i32,row: i32,count: i32,start: u64}
+priv fn search_box(a:App) -> Area {
+    let s = sizes(a)
+    let wide = std.num.clamp((a.width-1200)/16,0,56)
+    let w = least(a.width-2*s.inset,(if a.compact {540} else {604})+wide)
+    let rows = 6+std.num.clamp((a.height-740)/220,0,3)
+    let base = search_header(a)+3*s.group+3*s.tight+rows*result_height(a)+3*message_height(a)
+    let h = least(a.height-2*s.inset,base)
+    area((a.width-w)/2,least((a.height-h)/2,most(48,(a.height-h)/4)),w,h)
+}
+priv fn search_header(a:App) -> i32 {
+    let s = sizes(a)
+    most(s.header,a.metrics.line+2*s.gap)+s.small_button+2*s.gap
+}
+priv fn result_height(a:App) -> i32 {most(sizes(a).row,a.metrics.line+2*sizes(a).tight)}
+priv fn message_height(a:App) -> i32 {3*most(sizes(a).line,a.metrics.line)+2*sizes(a).tight}
+// Reserve both headings even while the message scan is pending. The same
+// row budget drives keyboard paging, the draggable thumb and hit testing.
+priv fn preview_space(a:App) -> i32 {
+    let s = sizes(a)
+    search_box(a).h-search_header(a)-3*s.group-3*s.tight
+}
+priv fn preview_rows(a:App) -> u64 {
+    most(3,(preview_space(a)-3*message_height(a))/result_height(a)).to_u64()
+}
+priv fn preview_capacity(a:App,n:u64) -> u64 {
+    let space = preview_space(a)-most(1,n.to_i32())*result_height(a)
+    // Keep a second page available without forcing a switch to Messages.
+    (most(3,space/message_height(a))+3).to_u64()
+}
+priv fn preview_first(a:App,end:i32) -> i32 {
+    let names = least(end,a.finder.preview.to_i32())
+    let posts = end-names
+    let row = result_height(a)
+    let h = message_height(a)
+    let space = preview_space(a)-if names == 0 {row} else {0}
+    if posts*h > space {
+        let room = if names == 0 {space} else {space+sizes(a).group+2*sizes(a).tight}
+        return most(names,end-most(1,room/h))
+    }
+    most(0,names-(space-posts*h)/row)
+}
+priv fn find_layout(a: App) -> FindLayout {
+    let s = sizes(a)
+    let box = search_box(a)
+    let row = result_height(a)
+    let head = search_header(a)+s.group
+    let cap = most(1,(box.h-head-s.group-3*s.tight)/row)
+    let n = a.finder.results.len().to_i32()
+    let limit = if previewing(a) {preview_first(a,n)} else {most(0,n-cap)}
+    let start = least(a.finder.first,limit).to_u64()
+    let count = least(cap,n)
+    if previewing(a) {
+        let names = most(0,a.finder.preview.to_i32()-start.to_i32())
+        let space = preview_space(a)
+        let used = if a.finder.preview == 0 {row} else if names == 0 {0-s.group-2*s.tight} else {names*row}
+        let visible = if used > space {space/row} else {names+(space-used)/message_height(a)}
+        count = least(most(1,visible),n-start.to_i32())
+    }
+    let prompt = if a.finder.results.is_empty() && !previewing(a) {box.h-head-s.group-s.gap} else {0}
+    FindLayout {compact:a.compact,box,head,row,count,start,prompt,limit}
+}
+priv fn find_row(l: FindLayout,i: u64) -> Area {
+    let s = density(l.compact)
+    list_box(s,area(l.box.x+s.pad,l.box.y+l.head+l.prompt+s.tight+i.to_i32()*l.row,l.box.w-2*s.pad,l.row))
+}
+priv fn switch_button(a: App,accept: bool) -> Area {
+    let b = find_layout(a).box
+    let s = sizes(a)
+    let w = (b.w-3*s.gap)/2
+    area(b.x+s.gap+if accept {w+s.gap} else {0},b.y+2*most(s.line,a.metrics.line)+3*s.gap,w,s.button)
+}
+priv fn find_click(mut a: App,x: i32,y: i32,time: u64) needs {Native} {
+    if !find_ready(a) {return}
+    if inbox_active(a) {inbox_click(mut a,x,y);return}
+    if !search_window(a) {library_click(mut a,x,y);return}
+    let l = find_layout(a)
+    if !a.finder.confirm.is_empty() {
+        if switch_button(a,true).has(x,y) {a.guard.focus = 1;find_accept(mut a,a.finder.selected,false,time)}
+        else {find_cancel_switch(mut a)}
+        return
+    }
+    if !l.box.has(x,y) {find_close(mut a);return}
+    a.finder.tag_focus = false
+    for hit in a.finder.messages.view.buttons {
+        if !hit.box.has(x,y) {continue}
+        let cmd = hit.cmd.clone()
+        let i = hit.index
+        if cmd == "tag" {search_tab(mut a,i)}
+        else if cmd == "result" {search_activate(mut a,i,false,time)}
+        else if cmd == "detail" && previewing(a) {
+            search_activate(mut a,a.finder.preview+i,false,time)
+        } else {library_command(mut a,cmd,i)}
+        return
+    }
+}
+priv fn find_result(mut c: Canvas,a: App,b: Area,hit: u64,focus: bool) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    let t = c.theme
+    ui_row(mut c,b,t.floating,focus,false)
+    let x = b.x+s.row_pad
+    let y = b.y+(b.h-s.icon)/2
+    let title = ""
+    let note = ""
+    if hit >= FIND_THREAD {
+        let v: view Thread = a.finder.threads[hit-FIND_THREAD]
+        title = thread_name(a,v)
+        note = if a.chat.live.contains(v.key) {tr(c.lang,"Private messages")} else if a.chat.partial_roster || a.chat.follow.selected {tr(c.lang,"Private · Not visible")} else {tr(c.lang,"Private · Offline")}
+        picture(mut c,area(x,b.y+(b.h-s.avatar)/2,s.avatar,s.avatar),title,false,false,t.floating,person_tint(a,v.uid,title))
+    } else if hit >= FIND_SERVER {
+        let v: view FindServer = a.finder.servers[hit-FIND_SERVER]
+        title = v.title.clone()
+        note = if background_open(a,v.address) || (a.chat.connected && a.chat.address == v.address && hit-FIND_SERVER == saved_index(a.chat,v.address)) {tr(c.lang,"Connected")} else {v.address.clone()}
+        let icon = area(x,b.y+(b.h-s.avatar)/2,s.avatar,s.avatar)
+        if !draw_server_icon(mut c,icon,v.pin,t.dim) {icon_at(mut c,"server",x,y,s.icon.to_u64(),t.dim)}
+    } else {
+        let e: view Entry = a.d.entries[hit]
+        title = e.row.name.clone()
+        if e.row.uid.is_empty() {
+            note = if !e.row.roster_known {roster_label(a.chat,e.rid)} else if e.row.path.is_empty() {counted(c.lang,e.row.count,"{count} person","{count} people")} else {e.row.path.clone()}
+            icon_at(mut c,"volume",x,y,s.icon.to_u64(),t.dim)
+        } else {
+            if needs_code(a.d.known_names,title) {title = actor(1,e.row.uid,title)}
+            note = phrase(c.lang,"in {room}",["room",clean_name(a.d.entries[e.room].row.name)])
+            picture(mut c,area(x,b.y+(b.h-s.avatar)/2,s.avatar,s.avatar),e.row.name,e.row.talking,false,t.floating,e.tint)
+        }
+    }
+    let left = x+s.indent
+    let width = b.x+b.w-left-s.row_pad
+    let name = width*55/100
+    aligned_label(mut c,area(left,b.y,name,b.h),title,s.body,false,t.ink,false,false,true)
+    aligned_label(mut c,area(left+name+s.gap,b.y,width-name-s.gap,b.h),note,s.small,false,t.dim,false,true,true)
+}
+priv fn find_field(mut c: Canvas,a: App,b: Area,hint: str) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    icon_at(mut c,"search",b.x,b.y+(b.h-s.icon)/2,s.icon.to_u64(),c.theme.dim)
+    let h = most(30,a.metrics.line+2*s.tight)
+    let clear = if a.finder.query.is_empty() {0i32} else {s.icon_button}
+    if clear != 0 {
+        c.ui.clear = area(b.x+b.w-clear,b.y+(b.h-clear)/2,clear,clear)
+        ui_icon(mut c,c.ui.clear,"close",tr(c.lang,"Clear search"),"",false)
+    }
+    composer_text(mut c,area(b.x+s.icon,b.y+(b.h-h)/2,b.w-s.icon-clear,h),a.editor,a.finder.query,a.focused,a.chat.preedit,hint)
+}
+priv fn find_screen(mut c: Canvas,a: App) needs {Native,std.Unsafe} {
+    if a.finder.messages.page == "recent" {recent_screen(mut c,a);return}
+    if inbox_active(a) {inbox_screen(mut c,a);return}
+    let s = sizes(a)
+    let t = c.theme
+    let l = find_layout(a)
+    let b = l.box
+    let x = b.x+s.pad
+    let width = b.w-2*s.pad
+    c.library_view = LibraryView {box:b}
+    let backup = b
+    backup.h = least(a.height-b.y,most(b.h,switch_button(a,true).y+s.button+s.gap-b.y))
+    if search_window(a) && a.finder.confirm.is_empty() {save_search_corners(mut c,b,s.rail_radius)}
+    else {save_backdrop(mut c,backup)}
+    if !a.finder.confirm.is_empty() {
+        let yes = switch_button(a,true)
+        b.h = yes.y+yes.h+s.gap-b.y
+        ui_dialog(mut c,b)
+        let h = most(s.line,a.metrics.line)
+        ui_text(mut c,area(x,b.y+s.gap,width,h),tr(c.lang,"Connect and move voice to"),s.body,true,t.ink,false)
+        ui_text(mut c,area(x,b.y+s.gap+h,width,h),a.finder.confirm,s.body,false,t.dim,false)
+        ui_button(mut c,switch_button(a,false),tr(c.lang,"Cancel"),"",a.guard.focus == 0)
+        ui_button(mut c,yes,tr(c.lang,"Connect"),"primary",a.guard.focus == 1)
+        return
+    }
+    let head = search_header(a)
+    let bottom = c.clip_bottom
+    if c.backdrop.retained {c.clip_bottom = b.y+head}
+    ui_dialog(mut c,b)
+    c.clip_bottom = bottom
+    let h = head-s.small_button-2*s.gap
+    let close = area(x+width-s.icon_button,b.y+(h-s.icon_button)/2,s.icon_button,s.icon_button)
+    if hot(mut c,close,tr(c.lang,"Close search")) {fill(mut c,close,s.radius,row_color(t,false,true,c.ui.down,t.floating))}
+    ui_text(mut c,close,"Esc",s.small,false,t.dim,true)
+    c.library_view.buttons.push(LibraryHit {box:close,cmd:"close"})
+    let m:view MessageSearch = a.finder.messages
+    if !c.backdrop.retained {c.backdrop.pending = PendingRows {}}
+    if m.detail && a.finder.selected < m.hits.len() {
+        ui_text(mut c,area(x,b.y,width-s.icon_button,h),tr(c.lang,"Message"),s.sub,true,t.ink,false)
+        library_detail(mut c,a,area(x,b.y+h,width,b.h-h-s.pad-s.line),m.hits[a.finder.selected])
+        ui_text(mut c,area(x,b.y+b.h-s.line-s.tight,width,s.line),a.library.note,s.small,false,t.dim,false)
+        return
+    }
+    find_field(mut c,a,area(x,b.y,width-s.icon_button-s.tight,h),tr(c.lang,SEARCH_HINT))
+    rect(mut c,b.x+1,b.y+h,b.w-2,s.hair,t.line)
+    search_tags(mut c,a,area(x,b.y+h+s.gap,width,s.small_button))
+    if c.backdrop.retained {
+        for item in c.backdrop.pending.items {c.ui.items.push(item)}
+        for hit in c.backdrop.pending.actions {c.library_view.buttons.push(hit.clone())}
+        return
+    }
+    if m.page == "search" {
+        library_list(mut c,a,area(x,b.y+head,width,b.h-head-s.line-s.gap))
+        if m.focus >= 0 && m.focus.to_u64() < c.library_view.buttons.len() {ui_focus(mut c,c.library_view.buttons[m.focus.to_u64()].box)}
+        ui_text(mut c,area(x,b.y+b.h-s.line-s.tight,width,s.line),if a.library.note.is_empty() {tr(c.lang,"↑ ↓  Select     Enter  Open message")} else {a.library.note.clone()},s.small,false,t.dim,false)
+        return
+    }
+    let first = c.ui.items.len()
+    let actions = c.library_view.buttons.len()
+    directory_list(mut c,a,l)
+    if l.limit == 0 && pending_rows(c,a,b) {
+        c.backdrop.pending = PendingRows {valid:true,ids:a.finder.results.clone(),counts:a.finder.counts,roster:a.chat.roster,
+            items:c.ui.items[first..c.ui.items.len()].to_vec(),actions:c.library_view.buttons[actions..c.library_view.buttons.len()].to_vec()}
+    }
+}
+priv fn find_height(a: App) -> i32 {
+    let s = sizes(a)
+    if a.compact {0} else {s.inset+most(s.find,a.metrics.line+s.tight)}
+}
+priv fn find_control(a: App,p: Plan) -> Area {
+    let s = sizes(a)
+    if a.compact {
+        let b = server_options(a,p)
+        return area(b.x-2*s.icon_button,b.y,b.w,b.h)
+    }
+    area(rail_width(a)+s.inset,s.header+s.inset,p.width-rail_width(a)-2*s.inset-s.icon_button-s.gap,find_height(a)-s.inset)
+}
+priv fn paint_find_control(mut c: Canvas,a: App,p: Plan) needs {Native,std.Unsafe} {
+    inbox_button(mut c,a,p)
+    let b = find_control(a,p)
+    let s = sizes(a)
+    let t = c.theme
+    if a.compact {
+        let hint = phrase(c.lang,"Search · {chord_label}",["chord_label","${chord_label(binding(a,3))}"])
+        ui_icon(mut c,b,"search",hint,"",false)
+        if c.ui.keyboard && a.nav == "find" && a.guard.mode.is_empty() {c.ui.tip = hint;c.ui.anchor = b}
+        return
+    }
+    let over = hot(mut c,b,"")
+    fill(mut c,b,s.radius,if over {t.ground.hover} else {t.here})
+    icon_at(mut c,"search",b.x+s.inset,b.y+(b.h-s.icon)/2,s.icon.to_u64(),t.dim)
+    ui_text(mut c,area(b.x+s.inset+s.indent,b.y,b.w-s.indent-80,b.h),tr(c.lang,"Find"),s.body,false,t.dim,false)
+    ui_text(mut c,area(b.x+b.w-66,b.y,60,b.h),chord_label(binding(a,3)),s.small,false,t.dim,true)
+}

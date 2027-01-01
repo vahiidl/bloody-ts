@@ -1,0 +1,54 @@
+namespace ts3session
+
+// channel_order names the preceding sibling, not a sortable rank. Keep
+// original arrival order for missing links, forks or cycles. Never hide
+// a channel because its predecessor isn't in our view.
+priv fn arranged(a: Active) -> Vec<u64> {
+    let next = Map.new<str,u64>()
+    let parents = Set.new<u64>()
+    let result: Vec<u64> = []
+    let seen = Set.new<u64>()
+    for i in 0..a.rooms.len() {
+        let r: view Channel = a.rooms[i]
+        if r.after == std.u64.MAX { continue }
+        let link = "${r.parent}/${r.after}"
+        if !next.contains(link) { next.insert(link,i) }
+    }
+    for room in a.rooms {
+        if !parents.insert(room.parent) { continue }
+        let before = 0u64
+        while next.lookup("${room.parent}/$before") is .Some(i) {
+            if !seen.insert(i) { break }
+            result.push(i)
+            before = a.rooms[i].id
+        }
+    }
+    for i in 0..a.rooms.len() { if !seen.contains(i) { result.push(i) } }
+    result
+}
+priv fn detach(mut a: Active,i: u64) {
+    let parent = a.rooms[i].parent
+    let id = a.rooms[i].id
+    let after = a.rooms[i].after
+    for r in mut a.rooms {
+        if r.parent == parent && r.after == id { r.after = after }
+    }
+}
+priv fn placement(mut a: Active,i: u64,verb: str,row: Row) fails { Invalid } {
+    if row.fields.contains("channel_flag_password") {
+        a.rooms[i].locked = get(row,"channel_flag_password") == "1"
+    }
+    let field = if row.fields.contains("channel_order") {"channel_order"} else {"order"}
+    if !row.fields.contains(field) && verb != "notifychannelmoved" { return }
+    let after = if row.fields.contains(field) {number(row,field)?} else {std.u64.MAX}
+    if verb == "notifychannelmoved" || verb == "notifychanneledited" { detach(mut a,i) }
+    if verb == "notifychannelmoved" { a.rooms[i].parent = number(row,"cpid")? }
+    let parent = a.rooms[i].parent
+    let id = a.rooms[i].id
+    if verb != "channellist" && after != std.u64.MAX {
+        for r in mut a.rooms {
+            if r.parent == parent && r.after == after && r.id != id { r.after = id }
+        }
+    }
+    a.rooms[i].after = after
+}

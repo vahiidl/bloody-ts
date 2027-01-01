@@ -1,0 +1,66 @@
+#!/bin/bash
+# Linux. Run inside a fresh network namespace, with loopback down.
+set -euo pipefail
+umask 077
+cd "$(dirname "$0")"
+links=$(ip -o link show)
+if [[ $links == *$'\n'* || $links != *': lo: '* || $links != *' state DOWN '* ]]; then
+    echo 'Require an isolated network namespace with only loopback, down.' >&2
+    exit 2
+fi
+printf '%s\n' "$links"
+export BLOOD_CALLS=off BLOOD_TOOLCHAIN_AUTO=0 BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 BLOOD_NO_VERDICT_CACHE=1
+stage=$(mktemp -d "${TMPDIR:?use a private scratch directory}/sdk.XXXXXX")
+trap 'rm -rf -- "$stage"' EXIT
+
+# This external consumer uses the unchanged packages and cancels before open.
+blood check
+blood lint
+blood test --release -k "ts3.canonical numeric endpoints" -k "ts3.public run validates" --timeout 15
+blood build --release checkdriver.main -o "$stage/consumer"
+"$stage/consumer"
+echo 'PASS public consumer: validation, cancellation, signed clientinit queued locally, no transmission'
+
+# Separate fixture workspace. No helper, peer, real open or production test switch.
+mkdir -p "$stage"/{session,wire,voice,clips,driver,tests/consumer}
+sed 's/, "helper"//' workspace.blood >"$stage/workspace.blood"
+cp clips/*.blood "$stage/clips/"
+cp voice/*.blood "$stage/voice/"
+cp blood-lint.json "$stage/"
+cp driver/*.blood "$stage/driver/"
+cp session/*.blood "$stage/session/"
+cp wire/*.blood wire/primitives.c "$stage/wire/"
+cp tests/consumer/*.blood "$stage/tests/consumer/"
+cp tests/wire_fixture.in "$stage/wire/memory.blood"
+cp tests/proof.in "$stage/tests/consumer/proof_tests.blood"
+cp tests/walkthrough.in "$stage/session/walkthrough_tests.blood"
+cd "$stage"
+# The real package now supplies its public signature. Exercise the
+# missing-signature stop in the separate descriptor-free fixture only.
+sed -i '/^priv fn application_signature()/,/^}/s/^    \.Some(.*)$/    .None/' session/session.blood
+grep -A1 '^priv fn application_signature()' session/session.blood | grep -q '^    \.None$'
+# Simulate a fixed proof independent of the requested pin. Trip both submission
+# paths on entry, even if an invalid send would otherwise have returned false.
+sed -i 's/let c = wire.open(addr.ip().text(),addr.port(),trusted)/let c = wire.memory_connection(.AwaitingClientInit,"0".repeat(64))/; /wire.close(mut c)/i\    assert wire.queued(c) == 0
+' driver/main.blood
+grep -qF 'let c = wire.memory_connection(.AwaitingClientInit,"0".repeat(64))' driver/main.blood
+grep -qF 'assert wire.queued(c) == 0' driver/main.blood
+if grep -q 'wire\.open(' driver/*.blood; then exit 1; fi
+sed -i -E '/^pub fn send(_clientinit)?\(/a\    assert false // offline submission sentinel
+' wire/connection.blood
+test "$(grep -c 'offline submission sentinel' wire/connection.blood)" = 2
+blood check
+blood lint
+blood test --release -k acceptance686 --timeout 15 --format=json --show-output >cases.json || {
+    cat cases.json >&2
+    exit 1
+}
+python3 -B - <<'PY'
+import json
+with open("cases.json") as stream:
+    result = json.load(stream)
+if not result["ok"] or result["executed"] != 4 or result["passed"] != 4:
+    raise SystemExit("Expected all four offline cases to execute and pass")
+for case in result["choices"]:
+    print("PASS", case["name"])
+PY

@@ -1,0 +1,73 @@
+namespace sonora
+priv const SETTING_NAMES: [str;14] = ["Server name","Welcome message","Host message","Show host message","Maximum people","Server password",
+    "Server group","Channel group","Channel creator group","Banner link","Banner image URL","Button tooltip","Button link","Button image URL"]
+priv const HOST_MODES: [str;4] = ["Off","In server chat","In a dialog","Dialog and disconnect"]
+priv fn has_options(p: PolicyPage) -> bool {
+    for r in p.options {if r.key <= 14 {return true}}
+    false
+}
+priv fn setting_choice(p: PolicyPage,i: u64) -> str {
+    let value = p.patch.values[i].clone()
+    if i == 3 {
+        let n = std.num.parse_u64(value) ?? 4
+        if n < 4 {return HOST_MODES[n].clone()}
+    } else {
+        for r in p.options {
+            if r.actor == (if i == 6 {"server"} else {"channel"}) && "${r.related}" == value {return r.title.clone()}
+        }
+    }
+    "Unavailable"
+}
+priv fn settings_fields(mut c: Canvas,mut f: Flow,a: App) needs {Native,std.Unsafe} {
+    let p: view PolicyPage = a.home.tools.policy
+    let s = sizes(a)
+    if !has_options(p) {
+        home_copy(mut c,mut f,tr(c.lang,"Your account cannot change settings on this server."),"copy")
+        policy_button(mut f,s,POLICY_REFRESH,tr(c.lang,"Refresh"),"neutral")
+        return
+    }
+    if p.page == "choice" {
+        let n = p.choice
+        policy_section(mut f,s,tr(c.lang,SETTING_NAMES[n]))
+        if n == 3 {
+            for i in 0..4 {tile(mut f,"policy_target",tr(c.lang,HOST_MODES[i]),POLICY_CHOICE+i,s.row)}
+        } else {
+            for i in 0..p.options.len() {
+                let r: view AdminItem = p.options[i]
+                if r.actor == (if n == 6 {"server"} else {"channel"}) {tile(mut f,"policy_target",r.title,POLICY_CHOICE+i,s.row)}
+            }
+        }
+        return
+    }
+    let prev = ""
+    for r in p.options {
+        if r.key > 14 {continue}
+        let i = r.key-1
+        let section = if i < 4 {tr(c.lang,"Identity")} else if i < 6 {tr(c.lang,"Access")} else if i < 9 {tr(c.lang,"Default groups")} else {tr(c.lang,"Links")}
+        if section != prev {policy_section(mut f,s,section);prev = section}
+        let wide = f.w >= s.voice_stack
+        let w = if wide {s.label} else {f.w}
+        let multi = i == 1 || i == 2
+        let h = if multi {s.composer+if wide {f.line} else {2*f.line}} else {f.field}
+        f.items.push(Tile {slot:NO_SLOT,kind:"body",text:tr(c.lang,SETTING_NAMES[i]),box:area(f.x,f.y,w,if wide {f.field} else {f.line})})
+        if !wide {f.y += f.line+s.item}
+        let x = f.x+if wide {w} else {0}
+        let pick = i == 3 || (i >= 6 && i <= 8)
+        let hint = if pick {setting_choice(p,i)} else if i == 5 && r.note == "1" {tr(c.lang,"Keep current password")}
+            else if i >= 9 && i != 11 {"https://"} else {tr(c.lang,"Optional")}
+        f.items.push(Tile {slot:POLICY_INPUT+i,kind:if pick {"placement"} else {"field"},text:hint,box:area(x,f.y,f.x+f.w-x,h),context:if wide {0} else {f.line+s.item}})
+        f.y += h+s.gap
+        if i == 5 && r.note == "1" {policy_toggle(mut f,s,POLICY_CLEAR,tr(c.lang,"Remove password"),p.patch.clear)}
+        if i == 4 && p.patch.values[i] != r.note {
+            home_copy(mut c,mut f,tr(c.lang,"Lowering the limit may prevent people from reconnecting."),"error")
+        }
+        if i == 5 && (!a.home.password.value.is_empty() || p.patch.clear) {
+            home_copy(mut c,mut f,tr(c.lang,"This changes who can connect. Check the password before saving."),"error")
+        }
+        if i >= 6 && i <= 8 && p.patch.values[i] != r.note {
+            home_copy(mut c,mut f,tr(c.lang,"Check this group’s permissions. New members may gain or lose access."),"error")
+        }
+        if i == 3 && p.patch.values[i] == "3" {home_copy(mut c,mut f,tr(c.lang,"This mode disconnects people after showing the host message."),"error")}
+    }
+    policy_button(mut f,s,POLICY_REFRESH,tr(c.lang,"Reload settings"),"neutral")
+}

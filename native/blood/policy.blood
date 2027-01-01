@@ -1,0 +1,155 @@
+namespace sonora
+priv const POLICY_SETTINGS: u64 = 19000
+priv const POLICY_RULES: u64 = 19001
+priv const POLICY_REFRESH: u64 = 19002
+priv const POLICY_TARGET: u64 = 19003
+priv const POLICY_ONLY: u64 = 19004
+priv const POLICY_SKIP: u64 = 19005
+priv const POLICY_NEGATE: u64 = 19006
+priv const POLICY_DROP: u64 = 19007
+priv const POLICY_SAVE: u64 = 19008
+priv const POLICY_CLEAR: u64 = 19009
+priv const OVERVIEW_EDIT: u64 = 19016
+priv const POLICY_SCOPE: u64 = 19010
+priv const ROLE_NEW: u64 = 19020
+priv const ROLE_COPY: u64 = 19021
+priv const ROLE_RENAME: u64 = 19022
+priv const ROLE_DELETE: u64 = 19023
+priv const POLICY_INPUT: u64 = 20000
+priv const POLICY_SEARCH: u64 = 20014
+priv const POLICY_VALUE: u64 = 20015
+priv const POLICY_NAME: u64 = 20016
+priv const POLICY_CHOICE: u64 = 20100
+priv const POLICY_RULE: u64 = 22000
+priv const POLICY_ROW: u64 = 30000
+priv const SCOPES: [str;4] = ["server","channel","room","person"]
+priv const SCOPE_TITLES: [str;4] = ["Server groups","Channel groups","Channels","People"]
+@derive(std.Json) struct ServerPatch {values: Vec<str> = [],clear: bool = false}
+@derive(std.Json) struct RuleChange {value: str = "",skip: bool = false,negate: bool = false}
+struct PolicyPage {
+    scope: str = "",page: str = "",note: str = "",query: str = "",name: str = "",only: bool = true,
+    target: AdminItem = AdminItem {key:0,title:""}, rule: u64 = 0, choice: u64 = 0,
+    catalog: Vec<AdminItem> = [], targets: Vec<AdminItem> = [], rules: Vec<AdminItem> = [],
+    options: Vec<AdminItem> = [], patch: ServerPatch = ServerPatch {}, change: RuleChange = RuleChange {},
+    operation: str = "",time: u64 = 0, version: u64 = 0
+}
+priv fn policy_active(a: App) -> bool {a.home.page == "tools" && a.home.tools.kind == "policy"}
+priv fn policy_groups(p: PolicyPage) -> bool {p.scope == "server" || p.scope == "channel"}
+priv fn policy_list(k: str) -> bool {
+    k == "catalog" || k == "settings" || k == "server_roles" || k == "channel_roles" ||
+    k == "room_overview" || k == "person_overview" || k == "server_rules" || k == "channel_rules" || k == "room_rules" || k == "person_rules"
+}
+priv fn policy_go(mut a: App,page: str,slot: u64) {
+    a.start.scroll = 0
+    a.home.revision += 1
+    a.shown_start.valid = false
+    a.home.tools.policy.page = page.clone()
+    a.home.error = ""
+    a.editor.reset = true
+    focus_slot(mut a,slot)
+}
+priv fn policy_send(mut a: App,kind: str,item: u64,body: str,time: u64) {
+    let t: view ServerTools = a.home.tools
+    if !current_tools(a,t) || t.scope != server_scope(a.chat) {return}
+    if !a.chat.pending.kind.is_empty() || !a.chat.outbound.is_empty() || !reserve_request(mut a.chat) {
+        if a.home.tools.policy.page.is_empty() || a.home.tools.policy.page == "loading" {policy_go(mut a,"error",POLICY_REFRESH)}
+        a.home.error = "Wait for the server and try again."
+        return
+    }
+    let id = a.chat.sequence
+    let q = AdminRequest {session:t.session,id,kind:kind.clone(),item,body:body.clone()}
+    if !policy_list(kind) {q.snapshot = t.request}
+    if kind == "person_rules" || kind == "person_overview" {
+        q.target = t.policy.target.uid.clone()
+        q.ticket = t.policy.target.key
+        q.item = 0
+    }
+    a.chat.admin = AdminView {id,kind:kind.clone()}
+    a.chat.pending = Outgoing {kind:"action",target:kind.clone(),id,session:q.session,deadline:time+patience(a.chat,false)}
+    a.chat.outbound = std.json.encode(q)
+    a.home.tools.request = id
+    a.home.tools.policy.time = time
+    a.home.password = PasswordPrompt {}
+    policy_go(mut a,"loading",BACK_HOME)
+}
+priv fn policy_targets(mut a: App,time: u64) {
+    let scope = a.home.tools.policy.scope.clone()
+    if scope == "settings" {policy_send(mut a,"settings",0,"",time);return}
+    if policy_groups(a.home.tools.policy) {policy_send(mut a,"${scope}_roles",0,"",time);return}
+    let list: Vec<AdminItem> = []
+    for e in a.d.entries {
+        if scope == "room" && e.row.uid.is_empty() && e.rid != 0 {
+            let name = if e.row.path.is_empty() {e.row.name.clone()} else {"${e.row.path} / ${e.row.name}"}
+            list.push(AdminItem {key:e.rid,title:name})
+        } else if scope == "person" && !e.row.uid.is_empty() && e.ticket != 0 {
+            list.push(AdminItem {key:e.ticket,title:e.row.name.clone(),uid:e.row.uid.clone()})
+        }
+    }
+    a.home.tools.policy.targets = move list
+    a.home.tools.policy.version = a.chat.channel_version
+    policy_go(mut a,"targets",POLICY_SCOPE+if scope == "room" {2u64} else {3u64})
+}
+priv fn policy_open(mut a: App,scope: str,time: u64) {
+    a.home.tools.kind = "policy"
+    a.home.tools.policy = PolicyPage {scope:scope.clone()}
+    policy_send(mut a,"catalog",0,"",time)
+}
+priv fn policy_result(mut a: App,e: Notice) {
+    if !policy_active(a) || a.home.tools.policy.page != "loading" || !a.chat.admin.done ||
+        e.id != a.home.tools.request || e.id != a.chat.admin.id || !current_tools(a,a.home.tools) {return}
+    let time = a.home.tools.policy.time
+    let kind = a.chat.admin.kind.clone()
+    if !a.chat.admin.error.is_empty() {
+        policy_go(mut a,"error",POLICY_REFRESH)
+        a.home.error = a.chat.admin.error.clone()
+        return
+    }
+    let records = a.chat.admin.records.clone()
+    if kind == "catalog" {
+        a.home.tools.policy.catalog = move records
+        policy_targets(mut a,time)
+    } else if kind == "settings" {
+        let patch = ServerPatch {values:Vec.filled<str>(14,"")}
+        for r in records {if r.key <= 14 && r.key != 6 {patch.values[r.key-1] = r.note.clone()}}
+        a.home.tools.policy.patch = move patch
+        a.home.tools.policy.options = move records
+        let first = for r in a.home.tools.policy.options {if r.key <= 14 {break POLICY_INPUT+r.key-1}} else {POLICY_REFRESH}
+        policy_go(mut a,"settings",first)
+    } else if kind.ends_with("_roles") {
+        a.home.tools.policy.targets = move records
+        policy_go(mut a,"targets",POLICY_SCOPE+if a.home.tools.policy.scope == "channel" {1u64} else {0u64})
+    } else if kind.ends_with("_overview") {
+        a.home.tools.policy.rules = move records
+        a.home.tools.policy.only = false
+        policy_go(mut a,"overview",POLICY_SEARCH)
+    } else if kind.ends_with("_rules") {
+        a.home.tools.policy.rules = merged_rules(a.home.tools.policy.catalog,records)
+        policy_go(mut a,"rules",POLICY_SEARCH)
+    } else {
+        a.home.tools.policy.note = match kind {
+            "save_settings" => "Server settings saved.", "role_delete" => "Group deleted.",
+            "role_copy" => "Group copied.", "role_create" => "Group created.", "role_rename" => "Group renamed.",
+            "rule_clear" => "Permission removed.", _ => "Permission saved."
+        }
+        if kind == "rule_set" || kind == "rule_clear" {
+            let p: view PolicyPage = a.home.tools.policy
+            policy_send(mut a,"${p.scope}_rules",p.target.key,"",time)
+        } else {policy_targets(mut a,time)}
+    }
+}
+priv fn merged_rules(catalog: Vec<AdminItem>,records: Vec<AdminItem>) -> Vec<AdminItem> {
+    let rows: Vec<AdminItem> = []
+    let by_id = Map.new<u64,u64>()
+    for r in catalog {
+        by_id.insert(r.key,rows.len())
+        rows.push(AdminItem {key:r.key,title:r.title.clone(),actor:r.actor.clone()})
+    }
+    for r in records {
+        if by_id.lookup(r.key) is .Some(i) {
+            rows[i].note = r.note.clone()
+            rows[i].selected = r.selected
+            rows[i].disabled = r.disabled
+        } else {rows.push(r.clone())}
+    }
+    rows
+}

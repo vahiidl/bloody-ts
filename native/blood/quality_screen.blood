@@ -1,0 +1,80 @@
+namespace sonora
+
+priv fn signal_area(a: App) -> Area {
+    let s = sizes(a)
+    let y = rail_bottom(a)
+    let h = s.link
+    let size = least(h,s.icon_button)
+    area((s.rail-size)/2,y+(h-size)/2,size,size)
+}
+
+priv fn quality_box(a: App) -> Area {
+    let s = sizes(a)
+    let w = least(s.source_width,a.width-2*s.gutter)
+    let h = least(2*s.dialog_pad+s.heading+s.line+2*s.block+5*(s.header+s.gap)+s.button,a.height-2*s.inset)
+    area((a.width-w)/2,(a.height-h)/2,w,h)
+}
+
+priv fn quality_button(a: App,close: bool) -> Area {
+    let s = sizes(a)
+    let b = quality_box(a)
+    if close {return sheet_close(s,b)}
+    area(b.x+b.w-s.dialog_pad-132,b.y+b.h-s.dialog_pad-s.button,132,s.button)
+}
+
+priv fn quality_click(mut a: App,x: i32,y: i32) needs {Native} {
+    if quality_button(a,true).has(x,y) || !quality_box(a).has(x,y) {resume_editing(mut a)}
+    else if quality_button(a,false).has(x,y) {quality_key(mut a,"Copy")}
+}
+
+priv fn quality_graph(mut c: Canvas,b: Area,q: QualityPanel,i: u64) {
+    let peak = [20000u64,2000,50,100,100][i]
+    for n in 0..q.samples.len() {peak = std.num.max(peak,measured(q,i,n) ?? 0)}
+    let t = c.theme
+    rect(mut c,b.x,b.y+b.h-1,b.w,1,t.line)
+    let step = most(1,b.w/30)
+    for n in 0..q.samples.len() {
+        let value = measured(q,i,n) ?? {continue}
+        let h = most(2,(value*b.h.to_u64()/peak).to_i32())
+        let x = b.x+b.w-step*(q.samples.len()-n).to_i32()
+        fill(mut c,area(x,b.y+b.h-h,most(1,step-2),h),1,mix(t.accent,t.floating,30))
+    }
+}
+
+priv fn quality_screen(mut c: Canvas,a: App) needs {Native,std.Unsafe} {
+    let t = c.theme
+    let s = sizes(a)
+    let b = quality_box(a)
+    let q: view QualityPanel = a.audio.quality
+    ui_veil(mut c)
+    ui_dialog(mut c,b)
+    let x = b.x+s.dialog_pad
+    let w = b.w-2*s.dialog_pad
+    let y = b.y+s.dialog_pad
+    ui_text(mut c,area(x,y,w-s.icon_button,s.heading),tr(c.lang,"Connection quality"),s.title,true,t.ink,false)
+    ui_icon(mut c,quality_button(a,true),"close",tr(c.lang,"Close"),"",a.guard.focus == 1)
+    y += s.heading+s.tight
+    let grade = quality_grade(q)
+    let color = if grade == "Good" || grade == "Ping good" {t.live} else if grade == "Poor" || grade == "Ping poor" {t.alert} else if grade == "Unstable" || grade == "Ping unstable" {t.warn} else {t.dim}
+    ui_text(mut c,area(x,y,w/2,s.line),tr(c.lang,grade),s.body,true,color,false)
+    ui_aligned(mut c,area(x+w/2,y,w/2,s.line),quality_duration(c.lang,q),s.small,false,t.dim,false,true)
+    y += s.line+s.gap
+    let copy = quality_button(a,false)
+    let h = (copy.y-y-s.line-2*s.gap)/5
+    for i in 0..5 {
+        let row = area(x,y,w,h)
+        let narrow = w < 348
+        let label = if narrow && i == 2 {tr(c.lang,"Voice lost")} else {tr(c.lang,QUALITY_NAMES[i])}
+        ui_text(mut c,row,label,if narrow {s.small} else {s.body},false,t.ink,false)
+        let voice = if i == 2 {speech_status(q)} else {""}
+        if voice.is_empty() {ui_aligned(mut c,row,quality_value(c.lang,q,i),s.small,true,t.ink,false,true)}
+        else {ui_aligned(mut c,area(x+100,y,w-100,h),tr(c.lang,voice),s.small,false,t.dim,false,true)}
+        let gw = w-if voice.is_empty() {230} else {290}
+        if gw >= 34 {quality_graph(mut c,area(x+120,y+h/5,gw,h*3/5),q,i)}
+        y += h
+        rect(mut c,x,y,w,s.hair,t.line)
+    }
+    ui_text(mut c,area(x,y+s.gap,w,s.line),tr(c.lang,"Outgoing voice loss is not available."),s.small,false,t.dim,false)
+    ui_text(mut c,area(x,copy.y,copy.x-x-s.gap,copy.h),if q.copied.is_empty() {tr(c.lang,"No names or addresses")} else {tr(c.lang,q.copied)},s.small,false,t.dim,false)
+    ui_button(mut c,copy,tr(c.lang,"Copy details"),"neutral",a.guard.focus == 0)
+}

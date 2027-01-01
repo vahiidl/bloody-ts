@@ -1,0 +1,93 @@
+namespace sonora
+
+priv fn elapsed_recording(frames: u64) -> str {
+    let seconds = frames/50
+    "${two_digits((seconds/60).to_i32())}:${two_digits((seconds%60).to_i32())}"
+}
+priv fn pause_record(mut v: VoicePanel) {
+    if v.recorder.state != 2 {return}
+    v.recorder.paused = !v.recorder.paused
+    audio_command(mut v,"pause",v.recorder.paused)
+}
+priv fn recording_keys(mut a: App,key: str,repeat: bool) -> bool {
+    if !voice_live(a) || !a.focused {return false}
+    if key == "RecordStop" || key == "RecordPause" {
+        if !repeat {
+            if key == "RecordStop" {record_stop(mut a.audio)} else {pause_record(mut a.audio)}
+        }
+        return true
+    }
+    if key != "RecordStart" || !a.guard.mode.is_empty() || !a.chat.preedit.is_empty() {return false}
+    if !repeat && a.audio.recorder.state == 0 && !a.audio.testing {
+        a.audio.recorder = Recorder {id:a.audio.recorder.id,quick:true}
+    }
+    true
+}
+priv fn finished_file(r: Recorder) -> str {
+    if r.tracks && r.path.ends_with(".wav") {return "${r.path[0..r.path.len()-4]}.tracks"}
+    r.path.clone()
+}
+priv fn record_result(mut r: Recorder,l:Language) needs {Native} {
+    let folder = std.path.parent(r.saved) ?? ""
+    provide {std.mem.Arena} {
+        if r.reveal {
+            r.reveal = false
+            let uri = "file://${encoded_path(folder).replace("%2F","/")}"
+            let value = std.ffi.CStr.from_str(uri) ?? {return}
+            if !Native.open_url(value) {r.message = phrase(l,"Could not open {folder}",["folder",folder.clone()])}
+        }
+        if r.rename {
+            r.rename = false
+            let name = r.path.clone()
+            if name.is_empty() || name.contains("/") || name.contains("\0") || name == "." || name == ".." {
+                r.message = "Enter a file name without slashes."
+                return
+            }
+            let ext = if r.tracks {".tracks"} else {".wav"}
+            let next = if name.ends_with(ext) {"$folder/$name"} else {"$folder/$name$ext"}
+            let src = std.ffi.CStr.from_str(r.saved) ?? {return}
+            let dst = std.ffi.CStr.from_str(next) ?? {return}
+            if next != r.saved && !rename_unique(src,dst) {
+                r.message = "Choose a new name in this folder."
+                return
+            }
+            r.saved = next
+            r.message = "Renamed."
+            r.renaming = false
+            r.path = ""
+            r.suggest = true
+        }
+    }
+}
+priv fn saved_bar(a: App,b: Area,i: i32) -> Area {
+    let s = sizes(a)
+    let w = least(118,(b.w-s.icon_button-3*s.gap)/3)
+    let end = b.x+b.w-s.icon_button
+    if i == 9 {return area(end,b.y,s.icon_button,b.h)}
+    if i == 8 {return area(end-w-s.gap,b.y,w,b.h)}
+    if i == 7 {return area(end-2*w-2*s.gap,b.y,w,b.h)}
+    area(b.x,b.y,b.w-2*w-3*s.gap-s.icon_button,b.h)
+}
+priv fn recording_bar(mut c: Canvas,a: App,b: Area) needs {Native,std.Unsafe} {
+    let r: view Recorder = a.audio.recorder
+    let s = sizes(a)
+    let label = elapsed_recording(r.length)
+    let text = saved_bar(a,b,0)
+    ui_text(mut c,text,if text.w < 150 {label} else {phrase(c.lang,"Saved · {label}",["label","$label"])},s.body,true,c.theme.ink,false)
+    let row = if r.page {r.row} else {-1i32}
+    ui_button(mut c,saved_bar(a,b,7),if b.w < 400 {tr(c.lang,"Folder")} else {tr(c.lang,"Open folder")},"",row == 7)
+    ui_button(mut c,saved_bar(a,b,8),tr(c.lang,"Rename"),"",row == 8)
+    ui_icon(mut c,saved_bar(a,b,9),"close",tr(c.lang,"Dismiss"),"",row == 9)
+}
+priv fn result_bar(a: App,p: Plan) -> Area {
+    let top = p.chat.y+p.chat.h+sender_height(a)
+    if share_panel(a) && batch_visible(a) {top += share_height(a)}
+    area(p.compose.x,top,p.compose.w,sizes(a).button)
+}
+priv fn saved_click(mut a: App,b: Area,x: i32,y: i32) -> bool {
+    if a.audio.recorder.saved.is_empty() || !b.has(x,y) {return false}
+    for i in 7i32..10 {
+        if saved_bar(a,b,i).has(x,y) {record_activate(mut a,i);break}
+    }
+    true
+}

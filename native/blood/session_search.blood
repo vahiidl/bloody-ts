@@ -1,0 +1,158 @@
+namespace sonora
+// The top half of the search cursor visits live posts before continuing
+// with SQLite's descending row IDs. Both halves stop after a bounded slice.
+priv const LIVE_HITS: u64 = 4611686018427387904
+@derive(Copy) struct MatchLocation {starred:bool = false,reminder: u64 = 0, number: u64 = 0, row: u64 = 0}
+struct SearchJump {
+    everything:bool = false, caret:u64 = 0,
+    quote: bool = false,
+    filters: Vec<SearchFacet> = [],
+    inbox: bool = false, saved: bool = false,
+    expires: u64 = 0,
+    first: u64 = 0, upper: u64 = 0, previous: Vec<u64> = [], top: u64 = 0,
+    origin: str = "", past: bool = false, peer: str = "",
+    query: str = "", group: str = "", chat: str = "", scope: str = "",
+    number: u64 = 0, row: u64 = 0, until: u64 = 0, session: u64 = 0
+}
+priv fn session_hits(mut a: App) needs {Native,Unicode} {
+    let m: view MessageSearch = a.finder.messages
+    if !search_window(a) || m.cursor < LIVE_HITS {return}
+    let words = words_lower(a.finder.query.trim())
+    let cursor = m.cursor
+    let filter = m.group == "chat"
+    let chat = m.chat.clone()
+    let owner = m.owner.clone()
+    // Locate the cursor in the ordered ring instead of rescanning every
+    // newer message on each pass. Bound work even on long Unicode posts.
+    let lo = 0u64
+    let hi = a.chat.posts.len()
+    while lo < hi {
+        let mid = (lo+hi)/2
+        if LIVE_HITS+a.chat.posts[post_slot(a.chat,mid)].number <= cursor {lo = mid+1}
+        else {hi = mid}
+    }
+    let deadline = now()+550000
+    for j in 0..lo {
+        let p: view Post = a.chat.posts[post_slot(a.chat,lo-1-j)]
+        if j == 96 || (j > 0 && j%8 == 0 && now() >= deadline) {a.finder.messages.scanning = true;return}
+        a.finder.messages.cursor = LIVE_HITS+p.number-1
+        if (!owner.is_empty() && p.owner != owner) || (filter && p.chat_id != chat) || p.hidden || relationship(a.chat,p.sender) == "blocked" {continue}
+        let item = kept_post(p) ?? {continue}
+        if relationship(a.chat,kept_peer(a.chat,item)) == "blocked" {continue}
+        if !words.is_empty() && !words_lower(display_host(a.chat,item.server)).contains(words) && !words_lower("${item.author}\n${item.place}\n${item.server}\n${item.body}").contains(words) &&
+           !words_lower(local_name(a.chat,item.sender,item.author)).contains(words) {continue}
+        if !matches_filters(a,item) {continue}
+        if a.finder.messages.hits.len() == 50 {
+            a.finder.messages.more = true
+            a.finder.messages.cursor = LIVE_HITS+p.number
+            return
+        }
+        a.finder.messages.locations.push(MatchLocation {number:p.number,starred:p.starred})
+        a.finder.messages.excerpts.push(hit_excerpt(item.body,words))
+        a.finder.messages.hits.push(item)
+    }
+    a.finder.messages.cursor = LIVE_HITS-1
+}
+priv fn jump_result(mut a: App,i: u64) -> bool needs {Native} {
+    if a.finder.messages.page != "search" || !a.chat.connected || i >= a.finder.messages.locations.len() || i >= a.finder.messages.hits.len() {return false}
+    let item = a.finder.messages.hits[i].clone()
+    jump_to_kept(mut a,item,a.finder.messages.locations[i])
+}
+priv fn jump_to_kept(mut a: App,item: Kept,pos: MatchLocation) -> bool needs {Native} {
+    if item.owner != a.chat.uid || relationship(a.chat,item.sender) == "blocked" {return false}
+    let uid = kept_peer(a.chat,item)
+    if relationship(a.chat,uid) == "blocked" {return false}
+    let scope = ""
+    if pos.number != 0 {
+        for p in a.chat.posts {
+            if p.number == pos.number && p.owner == item.owner && !p.hidden && p.chat_id == item.chat {
+                scope = p.scope.clone()
+                break
+            }
+        }
+    } else if pos.row != 0 && a.library.days > 0 && pos.row <= a.library.bound {
+        for key in a.chat.live.keys_view().to_vec() {
+            if conversation_id(a.chat,key) == item.chat {scope = key.clone();break}
+        }
+    }
+    if scope.is_empty() && !uid.is_empty() && pos.row > 0 && a.library.days > 0 && pos.row <= a.library.bound {
+        scope = scope_key(a.chat,"direct",uid)
+    }
+    if scope.is_empty() {return false}
+    let jump = SearchJump {caret:a.editor.caret,filters:a.finder.messages.chips.clone(),expires:now()+10000000000,origin:chat_scope(a.chat),past:a.chat.kind == "past",peer:a.chat.peer.clone(),
+        first:a.finder.messages.first,upper:a.finder.messages.upper,previous:a.finder.messages.previous.clone(),top:a.finder.messages.top,
+        scope:scope.clone(),session:a.chat.session,number:pos.number,row:pos.row,until:now()+2000000000,
+        query:a.finder.query.clone(),group:a.finder.messages.group.clone(),chat:a.finder.messages.chat.clone()}
+    if at_start(a) {return_chat(mut a)}
+    if !open_scope(mut a,scope) {
+        if pos.number == 0 && uid.is_empty() {return false}
+        a.chat.peer = if uid.is_empty() {item.place.clone()} else {private_label(item)}
+        destination(mut a.chat,"past",scope)
+        jump_latest(mut a)
+    }
+    find_close(mut a)
+    a.jump = jump
+    if pos.number != 0 {
+        a.scroll_byte = pos.number
+        a.anchor_char = 0
+    } else {
+        let cursor = std.num.min(a.library.bound,pos.row+6)
+        a.chat.earlier = Earlier {scope:scope.clone(),owner:a.chat.uid.clone(),cursor,pending:true,fragment:cursor < a.library.bound}
+    }
+    true
+}
+priv fn returning_search(a: App) -> bool {
+    a.jump.session != 0 && a.chat.session == a.jump.session && a.jump.scope == chat_scope(a.chat)
+}
+priv fn back_results(mut a: App) {
+    if !returning_search(a) {return}
+    if a.jump.quote {back_to_reply(mut a);return}
+    if a.chat.earlier.fragment {jump_latest(mut a)}
+    if a.jump.inbox {a.jump = SearchJump {};inbox_open(mut a,true);return}
+    if a.jump.saved {a.jump = SearchJump {};open_library(mut a,"saved");return}
+    if a.jump.everything {find_open(mut a)} else {open_library(mut a,"search")}
+    if a.guard.mode != "find" {return}
+    a.finder.messages.chips = a.jump.filters.clone()
+    a.finder.restore_cursor = .Some(a.jump.caret)
+    a.finder.query = a.jump.query.clone()
+    a.finder.messages.query = a.jump.query.clone()
+    a.finder.messages.restore = MatchLocation {number:a.jump.number,row:a.jump.row}
+    a.finder.messages.top = a.jump.top
+    a.finder.first = a.jump.top.to_i32()
+    a.finder.messages.first = a.jump.first
+    a.finder.messages.upper = a.jump.upper
+    a.finder.messages.previous = a.jump.previous.clone()
+    a.finder.messages.chat = a.jump.chat.clone()
+    a.finder.messages.group = a.jump.group.clone()
+    a.jump = SearchJump {}
+}
+priv fn search_back_box(a: App,p: Plan) -> Area {
+    let s = sizes(a)
+    let right = if a.chat.kind == "room" && a.chat.connected {file_button(a,p).x} else {message_search_button(a,p).x}
+    let w = if p.compose.w < 360 {80} else if a.compact {136} else {164}
+    area(right-s.gap-w,(s.header-s.small_button)/2,w,s.small_button)
+}
+priv fn origin_box(a: App,p: Plan) -> Area {
+    let b = search_back_box(a,p)
+    let gap = sizes(a).gap
+    area(b.x-gap-b.h,b.y,b.h,b.h)
+}
+priv fn return_origin(mut a: App) {
+    if !returning_search(a) || !a.chat.preedit.is_empty() {return}
+    let key = a.jump.origin.clone()
+    if a.jump.past || !open_scope(mut a,key) {
+        a.chat.peer = a.jump.peer.clone()
+        destination(mut a.chat,"past",key)
+        jump_latest(mut a)
+    }
+    a.jump = SearchJump {}
+}
+priv fn expire_saved(mut a: App,time: u64) -> bool {
+    if a.library.saved_until == 0 || (time < a.library.saved_until && a.library.saved_session == a.chat.session &&
+        (a.guard.mode.is_empty() || a.guard.mode == "find") &&
+        !at_start(a) && a.library.saved_scope == chat_scope(a.chat)) {return false}
+    a.library.saved_until = 0
+    if a.extra.hint == "Message saved on this computer." {a.extra.hint = "";a.extra.until = 0}
+    if a.library.note == "Message saved on this computer." {a.library.note = ""}
+    true
+}

@@ -1,0 +1,69 @@
+namespace sonora
+// Only the packaged palettes are inputs. Never open or change the active
+// desktop theme. A supplied fixture root must exist and contain palettes.
+test "stock Omarchy themes keep chat text and controls readable" {
+    provide { std.sys.Host } {
+        let stock = std.os.env("BLOODY_TS_STOCK_THEMES") ?? ""
+        let root = if stock.is_empty() {"/usr/share/omarchy/themes"} else {stock.clone()}
+        if stock.is_empty() && !std.sys.Fs.exists(root)? {return}
+        let tmp = std.r#test.TempDir.new()?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let count = 0u64
+        for dir in std.sys.Fs.list(root)? {
+            if dir.kind != .Dir && dir.kind != .Symlink {continue}
+            let name = dir.name.clone()
+            let folder = tmp.join(name)?
+            std.sys.Fs.create_dir(folder)?
+            let path = "$folder/colors.toml"
+            let _ = std.sys.Fs.copy_file("$root/$name/colors.toml",path)?
+            let text = preferences(path)
+            let .Some(p) = valid_colors(text) else {std.sys.Stdio.eprintln("Rejected $name"); assert false; return}
+            let t = roles(p)
+            let all = [t.canvas,t.side,t.raised,t.hover,t.chosen,t.notice,t.alert_fill,t.rest,t.rest_hover,t.button,t.button_hover,t.button_pressed,t.row_pressed,t.chosen_hover,t.card,t.page,t.message_hover,t.rail,t.rail_hover]
+            assert worst(t.stop,all) >= 3.0 && worst(t.speak,all) >= 3.0
+            assert contrast(t.stop,t.on_stop) >= 4.5
+            for red in [t.alert,t.stop] {
+                assert red >> 16 >= 32+std.num.max((red >> 8) & 255,red & 255)
+            }
+            for green in [t.live,t.speak] {
+                assert ((green >> 8) & 255) >= 32+std.num.max(green >> 16,green & 255)
+            }
+            let joined = worst(t.live,[t.here,t.side,t.hover,t.chosen])
+            assert joined >= 4.5
+            assert worst(t.faint,all) >= 4.5 && contrast(t.on_accent,t.accent_hover) >= 4.5
+            for i in 0..6 {
+                assert contrast(t.people[i],t.letters[i]) >= 4.5
+                assert worst(t.names[i],[t.canvas,t.message_hover,t.chosen]) >= 4.5
+            }
+            if t.light {
+                assert contrast(t.side,t.ground.hover) >= 1.12
+                assert contrast(t.side,t.ground.pressed) >= 1.22
+                assert contrast(t.rail,t.rail_hover) >= 1.12
+                assert contrast(t.canvas,t.message_hover) >= 1.09
+            }
+            for surface in [t.ground,t.sheet,t.panel,t.popup,t.dock] {
+                assert worst(t.plain_dim,[surface.base,surface.hover]) >= 4.5
+                assert worst(surface.secondary,[surface.pressed,surface.selected,surface.over,surface.held,surface.button,surface.rolling,surface.down]) >= 4.5
+            }
+            let body = worst(t.ink,all)
+            let muted = worst(t.dim,all)
+            let row = worst(t.link,all)
+            assert worst(t.accent,[t.side,t.canvas,t.card,t.floating]) >= 3.0
+            let selected = contrast(t.selection,t.on_selection)
+            let button = contrast(t.accent,t.on_accent)
+            assert contrast(pressed_color(t.accent_hover,t.on_accent),t.on_accent) >= 4.5
+            assert contrast(pressed_color(t.button_hover,t.ink),t.ink) >= 4.5
+            let locked = contrast(t.control,t.on_control)
+            let warning = std.num.min(worst(t.warn,all),worst(t.alert,all))
+            std.sys.Stdio.eprintln("$name joined=$joined body=$body muted=$muted accent=$row selection=$selected button=$button locked=$locked warning=$warning")
+            assert t.canvas == key(p,["background"],0) || t.side == key(p,["background"],0)
+            assert body >= 4.5 && muted >= 4.5 && row >= 4.5
+            assert selected >= 4.5 && button >= 4.5 && locked >= 4.5
+            assert warning >= 4.5 && contrast(t.alert,t.on_alert) >= 4.5
+            assert worst(t.live,all) >= 4.5
+            assert worst(t.selection,all) >= 3.0 && worst(t.control,all) >= 3.0
+            count += 1
+        }
+        assert count > 0
+    }
+}

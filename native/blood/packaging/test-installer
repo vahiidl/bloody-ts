@@ -1,0 +1,60 @@
+#!/bin/bash
+# Non-root install, using only the container's loopback interface.
+set -euo pipefail
+[[ -f /run/.containerenv || -f /.dockerenv ]] && [[ $(ls /sys/class/net) == lo ]] || exit 2
+useradd -m visitor
+cd "$(getent passwd visitor | cut -d: -f6)"
+# Restrict HTTP to this private test copy.
+sed -e 's|https://github.com|http://127.0.0.1:8000|' -e 's/=https/=http/g' /src/install.sh > install.sh
+dir=fixture/client/releases/latest/download
+file=bloody-ts-linux-x86_64.tar.gz
+mkdir -p "$dir"
+cp /packages/{SHA256SUMS,bloody-ts-linux-x86_64.tar.gz} "$dir"
+python3 -m http.server 8000 --bind 127.0.0.1 &
+web=$!
+trap 'kill "$web"' EXIT
+for i in {1..50}; do
+    if curl -sf http://127.0.0.1:8000/install.sh >/dev/null; then break; fi
+    sleep .1
+done
+run() { su - visitor -c "curl -fsS http://127.0.0.1:8000/install.sh | BLOODY_TS_REPO=fixture/client sh -s -- $1"; }
+# Run the three README forms using the default repository and a disposable
+# local origin. Exercise the override separately for both failure cases.
+mkdir -p vahiidl
+ln -s ../fixture/client vahiidl/bloody-ts
+su - visitor -c 'curl -fsSL http://127.0.0.1:8000/install.sh | sh'
+app=.local/opt/bloody-ts
+su - visitor -c 'mkdir -p .config/bloody-ts && echo keep >.config/bloody-ts/check && .local/bin/bloody-ts --check'
+grep -Fq '"/.local/bin/bloody-ts"' "$app/omarchy/Voice.qml"
+su - visitor -c 'SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy .local/bin/bloody-ts --snapshot home.rgb && test -s home.rgb'
+echo original >"$app/probe"
+unlink vahiidl/bloody-ts
+printf bad >>"$dir/$file"
+if run update; then exit 1; fi
+test -f "$app/probe"
+# Interrupt the transfer after the server announces a larger body.
+python3 - <<'PY' &
+import http.server
+class Partial(http.server.SimpleHTTPRequestHandler):
+    def copyfile(self, source, output):
+        output.write(source.read(1024))
+http.server.HTTPServer(('127.0.0.1',8001), Partial).serve_forever()
+PY
+partial=$!
+trap 'kill "$web" "$partial"' EXIT
+sed 's/:8000/:8001/' install.sh >partial.sh
+for i in {1..50}; do
+    if curl -sf http://127.0.0.1:8001/ >/dev/null; then break; fi
+    sleep .1
+done
+if su - visitor -c 'BLOODY_TS_REPO=fixture/client sh partial.sh update' 2>err; then exit 1; fi
+grep -F '(18)' err
+test -f "$app/probe"
+cp "/packages/$file" "$dir/"
+ln -s ../fixture/client vahiidl/bloody-ts
+su - visitor -c 'curl -fsSL http://127.0.0.1:8000/install.sh | sh -s -- update'
+test ! -f "$app/probe"
+su - visitor -c 'curl -fsSL http://127.0.0.1:8000/install.sh | sh -s -- uninstall'
+test ! -e "$app"
+grep -qx keep .config/bloody-ts/check
+echo 'PASS one-command install, corrupt and interrupted downloads, update, uninstall'

@@ -1,0 +1,20 @@
+namespace ts3session
+
+test "recording needs both current server acknowledgement and the public flag" {
+    let s = new()
+    online(mut s,1)
+    receive(mut s,1,"error id=0 msg=ok return_code=rec_11",101)
+    assert record_reply(s,"rec_10") is .None && !marked_recording(s)
+    receive(mut s,1,"notifyclientupdated clid=42 client_is_recording=1",102)
+    assert (record_reply(s,"rec_11") ?? false) && marked_recording(s)
+    assert next_event(mut s).contains("\"recording\":true")
+    receive(mut s,1,"notifyclientupdated clid=42 client_is_recording=0",103)
+    assert !marked_recording(s)
+    receive(mut s,1,"error id=256 msg=denied return_code=rec_12",104)
+    assert !(record_reply(s,"rec_12") ?? true)
+    receive(mut s,1,"notifycliententerview clid=33 ctid=4 client_nickname=Twin client_unique_identifier=$THEM client_is_recording=1",105)
+    let _ = next_event(mut s)
+    assert next_event(mut s).contains("\"recording\":true")
+    receive(mut s,1,"error id=1804 msg=none",105)
+    assert ready(s) && take_whisper_failure(mut s) && !take_whisper_failure(mut s)
+}

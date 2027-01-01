@@ -1,0 +1,144 @@
+namespace ts3session
+
+@derive(std.Json) priv struct Request {
+    follow: Follow = Follow {},
+    op: str, session: u64, id: u64 = 0, address: str = "", name: str = "",
+    item: u64 = 0, snapshot: u64 = 0, password: str = "", remember: bool = false, confirmed: bool = false, duration: u64 = 60, room: u64 = 0, ticket: u64 = 0, kind: str = "", target: str = "", body: str = ""
+}
+
+priv fn keys_match(data: [u8], keys: Vec<str>) -> bool {
+    let cursor = std.json.Cursor.new(data)
+    let seen = Set.new<str>()
+    loop {
+        let field = cursor.next_field() ?? { return false }
+        let .Some(f) = field else { break }
+        let key = f.key_str() ?? { return false }
+        if !keys.contains(key) || !seen.insert(key) { return false }
+    }
+    cursor.at_end() && seen.len() == keys.len()
+}
+
+priv fn rejected(mut s: Session, session: u64, id: u64, reason: str) {
+    emit(mut s,std.json.encode(Failure {session,id,error:reason.clone()}))
+}
+
+priv fn connect(mut s: Session, q: Request) {
+    if current(s,q.session) { return }
+    let error = if generation(s) != 0 { "Already connected" }
+        else if s.used.len() >= 65536 || !s.used.insert(q.session) { "Reused or exhausted session ID" }
+        else if !label(q.name) || !label(q.address) { "Invalid address or name" }
+        else { "" }
+    if !error.is_empty() {
+        emit(mut s,std.json.encode(End {session:q.session,error}))
+        return
+    }
+    s.active = Active {generation:q.session,password:q.password.clone(),address:q.address.clone(),nickname:q.name.clone(),phase:.Connecting}
+    select_channels(mut s.active,q.follow)
+}
+
+priv fn send_text(mut s: Session, q: Request) {
+    if !body_ok(q.body) { rejected(mut s,q.session,q.id,"Invalid message"); return }
+    let destination = ""
+    let pending = Pending {id:q.id}
+    if q.kind == "room" && q.target == "${s.active.joined}" {
+        destination = "targetmode=2"
+    } else if q.kind == "server" && q.target.is_empty() {
+        destination = "targetmode=3"
+    } else if q.kind == "direct" {
+        for p in s.active.peers {
+            if p.id != s.active.clid && scoped(s.active,p.uid) == q.target {
+                pending.peer = p.id
+                destination = "targetmode=1 target=${p.id}"
+                break
+            }
+        }
+    }
+    if q.kind == "direct" && destination.is_empty() && s.active.selected && s.active.correspondents.contains(q.target) {
+        reply_lookup(mut s,q)
+        return
+    }
+    if destination.is_empty() { rejected(mut s,q.session,q.id,"Invalid message target"); return }
+    s.active.pending = pending
+    let msg = escape(q.body)
+    queue(mut s,"sendtextmessage $destination msg=$msg return_code=${q.id}")
+}
+
+priv fn dispatch(mut s: Session, q: Request) {
+    if q.op == "connect" { connect(mut s,q); return }
+    if q.op == "disconnect" {
+        if current(s,q.session) { cancel(mut s,q.session) }
+        else { emit(mut s,std.json.encode(End {session:q.session,error:"Inactive session"})) }
+        return
+    }
+    if q.op == "follow" {
+        if current(s,q.session) && ready(s) {
+            select_channels(mut s.active,q.follow)
+            s.active.subscribe_new = true
+        }
+        return
+    }
+    if q.op == "signal" {if current(s,q.session) {send_signal(mut s,q)};return}
+    if q.op == "files" && current(s,q.session) {file_request(mut s,q);return}
+    if !current(s,q.session) { rejected(mut s,q.session,q.id,"Inactive session"); return }
+    if s.active.pending.id == q.id { finish(mut s,"Duplicate pending ID"); return }
+    if s.active.requests.len() >= 65536 || !s.active.requests.insert(q.id) {
+        rejected(mut s,q.session,q.id,"Reused or exhausted request ID")
+        return
+    }
+    if !ready(s) || s.active.pending.id != 0 {
+        rejected(mut s,q.session,q.id,"Busy")
+        return
+    }
+    s.active.armed = false
+    if q.op == "channel" {channel_request(mut s,q);return}
+    if q.op == "admin" {admin_request(mut s,q);return}
+    if q.op == "action" { action(mut s,q); return }
+    if q.op == "send" { send_text(mut s,q); return }
+    if room_index(s.active,q.room) == s.active.rooms.len() || q.room == s.active.joined {
+        rejected(mut s,q.session,q.id,"Unknown or current room")
+        return
+    }
+    s.active.pending = Pending {id:q.id,room:q.room}
+    let pass = if q.password.is_empty() { "" } else { " cpw=${escape(q.password)}" }
+    let command = "clientmove clid=${s.active.clid} cid=${q.room}$pass return_code=${q.id}"
+    queue(mut s,command)
+}
+
+// One already framed helper request. False means stop the helper and close wire.
+priv fn request(mut s: Session, data: [u8]) -> bool {
+    if data.is_empty() || data.len() > 1048576 || !std.bytes.is_valid_utf8(data) { return false }
+    for c in data { if c == 0 || c == 10 || c == 13 { return false } }
+    let q = std.json.decode_bytes<Request>(data) ?? { return false }
+    if q.session == 0 { return false }
+    if s.events.len() >= 15 {
+        finish(mut s,"Session event limit reached")
+        return false
+    }
+    if (!q.password.is_empty() && !digest_ok(q.password)) || (q.remember && q.password.is_empty()) { return false }
+    if q.follow.channels.len() > 2048 {return false}
+    let valid = match q.op {
+        "follow" => keys_match(data,["op","session","follow"]),
+        "connect" => keys_match(data,["op","session","address","name","follow"]) ||
+            keys_match(data,["op","session","address","name","password","remember","follow"]) || keys_match(data,["op","session","address","name"]) || keys_match(data,["op","session","address","name","password","remember"]),
+        "disconnect" => keys_match(data,["op","session"]),
+        "join" => q.id != 0 && (keys_match(data,["op","session","id","room"]) || keys_match(data,["op","session","id","room","password","remember"])),
+        "channel" => q.id != 0 && keys_match(data,["op","session","id","kind","target","ticket","room","body"]),
+        "admin" => q.id != 0 && keys_match(data,["op","session","id","kind","target","ticket","room","body","snapshot","item"]),
+        "action" => q.id != 0 && (keys_match(data,["op","session","id","kind","target","ticket","room","body"]) ||
+            keys_match(data,["op","session","id","kind","target","ticket","room","body","duration"]) ||
+            keys_match(data,["op","session","id","kind","target","ticket","room","body","duration","confirmed"])),
+        "signal" => q.id != 0 && keys_match(data,["op","session","id","room","target","ticket","body"]),
+        "files" => q.id != 0 && keys_match(data,["op","session","id","kind","room","target","body","ticket","password"]),
+        "send" => q.id != 0 && keys_match(data,["op","session","id","kind","target","body"]),
+        _ => false
+    }
+    if !valid { return false }
+    dispatch(mut s,q)
+    true
+}
+
+pub fn helper(mut s: Session, data: [u8]) -> bool {
+    if request(mut s,data) { return true }
+    finish(mut s,"Invalid helper input")
+    false
+}

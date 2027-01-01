@@ -1,0 +1,64 @@
+namespace sonora
+
+priv fn sheet_title(mut f:Flow,s:UiSizes,title:str) {
+    tile(mut f,"title",title,NO_SLOT,most(f.line,s.heading))
+    f.y += s.block-f.gap
+}
+priv fn sheet_close(s:UiSizes,box:Area) -> Area {
+    let edge = least(32,s.icon_button)
+    area(box.x+box.w-edge-s.tight,box.y+s.tight,edge,edge)
+}
+priv fn sheet_action(s:UiSizes,inner:Area,last:bool) -> Area {
+    let w = least(s.primary,(inner.w-s.gap)/2)
+    area(inner.x+inner.w-w-if last {0} else {w+s.gap},inner.y+inner.h-s.button,w,s.button)
+}
+priv fn sheet_single(mut f: Flow,s:UiSizes,slot:u64,label:str) {
+    let w = least(s.primary,f.w)
+    f.y += s.block-f.gap
+    f.items.push(Tile {box:area(f.x+f.w-w,f.y,w,f.ctl),kind:"neutral",text:label.clone(),slot})
+    f.y += f.ctl+f.gap
+}
+// Use the same minimum button size but grow longer labels (for example
+// Switch voice) before the flow is used for painting and hit testing.
+priv fn fit_actions(mut c:Canvas,mut f:Flow,s:UiSizes) needs {Native,std.Unsafe} {
+    let n = f.items.len()
+    if n < 2 {return}
+    let l:view Tile = f.items[n-2]
+    let r:view Tile = f.items[n-1]
+    if l.box.y != r.box.y || (l.kind != "neutral" && l.kind != "danger") || (r.kind != "primary" && r.kind != "danger") {return}
+    let w = least((f.w-s.gap)/2,most(s.primary,most(column_width(mut c,l.text,s.body,true),column_width(mut c,r.text,s.body,true))+2*s.pad))
+    let y = r.box.y+s.block-f.gap
+    f.items[n-1].box = area(f.x+f.w-w,y,w,f.ctl)
+    f.items[n-2].box = area(f.x+f.w-2*w-s.gap,y,w,f.ctl)
+    f.y += s.block-f.gap
+}
+
+priv fn discard_button(a:App,b:Area,drop:bool) -> Area {
+    let s = sizes(a)
+    let w = least(144,(b.w-2*s.dialog_pad-s.gap)/2)
+    area(b.x+b.w-s.dialog_pad-w-if drop {w+s.gap} else {0},b.y+b.h-s.dialog_pad-s.button,w,s.button)
+}
+priv fn discard_footer(mut c:Canvas,a:App) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    let w = least(s.dialog,a.width-2*s.gap)
+    let h = 2*s.dialog_pad+s.line+s.block+s.button
+    let b = area((a.width-w)/2,(a.height-h)/2,w,h)
+    let drop = discard_button(a,b,true)
+    let keep = discard_button(a,b,false)
+    ui_veil(mut c)
+    ui_dialog(mut c,b)
+    c.bounds = area(0,0,0,0)
+    ui_text(mut c,area(b.x+s.dialog_pad,b.y+s.dialog_pad,b.w-2*s.dialog_pad,s.line),tr(c.lang,"Discard changes?"),s.body,true,c.theme.ink,false)
+    ui_button(mut c,drop,tr(c.lang,"Discard"),"danger",a.drop_edits)
+    ui_button(mut c,keep,tr(c.lang,"Keep editing"),"primary",!a.drop_edits)
+}
+priv fn resolve_edits(mut a:App,drop:bool) needs {Native,std.Unsafe,Unicode} {
+    a.discard = false
+    if !drop {return}
+    a.unsaved = false
+    if a.guard.mode == "voice" && a.audio.whisper.editing {
+        whisper_home(mut a.audio.whisper)
+        resume_editing(mut a)
+    }
+    else {server_key(mut a,"Escape",false,now())}
+}

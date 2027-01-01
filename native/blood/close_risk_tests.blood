@@ -1,0 +1,58 @@
+namespace sonora
+test "closing search, settings or a bookmark never treats their text as a message" {
+    provide {Unicode,Native,std.Unsafe} {
+        for page in ["search",""] {
+            let a = find_fixture()?
+            if page.is_empty() {find_open(mut a)} else {open_library(mut a,page)}
+            assert bind_editor(mut a)
+            replace_text(mut a,"word")
+            a.chat.preedit = "query"
+            key_event(mut a,"Quit",false,false,true,0)
+            assert a.guard.quit
+        }
+        for mode in ["voice","appearance","keys","menu","bookmark","files","review"] {
+            let a = find_fixture()?
+            a.guard.mode = mode.clone()
+            a.editor.owner = "home/address"
+            a.chat.preedit = "address"
+            a.chat.handled.push(Outgoing {id:1,body:"accepted later"})
+            request_close(mut a)
+            assert a.guard.quit
+        }
+        let b = find_fixture()?
+        let _ = bind_editor(mut b)
+        replace_text(mut b,"real draft")
+        find_query(mut b,"query")
+        key_event(mut b,"Quit",false,false,true,0)
+        assert !b.guard.quit && b.guard.mode == "close"
+    }
+}
+test "only running uploads require confirmation and Cancel restores the transfer" {
+    provide {Unicode,Native} {
+        let a = find_fixture()?
+        a.guard.mode = "files"
+        a.files = Files {pending:"transfer",form:"put",room:1,session:a.chat.session,scope:scope_key(a.chat,"room","1")}
+        request_close(mut a)
+        assert !a.guard.quit && a.guard.mode == "close" && !close_review(a)
+        request_close(mut a)
+        guard_key(mut a,"Escape",false)
+        assert a.guard.mode == "files" && uploading(a)
+        a.files.form = "get"
+        request_close(mut a)
+        assert a.guard.quit
+        let b = find_fixture()?
+        b.shares.active = 1
+        request_close(mut b)
+        assert b.guard.mode == "close" && !b.guard.quit
+    }
+}
+test "the automatic reply title is not unsent mail" {
+    let a = server_app()
+    a.home.page = "tools"
+    a.home.tools.kind = "mail"
+    a.home.tools.mail = MailForm {page:"compose",initial_subject:"Re · Hello",letter:Letter {subject:"Re · Hello"}}
+    assert !confirm_exit(a)
+    a.home.tools.mail.letter.text = "Hi"
+    request_close(mut a)
+    assert a.guard.mode == "close" && !a.guard.quit
+}

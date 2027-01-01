@@ -1,0 +1,66 @@
+namespace ts3session
+
+test "selected rooms only request existing channels outside the joined one" {
+    let s = new()
+    online(mut s,1)
+    assert helper(mut s,r#"{"op":"follow","session":1,"follow":{"selected":true,"channels":[4,7,9]}}"#)
+    assert subscription_due(s) && view_all(mut s,1)
+    assert transmit(mut s,1) == "channelsubscribe cid=7 return_code=view"
+    receive(mut s,1,"notifychannelsubscribed cid=7",100)
+    let e = std.json.decode<Roster>(next_event(mut s))?
+    assert !e.unseen.contains(7) && e.rooms[1].people.is_empty()
+    assert helper(mut s,r#"{"op":"follow","session":1,"follow":{"selected":true,"channels":[]}}"#)
+    assert view_all(mut s,1)
+    assert transmit(mut s,1) == "channelunsubscribe cid=7 return_code=view"
+    receive(mut s,1,"notifychannelunsubscribed cid=7",100)
+    let hidden = std.json.decode<Roster>(next_event(mut s))?
+    assert hidden.unseen == [7u64]
+    assert helper(mut s,r#"{"op":"follow","session":1,"follow":{"selected":false,"channels":[]}}"#)
+    assert view_all(mut s,1) && transmit(mut s,1) == "channelsubscribeall return_code=view"
+}
+
+test "moving retires the automatic subscription and hidden peers can still message us" {
+    let s = new()
+    online(mut s,1)
+    assert helper(mut s,r#"{"op":"follow","session":1,"follow":{"selected":true,"channels":[]}}"#)
+    assert view_all(mut s,1) && take_command(mut s) is .None
+    receive(mut s,1,"notifyclientmoved clid=42 ctid=7",100)
+    let e = std.json.decode<Roster>(next_event(mut s))?
+    assert e.joined == 7 && e.unseen == [4u64] && e.rooms[0].people.is_empty()
+    assert subscription_due(s) && view_all(mut s,1)
+    assert transmit(mut s,1) == "channelunsubscribe cid=4 return_code=view"
+    receive(mut s,1,"notifychannelunsubscribed cid=4",100)
+    let _ = next_event(mut s)
+    assert peer_index(s.active,9) == s.active.peers.len()
+    receive(mut s,1,"$POST targetmode=1 target=42",101)
+    let m = std.json.decode<Message>(next_event(mut s))?
+    assert m.uid == "$PIN:$THEM" && m.kind == "direct"
+    receive(mut s,1,"$POST targetmode=2",101)
+    assert take_event(mut s) is .None && ready(s)
+}
+
+test "replies outside the roster need a unique matching client ID and a separate send receipt" {
+    for id in [0u16,12,42,13] {
+        let s = new()
+        online(mut s,1)
+        s.active.selected = true
+        if id != 12 {let _ = s.active.peers.try_remove(peer_index(s.active,9))}
+        receive(mut s,1,"$POST targetmode=1 target=42",101)
+        if id == 12 {let _ = s.active.peers.try_remove(peer_index(s.active,9))}
+        let _ = next_event(mut s)
+        send_text(mut s,Request {op:"send",session:1,id:18,kind:"direct",target:"$PIN:$THEM",body:"Hi"})
+        assert transmit(mut s,1) == "clientgetids cluid=$THEM return_code=reply18"
+        tick(mut s,1,0)
+        tick(mut s,1,12000000000)
+        assert ready(s) && take_command(mut s) is .None
+        if id > 0 {receive(mut s,1,"notifyclientids cluid=$THEM clid=$id",102)}
+        if id == 13 {receive(mut s,1,"notifyclientleftview clid=13 reasonid=3",102)}
+        receive(mut s,1,"error id=0 msg=ok return_code=reply18",103)
+        if id == 12 {
+            assert take_event(mut s) is .None
+            assert transmit(mut s,1) == "sendtextmessage targetmode=1 target=12 msg=Hi return_code=18"
+            receive(mut s,1,OK,104)
+            assert next_event(mut s).contains("sent")
+        } else {assert take_command(mut s) is .None && next_event(mut s).contains("Cannot confirm")}
+    }
+}

@@ -1,0 +1,235 @@
+namespace sonora
+struct Typeface { family: str = "system-ui", pixels: f64 = 14.0 }
+struct GtkType { font: str = "", invalid: bool = false }
+
+// Reserve numeric-looking tails for sizes, including incomplete decimals,
+// signs, exponents and px suffixes. Ordinary names like 3D remain families.
+priv fn size_candidate(tail: str) -> bool {
+    let i = if tail.starts_with("+") || tail.starts_with("-") {1u64} else {0u64}
+    if i < tail.len() && tail.byte(i) == 46 {i += 1}
+    if i == tail.len() || tail.byte(i) < 48 || tail.byte(i) > 57 {return false}
+    for j in i..tail.len() {
+        let b = tail.byte(j)
+        if b >= 48 && b <= 57 {continue}
+        if b == 46 || b == 43 || b == 45 {continue}
+        if b == 69 || b == 101 || b == 80 || b == 112 || b == 88 || b == 120 {continue}
+        return false
+    }
+    true
+}
+priv fn description(raw: str) -> Option<Typeface> {
+    let v = raw.trim()
+    if v.is_empty() || v.len() > 100 || v.contains(":") || v.contains("\0") {return .None}
+    // Only the last token can be the size. Family names may contain digits.
+    let at = v.len()
+    while at > 0 && v.byte(at-1) != 32 && v.byte(at-1) != 9 { at -= 1 }
+    let tail = v[at..v.len()]
+    if at == 0 || !size_candidate(tail) {return .Some(Typeface {family:v.clone()})}
+    let px = tail.ends_with("px")
+    let number = if px { tail[0..tail.len()-2].clone() } else {tail.clone()}
+    let dot = false
+    for i in 0..number.len() {
+        let b = number.byte(i)
+        if b >= 48 && b <= 57 {continue}
+        if b != 46 || dot || i == 0 || i+1 == number.len() {return .None}
+        dot = true
+    }
+    let size = std.num.parse_f64(number) ?? {return .None}
+    if !(size >= 1.0 && size <= 256.0) {return .None}
+    .Some(Typeface { family:v[0..at].trim().clone(),pixels:if px {size} else {size*96.0/72.0} })
+}
+priv fn gtk_type(settings: str) -> GtkType {
+    let active = true
+    let result = GtkType {}
+    for raw in settings.lines() {
+        let line = raw.trim()
+        if line.is_empty() || line.starts_with("#") || line.starts_with(";") {continue}
+        if line.starts_with("[") {
+            if !line.ends_with("]") {return GtkType {invalid:true}}
+            active = line == "[Settings]"
+            continue
+        }
+        if !active {continue}
+        let at = line.find("=") ?? {return GtkType {invalid:true}}
+        if line[0..at].trim() != "gtk-font-name" {continue}
+        let v = line[at+1..line.len()].trim().clone()
+        if description(v) is .None {return GtkType {invalid:true}}
+        result.font = v
+    }
+    result
+}
+priv fn interface_family(settings: str) -> str {
+    let font = description(gtk_type(settings).font) ?? {return "system-ui"}
+    font.family
+}
+priv fn shell_base(settings: str) -> Option<f64> {
+    let active = false
+    for raw in settings.lines() {
+        let end = raw.find("#") ?? raw.len()
+        let line = raw[0..end].trim()
+        if line.starts_with("[") { active = line == "[font]"; continue }
+        if !active { continue }
+        let at = line.find("=") ?? {continue}
+        if line[0..at].trim() != "base-size" {continue}
+        let size = std.num.parse_u64(line[at+1..line.len()].trim()) ?? {continue}
+        if size >= 9 && size <= 20 {return .Some(size.to_f64()/12.0)}
+    }
+    .None
+}
+// Omarchy's shell asks Fontconfig for monospace. Only its explicit
+// font-set rule takes priority over a named GTK or GNOME interface font.
+// Leave matching, aliases and XML escaping to Fontconfig.
+priv fn omarchy_font(config: str) -> bool {
+    config.contains("<string>monospace</string>") &&
+    config.contains(r#"<edit name="family" mode="prepend_first" binding="strong">"#) &&
+    config.trim().ends_with("</fontconfig>")
+}
+priv fn line_height(font: Font,body: i32) -> i32 needs { Native } {
+    let ext = Vec.filled<i32>(12,0)
+    if Native.extents(font.hb,mut ext.items.slice_mut(0,12)) == 0 {return 0}
+    let height = ext[0].to_i64()-ext[1].to_i64()+std.num.max(0i32,ext[2]).to_i64()
+    std.num.max(body,((height+63)/64).to_i32())+2
+}
+priv fn apply_type(mut c: Canvas,p: Paths) needs { Settings,Native,std.Unsafe,std.sys.Fs } {
+    if c.appearance.gio == 0 { c.appearance.gio = desktop_library() }
+    let plasma = p.plasma && !c.custom
+    let desktop = if plasma {read_plasma(p)}
+                  else {desktop_type(c.appearance.gio,p)}
+    if !c.custom && Native.system_theme() == 0 && (desktop.scheme == "prefer-light" || desktop.scheme == "prefer-dark") {
+        c.theme = roles(Palette {light:desktop.scheme == "prefer-light"})
+    }
+    let bad_font = desktop.bad_font
+    let explicit = desktop.explicit_font
+    let choice = description(desktop.font) ?? Typeface {}
+    for version in ["4.0","3.0"] {
+        if plasma {break}
+        let path = "${p.config}/gtk-$version/settings.ini"
+        if absent(path) {continue}
+        let text = preferences(path)
+        let gtk = gtk_type(text)
+        if text.is_empty() || gtk.invalid {
+            if !c.family.is_empty() {return}
+            continue
+        }
+        if description(gtk.font) is .Some(font) {choice = font; explicit = true; bad_font = false; break}
+    }
+    if bad_font && !c.family.is_empty() {return}
+    // An implicit schema font (often 11 pt) supplies the family. Use the
+    // design size unless a user or administrator supplied an actual size.
+    if !explicit {choice.pixels = density(false).body.to_f64()}
+    if c.custom && (p.hypr || !explicit || omarchy_font(preferences("${p.installed}/fontconfig/fonts.conf"))) {
+        choice.family = "monospace"
+    }
+    // Omarchy sets the shell rem and GTK multiplier together. Use only one.
+    let settings = if c.custom {preferences("${p.installed}/omarchy/shell.toml")} else {""}
+    let shell = shell_base(settings) ?? c.appearance.theme_scale
+    if c.custom {c.appearance.spacing = shell_percent(shell_space(c.appearance.shell,settings),shell)}
+    let scale = if c.custom && shell > 0.0 {shell}
+        else if desktop.bad_scale && c.appearance.text_scale > 0.0 {c.appearance.text_scale}
+        else if desktop.scale > 0.0 {desktop.scale}
+        else {1.0}
+    let body = std.num.max(1i32,(choice.pixels*scale*density(c.ui.compact).body.to_f64()/density(false).body.to_f64()+0.5).to_i32())
+    let title = (body*26+7)/14
+    let id = config_id(p) ^ if c.ui.compact {0x80000000u32} else {0}
+    let request = Type { body,title,line:body+2 }
+    if c.family == choice.family && c.appearance.requested == request && c.appearance.config_id == id &&
+       c.appearance.measured_w == c.width && c.appearance.measured_h == c.height {
+        c.appearance.text_scale = scale
+        return
+    }
+    let include = if p.installed == p.config {""} else {"${p.installed}/fontconfig/fonts.conf"}
+    if acquire_type(mut c,choice.family,include,request,c.width,c.height) {
+        c.appearance.text_scale = scale
+        c.appearance.config_id = id
+    }
+}
+priv fn effective_type(c: Canvas) -> Type {
+    Type {body:c.appearance.body_px,title:c.appearance.title_px,line:c.appearance.line_px}
+}
+// Start again from the desktop request. Never scale the previous cap.
+// Fontconfig also initializes its process configuration on first substitution.
+// Reuse that set on startup only. A reload or custom include stays private.
+priv fn acquire_type(mut c: Canvas,family: str,include: str,request: Type,w: i32,h: i32) -> bool needs { Native,std.Unsafe } {
+    let probe = probe_type(request,w,h,256) ?? {return false}
+    let shared = c.fonts.is_empty() && absent(include)
+    let config = font_config(shared)
+    if config == 0 {return false}
+    defer release_config(config)
+    if !shared && !include.is_empty() && !include_home(config,include) {return false}
+    let patterns = face_patterns(family,"weight=demibold")
+    loop {
+        let body = probe.candidate.body
+        let set: Vec<Font> = []
+        for i in 0..patterns.len() {
+            let size = if i == 6 {probe.candidate.title} else {body}
+            let .Some(font) = matched_font(c.library,config,patterns[i],size.to_u32(),i == 4) else {
+                release_set(set)
+                return false
+            }
+            set.push(font)
+        }
+        let regular = line_height(set[0],body)
+        let bold = line_height(set[1],body)
+        if regular <= 0 || bold <= 0 {release_set(set); return false}
+        let line = most(regular,bold)
+        if measured_type(probe,line) is .Some(accepted) {
+            let t = accepted.effective
+            if checked_fit(t,w,h,Say {}) is .None {release_set(set); return false}
+            append_regional(mut set,c.library,config,family,body.to_u32(),c.lang.code)
+            append_scripts(mut set,c.library,config,body.to_u32())
+            let styles: Vec<Vec<Font>> = []
+            let style = density(c.ui.compact)
+            for px in [style.small,style.sub,style.title,style.msg] {
+                let size = most(1,(body*px+style.body/2)/style.body).to_u32()
+                let faces: Vec<Font> = []
+                for i in 0..set.len() {
+                    let .Some(font) = style_font(set[i].face,size,i == 4) else {
+                        release_set(faces)
+                        for group in styles {release_set(group)}
+                        release_set(set)
+                        return false
+                    }
+                    font.regional = set[i].regional
+                    faces.push(font)
+                }
+                styles.push(faces)
+            }
+            close_fonts(c)
+            c.text_px = 0
+            c.styles = styles
+            c.fonts = set
+            c.family = family.clone()
+            c.font_include = include.clone()
+            c.appearance.requested = accepted.requested
+            c.appearance.body_px = t.body
+            c.appearance.title_px = t.title
+            c.appearance.line_px = t.line
+            c.appearance.measured_w = w
+            c.appearance.measured_h = h
+            invalidate_text(mut c)
+            return true
+        }
+        release_set(set)
+        probe = smaller_type(probe) ?? {return false}
+    }
+}
+priv fn fit_surface(mut c: Canvas,w: i32,h: i32) -> bool needs { Native,std.Unsafe } {
+    if !c.family.is_empty() && (c.appearance.measured_w != w || c.appearance.measured_h != h) {
+        let family = c.family.clone()
+        let include = c.font_include.clone()
+        let request = c.appearance.requested
+        // A resize need not rematch all fonts when the same requested
+        // sizes still fit with the already measured line height.
+        let t = effective_type(c)
+        if probe_type(request,w,h,256) is .Some(probe) {
+            if probe.candidate.body == t.body && probe.candidate.title == t.title &&
+               measured_type(probe,t.line) is .Some(_) && checked_fit(t,w,h,Say {}) is .Some(_) {
+                c.appearance.measured_w = w
+                c.appearance.measured_h = h
+                return true
+            }
+        }
+        if acquire_type(mut c,family,include,request,w,h) {return true}
+    }
+    checked_fit(effective_type(c),w,h,Say {}) is .Some(_)
+}

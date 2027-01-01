@@ -1,0 +1,136 @@
+namespace sonora
+priv struct FilePicker {pack:bool = false,identity: str = "", revision: u64 = 0, serial: u64 = 0,upload: bool = false, request: u64 = 0,bus: ShortcutPortal = ShortcutPortal {}, save: bool = false}
+priv fn two_digits(n: i32) -> str {if n < 10 {"0$n"} else {"$n"}}
+priv fn wave_name(server: str,d: [i32]) -> str {
+    let name = ""
+    for ch in server.chars() {
+        if name.len() >= 48 {break}
+        if std.text.is_alphanumeric(ch) || ch == 45 || ch == 95 {name.push(std.text.from_scalar(ch))}
+        else if !name.is_empty() && !name.ends_with(" ") {name.push(" ")}
+    }
+    if name.is_empty() {name = "Bloody TS"}
+    "${name.trim()} ${d[0]}-${two_digits(d[1])}-${two_digits(d[2])} ${two_digits(d[3])}-${two_digits(d[4])}-${two_digits(d[5])}.wav"
+}
+priv fn suggest_wave(a: App) -> str needs {ShortcutBus,Native,std.Unsafe,std.sys.Env,std.sys.Fs} {
+    let ts = [0u64,0u64]
+    let d = [0i32;9]
+    if !wall_time(mut ts) || !Native.local_time(ts[0].to_i64()*1000000000,mut d,true) {return ""}
+    let server = if !a.d.entries.is_empty() {display_host(a.chat,a.d.entries[0].row.server)} else {a.chat.address.clone()}
+    let name = wave_name(server,d)
+    recording_path(name)
+}
+priv fn uri_digit(c: u8) -> u8 {
+    if c >= 48 && c <= 57 {return c-48}
+    if c >= 65 && c <= 70 {return c-55}
+    if c >= 97 && c <= 102 {return c-87}
+    16
+}
+priv fn local_uri(uri: str) -> str {
+    if !uri.starts_with("file:///") || uri.starts_with("file:////") || uri.contains("?") || uri.contains("#") {return ""}
+    let i = 7u64
+    let bytes = std.bytes.Bytes.new()
+    while i < uri.len() {
+        let c = uri.byte(i)
+        i += 1
+        if c == 37 {
+            if i+2 > uri.len() {return ""}
+            let hi = uri_digit(uri.byte(i))
+            let lo = uri_digit(uri.byte(i+1))
+            if hi > 15 || lo > 15 {return ""}
+            c = hi*16+lo
+            i += 2
+        }
+        if c < 32 || c == 127 {return ""}
+        bytes.push_byte(c)
+    }
+    bytes.to_str() ?? ""
+}
+
+priv fn file_service(mut f: FilePicker,mut a: App) -> bool needs {Native,ShortcutBus,std.Unsafe,std.sys.Env,std.sys.Fs} {
+    if f.pack || a.alerts.choose_pack {return pack_picker(mut f,mut a)}
+    if !f.identity.is_empty() || ((a.home.page == "identity" || a.home.page == "portrait") && !a.home.identity.pick.is_empty()) {
+        return identity_picker(mut f,mut a)
+    }
+    if f.upload || (a.guard.mode == "files" && a.files.browse) {
+        return upload_picker(mut f,mut a)
+    }
+    if a.audio.recorder.rename || a.audio.recorder.reveal {record_result(mut a.audio.recorder,a.lang);return true}
+    if a.audio.recorder.quick {
+        a.audio.recorder.quick = false
+        a.audio.recorder.path = suggest_wave(a)
+        a.audio.recorder.suggest = false
+        record_activate(mut a,2)
+        return true
+    }
+    let save = a.audio.recorder.page
+    let active = a.guard.mode == "voice" && voice_live(a)
+    if active && save && a.audio.recorder.suggest {
+        a.audio.recorder.path = suggest_wave(a)
+        a.audio.recorder.suggest = false
+        return true
+    }
+    let browse = (save && a.audio.recorder.browse) || (a.audio.board.page && a.audio.board.browse >= 0)
+    if f.bus.bus != 0 && (!active || !browse || f.save != save || f.bus.session != a.chat.session || f.bus.room != a.chat.joined) {
+        end_portal(mut f.bus)
+        a.audio.board.browse = -1
+        a.audio.recorder.browse = false
+        return true
+    }
+    if !active || !browse {return false}
+    let result = "error"
+    if f.bus.bus == 0 {
+        f.save = save
+        f.bus.session = a.chat.session
+        f.bus.room = a.chat.joined
+        if pick_start(mut f.bus,a.lang,save,false,a.audio.recorder.path,false) {
+            f.bus.deadline = now()+120000000000
+            return true
+        }
+    } else if now() < f.bus.deadline {result = pick_poll(mut f.bus) ?? {return false}}
+    end_portal(mut f.bus)
+    if result == "invalid" {result = "error"}
+    if !save {
+        pad_chosen(mut a,result)
+        if result == "error" {a.audio.board.note = "File picker unavailable. Use built-in sounds."}
+        return true
+    }
+    a.audio.recorder.browse = false
+    a.audio.recorder.message = ""
+    if result == "error" {a.audio.recorder.message = "File picker unavailable. Type or paste a path."}
+    else if !result.is_empty() {a.audio.recorder.path = if result.ends_with(".wav") {result.clone()} else {"$result.wav"}}
+    true
+}
+
+priv fn identity_picker(mut f: FilePicker,mut a: App) -> bool needs {Native,ShortcutBus,std.Unsafe} {
+    let pick = a.home.identity.pick.clone()
+    if a.privacy || (!f.identity.is_empty() && (a.home.page != (if pick == "portrait" {"portrait"} else {"identity"}) || a.home.revision != f.revision ||
+        a.deck.serial != f.serial || pick != f.identity)) {
+        a.home.identity.pick = ""
+        end_portal(mut f.bus)
+        f = FilePicker {}
+        return true
+    }
+    let path = "error"
+    if f.identity.is_empty() {
+        end_portal(mut f.bus)
+        f = FilePicker {identity:pick.clone(),revision:a.home.revision,serial:a.deck.serial}
+        if pick_start(mut f.bus,a.lang,pick == "export" || pick == "backup_out",pick == "portrait",if pick == "backup_out" {"Bloody TS ${reminder_date(quiet_clock())}.backup"} else if pick == "backup_in" {"Bloody TS.backup"} else if pick == "portrait" {"portrait"} else {"identity.ini"},pick != "portrait") {
+            f.bus.deadline = now()+120000000000
+            return true
+        }
+    } else if now() < f.bus.deadline {path = pick_poll(mut f.bus) ?? {return false}}
+    end_portal(mut f.bus)
+    f = FilePicker {}
+    a.home.identity.pick = ""
+    if path == "error" || path == "invalid" {
+        a.home.identity.manual = true
+        a.home.error = "File picker unavailable. Enter a path instead."
+        focus_slot(mut a,SLOT_NAME)
+    } else if !path.is_empty() {
+        a.home.identity.file = path
+        if pick == "portrait" {a.pictures.edit.work = "load"}
+        else if pick.starts_with("backup_") {a.editor.reset = true;focus_slot(mut a,SLOT_NAME)}
+        else {a.home.identity.action = pick}
+    }
+    true
+}

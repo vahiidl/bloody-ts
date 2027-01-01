@@ -1,0 +1,62 @@
+namespace sonora
+test "channel editor masks a password and never borrows chat text or a new room" {
+    provide {Unicode} {
+        let a = tools_fixture()?
+        let scope = chat_scope(a.chat)
+        a.chat.drafts.insert(scope.clone(),"keep")
+        a.chat.channel_version = 3
+        open_tools(mut a,"room","1")
+        tools_activate(mut a,NEW_ROOM,1)
+        assert bind_editor(mut a)
+        replace_text(mut a,"Studio")
+        focus_slot(mut a,ROOM_PASSWORD)
+        assert bind_editor(mut a) && secret_field(a)
+        replace_text(mut a,"test pass")
+        tools_activate(mut a,SLOT_CONNECT,2)
+        assert !a.chat.outbound.contains("test pass") && a.home.password.value == "test pass"
+        let q = std.json.decode<ChannelRequest>(a.chat.outbound)?
+        let d = std.json.decode<ChannelSpec>(q.body)?
+        assert q.kind == "create_channel" && d.name == "Studio" && d.parent == 1 && d.pass.len() == 28
+        assert a.chat.drafts.get(scope)? == "keep" && a.chat.pending.body.is_empty()
+    }
+}
+test "channel deletion and changes require the same topology and explicit confirmation" {
+    provide {Unicode} {
+        let a = tools_fixture()?
+        a.chat.channel_version = 3
+        open_tools(mut a,"room","2")
+        tools_activate(mut a,DROP_ROOM,1)
+        assert a.start.slot == BACK_HOME && a.chat.outbound.is_empty()
+        a.chat.channel_version += 1
+        tools_activate(mut a,SLOT_CONNECT,2)
+        assert a.home.error.contains("changed") && a.chat.outbound.is_empty()
+    }
+}
+
+test "inside and below menus use the same keyboard choices and keep form text on Escape" {
+    provide {Unicode} {
+        let a = tools_fixture()?
+        a.chat.channel_version = 3
+        open_tools(mut a,"server","")
+        tools_activate(mut a,NEW_ROOM,1)
+        a.home.tools.channel.name = "Studio"
+        tools_activate(mut a,ROOM_PARENT,2)
+        assert placement_open(a) && a.home.tools.places.len() == 2
+        a.shown_start.valid = true
+        server_key(mut a,"Down",false,3)
+        server_key(mut a,"Return",false,4)
+        assert !placement_open(a) && a.home.tools.channel.parent == 1 && a.start.slot == ROOM_PARENT
+        tools_activate(mut a,ROOM_AFTER,5)
+        assert placement_open(a) && a.home.tools.places.len() == 1
+        server_key(mut a,"Down",false,6)
+        server_key(mut a,"Escape",false,7)
+        assert a.home.tools.channel.after == 0 && a.start.slot == ROOM_AFTER && a.home.tools.channel.name == "Studio"
+        assert a.chat.outbound.is_empty() && !placement_open(a)
+    }
+}
+test "voice facts omit unknown values" {
+    assert codec_label("","6") == "Quality 6"
+    assert codec_label("Opus","") == "Opus"
+    assert codec_label("Opus","6") == "Opus, quality 6"
+    assert codec_label("","").is_empty()
+}

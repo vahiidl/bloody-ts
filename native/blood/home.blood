@@ -1,0 +1,671 @@
+namespace sonora
+// The form owns its text, never the active connection or a chat draft.
+priv const NO_SLOT: u64 = 9999
+priv const ADD_SERVER: u64 = 5
+priv const HOME: u64 = 6
+priv const BROWSE: u64 = 7
+priv const SEARCH_PUBLIC: u64 = 8
+priv const BACK_HOME: u64 = 9
+priv const BOOK_START:u64 = 96
+priv const BOOKMARK: u64 = 10
+priv const RENAME: u64 = 11
+priv const NICK: u64 = 12
+priv const REMOVE: u64 = 13
+priv const RETURN_CHAT: u64 = 14
+priv const SAVE_ONLY: u64 = 15
+priv const RAIL_ADD: u64 = 16
+priv const HOME_INBOX: u64 = 97
+priv const SETTINGS: u64 = 99
+priv const CARD: u64 = 100
+priv const RAIL: u64 = 3000
+priv const PUBLIC: u64 = 200
+struct HomeHit {select:Area = area(0,0,0,0), routes: Vec<FriendRoute> = [], slot: u64, box: Area, uid: str = "", room: u64 = 0, ticket: u64 = 0, revision: u64 = 0, roster: u64 = 0}
+priv const DISMISS_INVITES: u64 = 98
+struct ServerHome {
+    pair_source:str = "", folder:RailFolder = RailFolder {},
+    invite_index:u64 = 0, invite_total:u64 = 0, dismiss_invites:bool = false,
+    profile: Option<str> = .None,
+    interrupted_name: Option<str> = .None,
+    start_in: StartIn = StartIn {}, invite: Invitation = Invitation {},
+    add_from: Option<AddFromChat> = .None,
+    book: ContactBook = ContactBook {},
+    tools: ServerTools = ServerTools {},
+    password: PasswordPrompt = PasswordPrompt {}, identity: IdentityPanel = IdentityPanel {}, progress_text:str = "", progress: bool = false,
+    over_chat: bool = false, left: bool = false,
+    quick: str = "", prefilled: bool = false, page: str = "", address: str = "", name: str = "", nickname: str = "Guest",
+    previous_chat:str = "", error: str = "", query: str = "", selection: u64 = 0, attempt: bool = false,
+    switching: bool = false, first: u64 = 0, hover: u64 = NO_SLOT,
+    hits: Vec<HomeHit> = [], revision: u64 = 0, browsing: bool = false
+}
+// TeamSpeak's own test addresses. See SERVER_SOURCES.md. No client data,
+// background requests, unverified counts or inferred online status.
+priv fn public_servers() -> Vec<Saved> {
+    [Saved {address:"voice.teamspeak.com",server:"TeamSpeak Public",name:""},
+     Saved {address:"eu-east-1",server:"TeamSpeak EU East",name:""},
+     Saved {address:"ts-community",server:"TeamSpeak Community",name:""}]
+}
+priv fn saved_index(h: Chat,address: str) -> u64 {
+    for i in 0..h.saved.len() { if h.saved[i].address == address { return i } }
+    let key = endpoint_key(address)
+    let match_at = SERVER_LIMIT
+    for i in 0..h.saved.len() {
+        if endpoint_key(h.saved[i].address) != key {continue}
+        if match_at == SERVER_LIMIT {match_at = i;continue}
+        if h.saved[match_at].address != h.saved[i].address && h.saved[match_at].pin != h.saved[i].pin {return SERVER_LIMIT}
+    }
+    match_at
+}
+priv fn display_host(h:Chat,original:str) -> str {
+    let i = saved_index(h,h.address)
+    if i < h.saved.len() && !h.saved[i].alias.is_empty() {h.saved[i].alias.clone()} else {original.clone()}
+}
+priv fn server_title(s: Saved) -> str {
+    if !s.alias.is_empty() {s.alias.clone()} else if !s.server.is_empty() {s.server.clone()} else {s.address.clone()}
+}
+priv fn selected_server(a: App,id: u64) -> Saved {
+    if id < a.chat.saved.len() { return a.chat.saved[id].clone() }
+    let rows = public_servers()
+    if id >= PUBLIC && id-PUBLIC < rows.len() {
+        let row = rows[id-PUBLIC].clone()
+        let i = saved_index(a.chat,row.address)
+        if i < a.chat.saved.len() {
+            row.shortcut = a.chat.saved[i].shortcut
+            row.bookmark = a.chat.saved[i].bookmark
+            row.name = a.chat.saved[i].name.clone()
+            row.alias = a.chat.saved[i].alias.clone()
+        }
+        return row
+    }
+    Saved {address:"",name:""}
+}
+priv fn can_sample(a: App) -> bool {
+    !a.chat.connected && !a.chat.connecting && (a.d.entries.is_empty() || a.start.parked)
+}
+priv fn focus_slot(mut a: App,slot: u64) { a.start.slot = slot; a.start.follow = true }
+priv fn home_page(mut a: App,mode: str,slot: u64) {
+    if a.home.page == "migration" {
+        a.migration.rows.clear()
+        a.migration.passwords = false
+        a.migration.scan = false
+        a.migration.apply = false
+    }
+    if a.home.tools.selection == PROFILE_PICK || a.home.page == "identity" {a.home.tools.selection = 0}
+    a.unsaved = false
+    a.discard = false
+    a.home.profile = .None
+    a.home.interrupted_name = .None
+    a.home.start_in = StartIn {}
+    a.home.invite = Invitation {}
+    a.home.previous_chat = ""
+    a.home.over_chat = false
+    a.home.add_from = .None
+    a.start.home = true
+    a.draft_focus = false
+    a.tree = false
+    a.highlight = ""
+    a.editor.dragging = false
+    a.editor.reset = true
+    a.shown_start.valid = false
+    a.home.password = PasswordPrompt {}
+    a.home.pair_source = ""
+    a.home.page = mode.clone()
+    a.home.prefilled = mode == "add"
+    a.home.error = ""
+    a.home.hover = NO_SLOT
+    a.home.attempt = false
+    a.home.revision += 1
+    a.start.scroll = 0
+    focus_slot(mut a,slot)
+}
+priv fn welcome_fields(a: App) -> bool {
+    for i in 0..a.chat.saved.len() {
+        if a.chat.saved[i].bookmark || has_visit(a,i) {return false}
+    }
+    true
+}
+priv fn show_home(mut a: App) {
+    let name = std.mem.replace(mut a.home.interrupted_name,.None)
+    home_page(mut a,"",SLOT_ADDRESS)
+    if welcome_fields(a) {
+        a.home.prefilled = name is .None
+        a.home.name = name ?? a.home.nickname.clone()
+    }
+    a.home.browsing = false
+    a.home.query = ""
+    a.home.book = ContactBook {}
+}
+priv fn init_home(mut a: App,server: str) {
+    for s in a.chat.saved {
+        if valid_nickname(s.name) { a.home.nickname = s.name.clone(); break }
+    }
+    if valid_nickname(a.chat.name) { a.home.nickname = a.chat.name.clone() }
+    show_home(mut a)
+    // Only the first launch starts on the suggested name. Returning to Home
+    // keeps the quick address ready for another connection.
+    if server.is_empty() {
+        if welcome_fields(a) && !valid_nickname(a.chat.name) {focus_slot(mut a,SLOT_NAME)}
+        return
+    }
+    if invite_url(server) {review_invitation(mut a,server);return}
+    let i = saved_index(a.chat,server)
+    let saved = i < a.chat.saved.len() && valid_nickname(a.chat.saved[i].name)
+    let supplied = !a.chat.name.is_empty()
+    let ready = if supplied {valid_nickname(a.chat.name)} else {saved}
+    home_page(mut a,"add",if ready {SLOT_CONNECT} else {SLOT_NAME})
+    a.home.address = server.clone()
+    a.home.name = if supplied {a.chat.name.clone()} else if saved {a.chat.saved[i].name.clone()} else {a.home.nickname.clone()}
+}
+priv fn joined_server(mut a: App) needs { Native } {
+    let ts = [0u64,0u64]
+    if !a.chat.saved.is_empty() && wall_time(mut ts) { a.chat.saved[0].visited = ts[0] }
+    a.home.left = false
+    a.home.add_from = .None
+    a.home.nickname = login_nickname(a.chat)
+    let order = rail_slots(a.chat)
+    let pos = for i in 0..order.len() {if order[i] == RAIL || (order[i] >= FOLDER && a.chat.saved[order[i]-FOLDER].folder.id == a.chat.saved[0].folder.id) {break i}} else {0u64}
+    let cap = rail_capacity(a)
+    if pos < a.home.first {a.home.first = pos}
+    else if pos >= a.home.first+cap {a.home.first = pos+1-cap}
+    a.home.revision += 1
+    a.home.page = ""
+    a.home.browsing = false
+    a.home.book = ContactBook {}
+    a.home.hover = NO_SLOT
+    a.home.attempt = false
+    a.home.hits.clear()
+}
+priv fn return_chat(mut a: App) {
+    if a.start.parked || a.d.entries.is_empty() { return }
+    a.home.revision += 1
+    a.home.page = ""
+    a.start.home = false
+    a.home.hover = NO_SLOT
+    a.shown_start.valid = false
+    a.tree = false
+    a.highlight = ""
+    a.nav = ""
+    a.nav_shown = ""
+    a.draft_focus = a.chat.connected && a.chat.kind != "past"
+}
+priv fn server_owner(a: App) -> str {
+    if a.home.page == "identity" && a.start.slot == ROOM_PASSWORD && (a.home.identity.keys || a.home.identity.encrypted) {return "home/password"}
+    if policy_active(a) {
+        if !policy_typing(a) {return ""}
+        return if secret_field(a) {"home/password"} else {"home/policy/${a.start.slot}"}
+    }
+    if a.chat.connecting || a.home.switching { return "" }
+    if a.home.page == "tools" && a.home.tools.kind == "mail" {
+        if a.start.slot == SLOT_NAME {return "home/subject"}
+        if a.start.slot == SLOT_ADDRESS {return "home/letter"}
+    }
+    if a.home.page == "tools" && a.start.slot >= FIELD_BASE && a.start.slot <= ROOM_PASSWORD {
+        return if a.start.slot == ROOM_PASSWORD {"home/password"} else {"home/form/${a.start.slot}"}
+    }
+    if a.home.page == "contact" {
+        if a.start.slot == SLOT_ADDRESS {return "home/note"}
+        if a.start.slot == SLOT_NAME {return "home/alias"}
+    }
+    if a.start.slot == SEARCH_PUBLIC {return "home/search"}
+    // Keep the address editor bound while tabbing through server buttons.
+    // Rebinding on the first printable key would quarantine its text event.
+    if a.home.page.is_empty() && !a.home.browsing && !a.home.book.active {
+        if a.start.slot == SLOT_NAME && welcome_fields(a) {return "home/name"}
+        return "home/quick"
+    }
+    if a.start.slot == BOOK_ADDRESS && a.home.page == "bookmark" {return "home/address"}
+    if a.start.slot == SLOT_ADDRESS && a.home.page == "bookmark" {return "home/local_name"}
+    if a.start.slot == SLOT_ADDRESS && a.home.page == "add" { return "home/address" }
+    if a.start.slot == SLOT_NAME && a.home.page == "tools" {return if secret_field(a) {"home/password"} else {"home/action"}}
+    if a.start.slot == SLOT_NAME && a.home.page == "password" {return "home/password"}
+    if a.start.slot == SLOT_NAME && (a.home.page == "identity" || a.home.page == "portrait") {return if a.home.identity.manual {"home/file"} else {""}}
+    if a.start.slot == SLOT_NAME { return "home/name" }
+    ""
+}
+priv fn switch_profile(mut a:App,id:str) {
+    a.chat = Chat {teamspeak:true,session:a.chat.session,saved:std.mem.take(mut a.chat.saved),save_due:a.chat.save_due,profile:id.clone(),reload_profile:true}
+    a.d = Directory {}
+    a.finder = Finder {}
+    a.library = Library {sql:a.library.sql}
+    a.deck.inbox = Inbox {}
+    a.deck.friends.clear()
+}
+priv fn finish_switch(mut a: App,time: u64) {
+    if a.chat.connected || a.chat.connecting {return}
+    a.home.switching = false
+    if a.home.address != a.chat.address { a.start.attempts = 0 }
+    let id = chosen_profile(a)
+    if profile_index(a,id) == a.deck.profiles.len() {a.home.error = "Identity unavailable. Edit this bookmark.";return}
+    if id != a.chat.profile {
+        if reviewable(a) {a.home.error = "Finish your drafts before changing identity.";return}
+        switch_profile(mut a,id)
+    }
+    a.chat.address = a.home.address.clone()
+    a.chat.name = a.home.name.clone()
+    a.chat.requested_name = a.home.name.clone()
+    a.home.attempt = true
+    a.chat.arrival.invite = a.home.invite.clone()
+    connect_next(mut a.chat,time)
+    if a.chat.connecting {
+        a.start.attempts += 1
+        a.start.request = a.chat.session
+        focus_slot(mut a,SLOT_CONNECT)
+    }
+}
+// Equivalent saved spellings must select the existing visit, even when
+// both bookmarks were stored before port normalization was introduced.
+priv fn existing_visit(a:App,address:str,profile:str) -> str {
+    let endpoint = endpoint_key(address)
+    if a.chat.connected && a.chat.profile == profile && endpoint_key(a.chat.address) == endpoint {return a.chat.address.clone()}
+    for b in a.deck.badges {
+        if b.online && endpoint_key(b.address) == endpoint && assigned_profile(a.chat,b.address) == profile {return b.address.clone()}
+    }
+    address.clone()
+}
+priv fn connected_address(a: App,text: str) -> bool {
+    if text.is_empty() {return false}
+    let address = preferred_address(a.chat,plain_address(text))
+    if a.chat.connected && a.chat.address == address {return true}
+    for b in a.deck.badges {if b.online && b.address == address {return true}}
+    false
+}
+priv fn request_server(mut a: App,time: u64,trust: bool) {
+    let address = preferred_address(a.chat,plain_address(a.home.address))
+    if trust && (chosen_profile(a) != a.chat.profile || !a.chat.changed || a.chat.address != address || a.chat.connected) { return }
+    a.home.address = address.clone()
+    a.editor.reset = true
+    a.home.error = ""
+    if !valid_server(address) { a.home.error = ADDRESS_WARNING.clone(); focus_slot(mut a,SLOT_ADDRESS); return }
+    if !valid_nickname(a.home.name) { a.home.error = NICKNAME_WARNING.clone(); focus_slot(mut a,SLOT_NAME); return }
+    if a.start.parked && a.d.drafts.len() > 0 {
+        a.home.error = "Resume the sample and clear its drafts before connecting."
+        return
+    }
+    if a.chat.saved.len() >= SERVER_LIMIT && saved_index(a.chat,address) == SERVER_LIMIT {
+        a.home.error = "Server list full. Remove a server first."
+        return
+    }
+    let id = chosen_profile(a)
+    address = existing_visit(a,address,id)
+    if !can_bind(mut a,address,id) {return}
+    if a.chat.connected && a.chat.address == address {
+        return_chat(mut a)
+        if a.home.invite.active {go_to_channel(mut a,a.home.invite,time)}
+        return
+    }
+    if a.chat.address != address && (a.chat.connected || a.chat.retry.room != 0 ||
+       background_open(a,address) || !a.d.entries.is_empty() || reviewable(a)) {
+        open_connection(mut a,address,a.home.name)
+        a.deck.invite = a.home.invite.clone()
+        a.deck.target_identity = .Some(id)
+        return
+    }
+    finish_switch(mut a,time)
+    // Permit only this attempt. Cancellation or an error keeps the old pin.
+    if trust && a.chat.connecting {
+        a.chat.pin = FIRST_VISIT.clone()
+        a.chat.follow = Following {}
+        a.chat.outbound = std.json.encode(Connect {session:a.chat.session,address:a.chat.address.clone(),name:a.chat.name.clone()})
+    }
+}
+priv fn choose_server(mut a: App,id: u64,time: u64) {
+    let s = selected_server(a,id)
+    if s.address.is_empty() || !select_bookmark(mut a,id) { return }
+    s.address = existing_visit(a,s.address,s.profile)
+    if a.chat.connected && a.chat.address == s.address {
+        return_chat(mut a)
+        return
+    }
+    if !a.start.parked && (background_open(a,s.address) || (a.chat.connected && id < a.chat.saved.len() && valid_nickname(s.name))) {
+        open_connection(mut a,s.address,s.name)
+        return
+    }
+    home_page(mut a,"add",SLOT_CONNECT)
+    a.home.address = s.address.clone()
+    a.home.name = if valid_nickname(s.name) {s.name.clone()} else {a.home.nickname.clone()}
+    request_server(mut a,time,false)
+}
+priv fn edit_saved(mut a: App,action: u64) {
+    let s = if action == SAVE_ONLY {Saved {address:plain_address(a.home.address),name:a.home.name.clone()}}
+            else {selected_server(a,a.home.selection)}
+    if !valid_server(s.address) { a.home.error = ADDRESS_WARNING.clone(); focus_slot(mut a,if a.home.start_in.creating {BOOK_ADDRESS} else {SLOT_ADDRESS}); return }
+    let creating = action == SAVE_ONLY && a.home.start_in.creating
+    if creating {s.address = preferred_address(a.chat,s.address);s.shortcut = next_shortcut(a.chat,s.address)}
+    let i = if creating {SERVER_LIMIT} else if action != SAVE_ONLY && a.home.selection < a.chat.saved.len() {a.home.selection} else {saved_index(a.chat,s.address)}
+    let exists = i < a.chat.saved.len()
+    if exists { s = a.chat.saved[i].clone() }
+    if action == REMOVE || (action == BOOKMARK && s.bookmark && s.pin.is_empty()) {
+        if !exists {return}
+        if bookmark_busy(a,i) { a.home.error = "Disconnect before removing this server."; return }
+        a.extra.bookmark = a.chat.saved.try_remove(i)
+    } else {
+        if !exists && a.chat.saved.len() >= SERVER_LIMIT { a.home.error = "Server list full. Remove a server first."; return }
+        if action == BOOKMARK { s.bookmark = !s.bookmark }
+        if action == RENAME {
+            if !valid(a.home.name) { a.home.error = "Enter a server name."; return }
+            s.alias = a.home.name.trim().clone()
+        }
+        if action == NICK || action == SAVE_ONLY {
+            if !valid_nickname(a.home.name) { a.home.error = NICKNAME_WARNING.clone(); focus_slot(mut a,SLOT_NAME); return }
+            if s.last_name.is_empty() && !s.pin.is_empty() { s.last_name = s.name.clone() }
+            s.name = a.home.name.clone()
+        }
+        if action == SAVE_ONLY || a.home.page == "bookmark" {
+            let id = chosen_profile(a)
+            if exists && i == saved_index(a.chat,s.address) && !can_bind(mut a,s.address,id) {return}
+            if profile_index(a,id) == a.deck.profiles.len() {a.home.error = "Choose an available identity.";return}
+            bind_profile(mut s,id)
+        }
+        if a.home.page == "bookmark" {
+            let alias = a.home.start_in.alias.trim()
+            if !alias.is_empty() && !valid(alias) {a.home.error = "Use a shorter server name.";return}
+            s.alias = alias.clone()
+            s.startup = a.home.start_in.startup
+            s.bookmark = s.pin.is_empty() || a.home.start_in.favorite
+            bind_set(mut a,mut s)
+            s.landing.mode = a.home.start_in.value.mode.clone()
+            s.landing.id = a.home.start_in.value.id
+            s.landing.path = a.home.start_in.value.path.clone()
+        }
+        if !exists || action == SAVE_ONLY { s.bookmark = true }
+        if s.startup {
+            for j in 0..a.chat.saved.len() {if a.chat.saved[j].address == s.address {a.chat.saved[j].startup = false}}
+        }
+        if exists { a.chat.saved[i] = s } else { a.chat.saved.push(s) }
+    }
+    if action == SAVE_ONLY && a.chat.saved.len() == 1 {a.home.nickname = a.home.name.clone()}
+    a.chat.save_due = true
+    if action == SAVE_ONLY && close_add(mut a) {return}
+    finish_bookmark(mut a)
+}
+priv fn activate_server(mut a: App,slot: u64,time: u64) {
+    if !a.focused || !a.guard.mode.is_empty() || !a.chat.preedit.is_empty() || slot == NO_SLOT { return }
+    let rail = slot == HOME || slot == RAIL_ADD || (slot >= RAIL && slot < FOLDER+SERVER_LIMIT)
+    if !rail {
+        if !server_page(a) {return}
+        let v = a.shown_start
+        if !v.valid || !v.server || v.session != a.chat.session {return}
+    } else if a.home.page == "tools" && (slot == HOME || slot == RAIL_ADD) {close_tools(mut a)}
+    if (slot == HOME || slot == RAIL_ADD || slot == SLOT_CONNECT) && (a.chat.connecting || a.home.switching) {
+        let back = a.home.previous_chat.clone()
+        if a.chat.connecting {offline(mut a.chat,"")}
+        a.chat.connect_error = ""
+        a.home.error = ""
+        a.home.switching = false
+        a.home.attempt = false
+        a.shown_start.valid = false
+        show_home(mut a)
+        if slot == SLOT_CONNECT && !back.is_empty() && background_open(a,back) {
+            open_connection(mut a,back,"")
+        }
+        if slot != RAIL_ADD {return}
+    }
+    if a.home.page.is_empty() && slot >= HOME_FOLDER && slot-HOME_FOLDER < a.chat.saved.len() {
+        toggle_folder(mut a,slot-HOME_FOLDER)
+        return
+    }
+    if slot >= FOLDER && slot-FOLDER < a.chat.saved.len() {toggle_folder(mut a,slot-FOLDER);return}
+    if slot == BACK_HOME && a.home.page == "identity" && a.home.identity.mode.starts_with("backup_") {
+        identity_action(mut a,PROFILE_CANCEL)
+        return
+    }
+    if (slot == BACK_HOME || slot == PROFILE_CANCEL) && a.unsaved && !placement_open(a) && (a.discard || protect_form(mut a)) {return}
+    if a.home.page == "migration" && !rail {migration_action(mut a,slot);return}
+    if slot == TS_OPEN && a.home.page.is_empty() {
+        home_page(mut a,"migration",BACK_HOME)
+        a.migration.scan = true
+        return
+    }
+    if a.home.page == "voice_sets" {pick_set(mut a,slot);return}
+    if a.home.page == "folder" {folder_edit(mut a,slot);return}
+    if slot == PROFILE_PICK && (a.home.page == "bookmark" || a.home.page == "add") {
+        a.home.tools.selection = PROFILE_PICK
+        a.home.tools.place_index = profile_index(a,chosen_profile(a)).to_i32()
+        a.home.tools.place_first = -1
+        a.home.revision += 1
+        return
+    }
+    if a.home.page == "identity" {
+        if slot >= PROFILE_NEW && slot < RAIL {identity_action(mut a,slot);return}
+        if slot == IDENTITY {return}
+        let exit = slot >= RAIL || slot == RAIL_ADD || slot == BROWSE || slot == CONTACTS || slot == LIBRARY_SAVED || slot == SETTINGS || slot == HOME
+        if exit {
+            if a.unsaved && (a.discard || protect_form(mut a)) {return}
+            show_home(mut a)
+        }
+    }
+    if slot >= RAIL && slot-RAIL < a.chat.saved.len() {
+        if a.chat.connecting && a.chat.address == a.chat.saved[slot-RAIL].address {return}
+        if a.home.page == "tools" {close_tools(mut a)}
+        if a.home.page == "contact" {end_contact(mut a)}
+        if a.home.page == "password" {cancel_password(mut a)}
+        if a.chat.connecting {
+            let server = a.chat.saved[slot-RAIL].clone()
+            if !select_bookmark(mut a,slot-RAIL) {return}
+            open_connection(mut a,server.address,if valid_nickname(server.name) {server.name.clone()} else {a.home.nickname.clone()})
+            return
+        }
+        a.home.switching = false
+        a.home.page = ""
+        choose_server(mut a,slot-RAIL,time)
+        return
+    }
+    if a.chat.connecting || a.home.switching {return}
+    if slot == DISMISS_INVITES && a.home.page == "add" && a.home.invite.active {
+        a.home.dismiss_invites = true
+        if !close_add(mut a) {show_home(mut a)}
+        return
+    }
+    if a.home.page == "portrait" {portrait_action(mut a,slot);return}
+    if a.home.page == "bookmark" {pick_arrival(mut a,slot);return}
+    if slot == SLOT_CONNECT && (a.home.page == "add" || a.home.page.is_empty()) {
+        let url = if a.home.page == "add" {a.home.address.trim().clone()} else {a.home.quick.trim().clone()}
+        if invite_url(url) {review_invitation(mut a,url);return}
+    }
+    if a.home.page == "contact" {contact_save(mut a,slot);return}
+    if a.home.page == "tools" {tools_activate(mut a,slot,time); return}
+    if a.home.page == "password" {
+        if slot == REMEMBER { a.home.password.remember = !a.home.password.remember }
+        if slot == SLOT_CONNECT { submit_password(mut a,time) }
+        if slot == BACK_HOME { cancel_password(mut a) }
+        return
+    }
+    if slot == START_MIC {open_mic_page(mut a);return}
+    if slot == FIND_CONTACT {
+        if a.chat.connected {find_open(mut a)} else {show_home(mut a)}
+        return
+    }
+    if slot == CONTACTS {show_contacts(mut a);return}
+    if slot >= CONTACT_ROW && slot < CONTACT_ROW+512 {select_contact(mut a,slot,false,time);return}
+    if slot == HOME_INBOX {inbox_open(mut a,false);return}
+    if slot == LIBRARY_SAVED {open_library(mut a,"saved");return}
+    if slot == SETTINGS {settings_open(mut a);return}
+    if slot == SLOT_CONNECT && a.home.page.is_empty() && !a.home.browsing {
+        let address = plain_address(a.home.quick)
+        if !valid_server(address) {a.home.error = ADDRESS_WARNING.clone();focus_slot(mut a,SLOT_ADDRESS);return}
+        let i = saved_index(a.chat,address)
+        if welcome_fields(a) {
+            if !valid_nickname(a.home.name) {a.home.error = NICKNAME_WARNING.clone();focus_slot(mut a,SLOT_NAME);return}
+            a.home.nickname = a.home.name.clone()
+        }
+        a.home.quick = ""
+        if i < a.chat.saved.len() && !welcome_fields(a) {choose_server(mut a,i,time);return}
+        home_page(mut a,"add",SLOT_CONNECT)
+        a.home.address = address
+        a.home.name = a.home.nickname.clone()
+        request_server(mut a,time,false)
+        return
+    }
+    if slot == IDENTITY && a.home.book.active {a.home.book = ContactBook {}}
+    if slot == IDENTITY || slot == IMPORT_ID || slot == EXPORT_ID || slot == REPLACE_ID {
+        identity_action(mut a,slot)
+        return
+    }
+    if slot == BACK_HOME { if !close_add(mut a) {finish_bookmark(mut a)}; return }
+    if slot == HOME { show_home(mut a); return }
+    if slot == RETURN_CHAT { return_chat(mut a); return }
+    if slot == ADD_SERVER {new_bookmark(mut a);return}
+    if slot == RAIL_ADD {
+        let origin: Option<AddFromChat> = if slot == RAIL_ADD && !at_start(a) {.Some(add_origin(a))} else {.None}
+        home_page(mut a,"add",SLOT_ADDRESS)
+        a.home.add_from = origin
+        a.home.address = ""
+        a.home.name = a.home.nickname.clone()
+        return
+    }
+    if slot == BROWSE || slot == START_BROWSE {
+        a.home.query = ""
+        if a.home.book.active {a.home.book = ContactBook {}}
+        a.start.scroll = 0
+        a.home.browsing = true
+        a.home.revision += 1
+        focus_slot(mut a,SEARCH_PUBLIC)
+        return
+    }
+    if slot == SLOT_SAMPLE && can_sample(a) {
+        a.shown_start.valid = false
+        if a.start.parked {a.manager = false; a.start.parked = false}
+        else {a.preview_request = true}
+        return
+    }
+    if slot >= RAIL {return}
+    if slot >= CARD {
+        let id = ((slot-CARD)/2)%256
+        if slot%2 == 0 {choose_server(mut a,id,time)}
+        else {
+            for hit in a.home.hits {
+                if hit.slot != slot || hit.box.h <= 0 {continue}
+                context_at(mut a,hit.box.x,hit.box.y)
+                if a.guard.mode == "menu" {a.guard.menu.keyboard = true}
+                return
+            }
+        }
+        return
+    }
+    if slot == BOOKMARK || slot == SAVE_ONLY { edit_saved(mut a,slot); return }
+    if slot == RENAME || slot == NICK || slot == REMOVE {
+        saved_dialog(mut a,slot)
+        return
+    }
+    if slot == SLOT_CONNECT || slot == SLOT_TRUST {
+        a.shown_start.valid = false
+        if a.home.page == "add" {request_server(mut a,time,slot == SLOT_TRUST)}
+        else if a.home.page == "rename" {edit_saved(mut a,RENAME)}
+        else if a.home.page == "nickname" {edit_saved(mut a,NICK)}
+        else if a.home.page == "remove" {edit_saved(mut a,REMOVE)}
+    }
+}
+priv fn home_at(a: App,x: i32,y: i32) -> u64 {
+    for hit in a.home.hits { if hit.box.has(x,y) {return hit.slot} }
+    for hit in a.home.hits {if hit.select.has(x,y) {return hit.slot}}
+    NO_SLOT
+}
+priv fn server_click(mut a: App,x: i32,y: i32,double: bool,time: u64) {
+    let target = home_at(a,x,y)
+    for hit in a.home.hits {
+        if hit.slot == target && hit.select.has(x,y) && !hit.box.has(x,y) {
+            if double && target == a.start.slot {activate_server(mut a,target,time)}
+            else {focus_slot(mut a,target)}
+            return
+        }
+    }
+    if double {return}
+    if placement_open(a) {
+        let slot = home_at(a,x,y)
+        if a.shown_start.valid {placement_choose(mut a,if slot == NO_SLOT {BACK_HOME} else {slot},time)}
+        return
+    }
+    let slot = home_at(a,x,y)
+    if slot >= CARD && slot < PROFILE_PICK && slot%2 == 1 {context_at(mut a,x,y);return}
+    if policy_active(a) && slot >= POLICY_INPUT && slot <= POLICY_NAME &&
+        slot != POLICY_INPUT+3 && (slot < POLICY_INPUT+6 || slot > POLICY_INPUT+8) {focus_slot(mut a,slot);return}
+    if (slot >= FIELD_BASE && slot <= ROOM_PASSWORD) || slot == BOOK_ADDRESS || slot == SLOT_ADDRESS || slot == SLOT_NAME || slot == SEARCH_PUBLIC { focus_slot(mut a,slot); return }
+    activate_server(mut a,slot,time)
+}
+priv fn server_key(mut a: App,key: str,shift: bool,time: u64) {
+    if placement_open(a) {
+        if key == "Escape" {placement_choose(mut a,BACK_HOME,time)}
+        else if key == "Return" && a.shown_start.valid {placement_choose(mut a,ROOM_PICK+a.home.tools.place_index.to_u64(),time)}
+        else if key == "PageDown" || key == "PageUp" {scroll_places(mut a,key,0)}
+        else if key == "Up" || key == "Down" || key == "Tab" {placement_step(mut a,if key == "Up" || shift {-1} else {1})}
+        return
+    }
+    let busy = a.chat.connecting || a.home.switching
+    if key == "Escape" {
+        if a.home.page == "voice_sets" {pick_set(mut a,BACK_HOME);return}
+        if a.home.page == "identity" && !a.home.identity.mode.is_empty() {identity_action(mut a,PROFILE_CANCEL);return}
+        if busy { activate_server(mut a,SLOT_CONNECT,time) }
+        else if a.home.over_chat {finish_bookmark(mut a)}
+        else if a.home.page == "contact" {end_contact(mut a)}
+        else if policy_active(a) && policy_back(a.home.tools.policy.page) {policy_activate(mut a,POLICY_TARGET,time)}
+        else if guest_active(a) && !a.home.tools.guest.page.is_empty() && a.chat.admin.done {guest_activate(mut a,GUEST_BACK,time)}
+        else if a.home.page == "tools" {close_tools(mut a)}
+        else if a.home.page == "password" {cancel_password(mut a)}
+        else if close_add(mut a) {return}
+        else if !a.home.page.is_empty() || a.home.browsing || a.home.book.active {show_home(mut a)}
+        else if !a.home.left || reviewable(a) {return_chat(mut a)}
+        return
+    }
+    if busy {return}
+    if key == "Return" {
+        let slot = a.start.slot
+        if a.home.page == "portrait" && slot == SLOT_NAME {activate_server(mut a,AVATAR_LOAD,time);return}
+        if a.home.page == "identity" && (slot == SLOT_NAME || slot == ROOM_PASSWORD) {activate_server(mut a,PROFILE_SAVE,time);return}
+        if a.home.page == "tools" && a.home.tools.kind == "create_channel" && slot >= FIELD_BASE && slot <= ROOM_PASSWORD {
+            activate_server(mut a,SLOT_CONNECT,time)
+            return
+        }
+        if slot == SEARCH_PUBLIC {return}
+        for hit in a.home.hits {
+            if hit.slot == slot && hit.box.h > 0 {
+                activate_server(mut a,if slot == BOOK_ADDRESS || slot < SLOT_CONNECT {SLOT_CONNECT} else {slot},time)
+                return
+            }
+        }
+        a.start.follow = true
+        return
+    }
+    let all: view Vec<HomeHit> = a.home.hits
+    if key == "Tab" && !all.is_empty() {
+        let at = 0u64
+        for i in 0..all.len() { if all[i].slot == a.start.slot { at = i } }
+        // The rail still accepts deliberate clicks while logging in, but
+        // controls behind a modal never belong to its keyboard order.
+        let modal = !a.home.page.is_empty() && (a.home.page != "identity" || a.home.identity.manual || a.home.identity.mode == "delete")
+        for _ in 0..all.len() {
+            at = (at+if shift {all.len()-1} else {1})%all.len()
+            let next = all[at].slot
+            if !modal || next < RAIL || next >= FOLDER+SERVER_LIMIT {focus_slot(mut a,next);break}
+        }
+        return
+    }
+    let step = a.metrics.line
+    if key == "Up" { start_scroll(mut a,-step) }
+    if key == "Down" { start_scroll(mut a,step) }
+    if key == "PageUp" || key == "PageDown" {
+        let s = sizes(a)
+        let page = most(s.row,a.height-s.header-s.list_row)
+        start_scroll(mut a,if key == "PageDown" {page} else {-page})
+    }
+}
+
+priv fn saved_dialog(mut a: App,slot: u64) {
+    let s = selected_server(a,a.home.selection)
+    if slot == REMOVE {home_page(mut a,"remove",BACK_HOME); return}
+    let over = !at_start(a) && a.chat.connected
+    home_page(mut a,if slot == NICK {"nickname"} else {"rename"},SLOT_NAME)
+    a.home.over_chat = over
+    a.home.name = if slot == RENAME {server_title(s)} else if valid_nickname(s.name) {s.name.clone()} else {a.home.nickname.clone()}
+}
+
+priv fn finish_bookmark(mut a: App) {
+    if a.home.over_chat && a.chat.connected {
+        a.home.over_chat = false
+        return_chat(mut a)
+    } else {show_home(mut a)}
+}
+priv fn left_server(mut a: App) {
+    a.deck.left = LeftCall {pending:true,address:a.chat.address.clone(),profile:a.chat.profile.clone(),name:a.chat.name.clone()}
+    a.home.left = true
+    a.chat.retry = Reconnect {}
+    if at_start(a) || a.d.entries.is_empty() {show_home(mut a)}
+}

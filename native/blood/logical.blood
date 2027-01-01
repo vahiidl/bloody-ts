@@ -1,0 +1,174 @@
+namespace sonora
+// Turns the three text sizes of the appearance module into every other size.
+// Logical units only. Font acquisition and raster density are separate.
+// At 14/26/20 it returns the numbers the app uses today.
+@derive(Copy, Eq) pub struct Type { body: i32 = 14, title: i32 = 26, line: i32 = 20 }
+@derive(Copy) pub struct Unit {
+    body: i32, bold: i32, title: i32, line: i32, tall: i32,  // styles, then the two line heights
+    ctl: i32, row: i32, icon: i32, gap: i32, edge: i32
+}
+fn least(a: i32,b: i32) -> i32 { std.num.min(a,b) }
+fn most(a: i32,b: i32) -> i32 { std.num.max(a,b) }
+// A width chosen for 14 px text, at the present text size.
+pub fn em(t: Type,width: i32) -> i32 { (width*t.body+7)/14 }
+// Requested metrics never inherit a cap applied by a smaller window.
+// A loader probes at candidate.body and supplies the measured line back to
+// measured_type before it can replace the active face set.
+@derive(Copy) struct LogicalType { requested: Type, effective: Type }
+@derive(Copy) struct Probe { requested: Type, candidate: Type, w: i32,h: i32,limit: i32 }
+priv fn candidate_below(t: Type,w: i32,h: i32,limit: i32,ceiling: i32) -> Option<Type> {
+    if w < 320 || h < 360 || w > 8192 || h > 8192 || limit < 1 || limit > 256 { return .None }
+    // Bound the products below before any multiplication, including
+    // malformed font metrics. Tiny requests can keep their actual size.
+    if t.body < 1 || t.title < 1 || t.line < 1 || t.body > 8192 || t.title > 8192 || t.line > 8192 { return .None }
+    let body = least(least(t.body,ceiling),least(w/10,limit))
+    while body >= least(9,t.body) {
+        let title = most(1,(body*t.title+t.body/2)/t.body)
+        let line = most(body+2,(body*t.line+t.body-1)/t.body)
+        if title <= limit && line <= h/9 { return .Some(Type {body,title,line}) }
+        body -= 1
+    }
+    .None
+}
+priv fn candidate_type(t: Type,w: i32,h: i32,limit: i32) -> Option<Type> {
+    candidate_below(t,w,h,limit,t.body)
+}
+priv fn probe_type(t: Type,w: i32,h: i32,limit: i32) -> Option<Probe> {
+    let candidate = candidate_type(t,w,h,limit)?
+    .Some(Probe {requested:t,candidate,w,h,limit})
+}
+// A measured line may be taller than a proportional estimate. Either
+// accept this exact pair, try a strictly smaller pair or keep the old set.
+priv fn measured_type(p: Probe,line: i32) -> Option<LogicalType> {
+    let t = p.candidate
+    if line < 1 || most(t.body+2,line) > p.h/9 || t.body > p.limit || t.title > p.limit { return .None }
+    let effective = Type { body:t.body,title:t.title,line:most(t.body+2,line) }
+    .Some(LogicalType {requested:p.requested,effective})
+}
+priv fn smaller_type(p: Probe) -> Option<Probe> {
+    let candidate = candidate_below(p.requested,p.w,p.h,p.limit,p.candidate.body-1)?
+    .Some(Probe {requested:p.requested,candidate,w:p.w,h:p.h,limit:p.limit})
+}
+pub fn units(t: Type,w: i32,h: i32) -> Unit {
+    let line = most(t.line,t.body+2)
+    let tight = h < 25*line
+    let ideal = t.body*16/14
+    let icon = 16i32
+    for n in [20i32,24,32,40] { if ideal*2 >= icon+n { icon = n } }
+    Unit {
+        body:t.body,bold:t.body+1000,title:t.title+1000,line,tall:(line*t.title+t.body-1)/t.body,
+        ctl:most(36,line+if tight {12} else {16}),row:most(30,line+if tight {10} else {14}),
+        icon,gap:8,edge:if w < em(t,420) {12} else {20}
+    }
+}
+// What the chat has to say right now. These never change the level, so a
+// failure or a reply cannot make the header or the composer jump.
+@derive(Copy) pub struct Say { failed: bool = false, status: bool = false, direct: bool = false, draft: i32 = 1 }
+@derive(Copy) pub struct Fit {
+    level: i32, stacked: bool, side: i32, width: i32, head: i32, dock: i32, tree_dock: i32, row: i32,
+    banner: bool, hint: bool, lines: i32,
+    list: Area, chat: Area, state: Area, compose: Area
+}
+// Gives up one thing at a time until six lines of chat fit:
+// 1 banner (the dock says the same), 2 key hints and a tall header,
+// 3 the second composer line, 4 the second dock line.
+priv fn checked_fit(t: Type,w: i32,h: i32,say: Say) -> Option<Fit> {
+    if w < 320 || h < 360 || w > 8192 || h > 8192 || t.body < 1 || t.title < 1 ||
+        t.body > 256 || t.title > 256 || t.line > h/9 || t.line < t.body+2 || t.body > w/10 { return .None }
+    .Some(fit(t,w,h,say))
+}
+priv fn fit(t: Type,width: i32,height: i32,say: Say) -> Fit {
+    let w = std.num.clamp(width,320,8192)
+    let h = std.num.clamp(height,360,8192)
+    let level = 4i32
+    for n in [0i32,1,2,3] {
+        if attempt(t,w,h,n,Say {}).chat.h >= 6*(units(t,w,h).line+1) { level = n; break }
+    }
+    let p = attempt(t,w,h,level,say)
+    // Reserve room for the tallest status before granting another line.
+    // Otherwise an arriving failure moves the composer under the pointer.
+    if p.lines == 1 && say.draft > 1 {
+        let line = units(t,w,h).line
+        let worst = attempt(t,w,h,level,Say { failed:true,status:true,direct:true })
+        if worst.chat.h-line >= 4*(line+1) {
+            p.lines = 2
+            p.compose.y -= line; p.compose.h += line
+            p.state.y -= line; p.chat.h -= line
+        }
+    }
+    p
+}
+fn attempt(t: Type,w: i32,h: i32,n: i32,say: Say) -> Fit {
+    let u = units(t,w,h)
+    // Two columns only when the chat keeps a readable width of its own.
+    let stacked = w < most(244,em(t,244))+most(456,most(476+(t.body-14)*10,20*t.body+40))
+    let wide = w*14/t.body
+    let side = if stacked {0i32} else {most(244,em(t,if wide >= 1280 {304} else if wide >= 900 {280} else {244}))}
+    let width = if stacked {w} else {side}
+    let head = most(u.ctl,u.line+if n < 2 {28} else {12})
+    let full = if stacked {most(u.ctl+12,2*u.line+20)} else {2*u.line+u.ctl+if h < 30*u.line {36} else {40}}
+    let small = u.ctl+12
+    // The room list needs four rows of its own before the dock may be tall.
+    let tree_dock = if h-head-(if stacked {0} else {u.ctl+12})-full >= 4*u.row+4 {full} else {small}
+    let dock = if !stacked {0i32} else if n < 4 {least(full,tree_dock)} else {most(u.ctl,u.line+12)}
+    let bottom = h-dock
+    let x = side+if stacked {12} else {20}
+    let cw = w-side-2*(x-side)
+    let hint = n < 2
+    let lines = if n < 3 {2i32} else {1}
+    let box = most(u.ctl,lines*u.line+if n < 3 {26} else {16})
+    let y = bottom-box-if hint {u.line+14} else {12}
+    let top = head+if n < 1 {u.line+if stacked {22} else {26}} else {8}
+    let narrow = cw < em(t,520)
+    let state = if n < 1 {most(u.ctl,u.line+22)+if say.failed && narrow {u.ctl} else {0}}
+                else if say.failed {u.ctl+12} else if say.status || (say.direct && !hint) {u.line+10} else {8i32}
+    Fit {
+        level:n,stacked,side,width,head,dock,tree_dock,row:u.row,banner:n < 1,hint,lines,
+        list:Area { x:0,y:head,w:width,h:most(0,h-head-tree_dock) },
+        chat:Area { x,y:top,w:cw,h:most(0,y-state-top) },
+        state:Area { x,y:y-state,w:cw,h:state },
+        compose:Area { x,y,w:cw,h:box }
+    }
+}
+// Puts buttons side by side with their full words, then with their short
+// words, and only then below each other. Returns the row of each button.
+@derive(Copy) pub struct Slot { x: i32, row: i32, w: i32, short: bool, fallback: bool = false }
+pub fn place(long: [i32],short: [i32],width: i32,gap: i32) -> Vec<Slot> {
+    let out: Vec<Slot> = []
+    if width <= 0 || width > 8192 || gap < 0 || gap > 8192 || long.len() != short.len() || long.len() > 8192 {return []}
+    for i in 0..long.len() { if long[i] <= 0 || short[i] <= 0 {return []} }
+    for brief in [false,true] {
+        let sum = 0i32-gap
+        for i in 0..long.len() {
+            sum += gap+least(width+1,if brief {short[i]} else {long[i]})
+            if sum > width { break }
+        }
+        if sum > width { continue }
+        let x = 0i32
+        for i in 0..long.len() {
+            let w = if brief {short[i]} else {long[i]}
+            out.push(Slot { x,row:0,w,short:brief })
+            x += w+gap
+        }
+        return out
+    }
+    let x = 0i32
+    let row = 0i32
+    for i in 0..long.len() {
+        let brief = long[i] > width
+        let w = least(width,if brief {short[i]} else {long[i]})
+        if x > 0 && x+w > width { x = 0; row += 1 }
+        out.push(Slot { x,row,w,short:brief,fallback:brief && short[i] > width })
+        x += w+gap
+    }
+    out
+}
+pub fn rows(slots: [Slot]) -> i32 { if slots.is_empty() {0} else {slots[slots.len()-1].row+1} }
+// Moves a scrolled area just far enough to show the focused part.
+pub fn reveal_focus(offset: i32,view: i32,content: i32,top: i32,bottom: i32) -> i32 {
+    if view <= 0 || content <= view || top < 0 || bottom < top || bottom > content {return 0}
+    let v = most(0,least(offset,content-view))
+    if bottom > v+view { v = bottom-view }
+    if top < v { v = top }
+    most(0,least(v,most(0,content-view)))
+}

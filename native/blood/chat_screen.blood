@@ -1,0 +1,460 @@
+namespace sonora
+priv fn control(mut c: Canvas,b: Area,title: str,style: str,focus: bool) needs { Native,std.Unsafe } {
+    let t = c.theme
+    let edge = if style == "danger" {t.alert} else {t.control}
+    let over = style != "disabled" && hot(mut c,b,"")
+    let bg = if over && c.ui.down {t.chosen} else if style == "primary" {if over {t.accent_hover} else {t.accent}} else if over {t.hover} else {t.raised}
+    let ink = if style == "primary" {t.on_accent} else if style == "danger" {t.alert} else {t.ink}
+    if focus {
+        rounded(mut c,b.x-4,b.y-4,b.w+8,b.h+8,11,t.accent)
+        rounded(mut c,b.x-2,b.y-2,b.w+4,b.h+4,9,t.canvas)
+    }
+    rounded(mut c,b.x,b.y,b.w,b.h,7,if style == "primary" {bg} else {edge})
+    rounded(mut c,b.x+1,b.y+1,b.w-2,b.h-2,6,bg)
+    if !title.is_empty() {
+        review_label(mut c,Area {x:b.x+5,y:b.y+5,w:b.w-10,h:b.h-10},title,ink,true,true)
+    }
+}
+priv fn heading(mut c: Canvas,x: i32,y: i32,w: i32,text: str) needs { Native,std.Unsafe } {
+    if c.fonts.len() > 6 {
+        let run = Run {}
+        shape(mut run,c.fonts[6],text,false)
+        if run.width <= w { draw_run(mut c,x,y,w,c.theme.ink,run); return }
+    }
+    label(mut c,x,y,w,text,c.theme.ink,true)
+}
+priv fn dock(mut c: Canvas,a: App,p: Plan) needs { Native,std.Unsafe } {
+    let h: view Chat = a.chat
+    let t = c.theme
+    let top = a.height-p.dock
+    rect(mut c,0,top,p.width,p.dock,t.side)
+    rect(mut c,0,top,p.width,1,t.line)
+    let joined = if a.d.rooms.lookup("1/${h.joined}") is .Some(i) {clean_name(a.d.entries[i].row.name)} else {tr(c.lang,"None")}
+
+    let room = if h.connected {phrase(c.lang,"Joined   {joined}",["joined","$joined"])} else {tr(c.lang,"Disconnected")}
+    let left = rail_width(a)
+    let width = p.width-left-if p.stacked {152} else {46}
+    icon(mut c,if h.connected {"lab"} else {"offline"},left+12,top+12,t.warn)
+    label(mut c,left+36,top+24,width,room,t.ink,true)
+    detail(mut c,left+12,top+45,width+22,if h.retry.room != 0 {tr(c.lang,"Esc to stop · Mic off")} else if h.teamspeak {tr(c.lang,"Unofficial   ·   Voice off")} else {tr(c.lang,"Test relay   ·   Voice off")},t.warn,false)
+    control(mut c,p.link,if h.retry.room != 0 {tr(c.lang,"Stop")} else if h.connecting {tr(c.lang,"Connecting")} else if h.connected {tr(c.lang,"Disconnect")} else if h.teamspeak {tr(c.lang,"Servers")} else {tr(c.lang,"Reconnect")},"neutral",false)
+}
+priv fn row_focus(mut c: Canvas,b: Area) {
+    rect(mut c,b.x,b.y,b.w,2,c.theme.accent)
+    rect(mut c,b.x,b.y+b.h-2,b.w,2,c.theme.accent)
+}
+// Shape the trusted tag separately so a long or RTL name cannot displace
+// it. Only the presentation is numbered. Stored audiences stay unchanged.
+priv fn archived_room(mut c: Canvas,h: Chat,key: str,name: str,x: i32,y: i32,w: i32,bold: bool) -> bool needs { Native,std.Unsafe } {
+    let number = h.room_numbers.get(key) ?? {return false}
+    let origin = h.origins.get(key) ?? {return false}
+    let tag = phrase(c.lang,"Earlier {origin} #{number}",["origin","$origin","number","$number"])
+    let width = shape_text(c.fonts,tag,bold,true).width
+    if width+2*effective_type(c).body > w {
+        tag = "E$origin #$number"
+        width = shape_text(c.fonts,tag,bold,true).width
+        if width > w {
+            tag = "#$number E$origin"
+            width = shape_text(c.fonts,tag,bold,true).width
+        }
+    }
+    label(mut c,x,y,w,tag,c.theme.ink,bold)
+    if width+8 < w { label(mut c,x+width+8,y,w-width-8,name,c.theme.ink,bold) }
+    true
+}
+priv fn tree_screen(mut c: Canvas,a: App,p: Plan) needs { Native,std.Unsafe } {
+    let h: view Chat = a.chat
+    let t = c.theme
+    if h.teamspeak {server_tree(mut c,a,p)} else {
+    rect(mut c,0,0,p.width,a.height,t.side)
+    let open = h.unread.get(chat_scope(h)) ?? 0
+    if p.stacked { control(mut c,p.toggle,if open > 0 {phrase(c.lang,"Chat {count_label}",["count_label","${badge_count(c.lang,open)}"])} else {tr(c.lang,"Chat")},"neutral",false) }
+    else if !h.teamspeak { logo_at(mut c,area(14,11,26,26),t.ink) }
+    let left = rail_width(a)
+    let start_x = left+if p.stacked {116i32} else if h.teamspeak {16i32} else {50i32}
+    if h.teamspeak {
+        let title = if a.d.entries.is_empty() {h.address.clone()} else {a.d.entries[a.d.current].row.server.clone()}
+        label(mut c,start_x,30,p.width-start_x-10,title,t.ink,true)
+    } else {
+        label(mut c,start_x,30,p.width-start_x-63,tr(c.lang,"Local relay"),t.ink,true)
+        label(mut c,p.width-55,30,50,"TEST",t.warn,true)
+    }
+    rect(mut c,0,47,p.width,1,t.line)
+    let key = server_scope(h)
+    let server = if h.connected {h.unread.get(key) ?? 0} else {0u64}
+    if h.kind == "server" { rounded(mut c,p.server.x,p.server.y,p.server.w,p.server.h,7,t.chosen) }
+    icon(mut c,"server",left+19,64,t.dim)
+    if h.connected && h.failures.get_view(key) is .Some(f) {
+        label(mut c,left+43,68,p.server.w-35,if server > 0 {phrase(c.lang,"Server  {count_label}",["count_label","${badge_count(c.lang,server)}"])} else {tr(c.lang,"Server chat")},t.ink,true)
+        label(mut c,left+43,84,p.server.w-35,if f.unknown {tr(c.lang,"Not confirmed")} else {tr(c.lang,"Not sent")},t.warn,true)
+    } else {
+        label(mut c,left+43,77,p.server.w-35,if server > 0 {phrase(c.lang,"Server  {count_label}",["count_label","${badge_count(c.lang,server)}"])} else if h.connected && h.drafts.contains(key) {tr(c.lang,"Server  Draft")} else {tr(c.lang,"Server chat")},t.ink,true)
+    }
+    if h.connected && highlighted(a) == key && !a.draft_focus && a.focused { row_focus(mut c,p.server) }
+    if reviewable(a) { control(mut c,p.outbox,tr(c.lang,"Review"),"neutral",false) }
+    }
+    if h.teamspeak && !h.connected {
+        let s = sizes(a)
+        let count = chat_capacity(a)
+        let first = if a.d.rooms.len() > count {std.num.min(a.d.rooms.len()-count,a.list_offset)} else {0u64}
+        let n = 0u64
+        for i in 0..a.d.entries.len() {
+            if n >= first+count {break}
+            let entry:view Entry = a.d.entries[i]
+            if entry.room != i {continue}
+            n += 1
+            if n <= first {continue}
+            let b = chat_row(a,n-first-1)
+            if room_spacer(entry) is .Some(style) {draw_spacer(mut c,b,style);continue}
+            let x = s.tight+least(s.max_indent,s.indent*entry.depth.to_i32())
+            icon_at(mut c,"volume",b.x+x,b.y+(b.h-s.icon)/2,s.icon.to_u64(),t.faint)
+            ui_text(mut c,area(b.x+x+s.icon+s.gap,b.y,b.w-x-s.icon-s.gap,b.h),entry.row.name,s.body,false,t.faint,false)
+        }
+        scrollbar(mut c,a,"tree",p.width-6,tree_top(a),count.to_i32()*p.row,count.to_i32(),a.d.rooms.len().to_i32()-count.to_i32(),first.to_i32())
+        return
+    }
+    let current = chat_scope(h)
+    let start = chat_start(a)
+    let old_top = c.clip_top
+    let old_bottom = c.clip_bottom
+    let capacity = chat_capacity(a)
+    let top = tree_top(a)
+    let origin = chat_row(a,0)
+    let shift = top-origin.y
+    let visible = capacity+if shift > 0 {1u64} else {0u64}
+    c.clip_top = top
+    c.clip_bottom = top+capacity.to_i32()*p.row
+    // Rows share the first hit rectangle and pixel shift. Rebuilding the
+    // whole chat plan for every row also rechecked the draft and banner.
+    for i in start..std.num.min(start+visible,row_count(a)) {
+        let b = origin
+        b.y += (i-start).to_i32()*p.row
+        if i >= live_rows(a) {
+            let item: view Archive = h.history[i-live_rows(a)]
+            let n = h.unread.get(item.key) ?? 0
+            let y = b.y+b.h/2+5
+            if current == item.key { rounded(mut c,b.x,b.y+1,b.w,b.h-2,7,t.chosen) }
+            if highlighted(a) == item.key && a.focused && a.tree {
+                row_focus(mut c,b)
+            }
+            let draft = h.drafts.contains(item.key)
+            let flag = if h.failures.lookup(item.key) is .Some(f) {if f.unknown {tr(c.lang,"Not confirmed")} else {tr(c.lang,"Not sent")}} else {""}
+            // Large text on two baselines paints through the previous
+            // row's focus border. Keep the tag, name and markers on one
+            // line, reserving their measured widths before clipping names.
+            if h.room_numbers.contains(item.key) && effective_type(c).body > 15 {
+                let right = b.x+b.w-7
+                if n > 0 {
+                    let count = badge_count(c.lang,n)
+                    let width = shape_text(c.fonts,count,true,true).width
+                    label(mut c,right-width,y,width,count,t.link,true)
+                    right -= width+10
+                }
+                if draft || !flag.is_empty() {
+                    let info = if draft && !flag.is_empty() {phrase(c.lang,"{flag} · Draft",["flag","$flag"])} else if draft {tr(c.lang,"Draft")} else {flag.clone()}
+                    let width = shape_text(c.fonts,info,true,true).width
+                    // Leave room for the archive number even with both
+                    // markers. The open chat and Review show the full state.
+                    if !flag.is_empty() && right-width-b.x < 7*effective_type(c).body {
+                        let mark = if flag == tr(c.lang,"Not confirmed") {"?"} else {"!"}
+                        info = if draft {phrase(c.lang,"{mark} Draft",["mark","$mark"])} else {mark.clone()}
+                        width = shape_text(c.fonts,info,true,true).width
+                    }
+                    label(mut c,right-width,y,width,info,t.warn,true)
+                    right -= width+10
+                }
+                let _ = archived_room(mut c,h,item.key,item.title,b.x+9,y,right-b.x-9,false)
+                continue
+            }
+            let dy = if draft || !flag.is_empty() {7i32} else {0}
+            if !archived_room(mut c,h,item.key,item.title,b.x+9,y-dy,b.w-51,false) {
+                let prefix = local_archive(c.lang,h,item.key)
+                label(mut c,b.x+9,y-dy,b.w-51,"$prefix  ${item.title}",t.ink,false)
+            }
+            if dy > 0 {
+                let info = if draft && !flag.is_empty() {phrase(c.lang,"{flag} · Draft",["flag","$flag"])} else if draft {tr(c.lang,"Draft")} else {flag.clone()}
+                label(mut c,b.x+9,y+7,b.w-54,info,t.warn,true)
+            }
+            if n > 0 {label(mut c,b.x+b.w-38,y,37,badge_count(c.lang,n),t.link,true)}
+            continue
+        }
+        if h.teamspeak {channel_row(mut c,a,i,b,current,i == start)} else {roster_row(mut c,a,i,b,current)}
+    }
+    c.clip_top = old_top; c.clip_bottom = old_bottom
+    if row_count(a) > capacity {
+        let track = capacity.to_i32()*p.row
+        scrollbar(mut c,a,"tree",p.width-6,top,track,track,(row_count(a)-capacity).to_i32()*p.row,start.to_i32()*p.row+shift)
+    }
+    if !h.teamspeak {rect(mut c,p.width-1,0,1,a.height,t.line)}
+}
+priv fn draft_control(mut c: Canvas,a: App,b: Area,text: str,focus: bool) needs {Native,std.Unsafe} {
+    if a.metrics.line <= 23 {control(mut c,b,text,"neutral",focus);return}
+    // A tall Check focus ring stays inside the button allocation.
+    if focus {
+        rounded(mut c,b.x,b.y,b.w,b.h,7,c.theme.accent)
+        rounded(mut c,b.x+2,b.y+2,b.w-4,b.h-4,5,c.theme.raised)
+    } else {control(mut c,b,"","neutral",false)}
+    let lane = Area {x:b.x+6,y:b.y+4,w:b.w-12,h:b.h-8}
+    fitted_label(mut c,lane,lane.y,lane.y+lane.h,text,text,c.theme.ink)
+}
+priv fn draft_label(mut c: Canvas,a: App,x: i32,y: i32,w: i32,top: i32,end: i32,text: str,color: u32) needs {Native,std.Unsafe} {
+    if w <= 0 || text.is_empty() || top >= end {return}
+    if a.metrics.line <= 23 {label(mut c,x,y,w,text,color,false);return}
+    let band = Area {x,y:top,w,h:end-top}
+    fitted_label(mut c,band,top,end,text,text,color)
+}
+priv fn chat_screen(mut c: Canvas,a: App) needs { Native,std.Unsafe } {
+    c.glyphs = 0
+    c.missing = 0
+    if a.chat.teamspeak && !at_start(a) && beside_details(a) && a.width == c.width && a.height == c.height && c.clip_top == 0 && c.clip_bottom >= c.height {
+        // Tree, rail and dock cover the left side. Only an open panel
+        // covers the right edge. Overlay dialogs still draw on top.
+        let end = if (person_panel(a) || show_channel(a)) {person_box(a).x} else {a.width}
+        canvas_between(mut c,side_width(a),end)
+    } else if server_page(a) && !policy_active(a) && !chat_backdrop(a) && a.width == c.width &&
+              a.height == c.height && c.clip_top == 0 && c.clip_bottom >= c.height {
+        // Home paints the rail, side and dock opaquely, including under dialogs.
+        canvas_between(mut c,side_width(a),c.width)
+    } else {base_canvas(mut c)}
+    if server_page(a) { server_screen(mut c,a); return }
+    if at_start(a) { manager_screen(mut c,a); return }
+    connected_screen(mut c,a)
+}
+priv fn connected_screen(mut c: Canvas,a: App) needs {Native,std.Unsafe} {
+    let t = c.theme
+    let h: view Chat = a.chat
+    let p = plan(a)
+    if h.teamspeak {content_frame(mut c,a,header_end(a))}
+    c.names = roster_names(a,p)
+    // The transcript adds visible speakers before the tree paints its tags.
+    if !p.stacked || !p.tree {transcript_layout(mut c,a,p.chat,history_step(a),h.teamspeak)}
+    if p.tree { tree_screen(mut c,a,p) }
+    if h.teamspeak {
+        server_dock(mut c,a,p)
+        if beside_details(a) && person_panel(a) {person_screen(mut c,a)}
+        else if beside_details(a) && show_channel(a) {channel_screen(mut c,a)}
+    } else {dock(mut c,a,p)}
+    if p.stacked && p.tree { return }
+    if h.teamspeak {draw_sender(mut c,a,p)}
+    if saved_visible(a) {recording_bar(mut c,a,result_bar(a,p))}
+    if share_panel(a) && batch_visible(a) {share_screen(mut c,a,p);p.chat.h += share_height(a)}
+    if listen_only(a) {talk_banner(mut c,a,p)}
+    let box = p.compose
+    let recipient = direct_name(a)
+    let direct_code = h.kind == "direct" && (recipient.is_empty() || needs_code(c.names,recipient))
+    if h.teamspeak {channel_head(mut c,a,p)} else {
+    let current = chat_scope(h)
+    let open = if h.live.contains(current) { h.unread.get(current) ?? 0 } else { 0u64 }
+    let other = unread_total(h)-open
+    if p.stacked { control(mut c,p.toggle,local_rooms_badge(c.lang,other,live_failure(h)),"neutral",false) }
+    else { icon(mut c,if h.kind == "direct" {"person"} else {"room"},p.side+18,16,t.ink) }
+    let x = if p.stacked {p.side+112} else {p.side+44}
+    if h.kind != "past" || !archived_room(mut c,h,h.target,h.peer,x,29,a.width-x-10,true) {
+        let width = most(0,a.width-x-if can_join(a) {101} else {16})
+        let title = if h.kind == "direct" && !direct_code {phrase(c.lang,"Direct   /   {recipient}",["recipient","$recipient"])} else {audience(a)}
+        if direct_code && !recipient.is_empty() && shape_text(c.fonts,title,true,true).width > width {
+            let code = badge(1,h.target)
+            let tag = least(width/2,shape_text(c.fonts,code,true,true).width+2)
+            review_label(mut c,Area {x,y:9,w:tag,h:29},code,t.link,true,false)
+            let name = room_label(c.fonts,recipient,true,width-tag-8)
+            review_text(mut c,Area {x:x+tag+8,y:9,w:width-tag-8,h:29},name,true,t.ink)
+        } else {
+            let text = room_label(c.fonts,title,true,width)
+            review_text(mut c,Area {x,y:9,w:width,h:29},text,true,t.ink)
+        }
+    }
+    if can_join(a) { control(mut c,p.join,tr(c.lang,"Join"),"primary",false) }
+    rect(mut c,p.side,47,a.width-p.side,1,t.line)
+    let warning = if h.retry.room != 0 && !a.home.progress_text.is_empty() && h.status == a.home.progress_text {h.status.clone()}
+                  else if h.retry.room != 0 {tr(c.lang,"Connection lost · Drafts kept in Review")}
+                  else if !h.notice.is_empty() && !a.audio.mic {h.notice.clone()}
+                  else if !h.connected && h.kind == "past" {tr(c.lang,"Disconnected. Drafts are in Review.")} else if !h.connected {tr(c.lang,"Disconnected. Drafts kept here.")}
+                  else if h.teamspeak && a.tree && !a.highlight.is_empty() && !a.audio.held && !a.audio.prefs.activation && a.audio.error.is_empty() {tr(c.lang,"F1 on a person · Volume and mute")}
+                  else if h.teamspeak {voice_status(c.lang,a.audio)}
+                  else if p.stacked {tr(c.lang,"Test relay   ·   Local messages only")} else {tr(c.lang,"Test relay   ·   Only clients on this computer receive messages.")}
+    let status_color = if voice_live(a) && a.audio.error.is_empty() { t.dim } else { t.warn }
+    icon(mut c,if !h.connected {"offline"} else if !h.teamspeak {"lab"} else if a.audio.mic {"mic"} else {"mic-off"},box.x,60,status_color)
+    if h.retry.room == 0 && h.notice.is_empty() && c.anchored && (c.used_scroll > 0 || c.shift > 0) {
+        let n = h.unread.get(chat_scope(h)) ?? 0
+        detail(mut c,box.x+23,73,box.w-193,if !a.audio.error.is_empty() {tr(c.lang,"Audio error · F4")} else if a.audio.mic && (a.audio.prefs.activation || a.audio.held) {tr(c.lang,"Mic live")} else if h.teamspeak {"TeamSpeak"} else {tr(c.lang,"Test relay")},t.warn,true)
+        control(mut c,latest_area(a),if n > 0 {phrase(c.lang,"{count_label} new   Ctrl+J",["count_label","${badge_count(c.lang,n)}"])} else {tr(c.lang,"Latest   Ctrl+J")},"neutral",false)
+    } else if voice_live(a) {
+        let compact = if !h.notice.is_empty() || box.w >= 492 || !a.audio.error.is_empty() || a.audio.save_failed { warning.clone() }
+            else if !a.audio.mic {tr(c.lang,"Mic off · F2 mic  F3 sound  F4 settings")}
+            else {warning.clone()}
+        detail(mut c,box.x+23,73,box.w-23,compact,status_color,true)
+    } else { label(mut c,box.x+23,73,box.w-23,warning,status_color,true) }
+    }
+    let pause = pause_visible(a)
+    let cue_box = typing_area(a,p)
+    let upper = pause && cue_box.y == p.held.y && p.held.h > 0
+    if upper && cue_box.x > p.held.x {
+        let left = Area {x:p.held.x,y:p.held.y,w:cue_box.x-p.held.x-2,h:p.held.h}
+        rounded(mut c,left.x,left.y,left.w,left.h,7,t.raised)
+        let band = Area {x:left.x+4,y:left.y+2,w:left.w-8,h:left.h-4}
+        let keys = chord_label(binding(a,8))
+        let title = if a.input.overflow {phrase(c.lang,"Extra text not held. {keys}",["keys","$keys"])} else {phrase(c.lang,"Held text · {keys}",["keys","$keys"])}
+        fitted_label(mut c,band,band.y,band.y+band.h,title,title,t.warn)
+    } else if !a.input.held.is_empty() || a.input.overflow { held_notice(mut c,a,p.held) }
+    if h.kind == "past" {
+        let draft = h.drafts.contains(chat_scope(h))
+        let failed = failed_here(h)
+        if draft || failed {
+            let state = if !failed {tr(c.lang,"Draft")} else if uncertain(h) {tr(c.lang,"Not confirmed")} else {tr(c.lang,"Not sent")}
+            let info = if failed && draft {phrase(c.lang,"{flag} · Draft",["flag","$state"])} else {state.clone()}
+            label(mut c,box.x,box.y-16,box.w-100,info,t.warn,true)
+            control(mut c,p.retry,tr(c.lang,"Review"),"neutral",a.focused && !a.tree && a.guard.mode.is_empty())
+        }
+        if h.teamspeak {
+            let s = sizes(a)
+            let uid = past_uid(a)
+            if !uid.is_empty() {
+                draw_offline(mut c,a,p)
+                return
+            }
+            if h.status == "Copied message." {ui_text(mut c,area(box.x,box.y+box.h,box.w,s.line),tr(c.lang,h.status),s.small,false,t.dim,false)}
+            return
+        }
+        if c.copy_post != 0 { control(mut c,box,tr(c.lang,"Copy bottom message   Ctrl+C"),"neutral",a.focused && !a.tree && !archive_review(h) && a.guard.mode.is_empty()) }
+        let hint = if !h.target.starts_with("direct/${h.session}/") {tr(c.lang,"Earlier chat. Esc opens Rooms.")} else {tr(c.lang,"Read only. Esc opens Rooms.")}
+        label(mut c,box.x,box.y+87,box.w,if h.status == "Copied message." {tr(c.lang,h.status)} else {hint.clone()},t.dim,false)
+        return
+    }
+    let failed = failed_here(h)
+    let status = if !a.editor.error.is_empty() {a.editor.error.clone()}
+                 else if a.guard.late == owner(a) && !a.guard.late.is_empty() && a.guard.late_version == draft_version(a) && eligible(a) {fit_message(c,box.w,tr(c.lang,"Late press ignored. Press Enter again."),tr(c.lang,"Press Enter again."),tr(c.lang,"Enter again"))}
+                 else if failed && uncertain(h) {tr(c.lang,"Not confirmed. Review original.")}
+                 else if failed {phrase(c.lang,"Not sent   ·   {failure_reason}",["failure_reason",tr(c.lang,failure_reason(h))])} else {h.status.clone()}
+    let draft = h.drafts.get(chat_scope(h)) ?? ""
+    if h.teamspeak {
+        if (status == h.status && transient_success(h)) || status == "Connected" || status.starts_with("Connected. New server, fingerprint ") || status == "Joined room" || status == "Server accepted" {status = ""}
+        if status.is_empty() && !pause {status = typing_label(a)}
+        if !draft.is_empty() && needs_recipient(a) {recipient_line(mut c,a,p)}
+        if !draft.is_empty() {draw_reply(mut c,a,p,draft)}
+    }
+    let compact = failed && box.w < 520
+    let lower = pause && !upper
+    let has_cue = lower
+    let base = box.y-if compact {36} else {0}
+    // An unusually small stack can exhaust history even with the
+    // minimum editor. Share the remaining space without hitting Held.
+    let available = most(0,base-p.chat.y-p.chat.h-4)
+    let step = least(notice_step(a),if has_cue {available/2} else {available})
+    let baseline = base-5-(step+3)/4
+    if pause {paint_pause(mut c,cue_box,upper,a.input.await_intent)}
+    let width = if failed && !compact {box.w-104} else {box.w}
+    let message = if !h.chosen.peers.is_empty() && status.ends_with("selected · Right-click for actions") {
+        phrase(c.lang,"{count} selected · Right-click for actions",["count",number_text(c.lang,h.chosen.peers.len())])
+    } else if status == "Paste exceeds 8192 bytes." || status == "Edit refused. Maximum 8192 bytes." {
+        fit_message(c,width,status,tr(c.lang,"Limit 8192 bytes"),tr(c.lang,"8 KiB limit"))
+    } else {status.clone()}
+    let above = if has_cue {step} else {0i32}
+    let status_y = baseline-above
+    draft_label(mut c,a,box.x,status_y,width,base-step-above-2,base-above-3,if message == h.status {local_status(c.lang,message)} else if message == a.editor.error {tr(c.lang,message)} else {message.clone()},if failed || !a.editor.error.is_empty() {t.alert} else if h.confirm_until != 0 && message == h.confirmation {action_color(h,t,now())} else {t.dim})
+    if h.confirm_error && !h.confirmation.is_empty() && h.confirmation == message {
+        let line = area(box.x,status_y,width,step)
+        if line.has(c.ui.x,c.ui.y) {c.ui.tip = local_status(c.lang,message);c.ui.anchor = line}
+    }
+    if failed {
+        draft_control(mut c,a,p.retry,tr(c.lang,"Review"),false)
+    }
+    if preview_only(a) {
+        let b = preview_join(a,p)
+        let s = sizes(a)
+        let title = channel_title(a)
+        let x = b.x+b.w+s.gap
+        ui_button(mut c,b,phrase(c.lang,"Join {title}",["title","$title"]),"primary",false)
+        let field = area(x,box.y,box.x+box.w-x,box.h)
+        if draft.is_empty() && h.preedit.is_empty() {
+            c.bounds = b
+            ui_text(mut c,field,if field.w < 250 {tr(c.lang,"Moves your voice")} else {phrase(c.lang,"Moves your voice to {title}",["title",title.clone()])},s.body,false,t.dim,false)
+        } else {
+            fill(mut c,field,s.card_radius,t.raised)
+            server_editor(mut c,field,a.editor,composer_words(h),a.focused && a.guard.mode.is_empty(),h.preedit,tr(c.lang,"Local draft"))
+        }
+        return
+    }
+    let edit = !at_start(a) && (a.draft_focus || tree_typing(a)) && a.focused && a.guard.mode.is_empty()
+    if h.teamspeak {
+        let over = hot(mut c,box,"")
+        if edit {focused_composer(mut c,box,sizes(a))}
+        else {
+            let r = sizes(a).card_radius
+            fill(mut c,box,r,if over {t.field_hover} else {t.field_edge})
+            fill(mut c,inset(box,1),r-1,t.field_fill)
+        }
+    } else {
+    rounded(mut c,box.x,box.y,box.w,box.h,8,if edit {t.accent} else {t.control})
+    rounded(mut c,box.x+2,box.y+2,box.w-4,box.h-4,6,t.raised)
+    }
+    let entry = Area {x:box.x,y:box.y,w:box.w-SEND_SPACE-emoji_space(a),h:box.h}
+    if h.teamspeak {
+        let clip = attachment(a,p)
+        if clip.w > 0 {
+            ui_icon(mut c,clip,"attach",phrase(c.lang,"Send file to {channel_title}",["channel_title","${channel_title(a)}"]),"",false)
+            entry.w -= clip.w
+        }
+        let btn = composer_emoji(a,p)
+        ui_icon(mut c,btn,"smile",tr(c.lang,"Add emoji"),if a.guard.mode == "chat_emoji" {"on"} else {""},false)
+    }
+    let hint = if !h.teamspeak {tr(c.lang,"Write a message")} else if can_join(a) {tr(c.lang,"Join to send")} else if h.kind == "direct" {phrase(c.lang,"Message {recipient_label} privately",["recipient_label","${recipient_label(a)}"])} else {phrase(c.lang,"Message {recipient_label}",["recipient_label","${recipient_label(a)}"])}
+    if h.teamspeak {server_editor(mut c,entry,a.editor,composer_words(h),edit,if at_start(a) {""} else {h.preedit},hint)}
+        else {composer_rows(mut c,entry,a.editor,draft,edit,h.preedit,hint)}
+    if composer_send_visible(a) {
+        let locked = paused_input(a)
+        if h.teamspeak {ui_icon(mut c,p.submit,"send",if locked {tr(c.lang,"Finish typing first")} else if !a.shares.items.is_empty() && same_share(a) && share_enabled(a,0) {if composer_words(h).trim().is_empty() {tr(c.lang,"Send files · Enter")} else {tr(c.lang,"Upload first, then send · Enter")}} else {tr(c.lang,"Send message")},if locked {"disabled"} else {"primary"},false)} else {
+        rounded(mut c,p.submit.x,p.submit.y,p.submit.w,p.submit.h,7,if locked {t.control} else {t.accent})
+        icon(mut c,"send",p.submit.x+10,p.submit.y+12,if locked {t.on_control} else {t.on_accent})
+        }
+    }
+    let floor = box.y+box.h
+    let width = box.w
+    if show_byte_count(draft.len()) {
+        let count = local_digits(c.lang,"${draft.len()} / 1024")
+        let size = least(width/2,shape_text(c.fonts,count,false,true).width+2)
+        width -= size
+        review_text(mut c,Area {x:box.x+width,y:floor+2,w:size,h:30},count,false,if draft.len() > 1024 {t.alert} else {t.dim})
+        width -= 10
+    }
+    if h.teamspeak {return}
+    let hint = if failed {tr(c.lang,"Enter   Review original")} else if h.kind == "direct" {
+                   let name = if recipient.is_empty() {audience(a)} else if direct_code {actor(1,h.target,recipient)} else {recipient.clone()}
+                   phrase(c.lang,"To {name}",["name",name.clone()])
+               } else if !h.connected {tr(c.lang,"Ctrl+R   Reconnect")}
+               else if can_join(a) {tr(c.lang,"Join before sending")} else if !edit {tr(c.lang,"Tab   Message")} else {composer_hint(c,width)}
+    review_text(mut c,Area {x:box.x,y:floor+2,w:width,h:30},hint,false,t.dim)
+}
+priv fn held_notice(mut c: Canvas,a: App,b: Area) needs { Native,std.Unsafe } {
+    if b.h <= 0 || b.w <= 20 {return}
+    rounded(mut c,b.x,b.y,b.w,b.h,7,c.theme.raised)
+    let keys = chord_label(binding(a,8))
+    if a.input.overflow {
+        fitted_label(mut c,Area {x:b.x+10,y:b.y,w:b.w-20,h:b.h},b.y+3,b.y+b.h-3,
+                     phrase(c.lang,"Held text full. Extra text not kept. {keys}",["keys","$keys"]),phrase(c.lang,"Extra text not held. {keys}",["keys","$keys"]),c.theme.warn)
+        return
+    }
+    let title = phrase(c.lang,"Held text · {keys}",["keys","$keys"])
+    let brief = phrase(c.lang,"Held {keys}",["keys","$keys"])
+    let width = b.w-20
+    let slots = place([shape_text(c.fonts,title,true,true).width],[shape_text(c.fonts,brief,true,true).width],width,0)
+    if rows(slots) != 1 || slots[0].fallback {
+        icon(mut c,"alert",b.x+10,b.y+(b.h-16)/2,c.theme.warn)
+        return
+    }
+    let base = b.y+b.h/2+a.metrics.body*5/14
+    label(mut c,b.x+10,base,width,if slots[0].short {brief.clone()} else {title.clone()},c.theme.warn,true)
+}
+
+priv fn rooms_badge(other: u64,failed: bool) -> str {local_rooms_badge(Language {},other,failed)}
+priv fn local_rooms_badge(l:Language,other: u64,failed: bool) -> str {
+    let title = if other > 0 {phrase(l,"Channels {count}",["count",badge_count(l,other)])} else {tr(l,"Rooms")}
+    if failed { title.push(" !") }
+    title
+}
+
+// Width is measured against the active face, including any logical size cap.
+priv fn fit_message(c: Canvas,width: i32,full: str,short: str,small: str) -> str needs { Native,std.Unsafe } {
+    if shape_text(c.fonts,full,false,true).width <= width {return full.clone()}
+    if shape_text(c.fonts,short,false,true).width <= width {return short.clone()}
+    small.clone()
+}

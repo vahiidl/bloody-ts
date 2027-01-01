@@ -1,0 +1,38 @@
+#!/bin/bash
+# Build in a private scratch tree, then promote only the distributable files.
+set -euo pipefail
+out=$(realpath -m "${1:-dist}")
+mkdir -p "$out"
+cd "$(dirname "$0")/../native/blood"
+version=$(awk -F'"' '/^    version: / {print $2}' package.blood)
+grep -Fq "RELEASE_VERSION: str = \"$version\"" about.blood
+grep -Fq "metadata(c\"Bloody TS\",c\"$version\"" main.blood
+name=bloody-ts-$version-linux-x86_64
+stage=$(mktemp -d "$out/.release.XXXXXXXX")
+trap 'rm -rf -- "$stage"' EXIT
+pkg=$stage/$name
+mkdir "$pkg"
+./build "$stage/build"
+cp -R "$stage/build"/{bloody-ts,bloody-ts-helper,bloody-ts.demo.json,bloody-ts.*.png,bloody-ts.svg,bloody-ts.svg.tpl,bloody-ts-symbolic.svg,bloody-ts.desktop,omarchy,omarchy-bar,licences} "$pkg/"
+cp packaging/{run,install,uninstall,README.md} "$pkg/"
+cd "$pkg"
+strip bloody-ts-helper
+./run --check
+{
+    echo 'Required system libraries (Linux x86-64)'
+    for program in bloody-ts bloody-ts-helper; do
+        printf '\n%s\n' "$program"
+        LC_ALL=C readelf -d "$program" | sed -n 's/^.*(NEEDED).*\[\(.*\)\].*/  \1/p'
+        LC_ALL=C readelf -V "$program" | grep -oE 'GLIBC_[0-9.]+' | sort -Vu | tail -1
+    done
+} > LIBRARIES.txt
+find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 sha256sum > SHA256SUMS
+cd "$stage"
+tar --sort=name --owner=0 --group=0 --numeric-owner -czf "$name.tar.gz" "$name"
+sha256sum "$name.tar.gz" > "$name.tar.gz.sha256"
+if [[ -e $out/$name ]]; then
+    [[ -f $out/$name/SHA256SUMS ]] || { echo "Choose an empty output directory." >&2; exit 1; }
+    mv "$out/$name" "$stage/previous"
+fi
+mv "$pkg" "$name.tar.gz" "$name.tar.gz.sha256" "$out/"
+printf 'Release in %s/%s\n' "$out" "$name"

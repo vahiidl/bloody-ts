@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""Exercise the actual widget in an isolated Quickshell. Requires a private scratch directory."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+plugin = Path(__file__).resolve().parent / "omarchy"
+shell = Path(os.environ["OMARCHY_PATH"]) / "shell"
+with tempfile.TemporaryDirectory(dir=sys.argv[1]) as tmp:
+    home = Path(tmp)
+    env = dict(os.environ, HOME=tmp, XDG_RUNTIME_DIR=tmp, XDG_CONFIG_HOME=tmp,
+               XDG_CACHE_HOME=tmp, XDG_STATE_HOME=tmp, XDG_DATA_HOME=tmp, TMPDIR=tmp,
+               QT_QPA_PLATFORM="offscreen", QT_QUICK_BACKEND="software",
+               DBUS_SESSION_BUS_ADDRESS="disabled:", WAYLAND_DISPLAY="private", DISPLAY="")
+    env.pop("HYPRLAND_INSTANCE_SIGNATURE", None)
+    subprocess.run(["omarchy", "plugin", "validate", plugin], env=env, check=True)
+    config = home / "config"
+    config.mkdir()
+    for part in shell.iterdir():
+        if part.name != "shell.qml":
+            (config / part.name).symlink_to(part)
+    (config / "shell.qml").write_text("""
+import QtQuick
+import Quickshell
+ShellRoot {
+  FloatingWindow {
+    id: win
+    implicitWidth: 450; implicitHeight: 470
+    Item { id: host; anchors.fill: parent }
+    property var instance
+    property int labels: 0
+    function inspect(item) {
+      if (typeof item.text === "string" && item.text.includes("mark")) {
+        if (item.text.includes("<") && item.textFormat !== Text.PlainText) throw Error("unsafe text")
+        if (item.textFormat === Text.PlainText) labels++
+      }
+      for (const child of item.children) inspect(child)
+    }
+    Component.onCompleted: {
+      const row = {name:"<b>mark</b>", id:"1234567890abcdef"}
+      const data = {running:true, connected:true, server:row.name, channel:row.name,
+                    people:[row], bookmarks:[row], unread:2, volume:50}
+      const widget = Qt.createComponent(BASE + "/Voice.qml").createObject(host,{moduleName:"preview", info:data})
+      if (widget.tip().includes("mark")) throw Error("unsafe tooltip")
+      widget.info = {running:true, connected:true, language:"de", unread:2, unreadText:"2 ungelesene Nachrichten", mic:true, sound:true}
+      if (!widget.tip().includes("Verbunden") || !widget.tip().includes("ungelesene Nachrichten")) throw Error("language override")
+      widget.info = {running:true, connected:true, desktopMic:true, mic:true, sound:true}
+      const live = widget.tip()
+      if (!widget.transmitting) throw Error("missing live microphone")
+      widget.info = {running:true, connected:true, desktopMic:true, mic:true, sound:true, micWarning:true}
+      if (widget.tip() === live) throw Error("missing microphone warning")
+      instance = Qt.createComponent(BASE + "/VoiceCard.qml").createObject(host,{width:350,info:data})
+    }
+    Timer {
+      interval: 500; running: true
+      onTriggered: {
+        win.inspect(win.instance)
+        win.instance.info = {language:"fa", people:[], volume:60}
+        if (!win.instance.LayoutMirroring.enabled) throw Error("missing Persian layout")
+        win.instance.info = {language:"en", people:[], volume:60}
+        if (win.instance.LayoutMirroring.enabled) throw Error("stale RTL layout")
+        if (win.labels >= 4) console.log("PLAIN_TEXT_OK")
+        Qt.quit()
+      }
+    }
+  }
+}
+""".replace("BASE", json.dumps(plugin.as_uri())))
+    result = subprocess.run(["quickshell", "-p", config, "--no-color"], env=env,
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=8)
+    if result.returncode or "PLAIN_TEXT_OK" not in result.stdout:
+        sys.exit(result.stdout)
+    print("PASS Omarchy manifest, plain names and tooltip")

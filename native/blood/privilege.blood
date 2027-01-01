@@ -1,0 +1,104 @@
+namespace sonora
+priv const TOKENS:u64 = 74500
+priv const TOKEN_SERVER:u64 = 74501
+priv const TOKEN_CHANNEL:u64 = 74502
+priv const GROUP_BIND:u64 = 74503
+priv fn token_page(a:App) -> bool {a.home.page == "tools" && a.home.tools.kind == "tokens"}
+priv fn token_activate(mut a:App,slot:u64,time:u64) {
+    if slot == BACK_HOME {close_tools(mut a);return}
+    if !current_tools(a,a.home.tools) || !a.chat.pending.kind.is_empty() {return}
+    let list:view AdminView = a.chat.admin
+    if slot == TOKENS {
+        a.home.tools.kind = "tokens"
+        home_page(mut a,"tools",BACK_HOME)
+        a.home.tools.guest = GuestPage {}
+        if !a.chat.limited.contains("b_virtualserver_token_list") {guest_request(mut a,"tokens",0,time)}
+        else {a.chat.admin = AdminView {done:true}}
+        return
+    }
+    if !list.done {return}
+    if slot == TOKEN_SERVER || slot == TOKEN_CHANNEL {
+        a.home.tools.guest = GuestPage {page:"pick"}
+        if slot == TOKEN_CHANNEL {a.home.tools.guest.target.id = a.chat.joined}
+        guest_request(mut a,if slot == TOKEN_CHANNEL {"channel_roles"} else {"server_roles"},0,time)
+    } else if slot >= GUEST_COPY && slot-GUEST_COPY < list.records.len() && list.kind == "tokens" {
+        guest_request(mut a,"token_copy",slot-GUEST_COPY+1,time)
+    } else if slot >= GUEST_DROP && slot-GUEST_DROP < list.records.len() {
+        a.home.tools.guest.feedback = ""
+        a.home.tools.guest.selection = slot-GUEST_DROP+1
+        a.home.tools.guest.page = if list.kind == "tokens" {"delete"} else {"add"}
+        focus_slot(mut a,TOKENS)
+    } else if slot == SLOT_CONNECT && a.home.tools.guest.selection > 0 {
+        guest_request(mut a,if list.kind == "tokens" {"token_delete"} else {"token_add"},a.home.tools.guest.selection,time)
+    }
+    a.start.scroll = 0
+    a.home.revision += 1
+}
+priv fn token_update(mut a:App,time:u64) -> bool needs {Native} {
+    if !a.chat.pending.kind.is_empty() {return false}
+    if a.home.tools.guest.copying != 0 {
+        a.home.tools.guest.copying = 0
+        let code = std.mem.take(mut a.chat.guest_link)
+        if code.is_empty() {a.home.error = "Refresh the list to copy this key.";return true}
+        copy_message(mut a,code)
+        a.home.tools.guest.feedback = if a.chat.status == "Copy failed." {"Copy failed."} else {"Key copied. Share it privately."}
+        return true
+    }
+    if !a.chat.admin.done || !a.chat.admin.error.is_empty() {return false}
+    let kind = a.chat.admin.kind.clone()
+    if kind != "token_add" && kind != "token_delete" {return false}
+    token_activate(mut a,TOKENS,time)
+    a.home.tools.guest.feedback = if kind == "token_add" {"Key created."} else {"Key removed."}
+    true
+}
+priv fn token_dialog(mut c:Canvas,mut f:Flow,a:App) needs {Native,std.Unsafe} {
+    let v:view GuestPage = a.home.tools.guest
+    let list:view AdminView = a.chat.admin
+    let s = sizes(a)
+    sheet_title(mut f,s,tr(c.lang,"Privilege keys"))
+    home_copy(mut c,mut f,v.feedback,"copy")
+    home_copy(mut c,mut f,a.home.error,"error")
+    home_copy(mut c,mut f,list.error,"error")
+    if !list.done {home_copy(mut c,mut f,tr(c.lang,"Waiting for the server…"),"copy")}
+    else if v.selection > 0 && v.selection <= list.records.len() {
+        let name = list.records[v.selection-1].title.clone()
+        let remove = v.page == "delete"
+        home_copy(mut c,mut f,if remove {phrase(c.lang,"Remove this key for {name}?",["name","$name"])} else {phrase(c.lang,"Create a one-use key granting {name}?",["name","$name"])},"section")
+        form_pair(mut f,TOKENS,tr(c.lang,"Cancel"),SLOT_CONNECT,if remove {tr(c.lang,"Remove")} else {tr(c.lang,"Create")},remove)
+    } else if v.page == "pick" {
+        let room = a.chat.live.get(scope_key(a.chat,"room","${v.target.id}")) ?? tr(c.lang,"current channel")
+        home_copy(mut c,mut f,if v.target.id == 0 {tr(c.lang,"Choose a server group")} else {phrase(c.lang,"Choose a group for {room}",["room","$room"])},"section")
+        for i in 0..list.records.len() {home_button(mut f,GUEST_DROP+i,list.records[i].title,"neutral")}
+        sheet_single(mut f,s,TOKENS,tr(c.lang,"Back"))
+        return
+    } else {
+        if list.error.is_empty() && !a.chat.limited.contains("b_virtualserver_token_list") && !a.chat.limited.contains("b_virtualserver_token_add") {
+            home_copy(mut c,mut f,tr(c.lang,"Create a single-use key for a group"),"copy")
+            form_pair(mut f,TOKEN_SERVER,tr(c.lang,"Server group"),TOKEN_CHANNEL,tr(c.lang,"Current channel"),false)
+            f.items[f.items.len()-1].kind = "neutral"
+            f.y += s.item
+        }
+        if list.records.is_empty() && list.error.is_empty() {home_copy(mut c,mut f,tr(c.lang,"No unused keys to show."),"copy")}
+        for i in 0..list.records.len() {
+            let item:view AdminItem = list.records[i]
+            let scope = if item.related == 0 {tr(c.lang,"Server")} else {a.chat.live.get(scope_key(a.chat,"room","${item.related}")) ?? phrase(c.lang,"Channel {related}",["related","${item.related}"])}
+            let date = if item.stamp == 0 || item.stamp > 9223372036 {""} else {" · ${local_visit(c.lang,item.stamp)}, ${local_digits(c.lang,stamp(item.stamp))}"}
+            f.y += s.item
+            home_copy(mut c,mut f,item.title,"section")
+            home_copy(mut c,mut f,"$scope$date","copy")
+            home_copy(mut c,mut f,item.note,"copy")
+            if a.chat.limited.contains("b_virtualserver_token_delete") {home_button(mut f,GUEST_COPY+i,tr(c.lang,"Copy key"),"neutral")}
+            else {
+                form_pair(mut f,GUEST_COPY+i,tr(c.lang,"Copy key"),GUEST_DROP+i,tr(c.lang,"Remove…"),true)
+                let w = least(s.primary,(f.w-f.gap)/2)
+                let n = f.items.len()
+                f.items[n-2].box.w = w
+                f.items[n-1].box.x = f.x+w+f.gap
+                f.items[n-1].box.w = w
+            }
+        }
+        form_pair(mut f,BACK_HOME,tr(c.lang,"Close"),TOKENS,tr(c.lang,"Refresh"),false)
+        return
+    }
+    if !list.done {sheet_single(mut f,s,BACK_HOME,tr(c.lang,"Close"))}
+}

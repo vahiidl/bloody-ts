@@ -1,0 +1,259 @@
+namespace sonora
+
+priv const SHORTCUT_MISSING: str = "Push to talk works only while Bloody TS is in front."
+
+priv struct ShortcutPortal {
+    login: str = "", watching: bool = false, system: u64 = 0, locked: bool = false, saver: bool = false, sleeping: bool = false,
+    failure: str = KEY_SERVICE, more: bool = false, bus: u64 = 0, serial: u64 = 0, request: str = "", handle: str = "", owner: str = "",
+    triggers: [str;4] = ["","","",""], pressed: [bool;4] = [false;4], changed: bool = false, bound: bool = false, early: u64 = 0, session: u64 = 0, room: u64 = 0, deadline: u64 = 0, down: bool = false
+}
+
+priv fn end_portal(mut p: ShortcutPortal) needs { ShortcutBus } {
+    if p.early != 0 { let _ = ShortcutBus.unref(p.early) }
+    // Dropping the private connection ends all requests and sessions
+    // created by that unique bus name, even on application exit.
+    if p.system != 0 {let _ = ShortcutBus.close(p.system)}
+    if p.bus != 0 { let _ = ShortcutBus.close(p.bus) }
+    p = ShortcutPortal {login:p.login.clone()}
+}
+
+priv fn reset_binding(mut v: VoicePanel) {
+    close_desktop_hold(mut v)
+    if v.mute_hold.global {v.mute_hold = MuteHold {}}
+    v.desktop.manual = [false;4]
+    v.desktop.lookup = false
+    v.desktop.lines = ["","","",""]
+    v.desktop_keys = ["","","",""]
+    v.binding = ""
+    v.portal_available = false
+    v.global_ready = false
+}
+
+priv fn portal_response(mut p: ShortcutPortal,mut v: VoicePanel,m: u64) -> bool needs { ShortcutBus,std.Unsafe } {
+    if bus_text(ShortcutBus.sender(m)) != p.owner || bus_text(ShortcutBus.path(m)) != p.request { return true }
+    let status = 0u64
+    if ShortcutBus.signature(m,c"ua{sv}") <= 0 || ShortcutBus.basic(m,117,mut status) <= 0 {return false}
+    if status != 0 {
+        // Declining the desktop request must not prompt again at the
+        // next login or every time the Voice page is opened.
+        p.failure = if status == 1 {KEY_REFUSED} else {"Desktop shortcut request failed"}
+        return false
+    }
+    p.request = ""
+    p.deadline = 0
+    if p.handle.is_empty() {
+        // The Session handle in the response dictionary has wire type s.
+        if !portal_value(m,"session_handle",c"s") { return false }
+        p.handle = read_bus(m,115)
+        if !p.handle.starts_with("/org/freedesktop/portal/desktop/session/") { return false }
+        v.portal_available = true
+        v.portal_note = "Off · Keep Bloody TS in front to talk."
+        return true
+    }
+    if !portal_value(m,"shortcuts",c"a(sa{sv})") { return false }
+    accept_keys(mut p,mut v,m)
+}
+
+priv fn global_edge(mut p: ShortcutPortal,mut v: VoicePanel,down: bool) {
+    if down && (p.locked || p.saver || p.sleeping) {return}
+    if down && (v.background || (p.down && !v.rearm)) {
+        // A second activation is evidence that we missed an up. Stop
+        // now and require an up before accepting repeats from this press.
+        if v.background {close_desktop_hold(mut v);v.rearm = false}
+        return
+    }
+    v.rearm = false
+    p.down = down
+    if !down {
+        if v.background {release_ptt(mut v)}
+        else if v.held && v.desktop.manual[0] && v.whisper.sending.is_empty() {end_talk_key(mut v)}
+    } else if v.inhibit || hypr_mismatch(v.desktop) {return}
+    else if v.global_ready && v.prefs.global_ptt && !v.mic && !v.want_mic && !v.testing {
+        v.hint = MicHint {requested:true}
+    } else if v.global_ready && v.prefs.global_ptt && v.mic && v.want_mic && !v.picking {
+        if v.board.picking >= 0 || v.whisper.picking || audio_reserved(v.prefs,Chord {code:talk_code(v.prefs),mods:v.prefs.mods}) {return}
+        for pad in v.prefs.pads {
+            if pad.key.code != 0 && std.text.ascii_lower_str(chord_label(pad.key)) == std.text.ascii_lower_str(v.binding) {return}
+        }
+        for l in v.prefs.lists {
+            if l.key.code != 0 && std.text.ascii_lower_str(chord_label(l.key)) == std.text.ascii_lower_str(v.binding) {return}
+        }
+        start_hold(mut v,true)
+    }
+}
+
+priv fn receive_portal(mut p: ShortcutPortal,mut v: VoicePanel,m: u64) -> bool needs { ShortcutBus,std.Unsafe } {
+    let kind = 0u8
+    if ShortcutBus.kind(m,mut kind) < 0 { return false }
+    let sender = bus_text(ShortcutBus.sender(m))
+    if kind == 2 || kind == 3 {
+        let reply = 0u64
+        if p.serial == 0 || ShortcutBus.cookie(m,mut reply) < 0 || reply != p.serial { return true }
+        p.serial = 0
+        if kind == 3 {
+            let error = ShortcutBus.error(m)
+            if error != 0 {p.failure = desktop_failure(bus_text(ptr(error)))}
+            return false
+        }
+        if !sender.starts_with(":") || (!p.owner.is_empty() && sender != p.owner) { return false }
+        p.owner = sender
+        p.request = read_bus(m,111)
+        if !p.request.starts_with("/org/freedesktop/portal/desktop/request/") { return false }
+        if p.early != 0 {
+            let early = p.early
+            p.early = 0
+            defer ShortcutBus.unref(early)
+            return portal_response(mut p,mut v,early)
+        }
+        return true
+    }
+    if kind != 4 { return true }
+    let iface = bus_text(ShortcutBus.interface(m))
+    let member = bus_text(ShortcutBus.member(m))
+    if (iface == "org.freedesktop.ScreenSaver" || iface == "org.gnome.ScreenSaver") && member == "ActiveChanged" {
+        let active = 0u64
+        if ShortcutBus.basic(m,98,mut active) > 0 {p.saver = active != 0;check_desktop(p,mut v)}
+        return true
+    }
+    if sender == "org.freedesktop.DBus" && iface == sender && member == "NameOwnerChanged" {
+        if read_bus(m,115) != "org.freedesktop.portal.Desktop" { return true }
+        return p.owner.is_empty() || read_bus(m,115) != p.owner
+    }
+    if iface == "org.freedesktop.portal.Request" && member == "Response" && p.deadline != 0 {
+        // Some backends race the immediate method reply. Validate the
+        // signal's sender and path once we have the returned request.
+        if p.serial != 0 {
+            if p.early == 0 { p.early = ShortcutBus.retain(m) }
+            return true
+        }
+        return portal_response(mut p,mut v,m)
+    }
+    if sender != p.owner || p.handle.is_empty() { return true }
+    let path = bus_text(ShortcutBus.path(m))
+    if iface == "org.freedesktop.portal.Session" && member == "Closed" { return path != p.handle }
+    if !p.bound || iface != "org.freedesktop.portal.GlobalShortcuts" ||
+        path != "/org/freedesktop/portal/desktop" || read_bus(m,111) != p.handle { return true }
+    if member == "ShortcutsChanged" {
+        return accept_keys(mut p,mut v,m)
+    }
+    if member != "Activated" && member != "Deactivated" { return true }
+    if ShortcutBus.signature(m,c"osta{sv}") <= 0 { return true }
+    let id = read_bus(m,115)
+    for i in 0..4 {if id == DESKTOP_IDS[i] && (!v.desktop_keys[i].is_empty() || v.desktop.manual[i]) {desktop_edge(mut p,mut v,i,member == "Activated")}}
+    true
+}
+
+priv fn poll_portal(mut p: ShortcutPortal,mut v: VoicePanel,t: u64) -> bool needs { ShortcutBus,std.Unsafe } {
+    if p.bus == 0 {
+        p.session = v.session
+        p.room = v.room
+        p.triggers = v.triggers.clone()
+        v.portal_note = "Checking desktop shortcuts…"
+        p.deadline = t+5000000000
+        if !portal_start(mut p) { return false }
+    }
+    p.more = true
+    for _ in 0..32 {
+        let m = 0u64
+        let r = ShortcutBus.process(p.bus,mut m)
+        if r < 0 { return false }
+        if r == 0 { p.more = false; break }
+        if m != 0 {
+            let ok = receive_portal(mut p,mut v,m)
+            let _ = ShortcutBus.unref(m)
+            if !ok { return false }
+        }
+    }
+    if p.deadline != 0 && t >= p.deadline { return false }
+    if !p.handle.is_empty() && (v.prefs.desktop_mutes != 0 || (v.prefs.global_ptt && !v.prefs.activation)) && !p.bound && p.deadline == 0 {
+        v.portal_note = if v.desktop.hyprland {"Registering with Hyprland…"} else {"Allow in desktop dialog…"}
+        p.deadline = t+120000000000
+        return portal_call(mut p,true)
+    }
+    true
+}
+
+priv fn shortcuts(mut p: ShortcutPortal,mut v: VoicePanel,t: u64) -> bool needs { Native,ShortcutBus,std.Unsafe } {
+    let previous = v.portal_note.clone()
+    let binding = v.binding.clone()
+    let was = v.held
+    let mic = v.want_mic
+    let sound = v.prefs.sound
+    let dirty = focused_keys(mut v,t)
+    if v.background && !p.watching {watch_login(mut p)}
+    if p.system != 0 {monitor_login(mut p,mut v)}
+    check_desktop(p,mut v)
+    let eligible = v.room != 0 && (v.prefs.desktop_mutes != 0 || (!v.prefs.activation && (v.monitor || v.prefs.global_ptt)))
+    if v.reconnect || p.session != v.session || p.room != v.room || !eligible {
+        if p.bus != 0 { end_portal(mut p); reset_binding(mut v); v.portal_note = "" }
+        if v.reconnect || (!eligible && v.portal_note != SHORTCUT_MISSING) { v.portal_note = ""; v.reconnect = false }
+    }
+    if eligible && (p.bus != 0 || v.portal_note.is_empty()) {
+        if !poll_portal(mut p,mut v,t) {
+            for i in 0..4 {
+                if (if i == 0 {v.prefs.global_ptt && !v.prefs.activation} else {v.prefs.desktop_mutes & (1u8 << i.to_u8()) != 0}) {fail_shortcut(mut v,i,p.failure)}
+            }
+            v.portal_note = SHORTCUT_MISSING
+            reset_binding(mut v)
+            end_portal(mut p)
+        }
+    }
+    if v.global_ready {v.retry_desktop = false}
+    let changed = p.changed
+    p.changed = false
+    changed || mic != v.want_mic || sound != v.prefs.sound || dirty || previous != v.portal_note || binding != v.binding || was != v.held
+}
+
+// These are passive signal subscriptions. Neither bus needs permission
+// to watch key events or to inhibit sleep. Failure leaves both timers on.
+priv fn watch_desktop(mut p:ShortcutPortal) needs {ShortcutBus} {
+    for name in ["org.freedesktop.ScreenSaver","org.gnome.ScreenSaver"] {
+        let _ = match_bus(p.bus,"type='signal',sender='$name',interface='$name',member='ActiveChanged'")
+    }
+    if !p.watching {watch_login(mut p)}
+}
+
+priv fn watch_login(mut p:ShortcutPortal) needs {ShortcutBus} {
+    p.watching = true
+    if ShortcutBus.system(mut p.system) < 0 {p.system = 0;return}
+    let rule = "type='signal',sender='org.freedesktop.login1'"
+    let _ = match_bus(p.system,"$rule,interface='org.freedesktop.login1.Manager',member='PrepareForSleep'")
+    let _ = match_bus(p.system,"$rule,interface='org.freedesktop.login1.Session'")
+    let _ = match_bus(p.system,"$rule,interface='org.freedesktop.DBus.Properties',member='PropertiesChanged',arg0='org.freedesktop.login1.Session'")
+}
+
+priv fn check_desktop(p:ShortcutPortal,mut v:VoicePanel) {
+    if p.locked || p.saver || p.sleeping {close_desktop_hold(mut v)}
+}
+
+priv fn login_signal(mut p:ShortcutPortal,mut v:VoicePanel,m:u64) needs {ShortcutBus,std.Unsafe} {
+    let kind = 0u8
+    if ShortcutBus.kind(m,mut kind) < 0 || kind != 4 {return}
+    let member = bus_text(ShortcutBus.member(m))
+    if member != "PrepareForSleep" && !p.login.is_empty() && bus_text(ShortcutBus.path(m)) != p.login {return}
+    let state = 0u64
+    if member == "Lock" {p.locked = true}
+    else if member == "Unlock" {p.locked = false}
+    else if member == "PrepareForSleep" && ShortcutBus.basic(m,98,mut state) > 0 {p.sleeping = state != 0}
+    else if member == "PropertiesChanged" && read_bus(m,115) == "org.freedesktop.login1.Session" &&
+        portal_value(m,"LockedHint",c"b") && ShortcutBus.basic(m,98,mut state) > 0 {p.locked = state != 0}
+    check_desktop(p,mut v)
+}
+
+priv fn monitor_login(mut p:ShortcutPortal,mut v:VoicePanel) needs {ShortcutBus,std.Unsafe} {
+    for _ in 0..32 {
+        let m = 0u64
+        let r = ShortcutBus.process(p.system,mut m)
+        if r < 0 {
+            close_desktop_hold(mut v)
+            let _ = ShortcutBus.close(p.system)
+            p.system = 0
+            return
+        }
+        if r == 0 {return}
+        if m != 0 {
+            login_signal(mut p,mut v,m)
+            let _ = ShortcutBus.unref(m)
+        }
+    }
+}

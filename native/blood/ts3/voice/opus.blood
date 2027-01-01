@@ -1,0 +1,48 @@
+namespace voice
+
+// Linux LP64. libopus headers opus.h and opus_defines.h. A handle has
+// one owner and is never shared with an SDL thread.
+pub const samples: u64 = 960
+pub extern service Opus {
+    fn encoder(rate: i32, channels: i32, application: i32, mut error: i32) -> u64 = "opus_encoder_create";
+    fn decoder(rate: i32, channels: i32, mut error: i32) -> u64 = "opus_decoder_create";
+    fn free_encoder(handle: u64) = "opus_encoder_destroy";
+    fn free_decoder(handle: u64) = "opus_decoder_destroy";
+    fn encode(handle: u64, @ptr pcm: [i16], count: i32, @ptr mut out: [u8], cap: i32) -> i32 = "opus_encode";
+    fn duration(@ptr data: [u8], size: i32, rate: i32) -> i32 = "opus_packet_get_nb_samples";
+    fn decode(handle: u64, @ptr data: Option<[u8]>, size: i32, @ptr mut out: [i16], cap: i32, fec: i32) -> i32 = "opus_decode";
+}
+
+priv fn encoder(codec: u8) -> u64 needs { Opus } {
+    let error = 0i32
+    Opus.encoder(48000,1,if codec == opus_voice { 2048 } else { 2049 },mut error)
+}
+priv fn decoder() -> u64 needs { Opus } {
+    let error = 0i32
+    Opus.decoder(48000,1,mut error)
+}
+
+priv fn compress(handle: u64, pcm: [i16]) -> Option<std.bytes.Bytes> needs { Opus } {
+    compress_limit(handle,pcm,484)
+}
+priv fn compress_limit(handle: u64,pcm: [i16],limit: i32) -> Option<std.bytes.Bytes> needs {Opus} {
+    if handle == 0 || pcm.len() != samples { return .None }
+    let packet = [0u8;484]
+    let n = Opus.encode(handle,pcm,960,mut packet,limit)
+    if n <= 1 { return .None }
+    let data = std.bytes.Bytes.new()
+    data.push_bytes(packet[..n.to_u64()])
+    .Some(move data)
+}
+
+priv fn valid_opus(data: [u8]) -> bool needs { Opus } {
+    data.len() > 1 && data.len() <= 484 && Opus.duration(data,data.len().to_i32(),48000) == 960
+}
+
+// An empty slice requests decoder loss concealment. Consume explicit
+// end markers in the jitter buffer before reaching this function.
+priv fn expand(handle: u64, data: [u8], mut pcm: [i16]) -> bool needs { Opus } {
+    if handle == 0 || pcm.len() != samples { return false }
+    if data.is_empty() { return Opus.decode(handle,.None,0,mut pcm,960,0) == 960 }
+    valid_opus(data) && Opus.decode(handle,.Some(data),data.len().to_i32(),mut pcm,960,0) == 960
+}

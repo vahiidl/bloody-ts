@@ -1,0 +1,135 @@
+namespace sonora
+
+@derive(std.Json) struct WhisperTarget {
+    group: str = "", scope: u8 = 1, group_id: u64 = 0,
+    uid: str = "", room: u64 = 0, name: str = "", ticket: u64 = 0
+}
+@derive(std.Json) struct WhisperList {
+    pin: str, slot: u64, name: str = "", key: Chord = Chord {code:0,mods:0}, targets: Vec<WhisperTarget> = []
+}
+struct WhisperPanel {
+    empty: bool = false,
+    groups: bool = false, scope: u8 = 1, scope_menu: i32 = -1,
+    alternate: Vec<WhisperTarget> = [], previous: Vec<WhisperTarget> = [],
+    editing: bool = false, field: i32 = -1, query: str = "", policy: i32 = -1,
+    draft: WhisperList = WhisperList {pin:"",slot:0}, choices: Vec<WhisperTarget> = [],
+    page: bool = false, picking: bool = false, slot: u64 = 0, row: i32 = 0, first: u64 = 0,
+    last: str = "", missed: str = "", note: str = "", sending: str = "", brief: str = "", key: Chord = Chord {code:0,mods:0}, reply: str = "", incoming: Vec<str> = []
+}
+
+priv fn whisper_list(a: App) -> u64 {
+    for i in 0..a.audio.prefs.lists.len() {
+        let l: view WhisperList = a.audio.prefs.lists[i]
+        if l.pin == a.chat.pin && l.slot == a.audio.whisper.slot {return i}
+    }
+    a.audio.prefs.lists.len()
+}
+priv fn whisper_reserved(p: VoicePrefs,ch: Chord) -> bool {
+    if ch.code == 0 {return false}
+    for l in p.lists {if l.key == ch {return true}}
+    false
+}
+priv fn whisper_key_used(a: App,ch: Chord) -> bool {
+    for l in a.audio.prefs.lists {
+        if l.pin == a.chat.pin && l.key == ch && ch.code != 0 {return true}
+    }
+    false
+}
+priv fn whisper_caption(l:Language,targets: Vec<WhisperTarget>) -> str {
+    if !targets.is_empty() && !targets[0].group.is_empty() {return group_caption(l,targets[0])}
+    let labels = Vec.new<str>()
+    for t in targets {labels.push(if t.room != 0 {"#${t.name}"} else {t.name.clone()})}
+    std.text.join(labels,", ")
+}
+priv fn recipient_name(a: App,uid: str) -> str {
+    let i = a.d.people.lookup("1/$uid") ?? {return tr(a.lang,"Unknown person")}
+    a.d.entries[i].row.name.clone()
+}
+priv fn resolve_list(a: App,l: WhisperList) -> Option<Vec<WhisperTarget>> {
+    if l.pin != a.chat.pin || l.targets.is_empty() || l.targets.len() > 16 {return .None}
+    let out = Vec.new<WhisperTarget>()
+    for target in l.targets {
+        let t = target.clone()
+        if !t.group.is_empty() {
+            if l.targets.len() != 1 || !current_group(a.chat,t) {return .None}
+        } else if t.room != 0 {
+            let i = a.d.rooms.lookup("1/${t.room}")?
+            if !t.uid.is_empty() || a.d.entries[i].row.name != t.name {return .None}
+            let r:view Row = a.d.entries[i].row
+            if r.roster_known && r.count <= (if t.room == a.chat.joined {1u64} else {0}) {continue}
+        } else {
+            let i = a.d.people.lookup("1/${t.uid}") ?? {continue}
+            if t.uid == a.chat.uid || relationship(a.chat,t.uid) == "blocked" {continue}
+            t.ticket = a.d.entries[i].ticket
+            t.name = a.d.entries[i].row.name.clone()
+        }
+        out.push(move t)
+    }
+    if out.is_empty() {.None} else {.Some(move out)}
+}
+priv fn whisper_edit(mut a: App) -> u64 {
+    let i = whisper_list(a)
+    if i == a.audio.prefs.lists.len() {
+        if i >= 24 {a.audio.whisper.note = "List storage full. Clear a list first.";return 24}
+        a.audio.prefs.lists.push(WhisperList {pin:a.chat.pin.clone(),slot:a.audio.whisper.slot})
+    }
+    a.audio.save = true
+    i
+}
+
+priv fn whisper_press(mut a: App,ch: Chord,repeat: bool) -> bool {
+    if !a.focused || !voice_controls(a) || ch.code == 0 {return false}
+    let at = for i in 0..a.audio.prefs.lists.len() {
+        let l: view WhisperList = a.audio.prefs.lists[i]
+        if l.key == ch && (l.pin == a.chat.pin || l.pin == a.audio.pin) {break i}
+    } else {return false}
+    let list = a.audio.prefs.lists[at].clone()
+    begin_whisper(mut a,list,ch,repeat)
+}
+
+priv fn begin_whisper(mut a: App,l: WhisperList,ch: Chord,repeat: bool) -> bool {
+    if repeat || a.audio.testing || !a.audio.want_mic || !a.audio.whisper.sending.is_empty() {return true}
+    let targets = if voice_live(a) && !at_start(a) && a.guard.mode.is_empty() {resolve_list(a,l) ?? []} else {[]}
+    let name = if !l.name.is_empty() {l.name.clone()} else if !targets.is_empty() {whisper_caption(a.lang,targets)} else {tr(a.lang,"this list")}
+    let scope = if !targets.is_empty() && !targets[0].group.is_empty() {tr(a.lang,whisper_area(targets[0].scope))} else {""}
+    release_ptt(mut a.audio)
+    a.audio.whisper.key = ch
+    a.audio.whisper.empty = targets.is_empty()
+    a.audio.whisper.sending = name.clone()
+    a.audio.whisper.last = name
+    a.audio.whisper.brief = scope
+    a.audio.timed_out = false
+    a.audio.stop_until = 0
+    a.audio.held = true
+    a.audio.background = false
+    // Empty targets deliberately close the activation gate until key-up.
+    audio_command(mut a.audio,"whisper",true)
+    for q in mut a.audio.queue {if q.action == "whisper" {q.targets = targets.clone()}}
+    true
+}
+
+priv fn whisper_pick(mut a: App,ch: Chord) {
+    if ch.code == 27 {a.audio.whisper.picking = false;return}
+    if ch.code >= 0x400000e0 && ch.code <= 0x400000e7 {return}
+    if !a.audio.binding.is_empty() && std.text.ascii_lower_str(a.audio.binding) == std.text.ascii_lower_str(chord_label(ch)) {
+        a.audio.whisper.note = "Used by the desktop talk shortcut."
+        return
+    }
+    let at = assigned(a,ch)
+    if at < COMMANDS.len() {a.audio.whisper.note = phrase(a.lang,"Used by {name}.",["name",tr(a.lang,KEY_LABELS[at])]);return}
+    for pad in a.audio.prefs.pads {
+        if pad.key == ch {a.audio.whisper.note = phrase(a.lang,"Used by sound · {name}",["name",pad.name.clone()]);return}
+    }
+    if whisper_key_used(a,ch) && a.audio.whisper.draft.key != ch {
+        for list in a.audio.prefs.lists {
+            if list.pin == a.chat.pin && list.key == ch {a.audio.whisper.note = phrase(a.lang,"Used by whisper · {name}",["name",list.name.clone()]);return}
+        }
+    }
+    if !allowed_chord(ch) || !suitable_key(ch.code,ch.mods) {
+        a.audio.whisper.note = "Choose a free function key or Ctrl or Alt shortcut."
+        return
+    }
+    a.audio.whisper.draft.key = ch
+    a.audio.whisper.note = ""
+    a.audio.whisper.picking = false
+}

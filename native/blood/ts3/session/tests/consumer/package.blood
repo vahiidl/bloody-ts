@@ -1,0 +1,6 @@
+Package {
+    name: "sessioncheck"
+    entry: "sessioncheck.main"
+    caps: []
+    deps: [Dep { name: "ts3session", source: .Path {path:"../.."}, caps: [] }]
+}

@@ -1,0 +1,172 @@
+namespace sonora
+priv const START_MIC:u64 = 2800
+priv const START_BROWSE:u64 = 2801
+priv const FIND_CONTACT:u64 = 2802
+priv fn open_mic_page(mut a:App) {
+    voice_open(mut a)
+    a.extra.page = PAGE_VOICE
+}
+priv fn prompt_size(s:UiSizes) -> i32 {if s.row < 32 {36} else {64}}
+priv fn prompt_height(s:UiSizes) -> i32 {prompt_size(s)+s.heading+s.line+2*s.block+2*s.button}
+priv fn prompt_button(a:App,b:Area) -> Area {
+    let s = sizes(a)
+    let w = least(b.w,220)
+    area(b.x+(b.w-w)/2,b.y+(b.h+prompt_size(s)+s.heading+s.line+s.block)/2,w,s.button)
+}
+priv fn prompt_icon(mut c:Canvas,b:Area,glyph:str) needs {Native,std.Unsafe} {
+    let edge = 20i32
+    fill(mut c,b,b.h/2,c.theme.raised)
+    icon_at(mut c,glyph,b.x+(b.w-edge)/2,b.y+(b.h-edge)/2,edge.to_u64(),c.theme.ink)
+}
+priv fn page_prompt(mut c:Canvas,a:App,b:Area,glyph:str,title:str,description:str) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    if b.h < prompt_height(s)-2*s.button {
+        if b.h < s.line {return}
+        let top = b.y+most(0,(b.h-s.heading-s.line)/2)
+        ui_text(mut c,area(b.x,top,b.w,s.heading),title,s.body,true,c.theme.ink,true)
+        if b.h >= s.heading+s.line {ui_text(mut c,area(b.x,top+s.heading,b.w,s.line),description,s.small,false,c.theme.dim,true)}
+        return
+    }
+    let btn = prompt_button(a,b)
+    let y = btn.y-s.block-s.line-s.heading
+    let x = b.x+b.w/2
+    let size = prompt_size(s)
+    let top = y-size-s.block
+    prompt_icon(mut c,area(x-size/2,top,size,size),glyph)
+    ui_text(mut c,area(b.x,y,b.w,s.heading),title,s.title,true,c.theme.ink,true)
+    ui_text(mut c,area(b.x,y+s.heading,b.w,s.line),description,s.body,false,c.theme.dim,true)
+}
+priv fn welcome_flow(mut c:Canvas,mut f:Flow,a:App) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    let stacked = f.w < 560
+    let w = least(720,f.w)
+    let x = side_width(a)+(a.width-side_width(a)-w)/2
+    let pad = s.pad+s.tight
+    let row = f.line+f.label_gap+f.field
+    let form = row+2*pad+if stacked {row+s.block} else {0}
+    let choices = s.large_icon+2*s.block+f.line+s.caption+f.ctl+2*s.pad
+    let logo = prompt_size(s)
+    let height = logo+2*s.panel_gap+form+s.heading+s.gap+choices
+    let end = if side_width(a) == 0 {rail_bottom(a)} else {a.height}
+    let y = most(f.y,(end-s.header-height)/2)
+    f.items.push(Tile {kind:"welcome",box:area(x,y,w,logo)})
+    y += logo+s.panel_gap
+    f.items.push(Tile {kind:"sheet",box:area(x,y,w,form)})
+    f.x = x+pad
+    f.w = if stacked {w-2*pad} else {least(180,w/4)}
+    f.y = y+pad
+    home_field(mut f,tr(c.lang,"Nickname"),"3 to 30 characters",SLOT_NAME)
+    if stacked {f.y = y+pad+row+s.block}
+    else {f.x += f.w+s.face_gap;f.y = y+pad}
+    f.w = x+w-pad-f.x
+    tile(mut f,"section",if f.w < 250 {tr(c.lang,"Server address")} else {tr(c.lang,"Server address or invite link")},NO_SLOT,f.line)
+    f.y += f.label_gap-f.gap
+    let bw = least(f.w/2,most(s.primary,column_width(mut c,tr(c.lang,"Connect"),s.body,true)+2*s.btn_pad))
+    f.items.push(Tile {box:area(f.x,f.y,f.w-bw-s.face_gap,f.field),kind:"field",slot:SLOT_ADDRESS,text:"ts.example.com"})
+    f.items.push(Tile {box:area(x+w-pad-bw,f.y,bw,f.field),kind:"primary",text:tr(c.lang,"Connect"),slot:SLOT_CONNECT})
+    f.x = x; f.w = w; f.y = y+form+s.gap
+    if a.home.page.is_empty() {
+        let issue = if !a.editor.error.is_empty() {a.editor.error.clone()} else {a.home.error.clone()}
+        home_copy(mut c,mut f,issue,"error")
+    }
+    f.y += s.panel_gap-s.gap
+    tile(mut f,"section",tr(c.lang,"Or start here"),NO_SLOT,s.heading)
+    // The import comes first, and only when a TeamSpeak profile was found.
+    let actions:Vec<u64> = [START_BROWSE,START_MIC]
+    if !a.migration.summary.is_empty() && !a.privacy {actions = [TS_OPEN,START_BROWSE,START_MIC]}
+    let cols = if w < actions.len().to_i32()*210 {1i32} else {actions.len().to_i32()}
+    let step = (w+s.face_gap)/cols
+    for i in 0..actions.len() {
+        let n = i.to_i32()
+        let b = area(x+n%cols*step,f.y+n/cols*(choices+s.face_gap),step-s.face_gap,choices)
+        f.items.push(Tile {box:b,kind:"begin",slot:actions[i]})
+    }
+    f.y += (actions.len().to_i32()+cols-1)/cols*(choices+s.face_gap)
+}
+priv fn paint_begin(mut c:Canvas,a:App,r:Tile,b:Area,active:bool) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    let t = c.theme
+    if r.kind == "welcome" {
+        logo_at(mut c,area(b.x,b.y,b.h,b.h),t.ink)
+        let left = b.h+s.block
+        let y = b.y+(b.h-s.heading-s.line)/2
+        ui_text(mut c,area(b.x+left,y,b.w-left,s.heading),if b.w < 380 {"Bloody TS"} else {tr(c.lang,"Welcome to Bloody TS")},s.title,true,t.ink,false)
+        ui_text(mut c,area(b.x+left,y+s.heading,b.w-left,s.line),if b.w < 455 {tr(c.lang,"Join a TeamSpeak 3 server.")} else {tr(c.lang,"Talk with friends on any TeamSpeak 3 server.")},s.body,false,t.dim,false)
+        return
+    }
+    sheet_card(mut c,b)
+    if r.kind == "sheet" {return}
+    let mic = r.slot == START_MIC
+    let old = r.slot == TS_OPEN
+    let body = inset(b,s.pad)
+    let over = hot(mut c,b,"")
+    if over {fill(mut c,inset(b,s.hair),s.card_radius-s.hair,if c.ui.down {t.chosen} else {t.hover})}
+    icon_at(mut c,if mic {"mic"} else if old {"join"} else {"search"},body.x,body.y,s.large_icon.to_u64(),t.ink)
+    let y = body.y+s.large_icon+s.block
+    let title = if mic {tr(c.lang,"Check your microphone")} else if old {tr(c.lang,"From TeamSpeak 3")} else {tr(c.lang,"Browse public servers")}
+    ui_text(mut c,area(body.x,y,body.w,s.line),title,s.body,true,t.ink,false)
+    ui_text(mut c,area(body.x,y+s.line,body.w,s.caption),if mic {tr(c.lang,"Test your audio locally.")} else if old {a.migration.summary.replace("Found ","").replace(" and "," · ")} else {tr(c.lang,"Explore TeamSpeak test servers.")},s.small,false,t.dim,false)
+    ui_button(mut c,area(body.x,body.y+body.h-s.button,s.primary,s.button),if mic {tr(c.lang,"Test")} else if old {tr(c.lang,"Choose")} else {tr(c.lang,"Browse")},"",active)
+}
+priv fn room_prompt_button(a:App,b:Area,voice:bool) -> Area {
+    let s = sizes(a)
+    let invite = least(b.w,a.columns.invite+2*s.btn_pad)
+    let check = least(b.w,a.columns.check_mic+2*s.btn_pad)
+    let stacked = invite+s.gap+check > b.w
+    let width = if stacked {most(invite,check)} else {invite+s.gap+check}
+    let y = b.y+b.h-s.block-s.button
+    let hint = mic_card(a)
+    if hint.h > 0 {y = least(y,hint.y-s.gap-s.button)}
+    if stacked {return area(b.x,if voice {y} else {y-s.gap-s.button},width,s.button)}
+    area(if voice {b.x+invite+s.gap} else {b.x},y,if voice {check} else {invite},s.button)
+}
+priv fn room_actions(a:App,b:Area) -> bool {
+    a.messages.empty_room && room_welcome(a,b) && a.messages.scope == chat_scope(a.chat) && a.messages.session == a.chat.session
+}
+priv fn room_prompt_head(s:UiSizes) -> i32 {
+    s.block+s.line+s.gap+most(prompt_size(s),s.heading+s.line)
+}
+priv fn room_welcome(a:App,b:Area) -> bool {
+    a.chat.teamspeak && a.chat.connected && a.chat.kind == "room" && a.chat.joined != 0 &&
+    a.chat.target == "${a.chat.joined}" && room_prompt_button(a,b,false).y >= b.y+room_prompt_head(sizes(a)) && !a.chat.earlier.fragment
+}
+priv fn room_greeting(a:App) -> str {
+    let i = a.d.rooms.get("1/${a.chat.joined}") ?? {return tr(a.lang,"You’re in this channel.")}
+    let n = a.d.entries[i].row.count
+    if n <= 1 {return tr(a.lang,"You’re the first one here. Invite a friend.")}
+    if n > 3 {return counted(a.lang,n-1,"You’re here with {count} other person. Say hello.","You’re here with {count} other people. Say hello.")}
+    let names:Vec<str> = []
+    for j in i+1..std.num.min(i+n+1,a.d.entries.len()) {
+        let e:view Entry = a.d.entries[j]
+        if e.room == i && e.row.uid != a.chat.uid {names.push(local_name(a.chat,e.row.uid,e.row.name))}
+    }
+    if names.is_empty() {return counted(a.lang,n-1,"You’re here with {count} other person. Say hello.","You’re here with {count} other people. Say hello.")}
+    if names.len() == 1 {return phrase(a.lang,"You’re here with {name}. Say hello.",["name",names[0].clone()])}
+    phrase(a.lang,"You’re here with {first} and {second}. Say hello.",["first",names[0].clone(),"second",names[1].clone()])
+}
+priv fn room_prompt(mut c:Canvas,a:App,b:Area) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    let t = c.theme
+    let room = a.chat.kind == "room"
+    let past = a.chat.kind == "past"
+    let direct = a.chat.kind == "direct" || past
+    let btn = room_prompt_button(a,b,false)
+    let size = prompt_size(s)
+    let y = if room {btn.y-s.block-s.line} else {b.y+b.h-s.block}
+    if !room {
+        let hint = mic_card(a)
+        if hint.h > 0 {y = least(y,hint.y)}
+    }
+    let top = y-s.gap-most(size,s.heading+s.line)
+    let left = size+s.pad
+    prompt_icon(mut c,area(b.x,top,size,size),if room {"volume"} else if direct {"person"} else {"server"})
+    let start = top+most(0,(size-s.heading-s.line)/2)
+    let title = if room {phrase(c.lang,"This is {channel_title}",["channel_title","${channel_title(a)}"])} else if direct {recipient_label(a)} else {tr(c.lang,"Server chat")}
+    let note = if room {room_greeting(a)} else if past {tr(c.lang,"Drafts stay on this device.")} else if direct {tr(c.lang,"Send a private message below.")} else {tr(c.lang,"Everyone here can read your message.")}
+    ui_text(mut c,area(b.x+left,start,b.w-left,s.heading),title,s.title,true,t.ink,false)
+    ui_text(mut c,area(b.x+left,start+s.heading,b.w-left,s.line),note,s.body,false,t.dim,false)
+    if !room {return}
+    ui_text(mut c,area(b.x,y,b.w,s.line),if b.w < 455 {tr(c.lang,"TeamSpeak sends no earlier messages.")} else {tr(c.lang,"TeamSpeak only shows messages sent while you’re here.")},s.small,false,t.dim,false)
+    ui_button(mut c,btn,tr(c.lang,"Copy invite link"),"",false)
+    ui_button(mut c,room_prompt_button(a,b,true),tr(c.lang,"Check my mic"),"",false)
+}

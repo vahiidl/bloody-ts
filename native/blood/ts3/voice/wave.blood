@@ -1,0 +1,150 @@
+namespace voice
+
+// One private, exclusive WAV for the playout clock. Never grant capture
+// from here. Optional local audio is copied only after a successful send.
+priv struct Wave {
+    waiting: Vec<[i16;960]> = [],
+    open: bool = false, paused: bool = false, tracks: bool = false, size: u64 = 0, failed: bool = false,
+    include_mic: bool = false, pending: bool = false, mic: [i16;960] = [0i16;960]
+}
+
+priv fn wave_length(mut header: [u8],pos: u64,value: u64) {
+    for k in 0..4 {header[pos+k] = ((value >> (8*k)) & 255).to_u8()}
+}
+priv fn wave_header(n: u64) -> [u8;44] {
+    let h = [82u8,73,70,70,0,0,0,0,87,65,86,69,102,109,116,32,16,0,0,0,
+        1,0,1,0,128,187,0,0,0,119,1,0,2,0,16,0,100,97,116,97,0,0,0,0]
+    wave_length(mut h,4,n+36)
+    wave_length(mut h,40,n)
+    h
+}
+priv fn wave_samples(w: Wave,pcm: [i16],mut bytes: [u8]) {
+    for j in 0..samples {
+        let local = if w.include_mic && w.pending {w.mic[j].to_i32()} else {0i32}
+        let n = saturate(pcm[j].to_i32()+local).to_i32()
+        bytes[j*2] = (n & 255).to_u8()
+        bytes[j*2+1] = ((n >> 8) & 255).to_u8()
+    }
+}
+
+// At most 16 decoder voices plus one local channel per 20 ms quantum.
+// Slow storage can end a recording but must never delay playback.
+priv struct Part {uid: str, name: str, pcm: [i16;960]}
+priv struct Block {parts: Vec<Part> = [], mixed: [u8;1920] = [0u8;1920]}
+priv linear struct Writer {sink: std.sync.Sink<Block>, thread: std.sys.Thread<bool>}
+priv linear struct Output {queue: std.sync.Channel<Block>, path: str, tracks: bool}
+priv struct Track {uid: str, fd: i32}
+priv fn track_for(mut files: Vec<Track>,root: str,p: Part) -> i32 needs {std.os.Libc} {
+    for f in files {if f.uid == p.uid {return f.fd}}
+    if files.len() >= 256 {return -1}
+    let name = p.name.replace("/","_")
+    let fd = create_wave("$root/${files.len()+1} - $name.wav")
+    if fd >= 0 {files.push(Track {uid:p.uid.clone(),fd})}
+    fd
+}
+priv fn write_tracks(mut files: Vec<Track>,root: str,b: Block,size: u64) -> bool needs {std.os.Libc} {
+    for p in b.parts {
+        let raw = track_for(mut files,root,p)
+        if raw < 0 {return false}
+        let bytes = [0u8;1920]
+        wave_samples(Wave {},p.pcm,mut bytes)
+        if !write_track(raw,44+size,bytes) {return false}
+    }
+    true
+}
+priv fn write_stream(q: std.sync.Channel<Block>,path: str,tracks: bool) -> bool needs {std.os.Libc} {
+    let files: Vec<Track> = []
+    let size = 0u64
+    let ok = true
+    if tracks {if !track_directory(path) {return false}}
+    else {
+        let fd = create_wave(path)
+        if fd < 0 {return false}
+        files.push(Track {uid:"",fd})
+    }
+    loop {
+        let b = q.recv() ?? {break}
+        if tracks {ok = write_tracks(mut files,path,b,size)}
+        else {ok = write_mix(files[0].fd,b.mixed)}
+        if !ok {break}
+        size += 1920
+    }
+    for f in files {if !close_wave(f.fd,size) {ok = false}}
+    ok
+}
+priv fn disk(move job: Output) -> bool needs {std.os.Libc} {
+    let Output {queue,path,tracks} = move job
+    let ok = write_stream(queue,path,tracks)
+    std.sync.Channel.close(queue)
+    std.sync.Channel.release(move queue)
+    ok
+}
+priv fn join_writer(move writer: Writer) -> bool {
+    let Writer {sink,thread} = move writer
+    std.sync.Sink.release(move sink)
+    std.sys.Thread.join(move thread)
+}
+priv fn drop_session(move v: Session) {
+    let Session {writer,..} = move v
+    if move writer is .Some(w) {let _ = join_writer(move w)}
+}
+pub fn flushed(mut v: Session) -> Option<bool> {
+    if v.writer is .Some(w) && !std.sys.Thread.is_finished(w.thread) {return .None}
+    let writer = std.mem.replace(mut v.writer,.None)
+    if move writer is .Some(w) {return .Some(join_writer(move w))}
+    .Some(true)
+}
+pub fn recording(v: Session) -> bool {
+    if v.writer is .Some(w) {return v.call.file.open && !v.call.file.failed && !std.sys.Thread.is_finished(w.thread)}
+    false
+}
+pub fn begin_recording(mut v: Session,path: str,include_mic: bool) -> bool needs {std.os.Libc,std.sys.Threads} {
+    begin_tracks(mut v,path,include_mic,.Mix)
+}
+@derive(Copy,Eq) pub enum RecordingMode {Mix,Separate}
+pub fn begin_tracks(mut v: Session,path: str,include_mic: bool,mode: RecordingMode) -> bool needs {std.os.Libc,std.sys.Threads} {
+    let tracks = mode == .Separate
+    if !active(v) || v.testing || v.call.file.open || !path.starts_with("/") || !path.ends_with(".wav") {return false}
+    if flushed(mut v) is .None {return false}
+    let queue = std.sync.Channel.new<Block>(32)
+    let sink = queue.sink()
+    let job = Output {queue,path:if tracks {"${path[0..path.len()-4]}.tracks"} else {path.clone()},tracks}
+    let started = std.sys.Thread.spawn(move job,std.sys.Thread.Options {},disk)
+    match move started {
+        .Ok(thread) => {let old = std.mem.replace(mut v.writer,.Some(Writer {sink,thread}));if move old is .Some(w) {let _ = join_writer(move w)}},
+        .Err(err) => {
+            let Output {queue:q,..} = move err.arg
+            std.sync.Sink.release(move sink)
+            std.sync.Channel.release(move q)
+            return false
+        }
+    }
+    v.call.file = Wave {open:true,include_mic,tracks}
+    true
+}
+pub fn pause_recording(mut v: Session,paused: bool) {
+    v.call.file.waiting.clear()
+    v.call.file.paused = paused
+    v.call.file.pending = false
+}
+pub fn recorded_frames(v: Session) -> u64 {v.call.file.size/1920}
+priv fn append_wave(mut v: Session,pcm: [i16],move parts: Vec<Part>) {
+    if v.call.file.paused || v.call.file.failed {return}
+    if v.call.file.size+1920 > 4294967259 {v.call.file.failed = true;return}
+    let block = Block {parts}
+    if !v.call.file.tracks {wave_samples(v.call.file,pcm,mut block.mixed)}
+    else if v.call.file.include_mic && v.call.file.pending {
+        block.parts.push(Part {uid:"",name:"Me",pcm:v.call.file.mic})
+    }
+    if v.call.file.waiting.try_remove(0) is .Some(next) {v.call.file.mic = next}
+    else {v.call.file.pending = false}
+    if v.writer is .Some(w) {
+        if w.sink.try_send(move block) is .Ok(_) {v.call.file.size += 1920;return}
+    }
+    v.call.file.failed = true
+}
+pub fn finish_recording(mut v: Session) -> bool needs {std.os.Libc} {
+    if v.writer is .Some(w) {std.sync.Sink.close(w.sink)}
+    let old = std.mem.replace(mut v.call.file,Wave {})
+    !old.failed
+}

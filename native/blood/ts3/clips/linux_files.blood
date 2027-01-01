@@ -1,0 +1,12 @@
+namespace clips
+
+pub fn read_pad(path: str) -> Option<Vec<i16>> needs {std.os.Libc} {
+    let fd = std.os.open(path,std.os.o_nofollow() | std.os.O_NONBLOCK | std.os.O_CLOEXEC,0) ?? {return .None}
+    defer std.os.close_quiet(move fd)
+    let st = fd.fstat() ?? {return .None}
+    let n = std.sys.stat_size(st)
+    if std.sys.stat_mode(st) & 61440 != 32768 || n < 44 || n > 2097152 {return .None}
+    let bytes = Vec.filled<u8>(n.to_u64(),0)
+    if (fd.read(mut bytes.items.slice_mut(0,n.to_u64())) ?? 0) != n.to_u64() {return .None}
+    import_wave(bytes)
+}

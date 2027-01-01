@@ -1,0 +1,202 @@
+namespace sonora
+
+struct Inline {start: u64, end: u64, url: str = "", tag: str = "", color: u32 = 0}
+priv fn scheme(text: str) -> u64 {
+    for s in ["https://","http://","ts3server://"] {if text.starts_with(s) {return s.len()}}
+    0
+}
+// Treat the link as data, never a command. Allow explicit network URLs
+// only. Credentials and invisible direction overrides can hide the host.
+priv fn safe_link(url: str) -> bool {
+    if url.len() > 2048 {return false}
+    let start = scheme(std.text.ascii_lower_str(url))
+    if start == 0 {return false}
+    for c in url.chars() {
+        if c <= 32 || (c >= 127 && c <= 160) || c == 92 || c == 34 || c == 60 || c == 62 ||
+           (c >= 0x2000 && c <= 0x200f) || (c >= 0x2028 && c <= 0x202f) ||
+           (c >= 0x2060 && c <= 0x206f) || c == 0xfeff {return false}
+    }
+    let end = start
+    while end < url.len() && url.byte(end) != 47 && url.byte(end) != 63 && url.byte(end) != 35 {end += 1}
+    if end == start {return false}
+    let i = start
+    if url.byte(i) == 91 {
+        i += 1
+        let colon = false
+        while i < end && url.byte(i) != 93 {
+            let b = url.byte(i)
+            if b == 58 {colon = true}
+            else if !((b >= 48 && b <= 57) || (b >= 65 && b <= 70) || (b >= 97 && b <= 102) || b == 46) {return false}
+            i += 1
+        }
+        if i >= end || !colon {return false}
+        i += 1
+    } else {
+        while i < end && url.byte(i) != 58 {
+            let b = url.byte(i)
+            if !std.text.is_ascii_alnum(b) && b != 45 && b != 46 {return false}
+            i += 1
+        }
+        if i == start || url.byte(start) == 46 || url[start..i].contains("..") {return false}
+    }
+    if i == end {return true}
+    if url.byte(i) != 58 || i+1 == end {return false}
+    let port = std.num.parse_u64(url[i+1..end]) ?? {return false}
+    port > 0 && port <= 65535
+}
+
+priv fn link_boundary(c: u8) -> bool {
+    c <= 32 || c == 40 || c == 60 || c == 62 || c == 34 || c == 39 || c == 91
+}
+priv fn bare_end(s: str,i: u64) -> u64 {
+    let end = i
+    let parens = 0u64
+    while end < s.len() {
+        let c = s.byte(end)
+        if c == 40 {parens += 1}
+        else if c == 41 {if parens == 0 {break};parens -= 1}
+        else if c <= 32 || c == 60 || c == 62 || c == 34 || c == 39 || c == 96 {break}
+        end += 1
+    }
+    while end > i {
+        let c = s.byte(end-1)
+        if c != 46 && c != 44 && c != 59 && c != 33 && c != 63 && c != 58 && c != 125 &&
+           !(c == 93 && !s[i..end].contains("[")) {break}
+        end -= 1
+    }
+    end
+}
+priv fn bare_links(mut p: Post) {
+    if !p.body.contains("://") {return}
+    let lower = std.text.ascii_lower_str(p.body)
+    let i = 0u64
+    while i < lower.len() && p.spans.len() < 128 {
+        let c = lower.byte(i)
+        if (c == 104 || c == 116) && (i == 0 || link_boundary(lower.byte(i-1))) && scheme(lower[i..lower.len()]) != 0 {
+            let end = bare_end(lower,i)
+            let url = p.body[i..end].clone()
+            let overlaps = for span in p.spans {
+                if (!span.url.is_empty() || span.tag == "code") && span.start < end && span.end > i {break true}
+            } else {false}
+            if !overlaps && safe_link(url) {p.spans.push(Inline {start:i,end,url})}
+            i = end
+        } else {i += 1}
+    }
+}
+priv fn browse(mut a: App,url: str) needs {Native} {
+    if !safe_link(url) {return}
+    provide {std.mem.Arena} {
+        let value = std.ffi.CStr.from_str(url) ?? {return}
+        if !Native.open_url(value) {a.chat.status = "Could not open link. Copy it instead."}
+    }
+}
+
+priv fn chosen_link(a: App) -> Option<Inline> {
+    let pt = a.messages.start
+    let i = viewed_post(a,pt.number)?
+    if pt.link == 0 || pt.link > displayed_post(a.chat,i).spans.len() {return .None}
+    let span = displayed_post(a.chat,i).spans[pt.link-1].clone()
+    if !safe_link(span.url) {return .None}
+    .Some(span)
+}
+priv fn activate_link(mut a: App) needs {Native} {
+    let span = chosen_link(a) ?? {return}
+    let i = viewed_post(a,a.messages.start.number) ?? {return}
+    if a.chat.teamspeak && invite_url(span.url) {review_invitation(mut a,span.url);return}
+    if displayed_post(a.chat,i).body[span.start..span.end] == span.url && std.bytes.is_ascii(span.url) {
+        browse(mut a,span.url)
+    } else {message_modal(mut a,"chat_link")}
+}
+priv fn link_dialog(a: App,h: i32) -> Area {
+    let w = least(sizes(a).dialog,a.width-2*sizes(a).gutter)
+    area((a.width-w)/2,(a.height-h)/2,w,h)
+}
+priv fn link_control(a: App,id: i32,height: i32) -> Area {
+    let b = link_dialog(a,height)
+    let s = sizes(a)
+    sheet_action(s,inset(b,s.dialog_pad),id == 1)
+}
+priv fn confirm_link(mut a: App) needs {Native} {
+    if a.guard.mode == "chat_preview" && (a.preview.waiting || a.preview.shown || !a.preview.error.is_empty()) {return}
+    let span = chosen_link(a) ?? {close_message(mut a);return}
+    if a.messages.shown_end <= a.messages.page {return}
+    if a.messages.shown_end < span.url.len() {
+        a.messages.page = a.messages.shown_end
+        return
+    }
+    if a.guard.mode == "chat_preview" {
+        if a.preview.url == span.url && web_picture(span.url) {a.preview.waiting = true}
+        return
+    }
+    close_message(mut a)
+    browse(mut a,span.url)
+}
+priv fn message_key(mut a: App,key: str,shift: bool,repeat: bool) -> bool needs {Native,std.Unsafe} {
+    if key == "Quit" {return false}
+    if a.guard.mode == "chat_emoji" {
+        if key == "Select" || key == "Copy" || key == "Cut" || key == "Undo" || key == "Redo" || key == "Backspace" || key == "Delete" {
+            let text = std.mem.take(mut a.picker.query)
+            let _ = short_key(mut a,mut text,"picker",key,repeat,shift)
+            a.picker.query = move text
+            picker_text(mut a,"")
+        } else if key == "Paste" && !repeat {
+            let text = clipboard_text(mut a.editor)
+            picker_text(mut a,text)
+        } else if !repeat {picker_key(mut a,key,shift)}
+        return true
+    }
+    if a.guard.mode == "chat_reminder" {if !repeat {reminder_key(mut a,key,shift)};return true}
+    if a.guard.mode == "chat_menu" {if !repeat {chat_menu_key(mut a,key,shift)};return true}
+    if a.guard.mode.is_empty() && selected_messages(a.messages) {
+        if key == "Copy" {copy_message(mut a,selected_text(a));return true}
+        a.messages.moved = false
+        if key == "Escape" {return true}
+    }
+    if a.guard.mode != "chat_link" && a.guard.mode != "chat_preview" {return false}
+    if repeat {return true}
+    if key == "Escape" {close_message(mut a)}
+    else if key == "Tab" {a.guard.focus = 1-a.guard.focus}
+    else if key == "Return" {
+        if a.guard.focus == 1 {confirm_link(mut a)} else {close_message(mut a)}
+    }
+    true
+}
+priv fn message_overlay(mut c: Canvas,a: App) needs {Native,std.Unsafe} {
+    if share_modal(a) {share_overlay(mut c,a);return}
+    if a.guard.mode == "chat_emoji" {draw_picker(mut c,a);return}
+    if a.guard.mode == "chat_reminder" {draw_reminder(mut c,a);return}
+    if a.guard.mode == "chat_menu" {draw_message_menu(mut c,a);return}
+    if a.guard.mode != "chat_link" && a.guard.mode != "chat_preview" {return}
+    let s = sizes(a)
+    let preview = a.guard.mode == "chat_preview"
+    if preview && (a.preview.waiting || a.preview.shown || !a.preview.error.is_empty()) {show_preview(mut c,a);return}
+    let span = chosen_link(a) ?? Inline {start:0,end:0}
+    let text = if span.url.is_empty() {tr(c.lang,"Message unavailable.")} else {span.url.clone()}
+    // Advance only through bytes actually presented, even across a
+    // resize or a change to the user's font between clicks.
+    let first = if a.messages.page < text.len() {a.messages.page} else {0u64}
+    let suffix = text[first..text.len()].clone()
+    let pad = s.dialog_pad
+    let step = most(s.line,a.metrics.line)
+    let title = most(s.heading,step)
+    let width = link_dialog(a,0).w-2*pad
+    let lines = wrapped(mut c,suffix,width)
+    let fixed = 2*pad+title+s.gap+s.block+s.button
+    let n = std.num.min(lines.len(),most(1,(a.height-24-fixed)/step).to_u64())
+    c.link_height = fixed+n.to_i32()*step
+    let b = link_dialog(a,c.link_height)
+    ui_veil(mut c)
+    ui_dialog(mut c,b)
+    c.ui.close = sheet_close(s,b)
+    ui_icon(mut c,c.ui.close,"close",tr(c.lang,"Close · Esc"),"",false)
+    c.link_end = first+lines[n-1].end
+    ui_text(mut c,area(b.x+pad,b.y+pad,width-s.icon_button,title),if preview {tr(c.lang,"This site will see your IP address.")} else {tr(c.lang,"Open this address?")},if preview {s.sub} else {s.title},true,c.theme.ink,false)
+    for i in 0..n {
+        ui_text(mut c,area(b.x+pad,b.y+pad+title+s.gap+i.to_i32()*step,width,step),
+            suffix[lines[i].start..lines[i].end].clone(),s.body,false,c.theme.ink,false)
+    }
+    let cancel = link_control(a,0,b.h)
+    let open = link_control(a,1,b.h)
+    ui_button(mut c,cancel,tr(c.lang,"Cancel"),"neutral",a.guard.focus == 0)
+    ui_button(mut c,open,if c.link_end < text.len() {tr(c.lang,"Next")} else if preview {tr(c.lang,"Show once")} else {tr(c.lang,"Open")},"primary",a.guard.focus == 1)
+}

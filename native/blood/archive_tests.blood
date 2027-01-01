@@ -1,0 +1,636 @@
+namespace sonora
+// Two equal captions, with the older row's only post next for eviction.
+priv fn full_archive(width: i32) -> App needs { Unicode } fails { Invalid } {
+    let d = Directory {}
+    let h = connected(mut d)?
+    post(mut h,Post {scope:chat_scope(h),audience:"Lobby",author:"A",body:"first",at:1,own:true})
+    replace_lobby(mut h,mut d)?
+    destination(mut h,"room","1")
+    post(mut h,Post {scope:chat_scope(h),audience:"Lobby",author:"B",body:"second",at:2})
+    replace_lobby(mut h,mut d)?
+    destination(mut h,"room","1")
+    let key = chat_scope(h)
+    for i in 0..2046 { post(mut h,Post {scope:key.clone(),author:"B",body:"live",at:i}) }
+    App {manager:true,d,chat:h,tree:true,focused:true,width,height:400}
+}
+priv fn publish_list(mut a: App) {
+    let c = Canvas {width:a.width,height:a.height}
+    let old = suspend_display(mut c)
+    let _ = accept_display(mut a,c,old,true)
+}
+
+test "published archive slots survive skipped frames and fence queued actions until fresh input" {
+    provide { Native,Unicode } {
+        for width in [320i32,1152] {
+            for victim in [true,false] {
+                let a = full_archive(width)?
+                let current = chat_scope(a.chat)
+                let slot = live_rows(a)
+                let first = row_scope(a,slot)
+                let second = row_scope(a,slot+1)
+                assert first != second && a.chat.history[0].title == "Lobby" && a.chat.history[1].title == "Lobby"
+                a.highlight = if victim {first.clone()} else {current.clone()}
+                publish_list(mut a)
+                let before = target(a)
+                assert before.rows == a.published_rows && before.rows.keys[slot] == first
+                let box = chat_row(a,slot)
+                let saved = reading(a)
+                assert receive(mut a.chat,mut a.d,Notice {event:"message",session:7,uid:"b",kind:"room",target:"1",author:"Bob",body:"change"})?
+                refresh_review(mut a)
+                let gate = Gate {}
+                assert blocked_press(mut gate,0x401,"",before != target(a))
+                assert highlighted(a) == current && tree_visible(a) && row_scope(a,slot) == second
+                let c = Canvas {width,height:a.height}
+                let prior = suspend_display(mut c)
+                a.width = 720
+                rollback_display(mut a,mut c,move prior)
+                restore_reading(mut a,saved)
+                gate.skipped = true
+                assert blocked_press(mut gate,0x300,"Return",false)
+                assert !blocked_press(mut gate,0x303,"",true)
+                assert !blocked_press(mut gate,0x301,"Return",true)
+                // No further notice in this turn. The model still differs
+                // from the last successful publication.
+                gate.skipped = false
+                assert a.published_rows.keys[slot] == first
+                assert blocked_press(mut gate,0x401,"",target(a).rows != a.published_rows)
+                assert blocked_press(mut gate,0x300,"Return",target(a).rows != a.published_rows)
+                assert chat_scope(a.chat) == current && !a.chat.archive_open && a.chat.unread.get(second)? == 1
+                publish_list(mut a)
+                assert a.published_rows.keys[slot] == second && target(a).rows == a.published_rows
+                // Model one click and key already queued at the barrier.
+                gate.clicks = 1; gate.actions = 1
+                assert blocked_press(mut gate,0x401,"",false)
+                assert blocked_press(mut gate,0x300,"Return",false)
+                assert !blocked_press(mut gate,0x401,"",target(a).rows != a.published_rows)
+                chat_click(mut a,box.x+2,box.y+2,false,12)
+                assert chat_scope(a.chat) == second && a.chat.archive_open && owner(a).is_empty()
+                assert a.chat.unread.get(second)? == 1 && !a.chat.seen.contains(second) && a.chat.outbound.is_empty()
+            }
+        }
+    }
+}
+
+test "published archive cursor follows its key unless deliberately scrolled away" {
+    provide { Unicode } {
+        for width in [320i32,1152] {
+            for manual in [true,false] {
+                let a = full_archive(width)?
+                let second = a.chat.history[1].key.clone()
+                for n in 0..12 {
+                    edit_chat(mut a.chat,"draft",false)
+                    destination(mut a.chat,"server","")
+                    replace_lobby(mut a.chat,mut a.d)?
+                    destination(mut a.chat,"room","1")
+                }
+                a.highlight = second.clone()
+                a.list_offset = live_rows(a)+1
+                assert tree_visible(a)
+                publish_list(mut a)
+                if manual { chat_wheel(mut a,10,120,-2.0,false) }
+                let offset = a.list_offset
+                assert tree_visible(a) != manual
+                assert receive(mut a.chat,mut a.d,Notice {event:"message",session:7,uid:"b",kind:"room",target:"1",author:"Bob",body:"evict"})?
+                refresh_review(mut a)
+                assert highlighted(a) == second && tree_visible(a) != manual
+                if manual { assert a.list_offset == offset } else { assert chat_start(a) == live_rows(a) }
+                assert a.chat.unread.get(second)? == 1 && a.chat.outbound.is_empty()
+            }
+        }
+    }
+}
+
+test "ordinary messages leave published actions and text input available" {
+    provide { Unicode } {
+        let a = full_archive(1152)?
+        choose(mut a,live_rows(a))
+        let key = chat_scope(a.chat)
+        publish_list(mut a)
+        let before = target(a)
+        let gate = Gate {}
+        // Eviction from the open transcript still invalidates its actions.
+        assert receive(mut a.chat,mut a.d,Notice {event:"message",session:7,uid:"b",kind:"room",target:"1",author:"Bob",body:"new"})?
+        assert target(a) != before && a.chat.history.len() == 2 && chat_scope(a.chat) == key
+        let d = Directory {}
+        let h = connected(mut d)?
+        edit_chat(mut h,"saved",false)
+        replace_lobby(mut h,mut d)?
+        let b = App {manager:true,d,chat:h,tree:true,focused:true}
+        publish_list(mut b)
+        let same = target(b)
+        assert receive(mut b.chat,mut b.d,Notice {event:"message",session:7,uid:"b",kind:"room",target:"1",author:"Bob",body:"ordinary"})?
+        refresh_review(mut b)
+        assert same == target(b) && b.published_rows == same.rows
+        assert !blocked_press(mut gate,0x300,"Return",same != target(b))
+        assert !blocked_press(mut gate,0x401,"",same != target(b))
+        assert !blocked_press(mut gate,0x303,"",true)
+    }
+}
+
+test "published archive identity distinguishes equal length equal caption reorder" {
+    provide { Unicode } {
+        let a = full_archive(1152)?
+        a.highlight = chat_scope(a.chat)
+        publish_list(mut a)
+        let before = target(a)
+        let swap = a.chat.history[0].clone()
+        a.chat.history[0] = a.chat.history[1].clone()
+        a.chat.history[1] = swap
+        let after = target(a)
+        assert before.cursor == after.cursor && before.rows.keys.len() == after.rows.keys.len()
+        assert a.chat.history[0].title == a.chat.history[1].title
+        assert before != after && after.rows != a.published_rows
+        let g = Gate {}
+        assert blocked_press(mut g,0x401,"",after.rows != a.published_rows)
+        assert chat_scope(a.chat) == a.highlight && a.chat.outbound.is_empty()
+    }
+}
+
+// Expiring without taking the client offline is a synthetic state path.
+// service_chat also disconnects on timeout in the current desktop loop.
+priv fn evicted_unknown(disconnect: bool,draft: bool) -> App needs { Unicode } fails { Invalid } {
+    let d = Directory {}
+    let h = connected(mut d)?
+    edit_chat(mut h,"old request",false)
+    send_chat(mut h,0,false)
+    h.outbound = ""
+    if draft { edit_chat(mut h,"keep draft",false) }
+    if disconnect {
+        offline(mut h,"lost")
+        connect_next(mut h,1)
+        h.outbound = ""
+        let _ = receive(mut h,mut d,Notice {event:"connected",session:8,server:"Test",r#self:"a",joined:1,
+            rooms:[Room {id:1,name:"Lobby"}]})?
+    } else {
+        let _ = expire(mut h,10000000000)
+        destination(mut h,"server","")
+        replace_lobby(mut h,mut d)?
+        destination(mut h,"room","1")
+    }
+    let fresh = chat_scope(h)
+    for i in 0..2048 { post(mut h,Post {scope:fresh.clone(),author:"B",body:"later",at:i}) }
+    edit_chat(mut h,"new request",false)
+    send_chat(mut h,11000000000,false)
+    edit_chat(mut h,"new draft",false)
+    App {manager:true,d,chat:h,focused:true,tree:true}
+}
+
+test "evicted unknown handled after reconnect releases only unselected empty history" {
+    provide { Native,Unicode } {
+        for selected in [true,false] {
+            let a = evicted_unknown(true,false)?
+            let fresh = chat_scope(a.chat)
+            let queued = a.chat.outbound.clone()
+            let old = a.chat.history[0].key.clone()
+            assert a.chat.failures.get(old)?.unknown && fresh != old && a.chat.origins.get(old)? == 1
+            if selected { choose(mut a,live_rows(a)) }
+            a.tree = true
+            a.highlight = old.clone()
+            publish_list(mut a)
+            review_next(mut a)
+            for i in 0..3 {
+                if a.guard.item.key != old { review_next(mut a) }
+            }
+            assert a.guard.item.kind == "Delivery unknown" && a.guard.item.key == old
+            let action = guard_area(a,2)
+            review_click(mut a,action.x+1,action.y+1)
+            assert a.guard.handling
+            let yes = retry_button(a,1)
+            review_click(mut a,yes.x+1,yes.y+1)
+            assert a.chat.failures.is_empty() && !a.chat.labels.contains(old) && a.chat.origins.get(old)? == 1
+            assert a.chat.handled.len() == 1 && a.chat.handled[0].scope == old
+            assert a.chat.handled[0].body == "old request" && a.chat.handled[0].audience == "Lobby"
+            assert highlighted(a) == chat_scope(a.chat) && tree_visible(a) && !a.draft_focus
+            if selected {
+                assert chat_scope(a.chat) == old && a.chat.history.len() == 1
+                choose(mut a,0)
+            }
+            assert a.chat.history.is_empty() && chat_scope(a.chat) == fresh && a.chat.origins.get(old)? == 1
+            assert a.chat.outbound == queued && a.chat.pending.id == 2 && a.chat.pending.scope == fresh
+            assert a.chat.drafts.get(fresh)? == "new draft" && a.chat.unread.get(fresh)? == 2048
+            assert !receive(mut a.chat,mut a.d,Notice {event:"sent",session:7,id:1})?
+            assert a.chat.handled[0].unknown
+        }
+    }
+}
+
+test "evicted unknown late acceptance preserves selection draft and same name successor" {
+    provide { Unicode } {
+        for selected in [true,false] {
+            for draft in [true,false] {
+                let a = evicted_unknown(false,draft)?
+                let fresh = chat_scope(a.chat)
+                let old = a.chat.history[0].key.clone()
+                let queued = a.chat.outbound.clone()
+                assert old != fresh && a.chat.failures.get(old)?.unknown && a.chat.labels.get(old)? == "Lobby"
+                if selected { choose(mut a,live_rows(a)) }
+                a.tree = true
+                a.highlight = old.clone()
+                publish_list(mut a)
+                let before = target(a)
+                assert !receive(mut a.chat,mut a.d,Notice {event:"sent",session:8,id:1})?
+                assert receive(mut a.chat,mut a.d,Notice {event:"sent",session:7,id:1})?
+                refresh_review(mut a)
+                assert !receive(mut a.chat,mut a.d,Notice {event:"sent",session:7,id:1})?
+                assert a.chat.failures.is_empty() && a.chat.handled.is_empty()
+                assert a.chat.labels.contains(old) == draft && a.chat.drafts.contains(old) == draft
+                assert a.chat.origins.contains(old) == (selected || draft)
+                if selected || draft {
+                    assert a.chat.history.len() == 1 && a.chat.history[0].key == old && highlighted(a) == old
+                    if draft { assert a.chat.drafts.get(old)? == "keep draft" && a.chat.labels.get(old)? == "Lobby" }
+                } else {
+                    assert a.chat.history.is_empty() && highlighted(a) == fresh && tree_visible(a)
+                    assert before.rows != target(a).rows
+                }
+                if selected { assert chat_scope(a.chat) == old; choose(mut a,0) }
+                assert a.chat.history.is_empty() == !draft && a.chat.origins.contains(old) == draft
+                assert chat_scope(a.chat) == fresh && a.chat.pending.scope == fresh && a.chat.pending.id == 2
+                assert a.chat.outbound == queued && a.chat.drafts.get(fresh)? == "new draft"
+                assert displayed_post(a.chat,2047).state == "Pending" && a.chat.unread.get(fresh)? == 2048
+            }
+        }
+    }
+}
+
+// Four expendable archive posts precede the unread keyboard selection.
+// More identical rows below it keep the scrollbar away from its limit.
+priv fn cursor_evictions(width: i32) -> App needs { Unicode } fails { Invalid } {
+    let d = Directory {}
+    let h = connected(mut d)?
+    for i in 0..20 {
+        post(mut h,Post {scope:chat_scope(h),audience:"Lobby",author:"B",body:"archive $i",own:i != 4,at:i})
+        replace_lobby(mut h,mut d)?
+        destination(mut h,"room","1")
+    }
+    let live = chat_scope(h)
+    for i in 0..2028 { post(mut h,Post {scope:live.clone(),author:"B",body:"live",at:i,own:true}) }
+    let a = App {manager:true,d,chat:h,tree:true,focused:true,width,height:400}
+    a.highlight = a.chat.history[4].key.clone()
+    a.list_offset = live_rows(a)+4
+    publish_list(mut a)
+    a
+}
+priv fn evict_cursor_predecessor(mut a: App) needs { Unicode } fails { Invalid } {
+    let next = Notice {event:"message",session:7,uid:"b",kind:"room",target:"1",author:"Bob",body:"incoming"}
+    if !receive(mut a.chat,mut a.d,next)? { fail Invalid {why:"fixture message rejected"} }
+    refresh_review(mut a)
+}
+priv fn skip_list_paint(mut a: App,published: Reading) {
+    let retry = reading(a)
+    let c = Canvas {width:a.width,height:a.height}
+    let old = suspend_display(mut c)
+    rollback_display(mut a,mut c,move old)
+    restore_reading(mut a,published)
+    restore_reading(mut a,retry)
+}
+
+test "cursor intent follows four evictions before publication across skipped paints" {
+    provide { Unicode } {
+        for width in [320i32,1152] {
+            for skipped in [false,true] {
+                let a = cursor_evictions(width)?
+                let watched = highlighted(a)
+                let active = chat_scope(a.chat)
+                let shown = target(a)
+                let published = reading(a)
+                assert shown.rows.cursor == watched && shown.rows.keys[0] == watched
+                let gate = Gate {}
+                for n in 1..5 {
+                    evict_cursor_predecessor(mut a)?
+                    if skipped { skip_list_paint(mut a,published) }
+                    assert chat_start(a)+n == published.list && tree_visible(a) && highlighted(a) == watched
+                    assert a.published_rows == shown.rows && target(a).rows != shown.rows
+                    assert blocked_press(mut gate,0x401,"",target(a).rows != a.published_rows)
+                    assert blocked_press(mut gate,0x300,"Return",target(a).rows != a.published_rows)
+                    assert chat_scope(a.chat) == active && !a.chat.archive_open && a.chat.outbound.is_empty()
+                }
+                publish_list(mut a)
+                assert a.published_rows.keys[0] == watched && a.published_rows.cursor == watched
+                assert a.published_rows.offset == live_rows(a) && tree_visible(a)
+                assert !blocked_press(mut gate,0x300,"Return",target(a).rows != a.published_rows)
+                chat_key(mut a,"Return",false,10)
+                assert chat_scope(a.chat) == watched && a.chat.archive_open && owner(a).is_empty()
+                assert a.chat.unread.get(watched)? == 1 && a.chat.outbound.is_empty()
+            }
+        }
+    }
+}
+
+test "cursor intent respects wheel between repairs even at the previously published offset" {
+    provide { Unicode } {
+        for width in [320i32,1152] {
+            let a = cursor_evictions(width)?
+            let watched = highlighted(a)
+            let shown = target(a)
+            let published = reading(a)
+            evict_cursor_predecessor(mut a)?
+            assert tree_visible(a) && chat_start(a)+1 == published.list
+            chat_wheel(mut a,10,120,-1.0,false)
+            assert !tree_visible(a) && chat_start(a) == published.list
+            for i in 0..2 {
+                skip_list_paint(mut a,published)
+                evict_cursor_predecessor(mut a)?
+                assert chat_start(a) == published.list && !tree_visible(a) && highlighted(a) == watched
+                assert a.published_rows == shown.rows && target(a).rows != shown.rows
+            }
+            publish_list(mut a)
+            assert a.published_rows.cursor.is_empty()
+            open_rooms(mut a)
+            assert tree_visible(a) && highlighted(a) == watched
+            // A second refresh can arrive before the reopened list paints.
+            evict_cursor_predecessor(mut a)?
+            assert tree_visible(a) && highlighted(a) == watched
+            publish_list(mut a)
+            assert a.published_rows.cursor == watched && a.published_rows.keys[0] == watched
+            assert a.chat.outbound.is_empty() && !a.chat.archive_open && a.chat.unread.get(watched)? == 1
+        }
+    }
+}
+
+test "cursor intent follows keyboard navigation through partial wheel input" {
+    provide { Unicode } {
+        for width in [320i32,1152] {
+            let a = cursor_evictions(width)?
+            let shown = target(a)
+            let next = a.chat.history[3].key.clone()
+            chat_key(mut a,"Up",false,10)
+            assert highlighted(a) == next && tree_visible(a)
+            let top = chat_start(a)
+            chat_wheel(mut a,10,120,-0.5,false)
+            assert chat_start(a) == top
+            evict_cursor_predecessor(mut a)?
+            assert highlighted(a) == next && tree_visible(a) && chat_start(a)+1 == top
+            assert a.published_rows == shown.rows && target(a).rows != shown.rows
+            let gate = Gate {}
+            assert blocked_press(mut gate,0x300,"Return",target(a).rows != a.published_rows)
+            chat_wheel(mut a,10,120,-0.5,false)
+            assert chat_start(a) == top && !tree_visible(a)
+            evict_cursor_predecessor(mut a)?
+            assert chat_start(a) == top && !tree_visible(a) && highlighted(a) == next
+            assert !a.chat.archive_open && a.chat.outbound.is_empty()
+        }
+    }
+}
+
+// Feed the same LF records as pump through its real line accumulator.
+// No process or I/O is involved.
+priv fn fallback_batch(mut a: App,split: bool) needs { Unicode } fails { Invalid } {
+    let line = std.bytes.Bytes.new()
+    let message = Notice {event:"message",session:7,uid:"b",kind:"room",target:"1",author:"Bob",body:"later"}
+    let rooms = Notice {event:"roster",session:7,joined:1,rooms:[Room {id:1,name:"Lobby"},Room {id:2,name:"Studio"}]}
+    let chunk = ""
+    for i in 0..4 {
+        chunk.push(std.json.encode(message))
+        chunk.push("\n")
+    }
+    // End the first read inside the roster JSON, after all evictions.
+    let cut = chunk.len()+4
+    chunk.push(std.json.encode(rooms))
+    chunk.push("\n")
+    let bytes = std.bytes.of_str(chunk)
+    if split {
+        if !receive_batch(mut line,mut a,bytes[0..cut])? { fail Invalid {why:"fixture messages"} }
+        if line.len() != 4 { fail Invalid {why:"fixture partial roster"} }
+        refresh_review(mut a)
+        if !receive_batch(mut line,mut a,bytes[cut..bytes.len()])? { fail Invalid {why:"fixture roster"} }
+    } else {
+        if !receive_batch(mut line,mut a,bytes[0..bytes.len()])? { fail Invalid {why:"fixture batch"} }
+    }
+    if line.len() != 0 { fail Invalid {why:"partial fixture"} }
+    refresh_review(mut a)
+}
+
+test "Rooms fallback uses the same visible Join target for combined and split notice batches" {
+    provide { Native,std.Unsafe,Unicode } {
+        for width in [320i32,1152] {
+            for split in [false,true] {
+                for manual in [false,true] {
+                    let a = cursor_evictions(width)?
+                    let unread = a.chat.history[4].key.clone()
+                    let gone = a.chat.history[0].key.clone()
+                    choose(mut a,1)
+                    let room = chat_scope(a.chat)
+                    open_rooms(mut a)
+                    a.highlight = gone.clone()
+                    a.list_offset = live_rows(a)
+                    publish_list(mut a)
+                    assert a.published_rows.cursor == gone && a.chat.target == "2" && a.chat.joined == 1
+                    if manual { chat_wheel(mut a,10,120,-2.0,false) }
+                    let prior = reading(a)
+                    let before = target(a)
+                    fallback_batch(mut a,split)?
+                    let gate = Gate {}
+                    assert blocked_press(mut gate,0x401,"",target(a) != before)
+                    assert blocked_press(mut gate,0x300,"Return",target(a).rows != a.published_rows)
+                    assert highlighted(a) == room && tree_visible(a) != manual && a.chat.history.len() == 16
+                    assert chat_start(a) == (if manual {4u64} else {1u64})
+                    skip_list_paint(mut a,prior)
+                    if !manual {
+                        // The fallback is in the viewport but has not been
+                        // presented. Even a direct activation must wait.
+                        chat_key(mut a,"Return",false,90)
+                        assert a.tree && a.chat.sequence == 0
+                    }
+                    assert a.published_rows.cursor == gone && a.chat.outbound.is_empty() && a.chat.pending.kind.is_empty()
+                    publish_list(mut a)
+                    assert a.published_rows.cursor == (if manual {""} else {room.clone()})
+                    if manual {
+                        let hidden = reading(a)
+                        key_event(mut a,"Return",false,false,true,100)
+                        assert tree_visible(a) && a.tree && highlighted(a) == room && !a.draft_focus
+                        assert a.chat.outbound.is_empty() && a.chat.pending.kind.is_empty() && a.chat.sequence == 0
+                        key_event(mut a,"Return",false,false,false,101)
+                        skip_list_paint(mut a,hidden)
+                        assert a.published_rows.cursor.is_empty()
+                        assert blocked_press(mut gate,0x300,"Return",target(a).rows != a.published_rows)
+                        chat_key(mut a,"Return",false,102)
+                        assert a.chat.outbound.is_empty() && a.tree
+                        publish_list(mut a)
+                    }
+                    assert a.published_rows.cursor == room && a.published_rows.keys[0] == room
+                    gate.actions = 1
+                    assert blocked_press(mut gate,0x300,"Return",false)
+                    assert !blocked_press(mut gate,0x300,"Return",target(a).rows != a.published_rows)
+                    key_event(mut a,"Return",false,false,true,1000000000)
+                    assert a.chat.outbound == std.json.encode(Join {session:7,id:1,room:2})
+                    assert a.chat.pending.scope == room && a.chat.joined == 1 && !a.tree
+                    assert a.chat.unread.get(unread)? == 1 && !a.chat.seen.contains(unread) && unread_total(a.chat) == 4
+                }
+            }
+        }
+    }
+}
+
+test "Rooms fallback reveals an offscreen archive before activation and leaves Server and editor usable" {
+    provide { Native,std.Unsafe,Unicode } {
+        for width in [320i32,1152] {
+            let a = cursor_evictions(width)?
+            let archive = highlighted(a)
+            let live = chat_scope(a.chat)
+            chat_wheel(mut a,10,120,-2.0,false)
+            publish_list(mut a)
+            assert !tree_visible(a) && a.published_rows.cursor.is_empty()
+            chat_key(mut a,"Return",false,10)
+            assert a.tree && tree_visible(a) && chat_scope(a.chat) == live && !a.chat.archive_open
+            chat_key(mut a,"Return",false,11)
+            assert a.tree && chat_scope(a.chat) == live && a.chat.outbound.is_empty()
+            publish_list(mut a)
+            chat_key(mut a,"Return",false,12)
+            assert chat_scope(a.chat) == archive && a.chat.archive_open && a.chat.unread.get(archive)? == 1
+            open_rooms(mut a)
+            a.highlight = server_scope(a.chat)
+            publish_list(mut a)
+            assert !tree_visible(a) && chat_start(a) > 0
+            key_event(mut a,"Return",false,false,true,13)
+            key_event(mut a,"Return",false,false,false,14)
+            assert !a.tree && a.draft_focus && a.chat.kind == "server" && a.chat.outbound.is_empty()
+            edit_chat(mut a.chat,"deliberate",false)
+            publish_list(mut a)
+            key_event(mut a,"Return",false,false,true,15)
+            assert a.chat.outbound == std.json.encode(Send {kind:"server",session:7,id:1,target:"",body:"deliberate"})
+        }
+    }
+}
+
+test "Rooms fallback leaves an unpublished hidden room inert and ignores held Return" {
+    provide { Native,std.Unsafe,Unicode } {
+        for width in [320i32,1152] {
+            let a = cursor_evictions(width)?
+            choose(mut a,1)
+            open_rooms(mut a)
+            let room = chat_scope(a.chat)
+            chat_wheel(mut a,10,120,-4.0,false)
+            publish_list(mut a)
+            assert !tree_visible(a) && a.highlight.is_empty() && a.published_rows.cursor.is_empty()
+            let old = reading(a)
+            key_event(mut a,"Return",false,false,true,1)
+            assert tree_visible(a) && a.tree && a.chat.outbound.is_empty()
+            skip_list_paint(mut a,old)
+            key_event(mut a,"Return",false,true,true,2)
+            assert a.tree && a.chat.outbound.is_empty()
+            publish_list(mut a)
+            assert a.published_rows.cursor == room
+            key_event(mut a,"Return",false,true,true,3)
+            key_event(mut a,"Return",false,false,true,4)
+            assert a.tree && a.chat.sequence == 0 && a.chat.outbound.is_empty()
+            key_event(mut a,"Return",false,false,false,5)
+            key_event(mut a,"Return",false,false,true,6)
+            assert a.chat.outbound == std.json.encode(Join {session:7,id:1,room:2})
+            assert a.chat.pending.scope == room && a.chat.sequence == 1
+        }
+    }
+}
+
+test "room archive numbers follow surviving histories through eviction and reconnect" {
+    provide { Unicode } {
+        let a = full_archive(320)?
+        let first = a.chat.history[0].key.clone()
+        let second = a.chat.history[1].key.clone()
+        let current = chat_scope(a.chat)
+        assert a.chat.room_numbers.get(first)? == 1 && a.chat.room_numbers.get(second)? == 2
+        assert !a.chat.room_numbers.contains(current)
+        post(mut a.chat,Post {scope:current.clone(),author:"B",body:"later",at:3})
+        assert !a.chat.room_numbers.contains(first) && a.chat.history[0].key == second
+        assert a.chat.room_numbers.get(second)? == 2 && a.chat.unread.get(second)? == 1
+        offline(mut a.chat,"lost")
+        assert a.chat.room_numbers.get(current)? == 3
+        connect_next(mut a.chat,4)
+        assert receive(mut a.chat,mut a.d,Notice {event:"connected",session:8,server:"Test",r#self:"a",joined:1,
+            rooms:[Room {id:1,name:"Lobby"}]})?
+        let fresh = chat_scope(a.chat)
+        assert fresh != current && !a.chat.room_numbers.contains(fresh)
+        assert audience(a) == "Channel · Lobby"
+        edit_chat(mut a.chat,"new draft",false)
+        offline(mut a.chat,"lost")
+        assert a.chat.room_numbers.get(second)? == 2 && a.chat.origins.get(second)? == 1
+        assert a.chat.room_numbers.get(current)? == 3 && a.chat.origins.get(current)? == 1
+        assert a.chat.room_numbers.get(fresh)? == 4 && a.chat.origins.get(fresh)? == 2
+        assert a.chat.outbound.is_empty() && a.chat.room_numbers.len() == 3
+    }
+}
+
+test "room archive numbers distinguish simultaneous namesakes and skip retained numbers at wrap" {
+    provide { Unicode } {
+        let d = Directory {}
+        let h = connected(mut d)?
+        let one = chat_scope(h)
+        edit_chat(mut h,"one",false)
+        destination(mut h,"room","2")
+        let two = chat_scope(h)
+        edit_chat(mut h,"two",false)
+        destination(mut h,"server","")
+        edit_chat(mut h,"server",false)
+        assert receive(mut h,mut d,Notice {event:"roster",session:7,joined:3,rooms:[
+            Room {id:3,name:"Lobby"},Room {id:4,name:"Lobby"}]})?
+        assert h.room_numbers.len() == 2 && h.room_numbers.get(one)? != h.room_numbers.get(two)?
+        let before = h.room_numbers.get(one)?
+        destination(mut h,"room","3")
+        let three = chat_scope(h)
+        edit_chat(mut h,"three",false)
+        destination(mut h,"room","4")
+        let four = chat_scope(h)
+        edit_chat(mut h,"four",false)
+        h.last_room_number = 9998
+        offline(mut h,"lost")
+        let x = h.room_numbers.get(three)?
+        let y = h.room_numbers.get(four)?
+        assert (x == 9999 && y == 3) || (x == 3 && y == 9999)
+        assert h.room_numbers.get(one)? == before && h.room_numbers.len() == 4
+        assert !h.room_numbers.contains(server_scope(h)) && h.history.len() == 5
+        assert h.labels.get(three)? == "Lobby" && h.labels.get(four)? == "Lobby"
+    }
+}
+
+test "room archive numbers paint the same retained audience on each surface" {
+    provide { Native,std.Unsafe,Unicode } {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        for width in [320i32,1152] {
+            let c = Canvas {width,height:400}
+            defer close_fonts(c)
+            assert fonts(mut c,lib)
+            let d = Directory {}
+            let h = connected(mut d)?
+            let old = chat_scope(h)
+            edit_chat(mut h,"private",false)
+            let a = App {manager:true,d,chat:h,focused:true,width,height:400}
+            review_next(mut a)
+            assert a.guard.item.key == old && a.guard.item.audience == "Lobby"
+            assert receive(mut a.chat,mut a.d,Notice {event:"roster",session:7,joined:1,rooms:[Room {id:1,name:"Rename"}]})?
+            replace_lobby(mut a.chat,mut a.d)?
+            refresh_review(mut a)
+            review_screen(mut c,a)
+            assert c.cache.contains("true:Earlier 1 #1") && c.cache.contains("true:Lobby")
+            resume_editing(mut a)
+            open_rooms(mut a)
+            invalidate_text(mut c)
+            desktop(mut c,a)
+            assert c.cache.contains("false:Earlier 1 #1") && c.cache.contains("false:Lobby")
+            choose(mut a,live_rows(a))
+            a.tree = false
+            invalidate_text(mut c)
+            desktop(mut c,a)
+            assert c.cache.contains("true:Earlier 1 #1") && c.cache.contains("true:Lobby")
+            assert chat_scope(a.chat) == old && owner(a).is_empty() && a.chat.outbound.is_empty()
+        }
+    }
+}
+
+test "room archive numbers follow a handled copy until deliberate discard" {
+    provide { Native,Unicode } {
+        let a = evicted_unknown(true,false)?
+        let old = a.chat.history[0].key.clone()
+        let number = a.chat.room_numbers.get(old)?
+        let queued = a.chat.outbound.clone()
+        let item = pending_item(a.chat,a.chat.failures.get(old)?,"Delivery unknown")
+        assert item.audience == "Lobby"
+        a.guard = Guard {mode:"review",handling:true,item}
+        mark_handled(mut a)
+        assert a.chat.history.is_empty() && a.chat.room_numbers.get(old)? == number
+        a.guard = Guard {mode:"review",item:pending_item(a.chat,a.chat.handled[0],"Handled locally")}
+        assert a.guard.item.key == old && a.guard.item.audience == "Lobby"
+        discard_reviewed(mut a)
+        assert a.chat.room_numbers.is_empty() && a.chat.outbound == queued
+    }
+}

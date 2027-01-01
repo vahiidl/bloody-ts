@@ -1,0 +1,134 @@
+namespace sonora
+test "session search jumps to the exact post without creating storage or sending" {
+    provide {LocalDB,std.os.Libc,std.sys.Host,Native,std.Unsafe,Unicode} {
+        let tmp = std.r#test.TempDir.new()?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let a = find_fixture()?
+        a.start.store = "${tmp.path()}/bloody-ts/servers.json"
+        let _ = service_library(mut a)
+        let e = Notice {event:"message",session:1,kind:"room",target:"1",uid:"Kai",author:"Kai",body:"Sunrise",at:90}
+        assert receive(mut a.chat,mut a.d,e)?
+        retain_accepted(mut a,e)
+        destination(mut a.chat,"server","")
+        open_library(mut a,"search")
+        a.finder.query = "Sun"
+        let _ = service_library(mut a)
+        a.finder.messages.resume = 0
+        let _ = service_library(mut a)
+        assert a.finder.messages.hits.len() == 1 && !std.sys.Fs.exists(local_path(a))?
+        assert jump_result(mut a,0)
+        assert returning_search(a) && a.scroll_byte == a.chat.posts[0].number && a.chat.kind == "room"
+        back_results(mut a)
+        assert a.finder.query == "Sun" && a.guard.mode == "find" && a.chat.outbound.is_empty()
+    }
+}
+test "grouping follows identity and time and preserves reply headers" {
+    provide {Unicode,Native} {
+        let a = find_fixture()?
+        let e = Notice {event:"message",session:1,kind:"room",target:"1",uid:"Kai",author:"Kai",body:"Hello",at:100}
+        assert receive(mut a.chat,mut a.d,e)?
+        e.at = 350
+        assert receive(mut a.chat,mut a.d,e)?
+        assert !continues_group(a.chat,0) && continues_group(a.chat,1)
+        a.chat.posts[1].quote = 1
+        assert !continues_group(a.chat,1)
+        a.chat.posts[1].quote = 0
+        a.chat.posts[1].at = 401
+        assert !continues_group(a.chat,1)
+        a.chat.posts[1].at = 350
+        a.chat.posts[1].sender = "different"
+        assert !continues_group(a.chat,1)
+        a.width = 2560
+        for compact in [true,false] {
+            a.compact = compact
+            let p = plan(a)
+            assert p.chat.w == p.compose.w && p.chat.x+p.chat.w == header_end(a)-sizes(a).margin && p.chat.x == p.compose.x
+            assert picker_button(a).x+32 <= p.compose.x+p.compose.w
+        }
+    }
+}
+test "older search hits anchor to a database row without joining or showing an unrelated live tail" {
+    provide {LocalDB,std.os.Libc,std.sys.Host,Native,std.Unsafe,Unicode} {
+        let tmp = std.r#test.TempDir.new()?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let a = find_fixture()?
+        a.start.store = "${tmp.path()}/bloody-ts/servers.json"
+        a.library.action = "enable"
+        let _ = service_library(mut a)
+        for i in 0..53 {
+            a.library.writes.push(Kept {owner:a.chat.uid.clone(),sender:"Kai",chat:"room/1",body:"Record $i",author:"Kai",at:17})
+        }
+        let _ = service_library(mut a)
+        let b = find_fixture()?
+        b.start.store = a.start.store.clone()
+        let _ = service_library(mut b)
+        open_library(mut b,"search")
+        b.finder.query = "Record 12"
+        let _ = service_library(mut b)
+        b.finder.messages.resume = 0
+        let _ = service_library(mut b)
+        assert b.finder.messages.hits.len() == 1 && jump_result(mut b,0)
+        let _ = service_library(mut b)
+        assert b.chat.earlier.fragment && b.scroll_byte >= EARLY_ID && b.scroll_byte == b.jump.number
+        assert b.chat.earlier.rows[6].number == b.scroll_byte && b.chat.earlier.rows[6].body == "Record 12"
+        jump_latest(mut b)
+        assert !b.chat.earlier.fragment && b.scroll_byte == 0 && b.chat.outbound.is_empty()
+    }
+}
+test "departure parks a new private draft independently of an older pending delivery" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        let key = scope_key(a.chat,"direct","Kai")
+        a.chat.pending = Outgoing {scope:key.clone(),revision:77,body:"already sent"}
+        destination(mut a.chat,"direct","Kai")
+        save_edit(mut a.chat,key,"next draft")
+        let _ = a.chat.live.remove(key)
+        park_departed(mut a)
+        assert !a.chat.drafts.contains(key) && a.input.held[0].body == "next draft"
+        assert a.chat.pending.body == "already sent"
+    }
+}
+test "thread shortcuts follow private events and return from Home without joining" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        let e = Notice {event:"message",session:1,kind:"direct",target:"Kai",uid:"Kai",author:"Kai",body:"hello",at:90}
+        assert receive(mut a.chat,mut a.d,e)?
+        a.start.home = true
+        find_query(mut a,"café central")
+        assert a.finder.threads.is_empty() && a.d.entries[a.finder.results[0]].row.uid == "Kai"
+        let revision = a.finder.revision
+        e.kind = "room";e.target = "1"
+        assert receive(mut a.chat,mut a.d,e)?
+        find_refresh(mut a)
+        assert a.finder.revision == revision
+        find_accept(mut a,0,false,2)
+        assert !at_start(a) && a.chat.kind == "direct" && a.chat.target == "Kai" && a.chat.outbound.is_empty()
+    }
+}
+test "an old refusal expires without clearing a later delivery error" {
+    let h = Chat {status:"Refused",confirmation:"Refused",confirm_error:true}
+    assert !expire_action(mut h,1)
+    assert h.confirm_until == 5000000001
+    h.status = "Not sent"
+    assert !expire_action(mut h,5000000002) && h.status == "Not sent"
+}
+
+test "the chat raster cache preserves glyph pixels, metrics and grapheme stops" {
+    provide { Native,std.Unsafe } {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {library:lib}
+        defer close_fonts(c)
+        assert acquire_type(mut c,"Liberation Sans","",Type {body:14,title:26,line:20},1152,740)
+        let cache = ChatGlyphs {enabled:true}
+        for text in ["A new game at 11:15","❤️ 🙂 🚀 a map","نتيجة 4 Café","Another line"] {
+            let ref = shape_sized(c.fonts,text,false,false,true,18)
+            for _i in 0..2 {
+                let r = shape_with_cache(c.fonts,text,false,false,true,18,mut cache)
+                assert same_ink(r,ref) && r.cells == ref.cells
+            }
+        }
+        assert cache.dots > 0
+    }
+}

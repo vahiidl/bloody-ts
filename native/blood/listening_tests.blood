@@ -1,0 +1,113 @@
+namespace sonora
+
+test "per bookmark listening survives reconnect and the server slider stays independent" {
+    provide {Unicode,Native} {
+        let a = find_fixture()?
+        let i = saved_index(a.chat,a.chat.address)
+        assert i < a.chat.saved.len() && !a.chat.saved[i].listening.keep
+        let m = ContextMenu {session:a.chat.session,roster:a.chat.roster,revision:a.home.revision}
+        menu_server(mut m,a,i)
+        show_commands(mut a,m.clone())
+        assert m.options.len() <= 9 && follow_choice(m,"listen") < 0
+        a.guard.focus = follow_choice(m,"server_sound")
+        menu_key(mut a,"Right",false)
+        let sound = a.guard.menu.clone()
+        menu_accept(mut a,follow_choice(sound,"listen"),1)
+        assert a.chat.saved[i].listening.keep && a.chat.save_due
+        show_commands(mut a,m.clone())
+        menu_accept(mut a,follow_choice(m,"server_sound"),2)
+        a.guard.focus = follow_choice(sound,"volume")
+        menu_key(mut a,"Left",false)
+        assert a.chat.saved[i].listening.volume == 95 && a.audio.prefs.output_gain == 100
+        assert !a.guard.menu.parent.is_empty()
+        menu_key(mut a,"Escape",false)
+        assert a.guard.menu.parent.is_empty() && a.guard.focus == follow_choice(m,"server_sound")
+        menu_key(mut a,"Return",false)
+        menu_accept(mut a,follow_choice(sound,"server_mute"),2)
+        assert server_gain(a.chat.saved[i].listening) == 0 && a.audio.prefs.sound
+        let stored = std.json.decode<Saved>(std.json.encode(a.chat.saved[i])) ?? {assert false;return}
+        assert stored.listening == a.chat.saved[i].listening
+        assert remember_server(mut a.chat,"$TEST_PIN:me","Site")
+        assert listening(a.chat,a.chat.address) == stored.listening
+    }
+}
+
+test "active handoff waits for capture release while the old speaker stays on" {
+    provide {Unicode,Native,std.Unsafe} {
+        let a = voice_site(TEST_PIN,11)
+        a.chat.saved.push(Saved {name:"Studio",address:"server-11",listening:Listening {keep:true,volume:75}})
+        let b = voice_site("b".repeat(64),12)
+        b.silent = true
+        let list: Vec<Background> = [Background {state:b,helper:Helper {process:2},ready:SendReadiness {}}]
+        let helper = Helper {process:1}
+        let ready = SendReadiness {}
+        sync_voice(mut a)
+        assert mix_servers(mut a,mut helper,mut list)
+        open_connection(mut a,"server-12","")
+        assert connection_switch(mut a,mut helper,mut ready,mut list,2)
+        a.deck.take_voice = true
+        assert route_voice(mut a,helper,mut list)
+        let token = list[0].helper.park
+        assert token != 0 && !assign_voice(mut a,helper,list)
+        assert list[0].state.speaker.passive && !voice_live(list[0].state)
+        let line = std.bytes.Bytes.new()
+        let ack = Notice {event:"listening",session:11,test_id:token,sound:true,mic:true}
+        assert !receive_pipe(mut line,mut list[0].state,std.bytes.of_str("${std.json.encode(ack)}\n"),mut token,11)?
+        assert token != 0
+        ack.mic = false
+        assert receive_pipe(mut line,mut list[0].state,std.bytes.of_str("${std.json.encode(ack)}\n"),mut token,11)?
+        list[0].helper.park = token
+        assert assign_voice(mut a,helper,list) && voice_live(a)
+        assert mix_servers(mut a,mut helper,mut list)
+        assert a.speaker.streams == 2 && list[0].state.speaker.streams == 2
+        let e = Notice {event:"voice",session:11,room:2,talking:["self"],sound:true}
+        assert hear_notice(mut list[0].state,e)
+        refresh_badges(mut a,list)
+        assert a.deck.badges[0].listening && a.deck.badges[0].speakers == "Me"
+        assert !mix_servers(mut a,mut helper,mut list)
+        voice_toggle(mut a.audio,1)
+        assert mix_servers(mut a,mut helper,mut list)
+        assert !list[0].state.speaker.sound && !a.deck.badges[0].listening
+        voice_toggle(mut a.audio,1)
+        a.chat.saved[0].listening.muted = true
+        assert mix_servers(mut a,mut helper,mut list)
+        assert a.speaker.sound && a.speaker.streams == 1 && !a.deck.badges[0].listening
+        a.chat.saved[0].listening.keep = false
+        assert mix_servers(mut a,mut helper,mut list) && !list[0].state.speaker.passive
+    }
+}
+
+test "reopening the listener keeps its output while the microphone receipt is pending" {
+    let a = voice_site(TEST_PIN,4)
+    a.silent = true
+    let opt = Listening {keep:true}
+    let helper = Helper {process:1}
+    assert mix_route(mut a,mut helper,opt,2)
+    assert a.speaker.passive && !voice_live(a)
+    a.speaker.playing = true
+    helper.bytes.clear()
+    assert !mix_route(mut a,mut helper,opt,2)
+    assert a.speaker.playing && helper.bytes.is_empty()
+    a.silent = false
+    assert mix_route(mut a,mut helper,opt,2)
+    assert !a.speaker.passive && helper.bytes.is_empty()
+}
+
+test "the dock unmutes only this bookmark and preserves volume and microphone" {
+    provide {Unicode,Native} {
+        let a = find_fixture()?
+        let i = saved_index(a.chat,a.chat.address)
+        for compact in [true,false] {
+            a.compact = compact
+            a.chat.saved[i].listening = Listening {keep:true,volume:55,muted:true}
+            a.speaker.setting = a.chat.saved[i].listening
+            let b = unmute_area(a)
+            assert server_silent(a)
+            a.audio.want_mic = true
+            a.audio.prefs.sound = false
+            assert dock_click(mut a,b.x+1,b.y+1,false,0)
+            assert a.chat.saved[i].listening == Listening {keep:true,volume:55}
+            assert a.chat.save_due && !a.audio.prefs.sound && a.audio.want_mic
+        }
+    }
+}

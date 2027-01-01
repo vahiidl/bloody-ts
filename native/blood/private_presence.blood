@@ -1,0 +1,90 @@
+namespace sonora
+// A TS client number can be recycled. Only reconcile a conversation after
+// verifying both scoped UIDs and observing a roster ticket for the new peer.
+priv fn peer_online(a: App,uid: str) -> bool {
+    if !a.chat.connected || !person_key(uid) || uid == a.chat.uid || !uid.starts_with("${a.chat.pin}:") ||
+       !canonical_uid(uid[65..uid.len()]) || relationship(a.chat,uid) == "blocked" {return false}
+    let i = a.d.people.get("1/$uid") ?? {return false}
+    a.d.entries[i].ticket != 0 && a.d.entries[i].row.uid == uid
+}
+priv fn continue_private(mut a: App,at: u64) {
+    if !a.chat.teamspeak || !a.chat.connected {return}
+    let h = a.chat.uid.clone()
+    let selected = past_uid(a)
+    if !selected.is_empty() && !listed_private(a.chat,a.chat.target) {
+        let missing = for thread in a.chat.threads {if thread.uid == selected && thread.owner == h {break false}} else {true}
+        if missing && (a.chat.kind == "past" && a.chat.target == scope_key(a.chat,"direct",selected)) {
+            if a.chat.threads.len() >= 128 {let _ = a.chat.threads.try_remove(0)}
+            let name = private_label(Kept {place:a.chat.peer.clone()})
+            a.chat.threads.push(Thread {key:a.chat.target.clone(),owner:h.clone(),uid:selected.clone(),name,online:false})
+            a.chat.thread_revision += 1
+            archived(mut a.chat)
+        }
+    }
+    for i in 0..a.chat.threads.len() {
+        let t = a.chat.threads[i].clone()
+        if t.owner != h || !person_key(t.uid) {continue}
+        let live = peer_online(a,t.uid)
+        let key = scope_key(a.chat,"direct",t.uid)
+        let changed = t.key != key
+        if changed {
+            // Re-key the transcript, never a draft, pending send or retry.
+            for j in 0..a.chat.posts.len() {
+                let p: view Post = a.chat.posts[j]
+                if p.owner == h && p.chat_id == "direct/${t.uid}" && p.scope == t.key {
+                    a.chat.posts[j].scope = key.clone()
+                }
+            }
+            if a.chat.unread.remove(t.key) is .Some(n) {a.chat.unread.insert(key.clone(),n)}
+            if a.chat.mentions.remove(t.key) is .Some(n) {a.chat.mentions.insert(key.clone(),n)}
+            if a.chat.latest.remove(t.key) is .Some(n) {a.chat.latest.insert(key.clone(),n)}
+            let _ = a.chat.seen.remove(t.key)
+            if a.chat.kind == "past" && a.chat.target == t.key {a.chat.target = key.clone()}
+            a.chat.threads[i].key = key.clone()
+            a.chat.thread_revision += 1
+        }
+        if live && (!t.online || changed) {
+            for j in 0..a.chat.posts.len() {
+                let n = post_slot(a.chat,a.chat.posts.len()-1-j)
+                if a.chat.posts[n].scope == key && !a.chat.posts[n].hidden {
+                    a.chat.posts[n].reconnected = at
+                    break
+                }
+            }
+            if a.chat.earlier.scope == key && !a.chat.earlier.rows.is_empty() {
+                let recent = for p in a.chat.posts {if p.scope == key {break true}} else {false}
+                if !recent {a.chat.earlier.rows[0].reconnected = at}
+            }
+        }
+        a.chat.threads[i].online = live
+    }
+    if !selected.is_empty() && peer_online(a,selected) && a.chat.preedit.is_empty() {
+        let key = scope_key(a.chat,"direct",selected)
+        if available_target(a.chat,key) {
+            let i = a.d.people.get("1/$selected") ?? {return}
+            a.chat.peer = a.d.entries[i].row.name.clone()
+            a.d.current = a.d.entries[i].room
+            destination(mut a.chat,"direct",selected)
+            a.draft_focus = !a.tree
+        }
+    }
+}
+// Never replace newer work or attach a recovery copy to an in-flight delivery.
+priv fn take_private_draft(mut a: App) {
+    if a.chat.kind != "direct" || a.input.held.is_empty() || !a.guard.mode.is_empty() || !peer_online(a,a.chat.target) {return}
+    let key = chat_scope(a.chat)
+    if a.chat.drafts.contains(key) || a.chat.failures.contains(key) || a.chat.pending.scope == key || !available_target(a.chat,key) {return}
+    let id = "offline/${a.chat.uid}/${a.chat.target}"
+    for i in 0..a.input.held.len() {
+        if a.input.held[i].key != id {continue}
+        let value = a.input.held[i].body.clone()
+        save_edit(mut a.chat,key,value)
+        if !a.chat.drafts.contains(key) {return}
+        let _ = a.input.held.try_remove(i)
+        a.input.bytes -= value.len()
+        a.input.sequence += 1
+        a.input.tail_id = 0
+        a.editor.reset = true
+        break
+    }
+}

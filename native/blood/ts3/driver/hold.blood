@@ -1,0 +1,71 @@
+namespace ts3
+
+// Keep the maximum independent of the UI heartbeat. The portal has no
+// "still pressed" query, so a dropped key-up must have an absolute end.
+@derive(Copy) priv struct Hold {
+    wall: i64 = 0, id: u64 = 0, started: u64 = 0, warned: bool = false,
+    down: bool = false, background: bool = false, until: u64 = 0, limit: u64 = 0
+}
+
+priv fn expired_hold(h: Hold, now: u64) -> bool {
+    h.down && (now >= h.until || (h.background && now >= h.limit))
+}
+
+priv fn renew(mut h: Hold, now: u64) {
+    if h.down && !expired_hold(h,now) { h.until = now+1000000000 }
+}
+
+priv fn drop_hold(mut v: voice.Session, mut h: Hold) needs { voice.Audio } {
+    let _ = voice.ptt(mut v,.Release)
+    h = Hold {}
+}
+
+priv fn press(mut v: voice.Session, mut h: Hold, background: bool, now: u64) -> bool needs { voice.Audio } {
+    if !voice.ptt(mut v,if background { .Global } else { .Press }) { return false }
+    h = Hold {down:true,background,until:now+1000000000,started:now,limit:now+clips.DESKTOP_LIMIT}
+    true
+}
+
+priv fn gains_for(q: VoiceRequest) -> Map<str,u8> {
+    let gains = Map.new<str,u8>()
+    for item in q.levels {
+        gains.insert(item.uid.clone(),if item.muted {0u8} else {item.volume})
+    }
+    // A whisper can outlive roster visibility. Without an identity the
+    // mixer cannot distinguish a blocked person from another sender.
+    if !q.blocked.is_empty() {gains.insert("",0u8)}
+    for uid in q.blocked {gains.insert(uid.clone(),0u8)}
+    gains
+}
+priv fn update_levels(mut v: voice.Session,q: VoiceRequest) {
+    voice.levels(mut v,gains_for(q))
+    voice.listening_tone(mut v,q.tone)
+    let people = Map.new<str,bool>()
+    for item in q.levels {if item.priority {people.insert(item.uid.clone(),true)}}
+    voice.priority_list(mut v,move people)
+    let places = Map.new<str,voice.Place>()
+    for item in q.levels {
+        if item.placed {places.insert(item.uid.clone(),voice.Place {x:item.x,y:item.y})}
+    }
+    voice.position(mut v,move places)
+}
+
+priv fn guard_hold(mut v:voice.Session,mut a:Controls,now:u64) needs {voice.Audio} {
+    let h = a.hold
+    if !h.down {return}
+    if expired_hold(h,now) || (h.background && now >= std.num.max(h.started,voice.last_speech(v))+clips.DESKTOP_QUIET) {
+        if h.background {a.stopped_hold = h.id}
+        drop_hold(mut v,mut a.hold)
+        a.changed = true
+    } else if h.background && !h.warned && now >= h.started+clips.DESKTOP_WARN {
+        voice.warn_hold(mut v)
+        a.hold.warned = true
+    }
+}
+
+// Monotonic time may stand still during sleep. Even without logind,
+// invalidate a desktop press before the first capture tick after resume.
+priv fn check_resume(mut h:Hold,wall:i64) {
+    if h.wall != 0 && (wall < h.wall || wall-h.wall >= 1000000000) {h.until = 0}
+    h.wall = wall
+}

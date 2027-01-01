@@ -1,0 +1,72 @@
+namespace sonora
+
+priv fn policy_reply(mut a: App,kind: str,records: Vec<AdminItem>) {
+    let e = Notice {event:"admin",session:a.chat.session,id:a.home.tools.request,kind:kind.clone(),records:records.clone()}
+    assert admin_receipt(mut a.chat,e)
+    policy_result(mut a,e)
+}
+test "a pending action cannot expose old permissions or cross group scopes" {
+    provide {Unicode} {
+        let a = tools_fixture()?
+        open_tools(mut a,"server","")
+        a.chat.pending = Outgoing {kind:"direct",id:9,body:"held"}
+        tools_activate(mut a,POLICY_RULES,2)
+        assert a.home.tools.policy.page == "error" && a.chat.pending.body == "held"
+        a.chat.pending = Outgoing {}
+        tools_activate(mut a,POLICY_REFRESH,3)
+        policy_reply(mut a,"catalog",[])
+        policy_reply(mut a,"server_roles",[AdminItem {key:9,title:"Example"}])
+        a.chat.outbound = "held"
+        tools_activate(mut a,POLICY_SCOPE+1,4)
+        assert a.home.tools.policy.page == "error" && a.home.tools.policy.targets.is_empty()
+        assert a.chat.outbound == "held"
+    }
+}
+test "server password edit is masked and does not enter chat or outbound plaintext" {
+    provide {Unicode} {
+        let a = tools_fixture()?
+        open_tools(mut a,"server","")
+        tools_activate(mut a,POLICY_SETTINGS,2)
+        policy_reply(mut a,"catalog",[])
+        policy_reply(mut a,"settings",[AdminItem {key:6,title:"flag_password",note:"1"}])
+        assert a.start.slot == POLICY_INPUT+5 && bind_editor(mut a) && a.editor.owner == "home/password"
+        replace_text(mut a,"sample only")
+        tools_activate(mut a,POLICY_SAVE,3)
+        assert a.home.password.value.is_empty() && !a.chat.outbound.contains("sample only")
+        assert a.chat.pending.target == "save_settings" && a.chat.pending.body.is_empty()
+    }
+}
+test "server group rules default to set only and distinguish unset from a denial" {
+    provide {Unicode} {
+        let a = tools_fixture()?
+        open_tools(mut a,"server","")
+        tools_activate(mut a,POLICY_RULES,2)
+        policy_reply(mut a,"catalog",[AdminItem {key:2,title:"b_channel_example",actor:"Example"},AdminItem {key:3,title:"b_group_example"}])
+        policy_reply(mut a,"server_roles",[AdminItem {key:9,title:"Example"}])
+        tools_activate(mut a,POLICY_ROW,3)
+        let id = a.home.tools.request
+        policy_reply(mut a,"server_rules",[AdminItem {key:2,title:"b_channel_example",note:"0",selected:true,disabled:true}])
+        assert a.home.tools.policy.only && a.home.tools.policy.rules[1].note.is_empty()
+        assert rule_filter("B_channel") == "b channel"
+        tools_activate(mut a,POLICY_RULE,4)
+        assert a.home.tools.policy.change.value == "0" && a.home.tools.policy.change.skip && a.home.tools.policy.change.negate
+        tools_activate(mut a,POLICY_DROP,5)
+        assert a.chat.outbound.is_empty()
+        tools_activate(mut a,POLICY_SAVE,6)
+        let q = std.json.decode<AdminRequest>(a.chat.outbound)?
+        assert q.kind == "rule_clear" && q.snapshot == id && q.item == 2
+    }
+}
+test "server title updates preserve the bookmark alias and destination" {
+    provide {Unicode} {
+        let a = tools_fixture()?
+        a.chat.saved[0].alias = "Personal"
+        let target = a.chat.target.clone()
+        let e = server_welcome(a,TEST_PIN)
+        e.event = "roster"
+        e.server = "Renamed"
+        assert receive(mut a.chat,mut a.d,e)?
+        assert a.chat.target == target && a.chat.saved[0].server == "Renamed" && a.chat.saved[0].alias == "Personal"
+        assert a.d.entries[a.d.current].row.server == "Renamed"
+    }
+}

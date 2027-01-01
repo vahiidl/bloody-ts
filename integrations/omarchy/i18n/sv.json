@@ -1,0 +1,24 @@
+{
+  "start": "Starta Bloody TS",
+  "offline": "Inte ansluten",
+  "online": "Ansluten",
+  "desktopMic": "Skrivbordsmikrofonen är på",
+  "micWarning": "Mikrofonen stängs om mindre än 10 sekunder. Släpp och tryck igen.",
+  "micClosed": "Mikrofonen stängd. Tryck igen för att prata.",
+  "micOff": "Mikrofon av",
+  "soundOff": "Ljud av",
+  "mic": "Mikrofon",
+  "sound": "Ljud",
+  "talking": "Pratar",
+  "away": "Borta",
+  "back": "Tillbaka",
+  "volume": "Volym",
+  "open": "Öppna",
+  "leave": "Koppla från",
+  "recent": "Bokmärken",
+  "empty": "Spara ett bokmärke i Bloody TS för att ansluta härifrån.",
+  "unread": {
+    "one": "%1 oläst meddelande",
+    "other": "%1 olästa meddelanden"
+  }
+}

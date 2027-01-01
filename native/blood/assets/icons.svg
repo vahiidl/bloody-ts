@@ -1,0 +1,181 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1140" height="36" fill="none" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+<defs>
+<mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="16" height="16"><rect width="16" height="16" fill="white"/><path stroke="black" stroke-width="4" d="M1.25 3.25L12.25 14.25"/></mask>
+<g id="talking"><path d="M3.25 6.75V9.25M6.4 3.75V12.25M9.6 5.25V10.75M12.75 6.75V9.25" stroke-width="2"/></g>
+<g id="idle"><path d="M3 8H13"/></g>
+<g id="mic"><path d="M5.75 4.25A2.25 2.25 0 0 1 10.25 4.25V7.75A2.25 2.25 0 0 1 5.75 7.75ZM3.25 7.5A4.75 4.75 0 0 0 12.75 7.5M8 12.25V14.25"/></g>
+<g id="mic-off"><g mask="url(#cut)"><path d="M5.75 4.25A2.25 2.25 0 0 1 10.25 4.25V7.75A2.25 2.25 0 0 1 5.75 7.75ZM3.25 7.5A4.75 4.75 0 0 0 12.75 7.5M8 12.25V14.25"/></g><path d="M2.5 2.5L13.5 13.5"/></g>
+<g id="sound"><path d="M2.25 10V8A5.75 5.75 0 0 1 13.75 8V10M2.25 9.75H4.25V13.25H3.25A1 1 0 0 1 2.25 12.25ZM13.75 9.75H11.75V13.25H12.75A1 1 0 0 0 13.75 12.25Z"/></g>
+<g id="sound-off"><g mask="url(#cut)"><path d="M2.25 10V8A5.75 5.75 0 0 1 13.75 8V10M2.25 9.75H4.25V13.25H3.25A1 1 0 0 1 2.25 12.25ZM13.75 9.75H11.75V13.25H12.75A1 1 0 0 0 13.75 12.25Z"/></g><path d="M2.5 2.5L13.5 13.5"/></g>
+<g id="leave"><path d="M6.5 2.75H3.75A1 1 0 0 0 2.75 3.75V12.25A1 1 0 0 0 3.75 13.25H6.5M10.25 5L13.25 8L10.25 11M13 8H6.25"/></g>
+<g id="away"><path d="M2.25 8A5.75 5.75 0 1 0 13.75 8A5.75 5.75 0 1 0 2.25 8ZM8 4.75V8L10.25 9.5"/></g>
+<g id="lock"><path d="M4.25 7.25H11.75A.75.75 0 0 1 12.5 8V12.5A.75.75 0 0 1 11.75 13.25H4.25A.75.75 0 0 1 3.5 12.5V8A.75.75 0 0 1 4.25 7.25ZM5.5 7V5.25A2.5 2.5 0 0 1 10.5 5.25V7"/></g>
+<g id="star"><path d="M8 2.25L9.75 5.9L13.75 6.45L10.85 9.25L11.55 13.25L8 11.35L4.45 13.25L5.15 9.25L2.25 6.45L6.25 5.9Z"/></g>
+<g id="star-on"><path d="M8 2.25L9.75 5.9L13.75 6.45L10.85 9.25L11.55 13.25L8 11.35L4.45 13.25L5.15 9.25L2.25 6.45L6.25 5.9Z" fill="white"/></g>
+<g id="right"><path d="M6.25 4L10.25 8L6.25 12"/></g>
+<g id="down"><path d="M4 6.25L8 10.25L12 6.25"/></g>
+<g id="search"><path d="M2.75 7A4.25 4.25 0 1 0 11.25 7A4.25 4.25 0 1 0 2.75 7ZM10.25 10.25L13.5 13.5"/></g>
+<g id="plus"><path d="M8 3.25V12.75M3.25 8H12.75"/></g>
+<g id="close"><path d="M4 4L12 12M12 4L4 12"/></g>
+<g id="send"><path d="M8 13V3.25M3.75 7.25L8 3L12.25 7.25"/></g>
+<g id="server"><path d="M3 2.75H13A.75.75 0 0 1 13.75 3.5V6.25A.75.75 0 0 1 13 7H3A.75.75 0 0 1 2.25 6.25V3.5A.75.75 0 0 1 3 2.75ZM3 9H13A.75.75 0 0 1 13.75 9.75V12.5A.75.75 0 0 1 13 13.25H3A.75.75 0 0 1 2.25 12.5V9.75A.75.75 0 0 1 3 9ZM5 4.9H5.05M5 11.1H5.05"/></g>
+<g id="room"><path d="M3.25 2.75H12.75A1 1 0 0 1 13.75 3.75V10.25A1 1 0 0 1 12.75 11.25H7L3.75 13.75V11.25H3.25A1 1 0 0 1 2.25 10.25V3.75A1 1 0 0 1 3.25 2.75Z"/></g>
+<g id="person"><path d="M5.5 5.25A2.5 2.5 0 1 0 10.5 5.25A2.5 2.5 0 1 0 5.5 5.25ZM3 13.25C3 10.75 5.25 9.75 8 9.75C10.75 9.75 13 10.75 13 13.25"/></g>
+<g id="friend"><path d="M3.75 5.25A2.25 2.25 0 1 0 8.25 5.25A2.25 2.25 0 1 0 3.75 5.25ZM1.75 13.25C1.75 10.75 3.5 9.75 6 9.75C8.5 9.75 10.25 10.75 10.25 13.25M12.5 5V9M10.5 7H14.5"/></g>
+<g id="check"><path d="M3 8.5L6.5 12L13 4.5"/></g>
+<g id="alert"><path d="M8 2.5L14 13.25H2ZM8 6.5V9.25M8 11.2V11.25"/></g>
+<g id="offline"><g mask="url(#cut)"><path d="M2 6.4A8.6 8.6 0 0 1 14 6.4M4.4 9.1A5.2 5.2 0 0 1 11.6 9.1M8 12.2V12.25"/></g><path d="M2.5 2.5L13.5 13.5"/></g>
+<g id="signal"><path d="M3.25 10.75V12.75M8 7.25V12.75M12.75 3.25V12.75"/></g>
+<g id="copy"><path d="M6 5.75H13.25V13.25H6ZM10.25 5.5V2.75H2.75V10.25H5.75"/></g>
+<g id="retry"><path d="M13.25 3V6.25H10M13 6.25A5.5 5.5 0 1 0 13.4 9"/></g>
+<g id="volume"><path d="M2.5 6.25H4.75L8 3.25V12.75L4.75 9.75H2.5ZM10.75 6A2.9 2.9 0 0 1 10.75 10M12.6 4A5.7 5.7 0 0 1 12.6 12"/></g>
+<g id="volume-off"><g mask="url(#cut)"><path d="M2.5 6.25H4.75L8 3.25V12.75L4.75 9.75H2.5ZM10.75 6A2.9 2.9 0 0 1 10.75 10M12.6 4A5.7 5.7 0 0 1 12.6 12"/></g><path d="M2.5 2.5L13.5 13.5"/></g>
+<g id="tree"><path d="M3 2V12H12M3 5H12"/></g>
+<g id="eye"><path d="M1 8Q8 -2 15 8Q8 18 1 8ZM6 8a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/></g>
+<g id="join"><path d="M9 2H14V14H9M2 8H10M6 4L10 8L6 12"/></g>
+<g id="lab"><path d="M6 2H10M7 2V6L2 14H14L9 6V2M5 10H11"/></g>
+<g id="sliders"><path d="M2.75 4.75H8M11.5 4.75H13.25M2.75 11.25H4.5M8 11.25H13.25M8.25 4.75A1.6 1.6 0 1 0 11.45 4.75A1.6 1.6 0 1 0 8.25 4.75ZM4.6 11.25A1.6 1.6 0 1 0 7.8 11.25A1.6 1.6 0 1 0 4.6 11.25Z"/></g>
+<g id="left"><path d="M9.75 4L5.75 8L9.75 12"/></g>
+<g id="more"><path d="M3.5 8H3.55M8 8H8.05M12.5 8H12.55" stroke-width="2"/></g>
+<g id="people"><path d="M3 5.5A2 2 0 1 0 7 5.5A2 2 0 1 0 3 5.5ZM1.5 12.75C1.5 10.5 3 9.6 5 9.6C7 9.6 8.5 10.5 8.5 12.75M9.75 3.75A2 2 0 0 1 9.75 7.3M11.2 9.8C13 10 14.5 10.75 14.5 12.75"/></g>
+<g id="info"><path d="M2.25 8A5.75 5.75 0 1 0 13.75 8A5.75 5.75 0 1 0 2.25 8ZM8 7.5V11M8 5.1V5.15"/></g>
+<path id="reply" d="M7 3L2 7.5 7 12V9C10 9 12 10 14 13Q13.5 5.5 7 6Z"/>
+<path id="chain" d="M6 10L10 6M6 6L9 3A3 3 0 0 1 13 7L11 9M10 10L7 13A3 3 0 0 1 3 9L5 7"/>
+<path id="external" d="M9 2.5H13.5V7M13 3L7 9M6 3.5H3Q2.5 3.5 2.5 4V13Q2.5 13.5 3 13.5H12Q12.5 13.5 12.5 13V10"/>
+<path id="bookmark" d="M4 13.5V3Q4 2.5 4.5 2.5H11.5Q12 2.5 12 3V13.5L8 10.5Z"/>
+<path id="folder" d="M1.5 4Q1.5 3 2.5 3H6L8 5H13.5Q14.5 5 14.5 6V12Q14.5 13 13.5 13H2.5Q1.5 13 1.5 12Z"/>
+<path id="file" d="M3 2H9L13 6V14H3ZM9 2V6H13"/>
+<g id="bell"><path d="M3.5 6a4.5 4.5 0 0 1 9 0c0 3 .6 4 1.5 5.25H2C2.9 10 3.5 9 3.5 6ZM6.5 13.4a1.8 1.8 0 0 0 3 0"/></g>
+<g id="edit"><path d="M2 14l.8-3.6L11 2.2a1.2 1.2 0 0 1 1.7 0l1.1 1.1a1.2 1.2 0 0 1 0 1.7l-8.2 8.2ZM9.7 3.5l2.8 2.8"/></g>
+<g id="unfriend"><circle cx="5.6" cy="5" r="2.7"/><path d="M1.5 13.5v-.7a4.1 3.2 0 0 1 8.2 0v.7M10.5 7h4"/></g>
+<path id="attach" d="M6.5 5.2v5.1a1.5 1.5 0 0 0 3 0V4.5a3 3 0 0 0-6 0v5.6a4.5 4.5 0 0 0 9 0V5" transform="rotate(37 8 8)"/>
+<path id="board" d="M2.25 2.25h4.25V6.5H2.25zM9.5 2.25h4.25V6.5H9.5zM2.25 9.5h4.25v4.25H2.25zM9.5 9.5h4.25v4.25H9.5z"/>
+<g id="globe"><circle cx="8" cy="8" r="6.25"/><ellipse cx="8" cy="8" rx="2.6" ry="6.25"/><path d="M2 8h12"/></g>
+<g id="smile"><circle cx="8" cy="8" r="6.25"/><path d="M5.7 6.25v.2m4.6-.2v.2M5.5 9.6Q8 12.5 10.5 9.6"/></g>
+<g id="import"><path d="M2 10v3.25h12V10M8 10V2M4.6 5.4 8 2l3.4 3.4"/></g>
+<path id="shield" d="M8 1.4 14 3.6V8Q13.7 12 8 14.6 2.3 12 2 8V3.6Z"/>
+<g id="shield-crown"><use xlink:href="#shield"/><path d="M5 6 6.5 7 8 5 9.5 7 11 6 10 9H6Z" fill="white" stroke-width=".9"/></g>
+<g id="shield-star"><use xlink:href="#shield"/><path d="M8 4 9 6.2 11.4 6.5 9.6 8.1 10.1 10.6 8 9.3 5.9 10.6 6.4 8.1 4.6 6.5 7 6.2Z" fill="white" stroke="none"/></g>
+<g id="shield-check"><use xlink:href="#shield"/><path d="M5.4 7.6 7.3 9.4 10.6 5.8"/></g>
+<g id="shield-voice"><use xlink:href="#shield"/><path d="M5.6 6.6V8.6M8 5V10M10.4 6.6V8.6"/></g>
+<g id="shield-user"><use xlink:href="#shield"/><circle cx="8" cy="6" r="1" fill="white"/><path d="M5.5 10Q8 7.6 10.5 10"/></g>
+</defs>
+<g transform="translate(0 0) scale(1)">
+<use x="0" xlink:href="#talking"/>
+<use x="16" xlink:href="#idle"/>
+<use x="32" xlink:href="#mic"/>
+<use x="48" xlink:href="#mic-off"/>
+<use x="64" xlink:href="#sound"/>
+<use x="80" xlink:href="#sound-off"/>
+<use x="96" xlink:href="#leave"/>
+<use x="112" xlink:href="#away"/>
+<use x="128" xlink:href="#lock"/>
+<use x="144" xlink:href="#star"/>
+<use x="160" xlink:href="#star-on"/>
+<use x="176" xlink:href="#right"/>
+<use x="192" xlink:href="#down"/>
+<use x="208" xlink:href="#search"/>
+<use x="224" xlink:href="#plus"/>
+<use x="240" xlink:href="#close"/>
+<use x="256" xlink:href="#send"/>
+<use x="272" xlink:href="#server"/>
+<use x="288" xlink:href="#room"/>
+<use x="304" xlink:href="#person"/>
+<use x="320" xlink:href="#friend"/>
+<use x="336" xlink:href="#check"/>
+<use x="352" xlink:href="#alert"/>
+<use x="368" xlink:href="#offline"/>
+<use x="384" xlink:href="#signal"/>
+<use x="400" xlink:href="#copy"/>
+<use x="416" xlink:href="#retry"/>
+<use x="432" xlink:href="#volume"/>
+<use x="448" xlink:href="#volume-off"/>
+<use x="464" xlink:href="#tree"/>
+<use x="480" xlink:href="#eye"/>
+<use x="496" xlink:href="#join"/>
+<use x="512" xlink:href="#lab"/>
+<use x="528" xlink:href="#sliders"/>
+<use x="544" xlink:href="#left"/>
+<use x="560" xlink:href="#more"/>
+<use x="576" xlink:href="#people"/>
+<use x="592" xlink:href="#info"/>
+<use x="608" xlink:href="#reply"/>
+<use x="624" xlink:href="#chain"/>
+<use x="640" xlink:href="#external"/>
+<use x="656" xlink:href="#bookmark"/>
+<use x="672" xlink:href="#folder"/>
+<use x="688" xlink:href="#file"/>
+<use x="704" xlink:href="#bell"/>
+<use x="720" xlink:href="#edit"/>
+<use x="736" xlink:href="#unfriend"/>
+<use x="752" xlink:href="#attach"/>
+<use x="768" xlink:href="#board"/>
+<use x="784" xlink:href="#globe"/>
+<use x="800" xlink:href="#smile"/>
+<use x="816" xlink:href="#import"/>
+<use x="832" xlink:href="#shield-crown"/>
+<use x="848" xlink:href="#shield-star"/>
+<use x="864" xlink:href="#shield-check"/>
+<use x="880" xlink:href="#shield-voice"/>
+<use x="896" xlink:href="#shield-user"/>
+</g>
+<g transform="translate(0 16) scale(1.25)">
+<use x="0" xlink:href="#talking"/>
+<use x="16" xlink:href="#idle"/>
+<use x="32" xlink:href="#mic"/>
+<use x="48" xlink:href="#mic-off"/>
+<use x="64" xlink:href="#sound"/>
+<use x="80" xlink:href="#sound-off"/>
+<use x="96" xlink:href="#leave"/>
+<use x="112" xlink:href="#away"/>
+<use x="128" xlink:href="#lock"/>
+<use x="144" xlink:href="#star"/>
+<use x="160" xlink:href="#star-on"/>
+<use x="176" xlink:href="#right"/>
+<use x="192" xlink:href="#down"/>
+<use x="208" xlink:href="#search"/>
+<use x="224" xlink:href="#plus"/>
+<use x="240" xlink:href="#close"/>
+<use x="256" xlink:href="#send"/>
+<use x="272" xlink:href="#server"/>
+<use x="288" xlink:href="#room"/>
+<use x="304" xlink:href="#person"/>
+<use x="320" xlink:href="#friend"/>
+<use x="336" xlink:href="#check"/>
+<use x="352" xlink:href="#alert"/>
+<use x="368" xlink:href="#offline"/>
+<use x="384" xlink:href="#signal"/>
+<use x="400" xlink:href="#copy"/>
+<use x="416" xlink:href="#retry"/>
+<use x="432" xlink:href="#volume"/>
+<use x="448" xlink:href="#volume-off"/>
+<use x="464" xlink:href="#tree"/>
+<use x="480" xlink:href="#eye"/>
+<use x="496" xlink:href="#join"/>
+<use x="512" xlink:href="#lab"/>
+<use x="528" xlink:href="#sliders"/>
+<use x="544" xlink:href="#left"/>
+<use x="560" xlink:href="#more"/>
+<use x="576" xlink:href="#people"/>
+<use x="592" xlink:href="#info"/>
+<use x="608" xlink:href="#reply"/>
+<use x="624" xlink:href="#chain"/>
+<use x="640" xlink:href="#external"/>
+<use x="656" xlink:href="#bookmark"/>
+<use x="672" xlink:href="#folder"/>
+<use x="688" xlink:href="#file"/>
+<use x="704" xlink:href="#bell"/>
+<use x="720" xlink:href="#edit"/>
+<use x="736" xlink:href="#unfriend"/>
+<use x="752" xlink:href="#attach"/>
+<use x="768" xlink:href="#board"/>
+<use x="784" xlink:href="#globe"/>
+<use x="800" xlink:href="#smile"/>
+<use x="816" xlink:href="#import"/>
+<use x="832" xlink:href="#shield-crown"/>
+<use x="848" xlink:href="#shield-star"/>
+<use x="864" xlink:href="#shield-check"/>
+<use x="880" xlink:href="#shield-voice"/>
+<use x="896" xlink:href="#shield-user"/>
+</g>
+</svg>

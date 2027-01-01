@@ -1,0 +1,177 @@
+namespace sonora
+
+// Source rows live only for the lifetime of the review sheet. The home
+// card keeps counts, never credential material or names from another app.
+struct TransferRow {
+    identity_label:str = "", parent:str = "", after:str = "", primary:bool = false,
+    kind:str, name:str, source:u64 = 0, ref:str = "", value:str = "", selected:bool = true,
+    nickname:str = "", folder:str = "", password:str = "", owner:str = ""
+}
+struct Migration {
+    unreadable:bool = false, rows:Vec<TransferRow> = [], summary:str = "", note:str = "",
+    passwords:bool = false, scan:bool = false, apply:bool = false,
+    pending:Map<str,str> = Map.new<str,str>()
+}
+priv struct SourceRecord {
+    group:str = "", fields:Map<str,str> = Map.new<str,str>()
+}
+priv fn unquote_ts(s:str) -> str {
+    let v = s.trim().clone()
+    if v.len() >= 2 && v.starts_with("\"") && v.ends_with("\"") {return v[1..v.len()-1].clone()}
+    v
+}
+priv fn ts_field(r:SourceRecord,keys:Vec<str>) -> str {
+    for k in keys {if r.fields.lookup(k) is .Some(v) {return v}}
+    ""
+}
+priv fn ts_readable(password:str,flag:str) -> bool {
+    if !flag.is_empty() && flag != "0" && flag != "false" {return false}
+    if !valid(password) || password.starts_with("@") || password.starts_with("enc:") {return false}
+    // Avoid treating password digests and opaque binary values as text.
+    if password.len() >= 24 && (!(std.enc.base64_decode_vec(password,.Standard) ?? []).is_empty() ||
+        std.enc.is_lower_hex(std.text.ascii_lower_str(password))) {return false}
+    true
+}
+priv fn add_source(mut list:Vec<TransferRow>,r:SourceRecord) {
+    if list.len() >= 500 {return}
+    let name = ts_field(r,["name","label","displayname","nickname","id"])
+    let key = ts_field(r,["uuid","identifier","id"])
+    let id = ts_field(r,["identity","identityid"])
+    if id.starts_with("@ByteArray(") && id.ends_with(")") {id = id[11..id.len()-1].clone()}
+    let host = ts_field(r,["address","serveraddress","host","server","ip"])
+    let uid = ts_field(r,["uid","clientuid","uniqueidentifier","client_unique_identifier","uniqueid","target"])
+    let hotkey = ts_field(r,["hotkey","key","shortcut"])
+    let row = TransferRow {kind:"",name,parent:ts_field(r,["parent"]),after:ts_field(r,["sortorder"]),ref:if key.is_empty() {r.group.clone()} else {key}}
+    if !hotkey.is_empty() && canonical_uid(uid) && valid_server(host) {
+        row.kind = "Whisper"
+        row.value = uid
+        row.owner = host
+        row.nickname = hotkey
+        row.selected = false
+    } else if !host.is_empty() && hotkey.is_empty() {
+        row.kind = "Bookmark"
+        row.value = plain_address(host)
+        let port = ts_field(r,["port","serverport"])
+        if !port.is_empty() && !row.value.contains(":") {
+            if (std.num.parse_u64(port) ?? 0) == 0 || (std.num.parse_u64(port) ?? 0) > 65535 {return}
+            row.value.push(":$port")
+        }
+        if !valid_server(row.value) {return}
+        if row.name.is_empty() {row.name = row.value.clone()}
+        row.folder = ts_field(r,["folder","foldername"])
+        if !valid(row.folder) {row.folder = ""}
+        row.owner = id
+        let nickname = ts_field(r,["nickname","nick"])
+        if valid_nickname(nickname) {row.nickname = nickname}
+        let password = ts_field(r,["password","serverpassword","passwordclear"])
+        let flag = std.text.ascii_lower_str(ts_field(r,["encrypted","passwordencrypted"]))
+        if ts_readable(password,flag) {row.password = password}
+    } else if id.contains("V") && id.len() > 48 && !id.contains("\n") {
+        row.kind = "Identity"
+        let nickname = ts_field(r,["nickname","nick"])
+        if valid_nickname(nickname) {row.nickname = nickname}
+        let flag = std.text.ascii_lower_str(ts_field(r,["isdefault","default"]))
+        row.primary = flag == "1" || flag == "true"
+        let label = ts_field(r,["name","label","displayname","id"])
+        if !label.is_empty() {row.name = label}
+        row.value = id
+        if row.name.is_empty() {row.name = "TeamSpeak identity"}
+    } else if canonical_uid(uid) {
+        row.kind = "Contact"
+        row.value = uid
+        let state = std.text.ascii_lower_str(ts_field(r,["status","state","type"]))
+        row.owner = if state == "friend" {"friend"} else if state == "blocked" || state == "foe" {"blocked"} else {"neutral"}
+    } else if r.fields.contains("uuid") && !row.ref.is_empty() && id.is_empty() && hotkey.is_empty() {
+        row.kind = "Folder"
+    } else {return}
+    if !valid(row.name) || row.name.len() > 160 {return}
+    for old in list {
+        if row.kind != old.kind || row.value != old.value {continue}
+        if row.kind == "Contact" {return}
+        if row.parent != old.parent || row.ref != old.ref {continue}
+        if row.name == old.name && row.owner == old.owner && row.folder == old.folder && row.nickname == old.nickname {return}
+    }
+    list.push(move row)
+}
+
+// Qt INI groups can also appear as a single key with a slash-separated
+// prefix. Keep '=' inside the value (in particular base64 padding).
+priv fn ts_ini(mut list:Vec<TransferRow>,source:str,group:str) {
+    let rows:Vec<SourceRecord> = []
+    let index = Map.new<str,u64>()
+    let selected = ""
+    let first = list.len()
+    let section = group.clone()
+    for raw in source.split("\n") {
+        let line = raw.trim()
+        if line.starts_with("[") && line.ends_with("]") {
+            section = line[1..line.len()-1].clone()
+            continue
+        }
+        if line.starts_with(";") || line.starts_with("#") {continue}
+        let cut = line.find("=") ?? {continue}
+        let parts = std.text.split(line[0..cut].clone().replace("\\","/"),"/")
+        let key = std.text.ascii_lower_str(parts[parts.len()-1].trim())
+        if key == "selectedidentity" {selected = unquote_ts(line[cut+1..line.len()]);continue}
+        let prefix = if parts.len() > 1 {parts[parts.len()-2].clone()} else {section.clone()}
+        let path = if parts.len() > 1 {"$section/${line[0..cut-parts[parts.len()-1].len()]}"} else {section.clone()}
+        if !index.contains(path) {
+            if rows.len() >= 1024 {break}
+            index.insert(path.clone(),rows.len())
+            rows.push(SourceRecord {group:prefix.clone()})
+        }
+        let i = index.get(path) ?? {continue}
+        rows[i].fields.insert(key,unquote_ts(line[cut+1..line.len()]))
+    }
+    for r in rows {add_source(mut list,r)}
+    if !selected.is_empty() {
+        for j in first..list.len() {
+            if list[j].kind == "Identity" && list[j].name == selected {list[j].primary = true}
+        }
+    }
+}
+
+priv fn ts_decode(value:str) -> str {
+    value.replace("&quot;","\"").replace("&apos;","'").replace("&lt;","<").replace("&gt;",">").replace("&amp;","&")
+}
+// Only inspect bookmark data, without expanding XML entities or loading
+// external resources. Nested folder names become one visible path.
+priv fn ts_xml(mut list:Vec<TransferRow>,text:str) {
+    let folders:Vec<str> = []
+    let r = SourceRecord {}
+    let active = ""
+    for part in text.split("<") {
+        let end = part.find(">") ?? {continue}
+        let tag = part[0..end].trim().clone()
+        let cut = tag.find(" ") ?? tag.len()
+        let name = std.text.ascii_lower_str(tag[0..cut].clone()).replace("/","")
+        if name == "bookmarkfolder" {name = "folder"}
+        let folder = name == "folder"
+        let record = name == "bookmark" || name == "identity" || name == "contact" || name == "whisper"
+        if tag.starts_with("/") {
+            if folder && !folders.is_empty() {let _ = folders.try_remove(folders.len()-1)}
+            if record && name == active {add_source(mut list,r);active = ""}
+            continue
+        }
+        let body = ts_decode(part[end+1..part.len()].trim())
+        if !active.is_empty() {if !body.is_empty() {r.fields.insert(name,body)};continue}
+        if !record && !folder {
+            if name == "name" && !folders.is_empty() {folders[folders.len()-1] = body}
+            continue
+        }
+        r = SourceRecord {}
+        let attrs = std.text.split(tag[cut..tag.len()].clone().replace("'","\""),"\"")
+        let j = 1u64
+        while j < attrs.len() {
+            let k = std.text.ascii_lower_str(attrs[j-1].replace("=","").trim())
+            r.fields.insert(k,ts_decode(attrs[j]))
+            j += 2
+        }
+        if folder {
+            if !tag.ends_with("/") && folders.len() < 32 {folders.push(ts_field(r,["name","label"]))}
+        } else {
+            if !folders.is_empty() {r.fields.insert("folder",std.text.join(folders," / "))}
+            if tag.ends_with("/") {add_source(mut list,r)} else {active = name}
+        }
+    }
+}

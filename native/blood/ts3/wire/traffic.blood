@@ -1,0 +1,93 @@
+namespace wire
+
+// UDP datagram bytes on this socket only. File transfers use another
+// connection. No extra probes or timer when the panel is closed.
+pub struct Traffic {
+    pub publishing: bool = false, pub heard: bool = false,
+    pub due: u64 = 0, pub received: u64 = 0, pub sent: u64 = 0,
+    pub ping: u64 = 0, pub elapsed: u64 = 0, priv start: u64 = 0,
+    pub voice: u64 = 0, pub lost: u64 = 0,
+    priv streams: [Sequence;2] = [Sequence {},Sequence {}]
+}
+
+// The server assigns consecutive outer packet IDs independently to
+// Voice and VoiceWhisper. Count each verified datagram once, after the
+// media replay window. Inner IDs belong to individual talkers.
+priv struct Sequence {
+    first: u64 = 0, prior: u64 = 0, next: u64 = 0,
+    previous: u64 = 0, pending: u64 = 0, missing: u64 = 0, received: u64 = 0
+}
+priv fn observe(mut s: Sequence,id: u64) {
+    if s.next == 0 {s.prior = id;s.first = id;s.next = id}
+    if id >= s.next {
+        s.missing += id-s.next
+        s.next = id+1
+    } else if id >= s.first && s.missing > 0 {s.missing -= 1}
+    else if id >= s.prior && id < s.first && s.pending > 0 {s.pending -= 1;s.previous += 1;return}
+    s.received += 1
+}
+
+// Defer holes at the end of a reporting interval so a packet arriving
+// just after a sample boundary does not count as lost.
+priv fn settle_stream(mut s: Sequence,mut received: u64,mut lost: u64) {
+    received += s.previous
+    s.previous = s.received
+    lost += s.pending
+    s.prior = s.first
+    s.first = s.next
+    s.pending = s.missing
+    s.missing = 0
+    s.received = 0
+}
+
+pub fn watch(mut c: Connection,on: bool,t: u64) {
+    // Keep counting during ordinary network work. Only an open panel
+    // can add a reporting deadline or send data to the client.
+    if c.core.watch.due == 0 && t != 0 {c.core.watch = Traffic {due:t+2*SECOND,start:t}}
+    c.core.watch.publishing = on
+}
+
+pub fn report_due(c: Connection,t: u64) -> bool {
+    c.core.watch.due != 0 && t >= c.core.watch.due
+}
+
+// When the panel is closed we sample at the next normal network wake.
+// Keep the original cadence so late wakes do not accumulate drift.
+priv fn next_sample(due: u64,t: u64) -> u64 {
+    let period = 2*SECOND
+    due+((t-due)/period+1)*period
+}
+
+pub fn traffic(mut c: Connection,t: u64) -> Traffic {
+    let due = next_sample(c.core.watch.due,t)
+    let v = std.mem.replace(mut c.core.watch,Traffic {due,start:t})
+    if c.core.sample > v.start {v.ping = c.core.latency_ns}
+    v.elapsed = t-v.start
+    c.core.watch.publishing = v.publishing
+    for s in mut v.streams {
+        if s.received > 0 {v.heard = true}
+        settle_stream(mut s,mut v.voice,mut v.lost)
+    }
+    c.core.watch.streams = v.streams.clone()
+    v
+}
+
+test "voice counters exclude history, recover cross-interval reordering and see long gaps" {
+    let s = Sequence {}
+    let received = 0u64
+    let lost = 0u64
+    for n in [65534u64,65536,65538,65537] {observe(mut s,n)}
+    settle_stream(mut s,mut received,mut lost)
+    assert received == 0 && lost == 0
+    observe(mut s,65535)
+    observe(mut s,65589)
+    settle_stream(mut s,mut received,mut lost)
+    assert received == 5 && lost == 0
+    settle_stream(mut s,mut received,mut lost)
+    assert received == 6 && lost == 50
+}
+
+test "late network wakes keep the two second cadence without catch-up timers" {
+    assert next_sample(2*SECOND,2*SECOND+50000000) == 4*SECOND
+    assert next_sample(2*SECOND,9*SECOND) == 10*SECOND
+}

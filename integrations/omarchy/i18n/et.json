@@ -1,0 +1,24 @@
+{
+  "start": "Käivita Bloody TS",
+  "offline": "Ühendamata",
+  "online": "Ühendatud",
+  "desktopMic": "Töölaua mikrofon on sees",
+  "micWarning": "Mikrofon sulgub vähem kui 10 sekundi pärast. Lase lahti ja vajuta uuesti.",
+  "micClosed": "Mikrofon sulgus. Rääkimiseks vajuta uuesti.",
+  "micOff": "Mikker väljas",
+  "soundOff": "Heli väljas",
+  "mic": "Mikrofon",
+  "sound": "Heli",
+  "talking": "Räägib",
+  "away": "Eemal",
+  "back": "Tagasi",
+  "volume": "Helitugevus",
+  "open": "Ava",
+  "leave": "Katkesta ühendus",
+  "recent": "Järjehoidjad",
+  "empty": "Siit ühendamiseks salvesta Bloody TS-is järjehoidja.",
+  "unread": {
+    "one": "%1 lugemata sõnum",
+    "other": "%1 lugemata sõnumit"
+  }
+}

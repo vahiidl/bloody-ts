@@ -1,0 +1,52 @@
+namespace sonora
+test "inline styling preserves visible text, labels and literal code" {
+    let p = rich_fixture("[b]Hey [i]🚀[/i][/b] [u]go[/u] [s]back[/s] [color=#112233]A[/color] [code][b]hi[/b][/code]")
+    assert p.body == "Hey 🚀 go back A [b]hi[/b]" && p.spans.len() == 6
+    assert p.spans[0].start == 4 && p.spans[0].end == 8
+    assert p.spans[4].color == 0x112233
+    let label = rich_fixture("[B][url=https://abc.test/]Read more[/url][/B]")
+    assert label.body == "Read more" && label.spans.len() == 2 && label.spans[0].url == "https://abc.test/"
+    for value in ["[b][i]bad[/b][/i]","[b]unclosed","[url=file:///etc]bad[/url]","[color=bad]text[/color]","[img]a[/img]","[i]".repeat(100)] {
+        let invalid = rich_fixture(value)
+        assert invalid.body == value && invalid.spans.is_empty()
+    }
+}
+test "inline formatting expands once on the wire and leaves failure recovery untouched" {
+    provide {Unicode} {
+        let a = message_fixture()?
+        assert format_send("https://a.test/*x*") == "https://a.test/*x*"
+        let body = "**bold** *hi* ~~old~~ `**code**`"
+        edit_chat(mut a.chat,body,false)
+        send_chat(mut a.chat,10,false)
+        let q = std.json.decode<Send>(a.chat.outbound)?
+        assert q.body == "[b]bold[/b] [i]hi[/i] [s]old[/s] [code]**code**[/code]"
+        assert a.chat.pending.body == body && a.chat.posts[3].body == "bold hi old **code**"
+        fail_request(mut a.chat,"Denied",false)
+        let failed = a.chat.failures.get(chat_scope(a.chat))?
+        assert failed.body == body
+        let b = message_fixture()?
+        edit_chat(mut b.chat,"**x**".repeat(140),false)
+        send_chat(mut b.chat,11,false)
+        assert b.chat.outbound.is_empty() && b.chat.drafts.len() == 1 && b.chat.status.contains("1024")
+    }
+}
+test "selection keeps coloured links readable and preserves bitmap emoji" {
+    let c = Canvas {width:3,height:1,pixels:[0,0,0]}
+    let b = area(0,0,3,1)
+    c.ranges.push(b)
+    let run = Run {dots:[
+        Dot {x:0,y:0,alpha:255,rgb:c.theme.selection | TEXT_INK},
+        Dot {x:1,y:0,alpha:255,rgb:c.theme.raised | CODE_FILL},
+        Dot {x:2,y:0,alpha:255,rgb:0xff0099}
+    ]}
+    draw_run_in(mut c,0,0,b,c.theme.ink,run)
+    assert c.pixels[0] == blend(0,c.theme.on_selection,255)
+    assert c.pixels[1] == blend(0,c.theme.selection,255)
+    assert c.pixels[2] == blend(0,0xff0099,255)
+}
+
+test "descriptions and divider channels show their wording only" {
+    assert without_markup("The [color=green]Default Channel[/color] is [b]here[/b]") == "The Default Channel is here"
+    assert without_markup("[muted] a [b]b") == "[muted] a [b]b"
+    assert clean_name("[cspacer]  Entrance [muted]") == "Entrance [muted]" && clean_name("[cspacer1]") == "[cspacer1]" && clean_name("Games") == "Games"
+}

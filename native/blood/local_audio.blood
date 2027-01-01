@@ -1,0 +1,131 @@
+namespace sonora
+
+// Meter samples stay local. Playback is opened only for an explicit test.
+// A live helper stream supplies its own meter instead of duplicating capture.
+struct LocalAudio {
+    device:str = "", ready: bool = false, input: u64 = 0, output: u64 = 0, next: u64 = 0
+}
+
+priv fn local_devices(input: bool,name: str,mut labels: Vec<str>) -> u32 needs {Chime,std.Unsafe} {
+    labels.clear()
+    let count = 0i32
+    let ids = if input {Chime.inputs(mut count)} else {Chime.outputs(mut count)}
+    if ids == 0 {return 0}
+    defer Chime.free(ids)
+    let selected = 0u32
+    for i in 0i32..count {
+        let id = std.ffi.Ptr.from_raw<u32>(ids+i.to_u64()*4).read()
+        let label = bus_text(Chime.name(id))
+        if label.is_empty() {continue}
+        if selected == 0 && name.is_empty() {selected = if input {0xfffffffe} else {0xffffffff}}
+        if selected == 0 && name == label {selected = id}
+        labels.push(move label)
+    }
+    selected
+}
+
+priv fn stop_monitor(mut m: LocalAudio) needs {Chime} {
+    if m.input != 0 {Chime.destroy(m.input)}
+    if m.output != 0 {Chime.destroy(m.output)}
+    m.input = 0;m.output = 0;m.next = 0
+}
+priv fn close_local(mut m: LocalAudio) needs {Chime} {
+    stop_monitor(mut m)
+    if m.ready {Chime.quit(0x10)}
+    m.ready = false
+}
+
+// Use the activation gate’s quadratic RMS scale for variable-size SDL blocks.
+priv fn local_level(energy:i64,count:i64) -> u8 {
+    if count <= 0 {return 0}
+    let level = 0i64
+    while level < 100 {
+        let rms = (level+1)*(level+1)*3
+        if energy < rms*rms*count {break}
+        level += 1
+    }
+    level.to_u8()
+}
+priv fn monitor_pcm(mut m: LocalAudio,mut v: VoicePanel,t: u64) -> bool needs {Chime} {
+    if t < m.next {return true}
+    m.next = t+20000000
+    let pcm = [0i16;1920]
+    let n = Chime.capture_pcm(m.input,mut pcm,3840)
+    if n < 0 {return false}
+    if n == 0 {return true}
+    let energy = 0i64
+    for i in 0..(n/2).to_u64() {
+        let x = std.num.clamp(pcm[i].to_i32()*v.prefs.input_gain.to_i32()/100,-32768,32767)
+        energy += pcm[i].to_i64()*pcm[i].to_i64()
+        pcm[i] = std.num.clamp(x*v.prefs.output_gain.to_i32()/100,-32768,32767).to_i16()
+    }
+    v.level = local_level(energy*v.prefs.input_gain.to_i64()*v.prefs.input_gain.to_i64()/10000,(n/2).to_i64())
+    if Chime.queued(m.input) > 48000 {let _ = Chime.clear(m.input)}
+    if m.output == 0 {return true}
+    if Chime.queued(m.output) > 11520 {let _ = Chime.clear(m.output)}
+    Chime.put(m.output,pcm,n)
+}
+
+priv fn meter_visible(a:App) -> bool {
+    a.guard.mode == "voice" && !a.guard.suspend_meter && a.focused && !a.privacy && a.alerts.page.is_empty() && a.audio.peer.is_empty() &&
+        !a.audio.board.page && !a.audio.recorder.page && !a.audio.whisper.page
+}
+priv fn local_audio(mut m: LocalAudio,mut a: App,t: u64) -> bool needs {Chime,std.Unsafe} {
+    let v = meter_visible(a)
+    let offline = a.audio.room == 0
+    let local = v && if offline {!a.chat.connected && !a.chat.connecting && a.deck.listening.is_empty()}
+                     else {!a.audio.testing && !(a.audio.mic && (a.audio.held || a.audio.prefs.activation))}
+    if !local {
+        if m.ready {close_local(mut m)}
+        if a.audio.measuring {a.audio.level = 0}
+        a.audio.measuring = false
+        a.audio.meter_failed = false
+        if offline && a.audio.monitor {
+            a.audio.monitor = false;a.audio.testing = false;a.audio.confirmed = false
+            a.audio.level = 0;a.audio.sound = false
+        }
+        return false
+    }
+    let loopback = offline && a.audio.testing
+    let refresh = a.audio.refresh_devices || m.device != a.audio.prefs.input ||
+        (m.output != 0) != loopback || (!a.audio.meter_failed && m.input == 0)
+    if refresh {
+        stop_monitor(mut m)
+        a.audio.refresh_devices = false
+        m.device = a.audio.prefs.input.clone()
+        if !m.ready {m.ready = Chime.init(0x10)}
+        let names:Vec<str> = []
+        let mic = if m.ready {local_devices(true,m.device,mut names)} else {0u32}
+        if offline {
+            a.audio.monitor = true
+            a.audio.inputs = move names
+            a.audio.auto_input = if m.ready {bus_text(Chime.name(0xfffffffe))} else {""}
+            a.audio.auto_output = if m.ready {bus_text(Chime.name(0xffffffff))} else {""}
+            let speaker = if m.ready {local_devices(false,a.audio.prefs.output,mut a.audio.outputs)} else {0u32}
+            a.audio.sound = mic != 0 && speaker != 0
+            a.audio.error = if speaker == 0 {"Check speakers"} else {""}
+            if loopback && speaker != 0 {m.output = Chime.open(speaker,[0x8010i32,1,48000],0,0)}
+            a.audio.confirmed = loopback && m.output != 0 && Chime.resume(m.output)
+        }
+        if mic != 0 {m.input = Chime.open(mic,[0x8010i32,1,48000],0,0)}
+        a.audio.measuring = m.input != 0 && Chime.resume(m.input)
+        a.audio.meter_failed = !a.audio.measuring
+        if !a.audio.measuring || (loopback && !a.audio.confirmed) {
+            stop_monitor(mut m)
+            a.audio.measuring = false
+            if loopback {mic_test(mut a.audio,false);a.audio.error = "Check audio devices"}
+            return true
+        }
+    }
+    if m.input == 0 {return false}
+    let old = a.audio.level
+    if !monitor_pcm(mut m,mut a.audio,t) {
+        stop_monitor(mut m)
+        if loopback {mic_test(mut a.audio,false)}
+        a.audio.measuring = false
+        a.audio.meter_failed = true
+        a.audio.level = 0
+        return true
+    }
+    refresh || old != a.audio.level
+}

@@ -1,0 +1,40 @@
+namespace wire
+
+test "voice headers and channel policy" {
+    provide { Native } {
+        assert Native.init()
+        let r = Core {status:.Secure,cid:290,keys:Keys {iv:std.bytes.Bytes.zeroed(64),mac:bytes("ABCDEFGH")}}
+        let data = [0u8,0,4,91,92]
+        assert outgoing(r,0,data) is .None
+        r.media.enabled = true
+        r.media.encrypted = false
+        let p = outgoing(r,1,data) ?? { assert false; return }
+        assert p.len() == 18 && std.bytes.common_prefix_len(p,"ABCDEFGH") == 8
+        assert p.byte(10) == 1 && p.byte(11) == 34 && p.byte(12) == 129 && p.byte(17) == 92
+        let d = [65u8,66,67,68,69,70,71,72,0,8,128,0,12,0,23,4,83,84]
+        r.media.encrypted = true
+        incoming(mut r,d)
+        assert r.media.inbox.is_empty() && r.media.next[0] == 0
+        let enc = outgoing(r,0,data) ?? { assert false; return }
+        assert enc.len() == 18 && enc.byte(12) == 0 && std.bytes.common_prefix_len(enc,"ABCDEFGH") < 8
+        let key = material(r.keys.iv,false,0,8,false) ?? { assert false; return }
+        d[10] = 0
+        let tag = [0u8;8]
+        let cipher = [0u8;7]
+        assert Native.eax(true,key,d[8..11],d[11..],mut cipher,mut tag)
+        let packet = bytes(tag)
+        packet.push_bytes(d[8..11])
+        packet.push_bytes(cipher)
+        incoming(mut r,packet)
+        incoming(mut r,packet)
+        assert r.media.inbox.len() == 1 && r.media.inbox[0].payload.byte(1) == 12
+        r.media.encrypted = false
+        d[10] = 129
+        d[0] = 0
+        incoming(mut r,d)
+        assert r.media.inbox.len() == 1
+        d[0] = 65
+        incoming(mut r,d)
+        assert r.media.inbox.len() == 2 && r.media.inbox[1].kind == 1
+    }
+}

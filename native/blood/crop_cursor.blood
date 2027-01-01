@@ -1,0 +1,63 @@
+namespace sonora
+
+priv fn on_crop(a:App,x:i32,y:i32) -> bool {
+    for h in a.home.hits {
+        if h.slot == CROP {
+            let b = h.box
+            return area(b.x+(b.w-b.h)/2,b.y,b.h,b.h).has(x,y)
+        }
+    }
+    false
+}
+
+// SDL's pointing hand does not have a closed variant. Use monochrome
+// masks with a common hotspot so the grip stays still on mouse down.
+priv fn crop_hand(closed:bool) -> u64 needs {Native} {
+    let rows = if closed {[
+        "                ",
+        "                ",
+        "                ",
+        "     ######     ",
+        "   ##++#++###   ",
+        "  #++#+#++#++#  ",
+        "  #++#+#++#+# # ",
+        " ##++#++++++#+# ",
+        "#++#++++++++++# ",
+        "#+++++++++++++# ",
+        " #+++++++++++#  ",
+        "  #++++++++++#  ",
+        "   #++++++++#   ",
+        "    #+++++++#   ",
+        "    #+++++++#   ",
+        "    #########   "
+    ]} else {[
+        "      ##        ",
+        "   ###++###     ",
+        "  #++#++#++#    ",
+        "  #++#++#++# ## ",
+        "  #++#++#++##+# ",
+        "   #+#++#++#++# ",
+        "   #+++++++++#  ",
+        "## #+++++++++#  ",
+        "#+##+++++++++#  ",
+        "#++++++++++++#  ",
+        " #+++++++++++#  ",
+        "  #++++++++++#  ",
+        "   #++++++++#   ",
+        "    #+++++++#   ",
+        "    #+++++++#   ",
+        "    #########   "
+    ]}
+    let data = [0u8;32]
+    let mask = [0u8;32]
+    for i in 0..16 {
+        for x in 0..16 {
+            let bit = 128u8 >> (x%8).to_u8()
+            let n = 2*i+x/8
+            let cell = rows[i].byte(x)
+            if cell != 32 {mask[n] |= bit}
+            if cell == 35 {data[n] |= bit}
+        }
+    }
+    Native.cursor_mask(data,mask,16,16,7,7)
+}

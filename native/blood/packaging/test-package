@@ -1,0 +1,63 @@
+#!/bin/bash
+# Inside an empty test container only. Mount the package output at /packages.
+set -euo pipefail
+[[ -f /run/.containerenv || -f /.dockerenv ]] && [[ $(ls /sys/class/net) == lo ]] || exit 2
+cd /packages
+sha256sum --quiet -c SHA256SUMS
+cmd=(bloody-ts)
+case ${1-} in
+    deb) dpkg -i ./*.deb ;;
+    rpm) rpm -i ./*.rpm ;;
+    arch)
+        useradd -m tester
+        home=$(getent passwd tester | cut -d: -f6)
+        cp PKGBUILD ./*-arch.tar.gz "$home/"
+        su - tester -c 'makepkg --noconfirm'
+        pacman --noconfirm -U "$home"/*.pkg.tar.zst ;;
+    appimage)
+        cmd=(/packages/*.AppImage --appimage-extract-and-run)
+        ;;
+    *) exit 2 ;;
+esac
+export HOME=/test-home DISPLAY=:93 SDL_VIDEO_DRIVER=x11 SDL_AUDIO_DRIVER=dummy GSETTINGS_BACKEND=keyfile
+mkdir "$HOME"
+cd "$HOME"
+if [[ $1 == appimage ]]; then
+    "${cmd[0]}" --appimage-extract >/dev/null
+    root=$HOME/squashfs-root
+else
+    root=
+fi
+app=$root/usr/lib/bloody-ts
+if [[ $1 == appimage ]]; then
+    test ! -e "$app/omarchy-bar"
+else
+    grep -q 'program: "/usr/bin/bloody-ts"' "$app/omarchy/Voice.qml"
+fi
+for f in "$app"/bloody-ts{,-helper}; do
+    ldd -r "$f" >links 2>&1
+    if grep -E 'not found|undefined symbol' links; then exit 1; fi
+done
+test -s "$root/usr/share/applications/bloody-ts.desktop"
+test -s "$root/usr/share/icons/hicolor/scalable/apps/bloody-ts.svg"
+test -s "$app/licences/Blood/THIRD-PARTY-NOTICES.md"
+test -s "$app/licences/packages.txt"
+SDL_VIDEO_DRIVER=dummy "${cmd[@]}" --snapshot "$HOME/home.rgb"
+[[ $(stat -c %s home.rgb) == 2557440 ]]
+Xvfb :93 -nolisten tcp -screen 0 1280x800x24 &
+display=$!
+trap 'kill "$display" 2>/dev/null || :' EXIT
+for i in {1..100}; do if xwininfo -root >/dev/null 2>&1; then break; fi; sleep .1; done
+"${cmd[@]}" &
+pid=$!
+trap 'kill "$pid" 2>/dev/null || :; wait "$pid" 2>/dev/null || :; kill "$display" 2>/dev/null || :' EXIT
+for i in {1..150}; do
+    kill -0 "$pid"
+    if xwininfo -root -tree | grep '"Bloody TS"'; then
+        xwininfo -name 'Bloody TS' | grep 'IsViewable'
+        echo "PASS $1 window"
+        exit 0
+    fi
+    sleep .1
+done
+exit 1

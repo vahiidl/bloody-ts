@@ -1,0 +1,45 @@
+namespace sonora
+test "server welcome keeps log-only content out of the dialog and binds external approval to the URL" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        let e = Notice {session:a.chat.session,event:"connected",server:"Game",greeting:"Welcome",host_mode:"1",host_message:"Log only",banner:"https://example.invalid/header.png"}
+        server_greeting(mut a.chat,e)
+        assert a.chat.greeting.text == "Welcome" && a.chat.posts[a.chat.posts.len()-1].body.contains("Log only")
+        show_greeting(mut a)
+        assert !a.banner.waiting && !banner_allowed(a)
+        let key = banner_key(a.chat)
+        e.banner = "https://example.invalid/new.png"
+        e.host_mode = "3"
+        e.host_message = "Maintenance"
+        server_greeting(mut a.chat,e)
+        assert a.chat.greeting.text.contains("Maintenance") && banner_key(a.chat) != key
+        assert a.chat.posts[a.chat.posts.len()-1].body == "Welcome"
+        show_greeting(mut a)
+        assert a.chat.greeting.leave && a.chat.greeting.due
+        e.host_mode = "0"
+        e.banner = "file:///test"
+        server_greeting(mut a.chat,e)
+        assert !a.chat.greeting.due && a.chat.greeting.banner.is_empty() && a.chat.greeting.text == "Welcome"
+    }
+}
+
+test "the welcome opens beside the chat, never over it, and remembers one banner decision" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        a.width = 1280
+        a.chat.saved = [Saved {address:a.chat.address.clone(),name:"Riley",pin:a.chat.pin.clone()}]
+        a.chat.greeting = Greeting {text:"Hello",banner:"https://example.invalid:8080/a.png",due:true}
+        let before = a.guard.mode.clone()
+        reveal_greeting(mut a)
+        assert a.guard.mode == before && !a.chat.greeting.due && show_channel(a) && welcoming(a,inspected_room(a))
+        toggle_banner(mut a)
+        assert banner_allowed(a) && a.chat.save_due
+        a.chat.greeting.banner = "https://other.invalid/b.png"
+        assert !banner_allowed(a)
+        dismiss_channel(mut a)
+        a.chat.greeting.due = true
+        reveal_greeting(mut a)
+        assert !show_channel(a) && !a.chat.greeting.due
+        assert link_host("http://a.example:80/x?y") == "a.example" && link_host("https://b.example") == "b.example"
+    }
+}

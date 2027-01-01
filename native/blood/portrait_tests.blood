@@ -1,0 +1,51 @@
+namespace sonora
+test "crop stays on the chosen side and the circular preview survives PNG encoding" {
+    provide {std.Unsafe,Native,JPEG} {
+        let src = Image {w:2,h:1,pixels:[255,0,0,255,0,0,255,255]}
+        let red = crop_picture(src,PortraitEdit {x:0})
+        let blue = crop_picture(src,PortraitEdit {x:100})
+        let center = 4u64*(40*80+40)
+        assert red.pixels[center] == 255 && blue.pixels[center] == 0
+        assert blue.pixels[2] == 0 && blue.pixels[3] == 0 && blue.pixels[center+3] == 255
+        let png = picture_png(blue)
+        assert png.len() < 32768 && !png.is_empty()
+        let decoded = decoded_image(png,80) ?? {assert false;return}
+        assert decoded.w == 80 && decoded.h == 80 && decoded.pixels[center+2] == 255
+    }
+}
+test "picture responses stay on this helper and permission denial cannot publish a flag" {
+    let pic = Pictures {session:9,edit:PortraitEdit {session:9,data:"bytes"}}
+    portrait_request(mut pic,"avatar",10)
+    let reply = FileReply {session:8,id:pic.id,kind:"avatar",error:"Not allowed",address:"",key:"",size:0,port:0,room:0,entries:[],remote:0}
+    portrait_result(mut pic,reply)
+    assert pic.waiting
+    reply.session = 9
+    portrait_result(mut pic,reply)
+    assert !pic.waiting && pic.edit.error.contains("refused") && pic.plan.is_empty() && pic.edit.data.is_empty()
+    portrait_request(mut pic,"remove_avatar",0)
+    reply.kind = "remove_avatar"
+    reply.id = pic.id
+    reply.error = ""
+    portrait_result(mut pic,reply)
+    assert pic.waiting && pic.edit.pending == "publish_avatar" && pic.edit.digest.is_empty()
+}
+test "picture drag tracks the visible crop and slider clamps at both ends" {
+    let v = PortraitEdit {ready:true,width:400,height:200}
+    let b = area(0,0,400,200)
+    portrait_drag(mut v,b,CROP,90,100,true)
+    portrait_drag(mut v,b,CROP,140,130,false)
+    assert v.x == 25 && v.y == 50
+    portrait_drag(mut v,b,CROP+1,500,0,true)
+    assert v.zoom == 400
+    portrait_drag(mut v,b,CROP+1,0,0,false)
+    assert v.zoom == 100
+}
+test "Reset recentres and unzooms the preview without submitting" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        a.pictures.edit = PortraitEdit {session:a.chat.session,ready:true,x:15,y:60,zoom:330}
+        portrait_action(mut a,CROP+2)
+        assert a.pictures.edit.x == 50 && a.pictures.edit.y == 50
+        assert a.pictures.edit.zoom == 100 && a.pictures.edit.work == "crop"
+    }
+}

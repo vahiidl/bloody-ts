@@ -1,0 +1,76 @@
+namespace sonora
+
+// Resolve references only inside a single installation. Use the TS3
+// default only for bookmarks with no explicit choice. Last used is a
+// separate connection preference and can refer to an unrelated server.
+priv fn ts_arrange(mut dest:Vec<TransferRow>,mut items:Vec<TransferRow>,source:u64) -> bool {
+    let folders = Map.new<str,u64>()
+    let siblings = Map.new<str,u64>()
+    let primary = ""
+    let identities = Map.new<str,u64>()
+    let duplicates = Set.new<u64>()
+    let defaults = 0u64
+    for i in 0..items.len() {
+        let r = items[i]
+        if r.kind == "Folder" {folders.insert(r.ref.clone(),i)}
+        if r.kind == "Bookmark" || r.kind == "Folder" {siblings.insert(r.ref.clone(),i)}
+        if r.kind == "Identity" {
+            // Old settings can remain next to the migrated database.
+            if identities.lookup(r.name) is .Some(j) && items[j].value == r.value {
+                let _ = duplicates.insert(i)
+                let other = r.clone()
+                if items[j].nickname.is_empty() {items[j].nickname = other.nickname}
+                if !items[j].primary && other.primary {
+                    items[j].primary = true
+                    defaults += 1
+                    primary = other.name
+                }
+                continue
+            }
+            identities.insert(r.name.clone(),i)
+            if r.primary {defaults += 1;primary = r.name.clone()}
+        }
+    }
+    let complete = true
+    let used = Set.new<u64>()
+    // SortOrder is the previous sibling's UUID. A broken chain must not
+    // cause otherwise usable servers to disappear.
+    for i in 0..items.len() {
+        let chain:Vec<u64> = []
+        let next = i
+        while used.insert(next) {
+            chain.push(next)
+            if items[next].after.is_empty() {break}
+            let prior = siblings.get(items[next].after) ?? {break}
+            if items[prior].parent != items[next].parent {break}
+            next = prior
+        }
+        chain.reverse()
+        for j in chain {
+            let r = items[j].clone()
+            if r.kind == "Folder" || duplicates.contains(j) {continue}
+            if dest.len() >= 500 {return false}
+            if r.kind == "Bookmark" {
+                if r.owner.is_empty() && defaults == 1 {r.owner = primary.clone()}
+                if identities.contains(r.owner) {r.identity_label = r.owner.clone()}
+                let path:Vec<str> = []
+                let parent = r.parent.clone()
+                let visited = Set.new<u64>()
+                while !parent.is_empty() {
+                    let k = folders.get(parent) ?? {complete = false;break}
+                    if !visited.insert(k) {complete = false;break}
+                    path.push(items[k].name.clone())
+                    parent = items[k].parent.clone()
+                }
+                if !path.is_empty() {
+                    path.reverse()
+                    let label = std.text.join(path," / ")
+                    if valid(label) {r.folder = label} else {complete = false}
+                }
+            }
+            r.source = source
+            dest.push(move r)
+        }
+    }
+    complete
+}

@@ -1,0 +1,24 @@
+namespace voice
+// Only the playback device receives this buffer. The microphone, echo
+// reference and recorder continue to see the actual mixed frame.
+pub fn comfort(mut v:Session,on:bool,level:u8) {v.comfort = if on && level <= 100 {level} else {0}}
+priv fn silent_frame(pcm:[i16]) -> bool {
+    for sample in pcm {if sample < -3 || sample > 3 {return false}}
+    true
+}
+priv fn comfort_samples(mut seed:u64, mut pcm:[i16],server:u8,volume:u8,level:u8) {
+    for i in 0..pcm.len() {
+        seed = (seed*48271)%2147483647
+        pcm[i] = (((seed%61).to_i32()-30)*server.to_i32()*volume.to_i32()*level.to_i32()/500000).to_i16()
+    }
+}
+test "comfort noise stays low and respects output gain" {
+    let pcm = [0i16;960]
+    let seed = 7u64
+    assert silent_frame(pcm)
+    comfort_samples(mut seed,mut pcm,100,100,50)
+    assert !silent_frame(pcm)
+    for n in pcm {assert n >= -30 && n <= 30}
+    comfort_samples(mut seed,mut pcm,100,0,50)
+    assert silent_frame(pcm)
+}

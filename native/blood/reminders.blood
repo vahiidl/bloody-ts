@@ -1,0 +1,179 @@
+namespace sonora
+
+// Global to the window. The full message is only retained by an explicit
+// Save or the user's history policy. A reminder keeps a short excerpt.
+@derive(std.Json) struct Reminder {
+    opened: bool = false, key: str = "", item: Kept = Kept {}, due: u64 = 0, fired: bool = false,
+    history: u64 = 0
+}
+struct Reminders {
+    undo: str = "", prior: u64 = 0, shifted: u64 = 0,
+    rows: Vec<Reminder> = [], deadline: u64 = 0,
+    draft: Reminder = Reminder {}, change: str = "", text: str = "", error: str = "",
+    from_bell: bool = false, open: str = "", arriving: u64 = 0, broken: bool = false
+}
+priv fn reminder_path(a: App) -> str {
+    let path = local_path(a)
+    if path.is_empty() {return ""}
+    "$path.reminders"
+}
+priv fn reminder_id(item: Kept) -> str {
+    std.enc.hex_str(std.crypto.sha256(std.json.encode(item)))
+}
+priv fn reminder_for(p: Post,item: Kept) -> Reminder {
+    let copy = item.clone()
+    if copy.body.len() > 160 {
+        let n = 0u64
+        while n < 160 {n = std.text.next_grapheme(copy.body,n)}
+        copy.body = "${copy.body[..n]}…"
+    }
+    Reminder {item:copy,key:reminder_id(item),history:p.history_id}
+}
+priv fn reminder_index(r: Reminders,key: str) -> Option<u64> {
+    for i in 0..r.rows.len() {if r.rows[i].key == key {return .Some(i)}}
+    .None
+}
+priv fn post_reminder(a: App,p: Post) -> Option<u64> {
+    for i in 0..a.deck.reminders.rows.len() {
+        let r: view Reminder = a.deck.reminders.rows[i]
+        if r.item.at != p.at || r.item.owner != p.owner || r.item.chat != p.chat_id || r.item.sender != p.sender {continue}
+        if kept_post(p) is .Some(k) && reminder_id(k) == r.key {return .Some(i)}
+    }
+    .None
+}
+priv fn reminder_deadline(rows: Vec<Reminder>) -> u64 {
+    for r in rows {if !r.fired {return r.due}}
+    0
+}
+priv fn next_alarm(quiet_at: u64,remind_at: u64) -> u64 {
+    if quiet_at == 0 || (remind_at != 0 && remind_at < quiet_at) {remind_at} else {quiet_at}
+}
+priv fn load_reminders(path: str) -> Reminders needs {std.sys.Fs} {
+    if path.is_empty() || !(std.sys.Fs.exists(path) ?? true) {return Reminders {}}
+    let bytes = std.sys.Fs.read_regular_bounded(path,4194304) ?? {return Reminders {broken:true}}
+    let rows = std.json.decode_bytes<Vec<Reminder>>(bytes) ?? {return Reminders {broken:true}}
+    for r in rows {
+        if r.item.owner.len() < 64 || r.due == 0 || r.due > 9223372036 || r.key.len() != 64 {return Reminders {broken:true}}
+    }
+    let deadline = reminder_deadline(rows)
+    Reminders {rows,deadline}
+}
+priv fn save_reminders(path: str,rows: Vec<Reminder>) -> bool needs {std.sys.Fs,std.os.Libc} {
+    let tmp = "$path.new"
+    if path.is_empty() || !private_store(tmp) {return false}
+    let data = std.json.encode(rows)
+    if data.len() > 4194304 {return false}
+    try {
+        std.sys.Fs.write(tmp,std.bytes.of_str(data))?
+        std.sys.Fs.rename(tmp,path)?
+        true
+    } catch {std.sys.IoError {..} => false}
+}
+priv fn reminder_allowed(a: App,item: Kept) -> bool {
+    let p: view AlertPrefs = a.alerts.prefs
+    if a.privacy || !p.desktop || p.dnd || item.owner.len() < 64 || relationship(a.chat,item.sender) == "blocked" {return false}
+    let pin = item.owner[..64].clone()
+    let room = if item.chat.starts_with("room/") {std.num.parse_u64(item.chat[5..]) ?? 0u64} else {0u64}
+    if paused(p,pin) || paused(p,"$pin/$room") || paused(p,"$pin/${item.chat}") {return false}
+    if item.chat.starts_with("direct/") && relationship(a.chat,item.chat[7..].clone()) == "blocked" {return false}
+    let server = 2u8
+    for rule in p.rules {
+        if rule.pin != pin {continue}
+        if room != 0 && rule.channel == room && rule.mode != 0 {return rule.mode != 3}
+        if rule.channel == 0 {server = rule.mode}
+    }
+    // A personal reminder qualifies in mentions-only mode.
+    server != 3
+}
+priv fn change_reminder(mut a: App,r: Reminder,due: u64) {
+    a.deck.reminders.draft = r.clone()
+    a.deck.reminders.draft.due = due
+    a.deck.reminders.draft.fired = false
+    a.deck.reminders.draft.opened = false
+    a.deck.reminders.change = if due == 0 {"done"} else {"set"}
+}
+priv fn service_reminders(mut a: App,t: u64) -> bool needs {std.sys.Fs,std.os.Libc,Native} {
+    let cmd = std.mem.take(mut a.deck.reminders.change)
+    let draft = std.mem.replace(mut a.deck.reminders.draft,Reminder {})
+    let rows = a.deck.reminders.rows.clone()
+    if cmd == "delete" {rows.clear()}
+    else if cmd == "opened" {
+        if reminder_index(a.deck.reminders,draft.key) is .Some(i) && rows[i].due == draft.due {rows[i].opened = true}
+    } else if !cmd.is_empty() {
+        if reminder_index(a.deck.reminders,draft.key) is .Some(index) {let _ = rows.try_remove(index)}
+        if cmd == "set" {
+            let at = for i in 0..rows.len() {if rows[i].due > draft.due {break i}} else {rows.len()}
+            rows.insert(at,draft) ?? {return false}
+        }
+    }
+    let notify: Vec<u64> = []
+    for i in 0..rows.len() {
+        if rows[i].due > t {break}
+        if !rows[i].fired {rows[i].fired = true;notify.push(i)}
+    }
+    // Commit the delivered state before posting, including a missed
+    // alarm at startup. Dismissed and muted reminders remain in Saved.
+    if (a.deck.reminders.broken && cmd != "delete") || !save_reminders(reminder_path(a),rows) {
+        feedback(mut a,"Could not save reminders. Check local storage.")
+        if a.deck.reminders.deadline <= t {a.deck.reminders.deadline = 0}
+        return true
+    }
+    for i in notify {
+        let r: view Reminder = rows[i]
+        if !reminder_allowed(a,r.item) {continue}
+        let route = AlertTarget {kind:"reminder",target:r.key.clone(),session:r.due,scope:""}
+        let title = if a.alerts.prefs.previews {preview(phrase(a.lang,"Reminder · {author} · {place}",["author",r.item.author.clone(),"place",r.item.place.clone()]))} else {tr(a.lang,"Bloody TS · Reminder")}
+        let body = if a.alerts.prefs.previews {preview(r.item.body)} else {tr(a.lang,"Open conversation")}
+        a.alerts.popups.push(Popup {route,title,body})
+    }
+    a.deck.reminders.broken = false
+    a.deck.reminders.deadline = reminder_deadline(rows)
+    a.deck.reminders.rows = move rows
+    if inbox_active(a) {a.finder.pending = true}
+    if cmd == "set" || cmd == "done" {
+        feedback(mut a,if cmd == "done" {"Reminder cleared"} else {"Reminder set · Inbox"})
+        if a.guard.mode == "find" && a.finder.messages.page == "saved" {
+            a.finder.messages.detail = false
+            reset_page(mut a.finder.messages)
+            a.finder.pending = true
+            a.editor.reset = true
+        }
+    }
+    true
+}
+
+priv fn current_reminder(a: App,route: AlertTarget) -> bool {
+    for row in a.deck.remote.rows {
+        if row.scope == route.target && row.at == route.session {return row.tagged > 0 && !a.privacy}
+    }
+    let i = reminder_index(a.deck.reminders,route.target) ?? {return false}
+    let r: view Reminder = a.deck.reminders.rows[i]
+    r.fired && r.due == route.session && reminder_visible(a,r.item) && !a.privacy
+}
+priv fn reminder_response(mut a: App,route: AlertTarget) needs {Native} {
+    let i = reminder_index(a.deck.reminders,route.target) ?? {request_remote(mut a,route.target,route.scope);return}
+    let r = a.deck.reminders.rows[i].clone()
+    reschedule(mut a,r,route.scope)
+}
+priv fn reschedule(mut a: App,r: Reminder,cmd: str) needs {Native} {
+    let now = quiet_clock()
+    let t = if r.due > now {r.due} else {now}
+    let due = match cmd {
+        "reminder/undo" => {
+            if !can_undo_alarm(a.deck.reminders,r,now) {return}
+            a.deck.reminders.prior
+        },
+        "reminder/ten" => t+600,"reminder/hour" => t+3600,
+        "reminder/tomorrow" => reminder_tomorrow(t),"reminder/done" => 0u64,_ => {return}
+    }
+    a.deck.reminders.undo = if r.due > now && due > r.due {r.key.clone()} else {""}
+    a.deck.reminders.prior = r.due
+    a.deck.reminders.shifted = due
+    change_reminder(mut a,r,due)
+}
+priv fn can_undo_alarm(store: Reminders,r: Reminder,t:u64) -> bool {
+    store.undo == r.key && store.shifted == r.due && store.prior > t
+}
+priv fn reminder_choice(choice: str) -> bool {
+    choice == "reminder/ten" || choice == "reminder/hour" || choice == "reminder/tomorrow" || choice == "reminder/done"
+}

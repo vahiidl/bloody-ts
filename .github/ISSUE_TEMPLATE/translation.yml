@@ -1,0 +1,22 @@
+name: Translation correction
+description: Help improve a translation or report a clipped label.
+body:
+  - type: input
+    id: language
+    attributes:
+      label: Language and region
+    validations:
+      required: true
+  - type: textarea
+    id: current
+    attributes:
+      label: Screen and current wording
+      description: Omit personal details and private chat content.
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Suggested text and why it reads better
+    validations:
+      required: true

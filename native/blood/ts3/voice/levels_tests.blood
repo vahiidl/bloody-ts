@@ -1,0 +1,45 @@
+namespace voice
+
+test "per-speaker gain uses scoped identities before clipping and survives a new burst" {
+    provide { Opus } {
+        let enc = encoder(4)
+        defer Opus.free_encoder(enc)
+        let d = compress(enc,signal()) ?? { assert false; return }
+        let m = Mixer {}
+        defer reset(mut m)
+        m.gains.insert("server:a",0)
+        m.gains.insert("server:b",50)
+        let pcm = [0i16;960]
+        let reference = [0i16;960]
+        let raw = decoder()
+        defer Opus.free_decoder(raw)
+        assert expand(raw,d,mut reference)
+        for id in [2u16,4] {
+            reset(mut m)
+            enqueue(mut m,audio(0,id,d),"server:a")
+            enqueue(mut m,audio(0,id+1,d),"server:b")
+            for _ in 0..3 { mix(mut m,mut pcm) }
+            assert m.speakers[0].talking
+            for i in 0..960 { assert pcm[i].to_i32() == reference[i].to_i32()/2 }
+        }
+    }
+}
+test "spatial delay crosses frames and preserves center gain and local monitoring" {
+    let s = Speaker {id:1,uid:"a",whisper:false,handle:0,next:0,delay:0}
+    let left = [0i32;1920]
+    let pulse = [0i32;960]
+    pulse[950] = 30000
+    spatial_sample(mut s,mut left,pulse,100,Place {x:-100})
+    assert left[1900] > 19000 && left[1901] == 0
+    spatial_sample(mut s,mut left,[0i32;960],100,Place {x:-100})
+    assert left[37] > 5900 && left[36] == 0
+    let center = [0i32;1920]
+    spatial_sample(mut s,mut center,pulse,50,Place {})
+    assert center[1900] == 15000 && center[1901] == 15000
+    let v = Session {testing:true,pending:true}
+    v.local[950] = 30000
+    let stereo = [0i32;1920]
+    render_local(mut v,mut stereo)
+    assert stereo[1900] == 30000 && stereo[1901] == 30000 && !v.pending
+    drop_session(move v)
+}

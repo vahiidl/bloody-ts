@@ -1,0 +1,92 @@
+namespace ts3session
+
+// Volatile events have their own acknowledgements. They never enter the
+// message queue, take a send receipt or synthesize chat as a fallback.
+@derive(Copy) priv struct SignalGate {
+    held: u64 = 0, peer: u16 = 0, ticket: u64 = 0, room: u64 = 0,
+    second: i64 = 0, received: u64 = 0
+}
+@derive(std.Json) priv struct Signal {
+    event: str = "signal", session: u64, id: u64, room: u64 = 0,
+    uid: str = "", author: str = "", body: str = "", error: str = ""
+}
+priv fn signal_ack(mut s: Session,id: u64,ok: bool) {
+    if id == 0 || event_count(s) >= 13 {return}
+    emit(mut s,std.json.encode(Signal {event:"signal_ack",session:generation(s),id,
+        error:if ok {""} else {"Could not send this reaction."}}))
+}
+priv fn signal_content(body: str) -> bool {
+    if body == "t" {return true}
+    if body.len() < 68 || body.len() > 130 || (!body.starts_with("a.") && !body.starts_with("r.")) {return false}
+    for b in body.chars() {
+        if (b < 97 || b > 122) && (b < 48 || b > 57) && b != 95 && b != 46 {return false}
+    }
+    true
+}
+priv fn send_signal(mut s: Session,q: Request) {
+    if !ready(s) || s.active.pending.id != 0 || s.active.held || !s.active.outbox.is_empty() ||
+       !signal_content(q.body) {signal_ack(mut s,q.id,false);return}
+    let peer = 0u16
+    let route = "targetmode=0"
+    if q.room == 0 {
+        peer = recipient(s.active,q) ?? {signal_ack(mut s,q.id,false);return}
+        route = "targetmode=2 target=$peer"
+    } else if q.room != s.active.joined || !q.target.is_empty() {signal_ack(mut s,q.id,false);return}
+    let command = if peer != 0 && q.body == "t" {"clientchatcomposing clid=$peer"}
+        else {"plugincmd name=bloodyts data=1.${q.room}.${q.body} $route"}
+    s.active.signals.held = q.id
+    s.active.signals.room = q.room
+    s.active.signals.peer = peer
+    s.active.signals.ticket = q.ticket
+    queue(mut s,"$command return_code=bt${q.id}")
+}
+priv fn signal_current(mut s: Session) -> bool {
+    let gate = s.active.signals
+    if gate.held == 0 {return true}
+    if gate.room != 0 && gate.room == s.active.joined {return true}
+    if gate.peer != 0 {
+        let i = peer_index(s.active,gate.peer)
+        if i < s.active.peers.len() && s.active.peers[i].ticket == gate.ticket {return true}
+    }
+    s.active.held = false
+    s.active.signals.held = 0
+    signal_ack(mut s,gate.held,false)
+    false
+}
+priv fn incoming_signal(mut s: Session,cmd: Command,at: i64) {
+    if !ready(s) || cmd.rows.len() != 1 || event_count(s) >= 10 || s.active.pending.room != 0 {return}
+    let native = cmd.verb == "notifyclientchatcomposing"
+    let r: view Row = cmd.rows[0]
+    if !native && get(r,"name") != "bloodyts" {return}
+    let id = client(r,if native {"clid"} else {"invokerid"}) ?? {return}
+    let i = peer_index(s.active,id)
+    if i == s.active.peers.len() || id == s.active.clid {return}
+    let peer: view Peer = s.active.peers[i]
+    if peer.hidden || peer.uid == s.active.uid || peer.uid != get(r,if native {"cluid"} else {"invokeruid"}) {return}
+    let room = 0u64
+    let body = "t"
+    if !native {
+        let data = get(r,"data")
+        if data.len() > 160 || !data.starts_with("1.") {return}
+        let tail = data[2..data.len()]
+        let dot = tail.find(".") ?? {return}
+        room = std.num.parse_u64(tail[0..dot]) ?? {return}
+        if room != 0 && (room != s.active.joined || peer.room != room) {return}
+        body = tail[dot+1..tail.len()].clone()
+        if (room == 0 && body == "t") || !signal_content(body) {return}
+    }
+    let event = Signal {session:generation(s),room,uid:scoped(s.active,peer.uid),author:peer.name.clone(),id:peer.ticket,body}
+    if s.active.signals.second != at {
+        s.active.signals.second = at
+        s.active.signals.received = 0
+    }
+    if s.active.signals.received >= 12 {return}
+    if s.active.peers[i].signal_second != at {
+        s.active.peers[i].signal_second = at
+        s.active.peers[i].signals = 0
+    }
+    if s.active.peers[i].signals >= 3 {return}
+    s.active.peers[i].signals += 1
+    s.active.signals.received += 1
+    emit(mut s,std.json.encode(event))
+}

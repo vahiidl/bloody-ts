@@ -1,0 +1,163 @@
+namespace sonora
+
+priv fn invite_url(value: str) -> bool {
+    value.len() >= 12 && std.text.ascii_lower_str(value).starts_with("ts3server://")
+}
+priv fn url_byte(b: u8) -> u8 {
+    if b >= 48 && b <= 57 {return b-48}
+    if b >= 65 && b <= 70 {return b-55}
+    if b >= 97 && b <= 102 {return b-87}
+    255
+}
+priv fn decoded_part(text: str) -> Option<str> {
+    let bytes: Vec<u8> = []
+    let i = 0u64
+    while i < text.len() {
+        let b = text.byte(i)
+        if b == 37 {
+            if i+2 >= text.len() {return .None}
+            let hi = url_byte(text.byte(i+1))
+            let lo = url_byte(text.byte(i+2))
+            if hi > 15 || lo > 15 {return .None}
+            b = hi*16+lo
+            i += 2
+        } else if b == 43 {b = 32}
+        if b < 32 || b == 127 {return .None}
+        bytes.push(b)
+        i += 1
+    }
+    .Some(bytes.to_str() ?? {return .None})
+}
+priv fn encoded_path(path: str) -> str {
+    let digits = "0123456789ABCDEF"
+    let out = ""
+    for i in 0..path.len() {
+        let b = path.byte(i)
+        if std.text.is_ascii_alnum(b) || b == 45 || b == 46 || b == 95 || b == 126 {
+            out.push(path[i..i+1])
+        } else {
+            let x = b.to_u64()/16
+            let y = b.to_u64()%16
+            out.push("%${digits[x..x+1]}${digits[y..y+1]}")
+        }
+    }
+    out
+}
+priv fn explicit_port(address: str) -> bool {
+    address.contains(":") && !address.ends_with("]")
+}
+priv fn channel_url(a: App,id: u64) -> str {
+    let i = a.d.rooms.get("1/$id") ?? {return ""}
+    invitation_url(a.chat.address,Invitation {id,path:channel_path_title(a.d.entries[i].row)})
+}
+priv fn copyable_url(url: str) -> str {
+    if !invite_url(url) {return url.clone()}
+    let v = invitation_target(url) ?? {return ""}
+    invitation_url(plain_address(url),v)
+}
+priv fn invitation_url(address: str,v: Invitation) -> str {
+    if !valid_server(address) || !safe_link("ts3server://$address") {return ""}
+    let host = address.clone()
+    if host.contains("@") || host.contains("?") || host.contains("#") {return ""}
+    let port = "9987"
+    if explicit_port(host) {
+        let at = host.find("]:") ?? host.find(":") ?? {return ""}
+        if host.byte(at) == 93 {at += 1}
+        port = host[at+1..host.len()].clone()
+        host = host[..at].clone()
+    }
+    let link = "ts3server://$host?port=$port"
+    if v.id != 0 {link.push("&cid=${v.id}")}
+    if !v.path.is_empty() {
+        let path = encoded_path(v.path.replace(" / ","/"))
+        link.push("&channel=$path")
+    }
+    if safe_link(link) {link} else {""}
+}
+priv fn invitation_target(url: str) -> Option<Invitation> {
+    if !safe_link(url) || !invite_url(url) {return .None}
+    let v = Invitation {active:true}
+    let at = url.find("?") ?? {return .Some(v)}
+    for part in std.text.split(url[at+1..url.len()].clone(),"&") {
+        let eq = part.find("=") ?? {continue}
+        let key = std.text.ascii_lower_str(part[..eq].clone())
+        if key == "cid" || key == "channelid" {
+            v.id = std.num.parse_u64(part[eq+1..part.len()]) ?? {return .None}
+            if v.id == 0 {return .None}
+        }
+        if key == "channel" {
+            let name = decoded_part(part[eq+1..part.len()])?
+            if name.starts_with("/") {name = name[1..name.len()].clone()}
+            v.path = name.replace("/"," / ")
+        }
+    }
+    .Some(v)
+}
+priv fn review_invitation(mut a: App,value: str) {
+    let url = value.trim().clone()
+    let address = preferred_address(a.chat,plain_address(url))
+    let invite = invitation_target(url) ?? {
+        if at_start(a) {a.home.error = "Check the invitation link."} else {a.chat.status = "Check the invitation link."}
+        return
+    }
+    if !valid_server(address) || !safe_link("ts3server://$address") {a.home.error = ADDRESS_WARNING.clone();return}
+    let profile = a.home.profile.clone()
+    show_invitation(mut a,address,move invite)
+    a.home.profile = profile
+}
+priv fn show_invitation(mut a: App,address: str,move invite: Invitation) {
+    let from: Option<AddFromChat> = if !at_start(a) {.Some(add_origin(a))} else {a.home.add_from.clone()}
+    let i = saved_index(a.chat,address)
+    let name = if i < a.chat.saved.len() && valid_nickname(a.chat.saved[i].name) {a.chat.saved[i].name.clone()} else {a.home.nickname.clone()}
+    if (a.home.page == "add" || welcome_fields(a)) && valid_nickname(a.home.name) {name = a.home.name.clone()}
+    if a.chat.connected && a.chat.address == address {name = a.chat.name.clone()}
+    if a.chat.address == address && a.chat.connected && invite.id != 0 && a.d.rooms.lookup("1/${invite.id}") is .Some(j) {
+        invite.path = channel_path_title(a.d.entries[j].row)
+    }
+    home_page(mut a,"add",if connected_address(a,address) {BACK_HOME} else {SLOT_NAME})
+    a.home.invite = invite
+    a.home.add_from = from
+    a.home.quick = ""
+    a.home.address = address.clone()
+    a.home.name = name
+}
+priv fn invite_dialog(mut c: Canvas,mut f: Flow,a: App) needs {Native,std.Unsafe} {
+    let v: view Invitation = a.home.invite
+    let address = a.home.address.clone()
+    let channel = if !v.path.is_empty() {v.path.clone()} else if v.id != 0 {phrase(c.lang,"Channel #{id}",["id","${v.id}"])} else {tr(c.lang,"Server default")}
+    let online = connected_address(a,address)
+    let switch = !a.deck.listening.is_empty() || a.chat.connected && (address != a.chat.address || (v.id != 0 && v.id != a.chat.joined) || (v.id == 0 && !v.path.is_empty()))
+    let batch = a.home.invite_total > 1
+    let heading = if batch {phrase(c.lang,"Invitation {invite_index} of {invite_total}",["invite_index","${a.home.invite_index}","invite_total","${a.home.invite_total}"])} else {tr(c.lang,"Review invitation")}
+    tile(mut f,"title",heading,NO_SLOT,most(sizes(a).heading,f.line))
+    if v.ask_address {home_field(mut f,tr(c.lang,"Server address or invite link"),"ts.example.com or ts3server://…",SLOT_ADDRESS)}
+    else {
+        let saved = saved_index(a.chat,address)
+        if saved < a.chat.saved.len() && server_title(a.chat.saved[saved]) != address {
+            home_copy(mut c,mut f,server_title(a.chat.saved[saved]),"section")
+        }
+        home_copy(mut c,mut f,if explicit_port(address) {address} else {"$address:9987"},"copy")
+    }
+    if v.bookmark && !online {
+        let i = saved_index(a.chat,address)
+        if i < a.chat.saved.len() {
+            let l: view Landing = a.chat.saved[i].landing
+            if l.mode == "pick" {channel = l.path.clone()}
+            if l.mode == "last" && !l.last_path.is_empty() {channel = l.last_path.clone()}
+        }
+    }
+    if !online || !v.bookmark {home_copy(mut c,mut f,phrase(c.lang,"Channel · {channel}",["channel","$channel"]),if batch {"section"} else {"copy"})}
+    f.y += f.gap
+    if online {home_copy(mut c,mut f,phrase(c.lang,"Connected as {name}",["name","${a.home.name}"]),"section")}
+    else {login_fields(mut f,a)}
+    if switch {
+        let source = if !a.deck.listening.is_empty() {a.deck.listening.clone()} else {
+            let at = a.d.rooms.get("1/${a.chat.joined}") ?? a.d.current
+            if at < a.d.entries.len() {channel_path_title(a.d.entries[at].row)} else {a.chat.address.clone()}
+        }
+        home_copy(mut c,mut f,phrase(c.lang,"Switch voice from {source}?",["source","$source"]),"copy")
+    }
+    home_copy(mut c,mut f,a.home.error,"error")
+    if a.home.invite_index < a.home.invite_total {tile(mut f,"neutral",tr(c.lang,"Dismiss all"),DISMISS_INVITES,f.ctl)}
+    action_buttons(mut f,if switch {tr(c.lang,"Switch voice")} else if online {tr(c.lang,"Open")} else {tr(c.lang,"Connect")},false)
+}

@@ -1,0 +1,2097 @@
+# English source, tab, translation. Keep every {placeholder}.
+@name	Eesti
+    Search	    Otsi
+  ·  TS3 default	  ·  TS3 vaikimisi
+ · Cancelling…	 · Tühistamine…
+ · Checking…	 · Kontrollimine…
+ · Connecting	 · Ühendamine
+ · Listening	 · Kuulad
+ · Mic here	 · Mikrofon on siin
+ · Not listening	 · Ei kuula
+ · Offline	 · Võrgust väljas
+ · Queued	 · Järjekorras
+ · Server muted	 · Server vaigistatud
+ · Text kept	 · Tekst alles
++ Add sound	+ Lisa heli
++10 min · {time}	+10 min · {time}
+1 day	1 päev
+1 for yes, 0 for no	1 = jah, 0 = ei
+1 hour	1 tund
+1 hour later	1 tund hiljem
+1 min	1 min
+10 min	10 min
+10 min later	10 min hiljem
+15 minutes	15 minutit
+18:00 has passed. Choose another time.	Kell on juba üle 18:00. Vali teine aeg.
+3 to 30 characters	3 kuni 30 märki
+3D sound	3D-heli
+8 hours	8 tundi
+8 KiB limit	Kuni 8 KiB
+# Unread badge for more than 99 messages
+99+	99+
+<1 min	<1 min
+<1 ms	<1 ms
+A privilege key can grant a group on this server. Most keys work once.	Õiguste võti võib anda sulle selles serveris grupi. Enamik võtmeid töötab ühe korra.
+A server address is required	Sisesta serveri aadress
+A time alone sets the next occurrence.	Ainult kellaaeg tähendab järgmist korda, kui kell nii palju on.
+A transfer is in progress.	Ülekanne käib.
+About	Teave
+Absolute path	Täielik tee
+Accent	Rõhuvärv
+Accepted later	Hiljem vastu võetud
+Access	Juurdepääs
+Across the entire server	Kogu serveris
+Action accepted.	Toiming võeti vastu.
+Action not confirmed.	Toiming on kinnitamata.
+Action refused.	Toimingust keelduti.
+Action unavailable	Toiming pole saadaval
+Active	Aktiivne
+Add	Lisa
+Add bookmark	Lisa järjehoidja
+Add contact or note	Lisa kontakt või märkus
+Add emoji	Lisa emoji
+Add friend	Lisa sõber
+Add list	Lisa loend
+Add people from their menu on a server.	Lisa inimesi serveris nende menüüst.
+Add server	Lisa server
+Add sound	Lisa heli
+Add WAV…	Lisa WAV…
+Add words	Lisa sõnu
+Add {name} to {title}?	Kas lisada {name} gruppi {title}?
+Adjust speech volume automatically.	Kohanda kõne helitugevust automaatselt.
+After	Pärast
+Alert output unavailable.	Teavitusheli pole saadaval.
+Alert settings full. Reset another channel first.	Teavituste seaded on täis. Lähtesta enne mõni teine kanal.
+alerts quiet keywords desktop channel do not disturb	teavitused vaikne märksõnad töölaud kanal mitte segada
+All	Kõik
+All channels	Kõik kanalid
+All except blocked	Kõik peale blokeeritute
+All off	Kõik väljas
+all servers	kõik serverid
+All shortcuts	Kõik kiirklahvid
+All {number} messages	Kõik {number} sõnumit
+All {total} {ascii_lower_str}	Kõik {total} {ascii_lower_str}
+Allow	Luba
+Allow in desktop dialog…	Luba töölaua dialoogis…
+Allow request…	Luba taotlus…
+Allow to talk…	Luba rääkida…
+Allow whispers	Luba sosistada
+Allow {name} to talk in {name2}.	Luba kasutajal {name} rääkida kanalis {name2}.
+Already in Hyprland settings	On juba Hyprlandi seadetes
+Already in Transfers. Resume or remove it there.	On juba ülekannetes. Jätka või eemalda see seal.
+Also on	Ka serveris
+Always show pictures	Näita pilte alati
+An invitation includes the password. Share it only with your guests.	Kutse sisaldab parooli. Jaga seda ainult oma külalistega.
+Answer last whisper	Vasta viimasele sosinale
+App	Rakendus
+Appearance	Välimus
+Applause	Aplaus
+April	aprill
+as {name}	nimega {name}
+Ask a moderator for permission to talk in {name}.	Küsi moderaatorilt luba kanalis {name} rääkida.
+Ask first. Others can see you record.	Küsi enne. Teised näevad, et salvestad.
+Ask to talk	Küsi kõneluba
+Ask to talk?	Kas küsida kõneluba?
+Assign	Määra
+Assign a key to Talk in your desktop shortcut settings.	Määra töölaua kiirklahvide seadetes klahv toimingule Räägi.
+Assign {title} to {name} in {name2}?	Kas anda kasutajale {name} grupp {title} kanalis {name2}?
+At least 10 characters	Vähemalt 10 märki
+At the top	Kõige üleval
+Attempt {number} · {reason}	Katse {number} · {reason}
+Audio error · F4	Heliviga · F4
+Audio unavailable	Heli pole saadaval
+August	august
+Automatic	Automaatne
+Automatic ({device})	Automaatne ({device})
+# Presence status
+Away	Eemal
+Away message	Eemaloleku teade
+B	B
+# Return to previous view
+Back	Tagasi
+Back to chat	Tagasi vestlusse
+Back to files	Tagasi failide juurde
+Back to Inbox	Tagasi postkasti
+Back to reply	Tagasi vastuse juurde
+Back to results	Tagasi tulemuste juurde
+Back to review	Tagasi ülevaatusele
+Back to servers	Tagasi serverite juurde
+Back to Sounds	Tagasi helide juurde
+Back to speakers  ‹	Tagasi rääkijate juurde  ‹
+Background noise	Taustamüra
+Backup	Varukoopia
+Backup file	Varukoopia fail
+Backup password	Varukoopia parool
+Backup saved.	Varukoopia salvestatud.
+Backups include bookmarks, folders, settings, profiles and contacts. Messages, saved passwords and media files stay on this computer.	Varukoopia sisaldab järjehoidjaid, kaustu, seadeid, profiile ja kontakte. Sõnumid, salvestatud paroolid ja meediafailid jäävad sellesse arvutisse.
+Balance voices before per-person volume.	Ühtlusta hääled enne inimesepõhist helitugevust.
+Ban	Bänni
+Ban accepted.	Bänn võeti vastu.
+Ban lifted.	Bänn tühistatud.
+Ban until removed	Bänn kuni eemaldamiseni
+Ban {name}?	Kas bännida {name}?
+Banned from the server	Serverist bännitud
+Banner image URL	Bänneri pildi URL
+Banner link	Bänneri link
+Banner unavailable	Bänner pole saadaval
+Bans	Bännid
+Bans and complaints	Bännid ja kaebused
+Before	Enne
+Behind	Taga
+Below	All
+Bind	Seo
+Bind {key} in Hyprland · {command}	Seo {key} Hyprlandis · {command}
+# Local contact action
+Block	Blokeeri
+Blocked	Blokeeritud
+Bloody TS and Blood use the MIT licence. The licences folder includes the Blood runtime notices, Unicode licence and tsdeclarations notice.	Bloody TS ja Blood kasutavad MIT-litsentsi. Litsentside kaustas on ka Bloodi käituskeskkonna, Unicode’i ja tsdeclarationsi litsentsid.
+Bloody TS needs a text font. Install Liberation Sans or Noto Sans and reopen the app.	Bloody TS vajab tekstifonti. Paigalda Liberation Sans või Noto Sans ja ava rakendus uuesti.
+Bloody TS {release_version}	Bloody TS {release_version}
+Bloody TS · Channel message	Bloody TS · Kanali sõnum
+Bloody TS · Mention	Bloody TS · Mainimine
+Bloody TS · MIC LIVE	Bloody TS · MIKROFON ON SEES
+Bloody TS · MIC LIVE · Under 10 s left	Bloody TS · MIKROFON ON SEES · Alla 10 s jäänud
+Bloody TS · Poke	Bloody TS · Müks
+Bloody TS · Private message	Bloody TS · Privaatsõnum
+Bloody TS · Reminder	Bloody TS · Meeldetuletus
+Bloody TS · Server message	Bloody TS · Serveri sõnum
+Bloody TS · Voice	Bloody TS · Kõne
+# A saved server
+Bookmark	Järjehoidja
+Bookmarks	Järjehoidjad
+Bookmarks changed. Review them again.	Järjehoidjad muutusid. Vaata need uuesti üle.
+Bookmarks without a matching imported identity use Bloody TS Default.	Järjehoidjad, millel pole sobivat imporditud identiteeti, kasutavad Bloody TS-i vaikeidentiteeti.
+Bright	Ere
+Browse	Sirvi
+Browse public servers	Sirvi avalikke servereid
+Bubbles	Mullid
+Busy. Wait for confirmation.	Hõivatud. Oota kinnitust.
+Button image URL	Nupu pildi URL
+Button link	Nupu link
+Button tooltip	Nupu vihje
+# Administrator who set a ban
+By {name}	Andis: {name}
+Cancel	Tühista
+Cancel and switch servers to review.	Ülevaatamiseks tühista ja vaheta serverit.
+Cancel file	Tühista fail
+Cancel to keep uploading.	Üleslaadimise jätkamiseks vajuta Tühista.
+Cancel · Esc	Tühista · Esc
+Cancelled	Tühistatud
+Cancelled. Original kept.	Tühistatud. Originaal jäi alles.
+Cannot create Downloads. Choose a different folder.	Kausta Downloads ei saa luua. Vali teine kaust.
+Cannot open the folder.	Kausta ei saa avada.
+Cannot paste picture. Choose a PNG or JPEG up to 16 MB.	Pilti ei saa kleepida. Vali kuni 16 MB PNG või JPEG.
+Cannot read directory	Kataloogi ei saa lugeda
+Cannot read partial file.	Poolikut faili ei saa lugeda.
+Cannot read this backup.	Seda varukoopiat ei saa lugeda.
+Cannot read this file. Check its permissions.	Seda faili ei saa lugeda. Kontrolli selle õigusi.
+Cannot read this picture.	Seda pilti ei saa lugeda.
+Cannot restore. Check the file, private keys option and folder permissions.	Taastada ei saa. Kontrolli faili, privaatvõtmete valikut ja kausta õigusi.
+Cannot resume this file.	Selle faili ülekannet ei saa jätkata.
+Cannot run the identity helper.	Identiteediabilist ei saa käivitada.
+Cannot show this picture. Use a PNG or JPEG up to 16 MB.	Seda pilti ei saa näidata. Kasuta kuni 16 MB PNG- või JPEG-faili.
+Cannot start bloody-ts-helper. Reinstall Bloody TS.	Programmi bloody-ts-helper ei saa käivitada. Paigalda Bloody TS uuesti.
+Cannot start bloody-ts-transport.	Programmi bloody-ts-transport ei saa käivitada.
+Cannot start the picture upload.	Pildi üleslaadimist ei saa alustada.
+Cannot start the transfer helper.	Ülekandeabilist ei saa käivitada.
+Can’t access message storage. Check permissions and disk space.	Sõnumihoidlale ei pääse ligi. Kontrolli õigusi ja kettaruumi.
+Can’t read this sound. Choose a short WAV file.	Seda heli ei saa lugeda. Vali lühike WAV-fail.
+Can’t save chat preferences.	Vestluse seadeid ei saa salvestada.
+Can’t stay on top here.	Siin ei saa aken kõige peal püsida.
+Can’t tell repeated messages apart.	Korduvaid sõnumeid ei saa eristada.
+Change	Muuda
+Change group	Vaheta gruppi
+Change nickname	Muuda hüüdnime
+Change reminder	Muuda meeldetuletust
+Change the audio shortcut for {name} first.	Muuda enne heli kiirklahvi: {name}.
+Change time	Muuda aega
+Change time or remove reminder	Muuda aega või eemalda meeldetuletus
+Changing channel or server stops recording.	Kanali või serveri vahetamine lõpetab salvestamise.
+Channel	Kanal
+Channel #{id}	Kanal #{id}
+Channel access denied	Kanalisse ei lubatud
+Channel alerts	Kanali teavitused
+Channel Commander	Channel Commander
+Channel Commander off.	Channel Commander väljas.
+Channel Commander on.	Channel Commander sees.
+Channel Commanders	Channel Commanderid
+Channel created.	Kanal loodud.
+Channel creator group	Kanali looja grupp
+Channel deleted.	Kanal kustutatud.
+Channel details	Kanali andmed
+Channel family	Kanalipere
+Channel files	Kanali failid
+Channel full	Kanal on täis
+Channel group	Kanaligrupp
+Channel group changed.	Kanaligrupp muudetud.
+Channel groups	Kanaligrupid
+Channel join	Keegi liitub kanaliga
+Channel kick accepted.	Kasutaja visati kanalist välja.
+Channel leave	Keegi lahkub kanalist
+Channel moved.	Kanal teisaldatud.
+Channel name	Kanali nimi
+Channel password	Kanali parool
+Channel password required	Kanal nõuab parooli
+Channel playback unavailable.	Kanalisse ei saa heli esitada.
+Channel saved.	Kanal salvestatud.
+Channel unavailable	Kanal pole saadaval
+Channel {related}	Kanal {related}
+Channel {room} · {server}	Kanal {room} · {server}
+Channel · {channel}	Kanal · {channel}
+Channel · {name}	Kanal · {name}
+Channels	Kanalid
+Channels changed. Refresh first.	Kanalid muutusid. Värskenda enne.
+Channels {count}	Kanalid {count}
+Channels, people and servers	Kanalid, inimesed ja serverid
+Chat	Vestlus
+Chat and privacy	Vestlus ja privaatsus
+Chat drafts will stay.	Vestluse mustandid jäävad alles.
+Chat preferences changed for this run only.	Vestluse seaded kehtivad ainult rakenduse sulgemiseni.
+Chat {count_label}	Vestlus {count_label}
+Chat · {target}	Vestlus · {target}
+Check access and the input device.	Kontrolli ligipääsu ja sisendseadet.
+Check audio devices	Kontrolli heliseadmeid
+Check mic access and the selected device.	Kontrolli mikrofoni ligipääsu ja valitud seadet.
+Check pending messages and local copies.	Kontrolli ootel sõnumeid ja kohalikke koopiaid.
+Check speakers	Kontrolli kõlareid
+Check the channel password and try again.	Kontrolli kanali parooli ja proovi uuesti.
+Check the destination and draft before replying.	Enne vastamist kontrolli saajat ja mustandit.
+Check the invitation link.	Kontrolli kutselinki.
+Check the password and backup file. Decryption requires libsodium.	Kontrolli parooli ja varukoopia faili. Dekrüptimiseks on vaja libsodiumi.
+Check the server address or invitation.	Kontrolli serveri aadressi või kutset.
+Check the server password and try again.	Kontrolli serveri parooli ja proovi uuesti.
+Check this group’s permissions. New members may gain or lose access.	Kontrolli selle grupi õigusi. Uued liikmed võivad ligipääsu saada või kaotada.
+Check your destination and draft before adding emoji.	Enne emoji lisamist kontrolli saajat ja mustandit.
+Check your microphone	Kontrolli mikrofoni
+Check your name and note.	Kontrolli nime ja märkust.
+Check your playback device.	Kontrolli taasesitusseadet.
+Check your server address.	Kontrolli serveri aadressi.
+Check your settings and identities before exporting.	Enne eksportimist kontrolli seadeid ja identiteete.
+Checking desktop shortcuts…	Töölaua kiirklahvide kontrollimine…
+Checking microphone	Mikrofoni kontrollimine
+Checking upload…	Üleslaadimise kontrollimine…
+Choose	Vali
+Choose a channel	Vali kanal
+Choose a different name.	Vali teine nimi.
+Choose a duration or use × to end quiet mode.	Vali kestus või lõpeta vaikne režiim nupuga ×.
+Choose a fixed channel in Shortcuts.	Vali kiirklahvide all kindel kanal.
+Choose a folder with WAV files or drop it here.	Vali WAV-failidega kaust või lohista see siia.
+Choose a free function key or Ctrl or Alt shortcut.	Vali vaba funktsiooniklahv või Ctrl- või Alt-kombinatsioon.
+Choose a free shortcut.	Vali vaba kiirklahv.
+Choose a group	Vali grupp
+Choose a group for {room}	Vali grupp kanalile {room}
+Choose a local file or enter its full path.	Vali kohalik fail või sisesta selle täielik tee.
+Choose a local WAV file.	Vali kohalik WAV-fail.
+Choose a name, key and recipients.	Vali nimi, klahv ja saajad.
+Choose a new file in a writable folder.	Vali uus fail kirjutatavas kaustas.
+Choose a new name in this folder.	Vali selles kaustas uus nimi.
+Choose a person	Vali inimene
+Choose a picture up to 8 MB.	Vali kuni 8 MB pilt.
+Choose a PNG or JPEG within the size limits.	Vali suurusepiiridesse mahtuv PNG või JPEG.
+Choose a recipient	Vali saaja
+Choose a regular file.	Vali tavaline fail.
+Choose a server group	Vali serverigrupp
+Choose a shortcut in your Server groups.	Vali kiirklahv serverigruppide all.
+Choose a shortcut with Shift free to move back.	Vali kiirklahv, mille puhul Shift jääb tagasi liikumiseks vabaks.
+Choose a valid filename.	Vali sobiv failinimi.
+Choose an available channel.	Vali saadaolev kanal.
+Choose an available identity.	Vali saadaolev identiteet.
+Choose an earlier After date or a later Before date.	Vali väljale Pärast varasem või väljale Enne hilisem kuupäev.
+Choose another picture	Vali teine pilt
+Choose file	Vali fail
+Choose file to send	Vali saadetav fail
+Choose how long {name} must stay off the server.	Vali, kui kaua {name} serverist eemal peab olema.
+Choose local files to share.	Vali jagamiseks kohalikud failid.
+Choose location	Vali asukoht
+Choose picture	Vali pilt
+Choose Remind me on a message.	Vali sõnumi juures Tuleta meelde.
+Choose Save message in a message’s menu.	Vali sõnumi menüüst Salvesta sõnum.
+Choose Save to keep the name or Esc to discard.	Vali Salvesta, et nimi alles jätta, või Esc, et sellest loobuda.
+Choose Send file to share a file here.	Siin faili jagamiseks vali Saada fail.
+Choose Set to keep the time or Esc to discard.	Vali Määra, et aeg alles jätta, või Esc, et sellest loobuda.
+Choose sound folder	Vali helide kaust
+Choose sound · {clip}	Vali heli · {clip}
+Choose up to 16 recipients.	Vali kuni 16 saajat.
+Choose WAV sound	Vali WAV-heli
+Choose what to import…	Vali, mida importida…
+Choose who hears you when you hold a list’s shortcut.	Vali, kes sind kuuleb, kui hoiad loendi kiirklahvi all.
+Choose who will hear you.	Vali, kes sind kuuleb.
+Choose your current channel	Vali oma praegune kanal
+Classic	Klassikaline
+Clean up my voice	Muuda mu hääl selgemaks
+Clear all	Tühjenda kõik
+Clear all filters	Eemalda kõik filtrid
+Clear dates	Eemalda kuupäevad
+Clear search	Tühjenda otsing
+Clear selection	Tühista valik
+Clear the new password before removing the old one.	Enne vana parooli eemaldamist tühjenda uus.
+Clear voices	Selged hääled
+Click a sound or press its key. Everyone here hears it, including you.	Klõpsa helil või vajuta selle klahvi. Kõik siin kuulevad seda, ka sina.
+Click the field.	Klõpsa väljal.
+Click the map or use arrow keys to position this voice.	Hääle paigutamiseks klõpsa kaardil või kasuta nooleklahve.
+Click to stop · {joined}	Klõpsa peatamiseks · {joined}
+Client identity	Kliendi identiteet
+clips pads	klipid helinupud
+Close	Sulge
+Close Bloody TS?	Kas sulgeda Bloody TS?
+Close chat	Sulge vestlus
+Close folder	Sulge kaust
+Close search	Sulge otsing
+Close settings	Sulge seaded
+Close · Esc	Sulge · Esc
+Closed	Suletud
+Closing stops the upload.	Sulgemine peatab üleslaadimise.
+Closing stops uploads and discards unsent text.	Sulgemine peatab üleslaadimised ja kustutab saatmata teksti.
+Collapse	Ahenda
+Collapse channel	Ahenda kanal
+Collecting	Kogumine
+Colour	Värv
+Compact	Kompaktne
+Complaint removed.	Kaebus eemaldatud.
+Complaint sent.	Kaebus saadetud.
+Complaints	Kaebused
+Confirm discard	Kinnita loobumine
+Connect	Ühenda
+Connect and move voice to	Ühenda ja vii kõne serverisse
+Connect to a server to see its channels and people.	Ühenda serveriga, et näha selle kanaleid ja inimesi.
+Connect to choose a channel.	Kanali valimiseks loo ühendus.
+Connect to test relay	Ühenda testreleega
+Connect to use keys in other apps.	Klahvide kasutamiseks teistes rakendustes loo ühendus.
+Connect when Bloody TS starts	Ühenda Bloody TS-i käivitumisel
+Connected	Ühendatud
+Connected as {name}	Ühendatud nimega {name}
+Connected to test relay	Testreleega ühendatud
+Connected · {name}	Ühendatud · {name}
+Connecting	Ühendamine
+Connecting to test relay…	Testreleega ühendamine…
+Connecting to {address}…	Ühendamine: {address}…
+Connection cancelled.	Ühendamine tühistatud.
+Connection lost	Ühendus katkes
+Connection lost · Drafts kept	Ühendus katkes · Mustandid alles
+Connection lost · Drafts kept in Review	Ühendus katkes · Mustandid on ülevaatuses
+Connection quality	Ühenduse kvaliteet
+Connection timed out.	Ühendus aegus.
+Connection timeout	Ühenduse ajalõpp
+Connection to the server lost	Ühendus serveriga katkes
+Contact	Kontakt
+Contact actions	Kontakti toimingud
+Contact changed. Open it again.	Kontakt muutus. Ava see uuesti.
+Contact options	Kontakti valikud
+Contacts	Kontaktid
+Contacts and notes stay on this computer.	Kontaktid ja märkused jäävad sellesse arvutisse.
+Contacts for this identity	Selle identiteedi kontaktid
+Contacts updated.	Kontaktid uuendatud.
+Context	Kontekst
+Copied	Kopeeritud
+Copied message.	Sõnum kopeeritud.
+Copied. No personal data included.	Kopeeritud. Isikuandmeid ei sisalda.
+Copies the group permissions without adding members.	Kopeerib grupi õigused ilma liikmeid lisamata.
+Copy	Kopeeri
+Copy address	Kopeeri aadress
+Copy all	Kopeeri kõik
+Copy binding · Ctrl+C	Kopeeri klahviseos · Ctrl+C
+Copy bottom message   Ctrl+C	Kopeeri alumine sõnum   Ctrl+C
+Copy channel link	Kopeeri kanali link
+Copy current	Kopeeri praegune
+Copy details	Kopeeri andmed
+Copy details for a bug report	Kopeeri andmed veateate jaoks
+Copy failed	Kopeerimine ebaõnnestus
+Copy full ID	Kopeeri kogu ID
+Copy group	Kopeeri grupp
+Copy invite link	Kopeeri kutselink
+Copy kept in {chord_label} until you close.	Koopia on sulgemiseni saadaval: {chord_label}.
+Copy key	Kopeeri võti
+Copy link	Kopeeri link
+Copy text	Kopeeri tekst
+Could not connect	Ühendada ei õnnestunud
+Could not copy. Refresh the list.	Kopeerida ei õnnestunud. Värskenda loendit.
+Could not disconnect. Try again.	Ühendust ei õnnestunud katkestada. Proovi uuesti.
+Could not load a PNG or JPEG up to 2 MB.	Pilti ei õnnestunud laadida. Kasuta kuni 2 MB PNG- või JPEG-faili.
+Could not load contacts. Saved blocks are unavailable.	Kontakte ei õnnestunud laadida. Salvestatud blokeeringud pole saadaval.
+Could not open link. Copy it instead.	Linki ei õnnestunud avada. Kopeeri see.
+Could not open {folder}	Ei õnnestunud avada: {folder}
+Could not prepare this picture.	Seda pilti ei õnnestunud ette valmistada.
+Could not read voice profiles.	Hääleprofiile ei õnnestunud lugeda.
+Could not save alerts.	Teavitusi ei õnnestunud salvestada.
+Could not save appearance.	Välimust ei õnnestunud salvestada.
+Could not save contacts. Changes apply only until you quit.	Kontakte ei õnnestunud salvestada. Muudatused kehtivad ainult väljumiseni.
+Could not save reminders. Check local storage.	Meeldetuletusi ei õnnestunud salvestada. Kontrolli kohalikku salvestusruumi.
+Could not save servers or identities.	Servereid või identiteete ei õnnestunud salvestada.
+Could not save shortcuts.	Kiirklahve ei õnnestunud salvestada.
+Could not save the password privately.	Parooli ei õnnestunud turvaliselt salvestada.
+Could not save voice profiles.	Hääleprofiile ei õnnestunud salvestada.
+Could not save voice settings.	Kõneseadeid ei õnnestunud salvestada.
+Could not save your identity list.	Identiteetide loendit ei õnnestunud salvestada.
+Could not send the request.	Taotlust ei õnnestunud saata.
+Could not update Hyprland · Check your config	Hyprlandi ei õnnestunud uuendada · Kontrolli oma konfiguratsiooni
+Couldn’t read messages on this computer	Selles arvutis olevaid sõnumeid ei õnnestunud lugeda
+Country	Riik
+Create	Loo
+Create a backup	Loo varukoopia
+Create a list	Loo loend
+Create a one-use key granting {name}?	Kas luua ühekordne võti, mis annab grupi {name}?
+Create a single-use key for a group	Loo grupi jaoks ühekordne võti
+Create channel	Loo kanal
+Create folder	Loo kaust
+Create group	Loo grupp
+Create sub-channel…	Loo alamkanal…
+Creating	Loomine
+Ctrl+R   Reconnect	Ctrl+R   Ühenda uuesti
+current channel	praegune kanal
+Current channel	Praegune kanal
+Custom	Kohandatud
+Cut	Lõika
+Cyan	Tsüaan
+Dark	Tume
+December	detsember
+# Standard interface size
+Default	Vaikimisi
+Default already has a bookmark for {name}.	Vaikeidentiteedil on juba järjehoidja: {name}.
+Default groups	Vaikegrupid
+Delete	Kustuta
+Delete a list before adding another.	Enne uue loendi lisamist kustuta mõni vana.
+Delete channel	Kustuta kanal
+Delete channel?	Kas kustutada kanal?
+Delete everything	Kustuta kõik
+Delete everything kept	Kustuta kõik salvestatu
+Delete group	Kustuta grupp
+Delete history older than 7 days?	Kas kustutada üle 7 päeva vana ajalugu?
+Delete history, saves and reminders?	Kas kustutada ajalugu, salvestatud sõnumid ja meeldetuletused?
+Delete identity	Kustuta identiteet
+Delete {current}?	Kas kustutada {current}?
+Delete {name} from this channel?	Kas kustutada {name} sellest kanalist?
+Delete {name}? The server will refuse if someone is still in the channel.	Kas kustutada {name}? Server keeldub, kui keegi on veel kanalis.
+Delete “{title}” from this server?	Kas kustutada „{title}“ sellest serverist?
+Deleted	Kustutatud
+Deleting a group cannot be undone. You or other members may lose access to this server.	Grupi kustutamist ei saa tagasi võtta. Sina või teised liikmed võite kaotada ligipääsu sellele serverile.
+Delivery unconfirmed. Check the original message.	Kohalejõudmine on kinnitamata. Kontrolli algset sõnumit.
+Delivery unknown	Kohalejõudmine teadmata
+Delivery unknown. Check before retrying.	Kohalejõudmine teadmata. Enne uuesti proovimist kontrolli.
+Denoise	Mürasummutus
+Describe what happened.	Kirjelda, mis juhtus.
+Description	Kirjeldus
+Desktop	Töölaud
+Desktop alerts	Töölauateavitused
+Desktop alerts appear when the window is in the background.	Töölauateavitused ilmuvad, kui aken on taustal.
+Desktop did not assign this key	Töölaud ei määranud seda klahvi
+Desktop microphone live	Töölaua mikrofon on sees
+Desktop permission refused	Töölaud ei andnud luba
+Desktop shortcut request failed	Töölaua kiirklahvi taotlus ebaõnnestus
+Desktop shortcut service unavailable	Töölaua kiirklahviteenus pole saadaval
+Desktop shortcuts unsupported	Töölaud ei toeta kiirklahve
+Destination unavailable.	Saaja pole saadaval.
+Destination unavailable. Draft kept.	Saaja pole saadaval. Mustand jäi alles.
+Destination unknown · Copy to use this text	Saaja teadmata · Teksti kasutamiseks kopeeri
+Destination · {name}	Saaja · {name}
+Details include version, platform, interface size and protocol.	Andmed sisaldavad versiooni, platvormi, liidese suurust ja protokolli.
+Details requested.	Andmed küsitud.
+Devices	Seadmed
+Dialog and disconnect	Dialoog ja ühenduse katkestamine
+Direct	Privaatne
+Direct   /   {recipient}	Privaatne   /   {recipient}
+Direct unavailable	Privaatvestlus pole saadaval
+Discard	Loobu
+Discard all	Loobu kõigest
+Discard all held text?	Kas loobuda kogu ootel tekstist?
+Discard and close	Loobu ja sulge
+Discard changes?	Kas loobuda muudatustest?
+Discard copy?	Kas loobuda koopiast?
+Discard draft?	Kas loobuda mustandist?
+Discard everything and close?	Kas loobuda kõigest ja sulgeda?
+Discard held text?	Kas loobuda ootel tekstist?
+Discard message?	Kas loobuda sõnumist?
+Discard text?	Kas loobuda tekstist?
+Disconnect	Katkesta ühendus
+Disconnect all servers and finish your drafts before restoring.	Enne taastamist katkesta kõik serveriühendused ja lõpeta mustandid.
+Disconnect before removing this server.	Enne serveri eemaldamist katkesta ühendus.
+Disconnect from {name} before switching bookmarks.	Enne järjehoidja vahetamist katkesta ühendus: {name}.
+Disconnected	Ühendus katkestatud
+Disconnected · Drafts kept here	Ühendus katkestatud · Mustandid on siin alles
+Disconnected. Delivery unknown.	Ühendus katkestatud. Kohalejõudmine teadmata.
+Disconnected. Draft kept.	Ühendus katkestatud. Mustand jäi alles.
+Disconnected. Drafts are in Review.	Ühendus katkestatud. Mustandid on ülevaatuses.
+Disconnecting	Ühenduse katkestamine
+Dismiss	Sulge
+Dismiss all	Sulge kõik
+Display name	Kuvatav nimi
+Do not disturb	Mitte segada
+Do not disturb is on.	Mitte segada on sees.
+Do not disturb silences sounds and desktop alerts.	Mitte segada vaigistab helid ja töölauateavitused.
+Do not disturb until {stamp}	Mitte segada kuni {stamp}
+Done	Valmis
+# Group action result. The first number counts successes.
+Done · {done} of {total}	Valmis · {done}/{total}
+Double knock	Kaks koputust
+Down	Alla
+Download	Laadi alla
+Downloading {name}	Allalaadimine: {name}
+Downloads resume where they stopped. Uploads restart.	Allalaadimised jätkuvad poolelijäänud kohast. Üleslaadimised algavad otsast.
+Draft	Mustand
+Draft storage full	Mustandite ruum on täis
+Draft storage full. Edit rejected.	Mustandite ruum on täis. Muudatus lükati tagasi.
+Draft · {position} of {count} · {address}	Mustand · {position}/{count} · {address}
+Drafts and handled copies will be lost.	Mustandid ja käsitletud koopiad lähevad kaotsi.
+Drafts stay on this device.	Mustandid jäävad sellesse seadmesse.
+Drag to move · Scroll to zoom	Teisaldamiseks lohista · Suumimiseks keri
+Drop a picture here or paste with Ctrl+V.	Lohista pilt siia või kleebi klahvidega Ctrl+V.
+Due · {date}	Aeg · {date}
+Each identity has its own contacts and messages. Keep exported keys private.	Igal identiteedil on oma kontaktid ja sõnumid. Hoia eksporditud võtmed privaatsena.
+Each person receives a private message.	Iga inimene saab privaatsõnumi.
+Earlier chat. Esc opens Channels.	Varasem vestlus. Esc avab kanalid.
+Earlier messages	Varasemad sõnumid
+Earlier {origin}	Varasem {origin}
+Earlier {origin} #{number}	Varasem {origin} #{number}
+Earlier {origin} · Channel	Varasem {origin} · Kanal
+Earlier {origin} · Server	Varasem {origin} · Server
+Edit	Muuda
+Edit bookmark	Muuda järjehoidjat
+Edit channel	Muuda kanalit
+Edit contact and note	Muuda kontakti ja märkust
+Edit contact…	Muuda kontakti…
+Edit direct rules	Muuda otseseid reegleid
+Edit filename	Muuda failinime
+Edit folder…	Muuda kausta…
+Edit message	Muuda sõnumit
+Edit refused. Maximum 8192 bytes.	Muudatus lükati tagasi. Kuni 8192 baiti.
+Edit {server_title}	Muuda: {server_title}
+Emoji does not fit in the draft.	Emoji ei mahu mustandisse.
+Emoji usage could not be saved.	Emojide kasutust ei õnnestunud salvestada.
+Empty rooms	Tühjad kanalid
+Enable microphone	Lülita mikrofon sisse
+Enable sound	Lülita heli sisse
+Ends {visit_time}, {stamp}	Lõpeb {visit_time}, {stamp}
+Enter   Review original	Enter   Vaata originaal üle
+Enter   Send	Enter   Saada
+Enter   Send    Shift+Enter   New line	Enter   Saada    Shift+Enter   Uus rida
+Enter   Send    Shift+Enter   New line    Ctrl+U   Review	Enter   Saada    Shift+Enter   Uus rida    Ctrl+U   Ülevaatus
+Enter a backup password of at least 10 characters.	Sisesta varukoopia parool, vähemalt 10 märki.
+Enter a channel name up to 40 bytes.	Sisesta kuni 40-baidine kanali nimi.
+Enter a description up to 128 bytes.	Sisesta kuni 128-baidine kirjeldus.
+Enter a display name up to 64 bytes.	Sisesta kuni 64-baidine kuvatav nimi.
+Enter a file name without slashes.	Sisesta failinimi ilma kaldkriipsudeta.
+Enter a folder name.	Sisesta kausta nimi.
+Enter a full path	Sisesta täielik tee
+Enter a full path ending in .wav.	Sisesta täielik tee, mille lõpus on .wav.
+Enter a group name up to 30 bytes.	Sisesta kuni 30-baidine grupi nimi.
+Enter a message.	Kirjuta sõnum.
+Enter a password up to 64 bytes.	Sisesta kuni 64-baidine parool.
+Enter a password.	Sisesta parool.
+Enter a server address, such as ts.example.com or 192.0.2.1:9987.	Sisesta serveri aadress, näiteks ts.example.com või 192.0.2.1:9987.
+Enter a server name up to 64 bytes.	Sisesta kuni 64-baidine serveri nimi.
+Enter a server name.	Sisesta serveri nimi.
+Enter a short identity name.	Sisesta lühike identiteedi nimi.
+Enter a short profile name.	Sisesta lühike profiili nimi.
+Enter a subject up to 128 bytes and a message up to 1024 bytes.	Sisesta kuni 128-baidine teema ja kuni 1024-baidine sõnum.
+Enter a valid value.	Sisesta sobiv väärtus.
+Enter a whole number from 1 to 65535.	Sisesta täisarv vahemikus 1 kuni 65535.
+Enter a whole number from −2147483648 to 2147483647.	Sisesta täisarv vahemikus −2147483648 kuni 2147483647.
+Enter a whole number.	Sisesta täisarv.
+Enter again	Sisesta uuesti
+Enter chats   Ctrl+Enter details	Enter vestleb   Ctrl+Enter andmed
+Enter opens   Ctrl+Enter joins	Enter avab   Ctrl+Enter liitub
+Enter opens conversation	Enter avab vestluse
+Enter opens message	Enter avab sõnumi
+Enter opens server	Enter avab serveri
+Enter searches messages	Enter otsib sõnumitest
+Enter sends files	Enter saadab failid
+Enter shows person	Enter näitab inimest
+Enter the full path to a file.	Sisesta faili täielik tee.
+Enter the full path, including a filename.	Sisesta täielik tee koos failinimega.
+Enter the original password	Sisesta algne parool
+Enter to change a shortcut	Kiirklahvi muutmiseks vajuta Enter
+Enter valid text.	Sisesta sobiv tekst.
+Entire server	Kogu server
+Equaliser	Ekvalaiser
+Esc to leave chat input · Hold {key} in this window	Esc lahkub vestlusest · Hoia selles aknas all {key}
+Esc to show again	Esc näitab uuesti
+Esc to stop · Mic off	Esc peatab · Mikrofon väljas
+Esc to type	Esc jätkab kirjutamist
+Even out loud and quiet	Ühtlusta valju ja vaikset
+Even out voices	Ühtlusta hääled
+Everyone	Kõik
+Everyone here can read your message.	Kõik siin saavad su sõnumit lugeda.
+Everyone in this channel can read this	Kõik selles kanalis saavad seda lugeda
+Everyone on this server	Kõik selles serveris
+Everyone on this server can read this	Kõik selles serveris saavad seda lugeda
+Everything	Kõik
+Expand	Laienda
+Expand channel	Laienda kanal
+Experimental · Reduce speaker feedback.	Katseline · Vähenda kõlarite tagasisidet.
+Expiry unknown	Lõppaeg teadmata
+Explore offline sample	Uuri näidist ilma ühenduseta
+Explore rooms and write a local draft. Nothing is sent. Back or Esc returns here.	Uuri kanaleid ja kirjuta kohalik mustand. Midagi ei saadeta. Tagasi või Esc toob siia tagasi.
+Explore TeamSpeak test servers.	Uuri TeamSpeaki testservereid.
+Export	Ekspordi
+Export backup	Ekspordi varukoopia
+Export identity	Ekspordi identiteet
+export restore	ekspordi taasta
+Exported. Keep the file private.	Eksporditud. Hoia fail privaatsena.
+Extra text not held. {keys}	Liigset teksti ei hoitud alles. {keys}
+F1 on a person · Volume and mute	F1 inimese juures · Helitugevus ja vaigistus
+Faces	Näod
+Failed	Ebaõnnestus
+Family limit	Piir koos alamkanalitega
+Favorites	Lemmikud
+February	veebruar
+Fewer options	Vähem valikuid
+File not found. Check the full path.	Faili ei leitud. Kontrolli täielikku teed.
+File picker unavailable. Type or paste a path.	Failivalija pole saadaval. Kirjuta või kleebi tee.
+File picker unavailable. Use built-in sounds.	Failivalija pole saadaval. Kasuta kaasasolevaid helisid.
+File removed	Fail eemaldatud
+File transfers	Failiülekanded
+File unavailable.	Fail pole saadaval.
+Filename	Failinimi
+Files in {title}	Failid: {title}
+Files removed	Failid eemaldatud
+Files unavailable	Failid pole saadaval
+Fill in readable passwords at the next sign-in	Täida loetavad paroolid järgmisel sisselogimisel
+Filter by person	Filtreeri inimese järgi
+Filter servers	Filtreeri servereid
+Find	Otsi
+Find a setting	Otsi seadet
+Find an emoji	Otsi emojit
+Find by name or address	Otsi nime või aadressi järgi
+Find by name or ID	Otsi nime või ID järgi
+Find in saved messages	Otsi salvestatud sõnumitest
+Find people and channels	Otsi inimesi ja kanaleid
+Find someone	Otsi kedagi
+Finish the current action and choose a bookmark again.	Lõpeta praegune toiming ja vali järjehoidja uuesti.
+Finish typing first	Kirjuta enne lõpuni
+Finish your drafts and disconnect before changing identity.	Enne identiteedi muutmist lõpeta mustandid ja katkesta ühendus.
+Finish your drafts and disconnect first.	Lõpeta enne mustandid ja katkesta ühendus.
+Finish your drafts before changing identity.	Enne identiteedi muutmist lõpeta mustandid.
+Flat	Ühtlane
+Folder	Kaust
+Folder created.	Kaust loodud.
+Folder name	Kausta nimi
+Follow	Jälgi
+Food	Toit
+For	Kestus
+For Arabic text, install Noto Sans Arabic and reopen the app.	Araabiakeelse teksti jaoks paigalda Noto Sans Arabic ja ava rakendus uuesti.
+For example, Headset	Näiteks Headset
+Forget	Unusta
+Forget contact…	Unusta kontakt…
+Forget this contact? This also removes the local name, note and any block.	Kas unustada see kontakt? Kaovad ka kohalik nimi, märkus ja võimalik blokeering.
+Formatting exceeds 1024 bytes. Shorten to send.	Vormindus ületab 1024 baiti. Saatmiseks lühenda.
+Found {bookmarks} and {identities}	Leiti {bookmarks} ja {identities}
+Found {count} items @one	Leiti {count} üksus
+Found {count} items @other	Leiti {count} üksust
+Found {items}	Leiti {items}
+Friday rehearsal	Reedene proov
+Friend	Sõber
+Friends	Sõbrad
+Friends only	Ainult sõbrad
+From	Saatja
+From a person	Ühelt inimeselt
+From TeamSpeak 3	TeamSpeak 3-st
+# Who filed a complaint
+From {name}	Saatja: {name}
+From {name} · {date}, {time}	Saatja: {name} · {date}, {time}
+From {sender_label}	Saatja: {sender_label}
+Front	Ees
+Full path	Täielik tee
+GB	GB
+Give a reason	Kirjuta põhjus
+Give permission to talk?	Kas anda kõneluba?
+Global key	Üldine klahv
+Go to message	Mine sõnumi juurde
+Go to original message	Mine algse sõnumi juurde
+Go to servers	Mine serverite juurde
+Good	Hea
+Group changed. Choose a group again.	Grupp muutus. Vali grupp uuesti.
+Group copied.	Grupp kopeeritud.
+Group created.	Grupp loodud.
+Group deleted.	Grupp kustutatud.
+Group name	Grupi nimi
+Group renamed.	Grupp ümber nimetatud.
+Group shortcut assigned	Grupi kiirklahv määratud
+Group shortcut removed	Grupi kiirklahv eemaldatud
+Group whisper	Grupisosin
+Groups	Grupid
+Groups and permissions	Grupid ja õigused
+Groups for {name}	Kasutaja {name} grupid
+Guest password	Külalisparool
+Guest password created.	Külalisparool loodud.
+Guest password removed.	Külalisparool eemaldatud.
+Guest passwords	Külalisparoolid
+Guest passwords are no longer available.	Külalisparoolid pole enam saadaval.
+Handle	Käsitle
+Handle this to clear the warning.	Hoiatuse eemaldamiseks käsitle seda.
+Handle this to write again.	Uuesti kirjutamiseks käsitle seda.
+Handled copies are deleted on close.	Käsitletud koopiad kustutatakse sulgemisel.
+Handled locally	Käsitletud kohapeal
+Has	Sisaldab
+Has link	Sisaldab linki
+Hear myself	Kuula ennast
+Hear · {server_title_for}	Kuula · {server_title_for}
+Held text	Ootel tekst
+Held text full. Extra text not kept.	Ootel teksti ruum on täis. Liigset teksti ei hoitud alles.
+Held text full. Extra text not kept. {keys}	Ootel teksti ruum on täis. Liigset teksti ei hoitud alles. {keys}
+Held text {count}	Ootel tekst {count}
+Held text · {keys}	Ootel tekst · {keys}
+Held {keys}	Ootel {keys}
+Held · {held}	Pausil · {held}
+Held. Esc to continue.	Tekst on ootel. Jätkamiseks vajuta Esc.
+HH:MM or YYYY-MM-DD HH:MM	HH:MM või YYYY-MM-DD HH:MM
+Hidden	Peidetud
+Hide banner	Peida bänner
+Hide now	Peida kohe
+Hide private details	Peida privaatsed andmed
+History is off. Only messages from this session are available.	Ajalugu on väljas. Saadaval on ainult selle seansi sõnumid.
+history messages typing reactions hide	ajalugu sõnumid kirjutab reaktsioonid peida
+History unavailable. Install SQLite 3 and restart.	Ajalugu pole saadaval. Paigalda SQLite 3 ja taaskäivita.
+History · {history}    Saved · {saved}    Reminders · {reminders}	Ajalugu · {history}    Salvestatud · {saved}    Meeldetuletused · {reminders}
+Hold a key while you speak	Hoia rääkimise ajal klahvi all
+Hold to mute	Vaigistamiseks hoia all
+Hold {binding}	Hoia all {binding}
+Hold {key} to talk from other windows.	Teistest akendest rääkimiseks hoia all {key}.
+Hold {key} to talk · All windows	Rääkimiseks hoia all {key} · Kõik aknad
+Hold {key} to talk · Focused window only	Rääkimiseks hoia all {key} · Ainult aktiivne aken
+# Server list
+Home	Avaleht
+Host message	Hosti sõnum
+How you talk	Kuidas sa räägid
+ID · {id}	ID · {id}
+Identities	Identiteedid
+# TeamSpeak identity
+Identity	Identiteet
+Identity list full.	Identiteetide loend on täis.
+Identity name	Identiteedi nimi
+Identity operation timed out. Check the file before retrying.	Identiteedi toiming aegus. Enne uuesti proovimist kontrolli faili.
+Identity options	Identiteedi valikud
+Identity unavailable	Identiteet pole saadaval
+Identity unavailable. Edit this bookmark.	Identiteet pole saadaval. Muuda seda järjehoidjat.
+Idle	Jõude
+Import	Impordi
+Import folder	Impordi kaust
+Import from TeamSpeak 3	Impordi TeamSpeak 3-st
+Import identity	Impordi identiteet
+Import WAV folder	Impordi WAV-kaust
+Imported {count} items from TeamSpeak 3. @one	TeamSpeak 3-st imporditi {count} üksus.
+Imported {count} items from TeamSpeak 3. @other	TeamSpeak 3-st imporditi {count} üksust.
+Imported · {done}    Skipped · {skipped} (duplicates or unavailable)	Imporditud · {done}    Vahele jäetud · {skipped} (duplikaadid või pole saadaval)
+In	Kanalis
+In 1 hour	1 tunni pärast
+In 10 minutes	10 minuti pärast
+In a conversation	Vestluses
+In a dialog	Dialoogis
+In chat, hold the list key to whisper.	Sosistamiseks hoia vestluses loendi klahvi all.
+In other apps	Teistes rakendustes
+In server chat	Serveri vestluses
+In your channel	Sinu kanalis
+In {room}	Kanalis {room}
+in {room}	kanalis {room}
+In-app alerts only	Ainult rakendusesisesed teavitused
+Inbox	Postkast
+Inbox · {due} due	Postkast · {due} ootel
+Include my sent voice	Kaasa minu saadetud kõne
+Include private keys	Kaasa privaatvõtmed
+Incorrect password. Try again or ask an administrator for the password.	Vale parool. Proovi uuesti või küsi parooli administraatorilt.
+Input during focus change. Copy to use it.	Kirjutatud akna vahetumisel. Kasutamiseks kopeeri.
+Input too large. Draft unchanged.	Tekst on liiga pikk. Mustand ei muutunud.
+Inside	Sees
+Install libsodium to protect private keys.	Privaatvõtmete kaitsmiseks paigalda libsodium.
+Interface settings	Liidese seaded
+Interface size	Liidese suurus
+Invalid backup.	Vigane varukoopia.
+Invalid directory	Vigane kataloog
+Invalid measurements	Vigased mõõtmised
+Invalid message	Vigane sõnum
+Invalid or duplicate identity	Vigane või korduv identiteet
+Invalid or duplicate server	Vigane või korduv server
+Invalid page	Vigane leht
+Invalid session	Vigane seanss
+Invitation copied. Share it privately.	Kutse kopeeritud. Jaga seda privaatselt.
+Invitation queued · Waiting: {count}	Kutse järjekorras · Ootel: {count}
+Invitation {invite_index} of {invite_total}	Kutse {invite_index}/{invite_total}
+It may still have arrived.	See võis siiski kohale jõuda.
+I’ll meet you in the lobby.	Kohtume fuajees.
+January	jaanuar
+# Enter a voice channel
+Join	Liitu
+Join a channel to share files.	Failide jagamiseks liitu kanaliga.
+Join a server to add friends from their menus.	Sõprade lisamiseks nende menüüst ühenda serveriga.
+Join a server to make a whisper list.	Sosinaloendi tegemiseks ühenda serveriga.
+Join a TeamSpeak 3 server.	Ühenda TeamSpeak 3 serveriga.
+Join a voice channel to play sounds.	Helide esitamiseks liitu kõnekanaliga.
+Join before sending	Enne saatmist liitu
+Join channel	Liitu kanaliga
+Join fixed channel	Liitu kindla kanaliga
+Join next channel	Liitu järgmise kanaliga
+Join not confirmed.	Liitumine on kinnitamata.
+Join or leave chosen group	Liitu valitud grupiga või lahku sellest
+Join previous channel	Liitu eelmise kanaliga
+Join the original channel first.	Liitu enne algse kanaliga.
+Join this channel first.	Liitu enne selle kanaliga.
+Join to send	Saatmiseks liitu
+Join to send · To	Saatmiseks liitu · Saaja
+Join {channel_title} to read and write here	Siin lugemiseks ja kirjutamiseks liitu kanaliga {channel_title}
+Join {title}	Liitu: {title}
+Is	On
+Joined	Kanalis
+Joined the server	Liitus serveriga
+Joined   {joined}	Liitunud   {joined}
+Joined room	Liitusid kanaliga
+Joined room unavailable	Sinu kanal pole saadaval
+Joining	Liitumine
+Joins	Liitumised
+July	juuli
+June	juuni
+KB	KB
+Keep	Jäta alles
+Keep 7 days	Hoia 7 päeva
+Keep current password	Jäta praegune parool alles
+Keep editing	Jätka muutmist
+Keep hidden	Hoia peidetuna
+Keep in bookmarks	Jäta järjehoidjatesse
+Keep leaves the original in Review.	Jäta alles hoiab originaali ülevaatuses.
+Keep listening here	Jätka siin kuulamist
+Keep messages after closing	Hoia sõnumid pärast sulgemist alles
+Keep running in the bar when closed	Jäta sulgemisel ribale tööle
+Keep the mic open after release	Hoia mikrofon pärast lahtilaskmist avatuna
+Keep them for	Säilitusaeg
+Keep your current choices for saving messages and how long to keep them.	Jäta alles praegused valikud sõnumite salvestamise ja säilitusaja kohta.
+Keep your password safe. It can’t be recovered.	Hoia parool kindlas kohas. Seda ei saa taastada.
+Kept in {origin}	Alles: {origin}
+Kept on {title} until deleted.	Alles serveris {title} kuni kustutamiseni.
+# Keyboard binding
+Key	Klahv
+Key already in use	Klahv on juba kasutusel
+Key copied. Share it privately.	Võti kopeeritud. Jaga seda privaatselt.
+Key created.	Võti loodud.
+Key or side button…	Klahv või küljenupp…
+Key removed.	Võti eemaldatud.
+keyboard keys bindings hotkeys	klaviatuur klahvid seosed kiirklahvid
+Keys	Klahvid
+Keys work only in Bloody TS.	Klahvid töötavad ainult Bloody TS-is.
+Keywords	Märksõnad
+Kick	Viska välja
+Kick from channel…	Viska kanalist välja…
+Kick from server…	Viska serverist välja…
+Kick selection ({count})	Viska valitud välja ({count})
+Kick {name} from channel?	Kas visata {name} kanalist välja?
+Kick {name} from server?	Kas visata {name} serverist välja?
+Kicked from channel	Kanalist välja visatud
+Kicked from server	Serverist välja visatud
+Kicks	Väljaviskamised
+Kind	Tüüp
+Language	Keel
+language theme size text compact motion window font	keel teema suurus tekst kompaktne liikumine aken font
+Last joined	Viimati liitutud
+Last messages	Viimased sõnumid
+Last minute	Viimane minut
+Last visit	Viimane külastus
+Last week	Viimane nädal
+Late press ignored. Press Enter again.	Hilinenud vajutust eirati. Vajuta uuesti Enter.
+Latest	Uusimad
+Latest   Ctrl+J	Uusimad   Ctrl+J
+Latest message	Uusim sõnum
+Leave offline message	Jäta võrguväline sõnum
+Leave unchanged	Jäta muutmata
+Leave {voice_host}	Lahku: {voice_host}
+Leaves	Lahkumised
+Left	Vasakul
+Left the server	Lahkus serverist
+Left {voice_host}	Lahkusid: {voice_host}
+Less bass	Vähem bassi
+Let others see when I’m typing	Näita teistele, kui ma kirjutan
+Lift ban	Tühista bänn
+Lift the ban on {title}?	Kas tühistada bänn: {title}?
+Light	Hele
+Limit	Piir
+Limit 8192 bytes	Kuni 8192 baiti
+Limit reached. Reset another person first.	Piir on käes. Lähtesta enne mõni teine inimene.
+Lines {range}	Read {range}
+Link	Link
+Links	Lingid
+Links must start with https:// or http://.	Lingi alguses peab olema https:// või http://.
+List changed. Choose the entry again.	Loend muutus. Vali kirje uuesti.
+List name	Loendi nimi
+List name and shortcut	Loendi nimi ja kiirklahv
+List storage full. Clear a list first.	Loendite ruum on täis. Tühjenda enne mõni loend.
+List {number}	Loend {number}
+Listen only · Moderated channel	Ainult kuulamine · Modereeritud kanal
+Listen to {name}	Kuula: {name}
+Listeners	Kuulajad
+# Settings heading or page name. Use a noun, not an activity in progress.
+Listening (heading)	Kuulamine
+# Current listening status in the voice dock.
+Listening	Kuulad
+Listening to {name}	Kuulad: {name}
+lists recipients	loendid saajad
+Loading	Laadimine
+Loading banner	Bänneri laadimine
+Loading files	Failide laadimine
+Loading picture	Pildi laadimine
+Local chat	Kohalik vestlus
+Local draft	Kohalik mustand
+Local draft only	Ainult kohalik mustand
+Local draft only · Nothing sent	Ainult kohalik mustand · Midagi ei saadetud
+Local draft · {channel_title}	Kohalik mustand · {channel_title}
+Local only	Ainult kohalik
+Local relay	Kohalik relee
+Local test · Mic off	Kohalik test · Mikrofon väljas
+Local tests only.	Ainult kohalikud testid.
+Local time · {reminder_label}	Kohalik aeg · {reminder_label}
+Lock	Lukusta
+Login nickname	Sisselogimise hüüdnimi
+Louder	Valjemaks
+Lowering the limit may prevent people from reconnecting.	Piiri langetamine võib takistada inimestel uuesti ühendamist.
+Manage	Halda
+March	märts
+Mark all read	Märgi kõik loetuks
+Mark as read	Märgi loetuks
+Mark handled	Märgi käsitletuks
+Mark handled?	Kas märkida käsitletuks?
+Mark mentions read	Märgi mainimised loetuks
+Mark this conversation read	Märgi see vestlus loetuks
+Mark unread from here	Märgi siit alates lugemata
+Marked as read.	Loetuks märgitud.
+Maximum people	Inimeste ülempiir
+May	mai
+MB	MB
+Measuring	Mõõtmine
+Measuring voice…	Hääle mõõtmine…
+Mentions	Mainimised
+Mentions includes private messages and pokes.	Mainimiste alla kuuluvad ka privaatsõnumid ja müksud.
+Menu	Menüü
+Message	Sõnum
+Message actions	Sõnumi toimingud
+Message deleted.	Sõnum kustutatud.
+Message history	Sõnumite ajalugu
+Message history unavailable	Sõnumite ajalugu pole saadaval
+Message on {name}	Sõnum serveris {name}
+Message previews	Sõnumite eelvaated
+Message privately	Kirjuta privaatselt
+Message saved on this computer.	Sõnum salvestati sellesse arvutisse.
+Message selected…	Sõnum valitutele…
+Message selection ({count})	Sõnum valitutele ({count})
+Message spacing	Sõnumite vahe
+Message text · {size} px	Sõnumi tekst · {size} px
+Message unavailable.	Sõnum pole saadaval.
+Message {recipient_label}	Kirjuta: {recipient_label}
+Message {recipient_label} privately	Kirjuta privaatselt: {recipient_label}
+Messages	Sõnumid
+Mic	Mikrofon
+Mic closed · Press again	Mikrofon sulgus · Vajuta uuesti
+Mic closed. Press again to talk.	Mikrofon sulgus. Rääkimiseks vajuta uuesti.
+Mic closes in under 10 seconds. Release and press again.	Mikrofon sulgub vähem kui 10 sekundi pärast. Lase lahti ja vajuta uuesti.
+Mic live	Mikrofon on sees
+Mic live · Desktop	Mikrofon on sees · Töölaud
+Mic live · Release to stop	Mikrofon on sees · Lõpetamiseks lase lahti
+Mic live · Under 10 s	Mikrofon on sees · Alla 10 s
+Mic live · Under 10 s left · Release and press again	Mikrofon on sees · Alla 10 s jäänud · Lase lahti ja vajuta uuesti
+Mic live · Voice activation stays on in the background	Mikrofon on sees · Hääle järgi aktiveerimine töötab taustal edasi
+Mic may resume · {chord_label} to mute	Mikrofon võib jätkata · Vaigistamiseks {chord_label}
+Mic off	Mikker väljas
+Mic off · F2 mic  F3 sound  F4 settings	Mikrofon väljas · F2 mikrofon  F3 heli  F4 seaded
+Mic off · F2 microphone   F3 sound   F4 voice settings	Mikrofon väljas · F2 mikrofon   F3 heli   F4 kõneseaded
+Mic on	Mikrofon sees
+Mic paused	Mikker pausil
+Mic · {owner}	Mikrofon · {owner}
+Microphone	Mikrofon
+Microphone check paused	Mikrofoni test on pausil
+Microphone level	Mikrofoni tase
+microphone mic speakers device volume noise echo input output push to talk activation release key	mikrofon kõlarid seade helitugevus müra kaja sisend väljund push-to-talk aktiveerimine lahtilaskmine klahv
+Microphone unavailable	Mikrofon pole saadaval
+More	Veel
+More actions	Veel toiminguid
+More details	Rohkem andmeid
+More options	Rohkem valikuid
+Move	Teisalda
+Move accepted.	Teisaldamine võeti vastu.
+Move between areas	Liigu alade vahel
+Move channel	Teisalda kanal
+Move down	Liiguta alla
+Move selected…	Teisalda valitud…
+Move selection ({count})	Teisalda valitud ({count})
+Move server down	Liiguta server alla
+Move server up	Liiguta server üles
+Move the files from {name} or return there first.	Teisalda enne failid sealt ära või mine sinna tagasi: {name}.
+Move to channel…	Teisalda kanalisse…
+Move to {name}	Teisalda: {name}
+Move up	Liiguta üles
+Move {count} files to {channel_title} @one	Teisalda {count} fail kanalisse {channel_title}
+Move {count} files to {channel_title} @other	Teisalda {count} faili kanalisse {channel_title}
+Move {name}	Teisalda {name}
+Moved from {name}	Tuli kanalist {name}
+Moves	Liikumised
+Moves your voice	Viib sinu kõne üle
+Moves your voice to {title}	Viib sinu kõne üle: {title}
+Moving a band switches to Custom.	Riba liigutamine lülitab kohandatud režiimile.
+Mute all servers	Vaigista kõik serverid
+Mute microphone	Vaigista mikrofon
+Mute sound	Vaigista heli
+Mute this server	Vaigista see server
+Mute voice for me	Vaigista hääl minu jaoks
+Muted while held · {held}	All hoides vaigistatud · {held}
+My groups…	Minu grupid…
+My picture	Minu pilt
+My profile	Minu profiil
+# Display name
+Name	Nimi
+Name limit is 64 bytes.	Nimi võib olla kuni 64 baiti.
+Name shown here	Siin kuvatav nimi
+Names	Nimed
+Names, addresses, IDs and chat are hidden.	Nimed, aadressid, ID-d ja vestlus on peidetud.
+Nature	Loodus
+# Permission flag
+Negate	Eita
+Neutral	Neutraalne
+New	Uus
+New connection. Chat unverified.	Uus ühendus. Vestlus on kinnitamata.
+New folder	Uus kaust
+New group	Uus grupp
+New guest password	Uus külalisparool
+New identity	Uus identiteet
+New mentions will appear here.	Uued mainimised ilmuvad siia.
+New message	Uus sõnum
+New messages will appear here.	Uued sõnumid ilmuvad siia.
+New name	Uus nimi
+New password	Uus parool
+New profile name	Uus profiili nimi
+New server folder…	Uus serverikaust…
+Newer	Uuemad
+Next	Järgmine
+Next day	Järgmine päev
+Next page	Järgmine leht
+Next results	Järgmised tulemused
+Next sounds	Järgmised helid
+Nickname	Hüüdnimi
+Nickname changed.	Hüüdnimi muudetud.
+Nickname taken · Connected as {name}	Hüüdnimi on võetud · Ühendatud nimega {name}
+Night	Öö
+No	Ei
+No active guest passwords.	Aktiivseid külalisparoole pole.
+No activity yet	Tegevust veel pole
+No alerts	Teavitusi pole
+No available targets.	Sihtmärke pole saadaval.
+No channels found	Kanaleid ei leitud
+No complaints.	Kaebusi pole.
+No days between these dates	Nende kuupäevade vahel pole ühtegi päeva
+No emoji found	Emojit ei leitud
+No expiry	Ei aegu
+No files yet	Faile veel pole
+No groups available.	Gruppe pole saadaval.
+No incoming speech yet	Sissetulevat kõnet veel pole
+No key	Klahv puudub
+No longer connected	Pole enam ühendatud
+No matches	Vasteid pole
+No matches this session	Selles seansis vasteid pole
+No matches this session. Message history is off.	Selles seansis vasteid pole. Sõnumite ajalugu on väljas.
+No matches. Try another name or address.	Vasteid pole. Proovi teist nime või aadressi.
+No matching activity	Sobivat tegevust pole
+No matching assignments. Turn off Set only to see all permissions.	Sobivaid määranguid pole. Kõigi õiguste nägemiseks lülita Ainult määratud välja.
+No matching channels, people or servers	Sobivaid kanaleid, inimesi ega servereid pole
+No matching contacts.	Sobivaid kontakte pole.
+No matching permissions.	Sobivaid õigusi pole.
+No matching servers	Sobivaid servereid pole
+No matching settings	Sobivaid seadeid pole
+No messages found	Sõnumeid ei leitud
+No messages yet	Sõnumeid veel pole
+No names or addresses	Nimesid ja aadresse pole
+No offline messages.	Võrguväliseid sõnumeid pole.
+No other channels available.	Teisi kanaleid pole saadaval.
+No other people or saved contacts.	Teisi inimesi ega salvestatud kontakte pole.
+No people found	Kedagi ei leitud
+No readable passwords found. Encrypted passwords stay behind.	Loetavaid paroole ei leitud. Krüptitud paroole kaasa ei võeta.
+No recent speech	Hiljuti pole räägitud
+No reminders	Meeldetuletusi pole
+No results	Tulemusi pole
+No saved messages	Salvestatud sõnumeid pole
+No saved servers	Salvestatud servereid pole
+No server storage available.	Serveri salvestusruum pole saadaval.
+No supported items found. Close TeamSpeak 3 and try again.	Toetatud üksusi ei leitud. Sulge TeamSpeak 3 ja proovi uuesti.
+No topic	Teema puudub
+No transfers yet.	Ülekandeid veel pole.
+No unread mentions	Lugemata mainimisi pole
+No unsent text remains.	Saatmata teksti enam pole.
+No unused keys to show.	Kasutamata võtmeid pole.
+No upload permission reported.	Server pole teatanud, kas tohid faile üles laadida.
+No visible rooms	Nähtavaid kanaleid pole
+No whisper lists	Sosinaloendeid pole
+Nobody	Mitte keegi
+Nobody is banned.	Keegi pole bännitud.
+Nobody is in {name} now	Kanalis {name} pole praegu kedagi
+Nobody online · mic paused	Kedagi pole võrgus · mikrofon on pausil
+None	Puudub
+None found	Midagi ei leitud
+Not available	Pole saadaval
+Not confirmed	Kinnitamata
+Not connected	Ühendamata
+Not followed	Ei jälgita
+Not followed · Follow channel	Ei jälgita · Jälgi kanalit
+Not sent	Saatmata
+Not sent   ·   {failure_reason}	Saatmata   ·   {failure_reason}
+Not sent. Copy to use this text.	Saatmata. Teksti kasutamiseks kopeeri.
+Not testing	Ei testita
+Not visible	Pole nähtav
+Not visible · {title}	Pole nähtav · {title}
+Note	Märkus
+Notifications	Teavitused
+November	november
+October	oktoober
+Off	Väljas
+Off by default. Stored only on this computer.	Vaikimisi väljas. Salvestatakse ainult selles arvutis.
+Off · Keep Bloody TS in front to talk.	Väljas · Rääkimiseks hoia Bloody TS esiplaanil.
+# Connection state
+Offline	Võrgust väljas
+Offline directory	Võrguväline kataloog
+Offline directory   ·   Local draft only	Võrguväline kataloog   ·   Ainult kohalik mustand
+Offline draft	Võrguväline mustand
+Offline draft · {name}	Võrguväline mustand · {name}
+Offline message	Võrguväline sõnum
+Offline message sent.	Võrguväline sõnum saadetud.
+Offline messages	Võrguvälised sõnumid
+Offline messages fit 1024 bytes. Shorten this draft first.	Võrguvälisesse sõnumisse mahub 1024 baiti. Lühenda enne seda mustandit.
+Offline or not visible	Võrgust väljas või pole nähtav
+Offline sample	Võrguväline näidis
+Offline · {title}	Võrgust väljas · {title}
+Older	Vanemad
+Older messages. Join to see new ones.	Vanemad sõnumid. Uute nägemiseks liitu.
+Omarchy bar	Omarchy riba
+Omarchy bar unavailable	Omarchy riba pole saadaval
+On	Sees
+On server	Serveris
+On this server · {real}	Selles serveris · {real}
+One file per person instead of one for all.	Iga inimese jaoks eraldi fail, mitte üks kõigi peale.
+One WAV per speaker in a .tracks folder.	Iga rääkija kohta üks WAV .tracks-kaustas.
+Online	Võrgus
+Online elsewhere	Võrgus mujal
+Online on	Võrgus serveris
+Only Bloody TS users see reactions	Reaktsioone näevad ainult Bloody TS-i kasutajad
+Only Bloody TS users see reactions and channel typing.	Reaktsioone ja kanalis kirjutamist näevad ainult Bloody TS-i kasutajad.
+Only events seen while connected appear here.	Siin on ainult see, mis juhtus ühenduse ajal.
+Only followed channels show people	Inimesi näitavad ainult jälgitavad kanalid
+Only one login per address. Saving turns off startup for {server} ({name}).	Ühe aadressi kohta ainult üks sisselogimine. Salvestamine lülitab automaatse ühendamise välja: {server} ({name}).
+Only when your microphone transmits.	Ainult siis, kui su mikrofon edastab.
+Only you	Ainult sina
+Only you hear the test.	Testi kuuled ainult sina.
+Only you see this name and note. They follow this TeamSpeak ID.	Seda nime ja märkust näed ainult sina. Need on seotud selle TeamSpeaki ID-ga.
+Only you see this.	Seda näed ainult sina.
+Only you · {pad_label}	Ainult sina · {pad_label}
+# Switch to an already connected server or open an item
+Open	Ava
+Open a private draft · Ctrl+Enter	Ava privaatne mustand · Ctrl+Enter
+Open at	Avamiskoht
+Open channel files	Ava kanali failid
+Open chat	Ava vestlus
+Open Client identity to create your first key before including keys.	Enne võtmete kaasamist ava Kliendi identiteet ja loo oma esimene võti.
+Open draft	Ava mustand
+Open folder	Ava kaust
+Open licences	Ava litsentsid
+Open link	Ava link
+Open menu	Ava menüü
+Open picture	Ava pilt
+Open sample	Ava näidis
+Open server	Ava server
+Open someone’s menu and choose Add friend.	Ava kellegi menüü ja vali Lisa sõber.
+Open the original chat first.	Ava enne algne vestlus.
+Open this address?	Kas avada see aadress?
+Open this identity first.	Ava enne see identiteet.
+Opened	Avatud
+Opened the licences folder.	Litsentside kaust avatud.
+Opened · {date}	Avatud · {date}
+Opens when you speak	Avaneb, kui räägid
+Optional	Valikuline
+Or start here	Või alusta siit
+Or type a name, such as :joy:	Või kirjuta nimi, näiteks :joy:
+Orange	Oranž
+Organize servers	Korrasta servereid
+Original chat unavailable. Copy the draft to keep it.	Algne vestlus pole saadaval. Alleshoidmiseks kopeeri mustand.
+Original message unavailable.	Algne sõnum pole saadaval.
+Original unavailable. Showing the kept copy.	Originaal pole saadaval. Näidatakse salvestatud koopiat.
+Original unavailable. Showing the kept excerpt.	Originaal pole saadaval. Näidatakse salvestatud katkendit.
+Other	Muu
+Other contacts	Muud kontaktid
+Out	Väljund
+Outgoing voice loss is not available.	Väljuva kõne kadu ei saa näidata.
+Outgoing voice loss not available. Incoming loss uses gaps in server voice packet IDs.	Väljuva kõne kadu ei saa näidata. Sissetulev kadu arvutatakse serveri kõnepakettide ID-de lünkadest.
+Over 1024 bytes. Shorten to send.	Üle 1024 baidi. Saatmiseks lühenda.
+Overdue	Hilinenud
+Overdue · {date}	Hilinenud · {date}
+Overview	Ülevaade
+P to preview · Enter to turn a sound on or off	P eelkuulab · Enter lülitab heli sisse või välja
+P to preview · Space to choose a sound	P eelkuulab · Tühik valib heli
+Parent channel	Ülemkanal
+Parent folder	Ülemkaust
+Participant {count}	Osaleja {count}
+Password	Parool
+Paste	Kleebi
+Paste exceeds 8192 bytes.	Kleebitav tekst ületab 8192 baiti.
+Pause	Paus
+Pause or resume recording	Peata salvestamine või jätka seda
+Paused	Pausil
+Paused while muted	Pausil, kuni heli on vaigistatud
+Pending	Ootel
+Pending server confirmation	Ootab serveri kinnitust
+People	Inimesed
+People  {count}	Inimesed  {count}
+People and channels	Inimesed ja kanalid
+People and mail	Inimesed ja post
+People in your channel can hear you.	Sinu kanalis olijad kuulevad sind.
+People watching will see names and messages.	Vaatajad näevad nimesid ja sõnumeid.
+Permanent	Püsiv
+Permanent · Stays until deleted	Püsiv · Jääb kuni kustutamiseni
+Permission denied	Õigus puudub
+Permission removed.	Õigus eemaldatud.
+Permission saved.	Õigus salvestatud.
+Permission to talk granted.	Kõneluba antud.
+Permissions	Õigused
+Permissions in this person’s channel at the time of lookup.	Õigused selle inimese kanalis päringu hetkel.
+Person	Inimene
+Person details	Inimese andmed
+Person no longer available.	Inimene pole enam saadaval.
+Person volume	Inimese helitugevus
+Picture file	Pildifail
+Picture preview	Pildi eelvaade
+Picture removed.	Pilt eemaldatud.
+Picture updated.	Pilt uuendatud.
+Picture was removed	Pilt on eemaldatud
+Ping	Ping
+Ping good	Hea ping
+Ping poor	Halb ping
+Ping unavailable	Ping pole saadaval
+Ping unstable	Ebastabiilne ping
+Ping variation	Pingi kõikumine
+Ping {latency}	Ping {latency}
+Pink	Roosa
+Games and sports	Mängud ja sport
+Play	Esita
+Play to {room}	Esita kanalis {room}
+Play {name} to {room}	Esita {name} kanalis {room}
+Playing	Mängib
+Playing {name}	Mängib: {name}
+Playing {name} · You hear it too	Mängib: {name} · Kuuled seda ka ise
+Playing · {name}	Mängib · {name}
+Please wait for the current transfer and try again.	Oota praeguse ülekande lõppu ja proovi uuesti.
+Please wait…	Palun oota…
+PNG or JPEG · Max 8 MB and 4096×4096	PNG või JPEG · Kuni 8 MB ja 4096×4096
+# Send an attention request
+Poke	Müksa
+Poke sent to {name}	Müksasid: {name}
+Poke {name}	Müksa: {name}
+Poor	Halb
+Preset	Eelseade
+Press a key	Vajuta klahvi
+Press a key combination. Esc cancels.	Vajuta klahvikombinatsiooni. Esc tühistab.
+Press a key. Backspace clears it.	Vajuta klahvi. Backspace tühjendab selle.
+Press again	Vajuta uuesti
+Press Enter again.	Vajuta uuesti Enter.
+Press Enter to save or Esc to discard.	Enter salvestab, Esc loobub.
+Press Enter to save the name.	Nime salvestamiseks vajuta Enter.
+Press keys	Vajuta klahve
+Preview	Eelvaade
+Preview hidden	Eelvaade peidetud
+Preview locally	Eelkuula kohapeal
+Preview sound	Eelkuula heli
+Preview {name} · Only you	Eelkuula {name} · Ainult sina
+Preview · Only you	Eelkuulamine · Ainult sina
+Preview · Only you hear {pad_label}	Eelkuulamine · Ainult sina kuuled: {pad_label}
+Preview · Voice in {name}	Eelkuulamine · Kõne kanalis {name}
+Previous chat	Eelmine vestlus
+Previous page	Eelmine leht
+Previous results	Eelmised tulemused
+Previous sounds	Eelmised helid
+Priority speaker for me	Eelisrääkija minu jaoks
+Privacy	Privaatsus
+Private	Privaatne
+Private details hidden	Privaatsed andmed peidetud
+Private draft · {name} · {address}	Privaatne mustand · {name} · {address}
+Private message	Privaatsõnum
+Private messages	Privaatsõnumid
+Private test build	Privaatne testversioon
+Private to	Privaatselt
+Private · Ctrl+Enter	Privaatne · Ctrl+Enter
+Private · Not visible	Privaatne · Pole nähtav
+Private · Offline	Privaatne · Võrgust väljas
+Private · Only the two of you can read this	Privaatne · Seda saate lugeda ainult teie kaks
+Privilege key	Õiguste võti
+Privilege key accepted.	Õiguste võti võeti vastu.
+Privilege keys	Õiguste võtmed
+# User profile
+Profile	Profiil
+Programs you run can read these files.	Sinu käivitatud programmid saavad neid faile lugeda.
+Public servers	Avalikud serverid
+Purple	Lilla
+Push to talk	Push-to-talk
+Push to talk works in other apps. Click to change.	Push-to-talk töötab teistes rakendustes. Muutmiseks klõpsa.
+Push to talk works only in Bloody TS. Click for settings.	Push-to-talk töötab ainult Bloody TS-is. Seadete avamiseks klõpsa.
+Push to talk works only while Bloody TS is in front.	Push-to-talk töötab ainult siis, kui Bloody TS on esiplaanil.
+Put back	Pane tagasi
+Quality must be between 0 and 10.	Kvaliteet peab olema vahemikus 0 kuni 10.
+Quality {value}	Kvaliteet {value}
+Quality · 0 to 10	Kvaliteet · 0 kuni 10
+Queued	Järjekorras
+Quiet channel	Vaigista kanali teavitused
+Quiet now · {len}	Praegu vaigistatud · {len}
+Quiet private chat	Vaigista privaatvestlus
+Quiet server	Vaigista serveri teavitused
+Quiet stops alerts. Voice and unread counts stay on.	Vaikne režiim peatab teavitused. Kõne ja lugemata sõnumite arv töötavad edasi.
+Quiet until turned off	Vaikne kuni väljalülitamiseni
+# Mute notifications until a local time
+Quiet until {stamp}	Vaikne kuni {stamp}
+Quit	Välju
+Quote does not fit in the draft.	Tsitaat ei mahu mustandisse.
+# TeamSpeak identity security level and number of attempts
+Raising identity level · {level} of {goal} · Attempts {attempts}	Identiteedi taseme tõstmine · {level}/{goal} · Katseid {attempts}
+React	Reageeri
+React with emoji	Reageeri emojiga
+React · :{name}:	Reageeri · :{name}:
+Reaction limit reached. Remove a reaction first.	Reaktsioonide piir on käes. Eemalda enne mõni reaktsioon.
+Reactions	Reaktsioonid
+Reactions and typing	Reaktsioonid ja kirjutamine
+Read mentions	Loetud mainimised
+Read only. Esc opens Channels.	Ainult lugemiseks. Esc avab kanalid.
+Ready for another round?	Valmis veel üheks raundiks?
+Reason	Põhjus
+Reason (optional)	Põhjus (valikuline)
+Reason · {len} / 80 bytes	Põhjus · {len} / 80 baiti
+Reassign & delete	Vii üle ja kustuta
+Reassign {count} to {name} before deleting this identity.	Enne selle identiteedi kustutamist vii järjehoidjad ({count}) üle identiteedile {name}.
+Recent	Viimased
+Recent activity	Viimane tegevus
+Recent activity · {server}	Viimane tegevus · {server}
+Recent and suggested	Viimased ja soovitatud
+Recipient ID · {uid}	Saaja ID · {uid}
+Reconnect	Ühenda uuesti
+Reconnect stopped.	Uuesti ühendamine peatatud.
+Reconnect stopped. Drafts kept.	Uuesti ühendamine peatatud. Mustandid jäid alles.
+Reconnect to continue browsing files.	Failide sirvimise jätkamiseks ühenda uuesti.
+Reconnect to open this inbox.	Selle postkasti avamiseks ühenda uuesti.
+Reconnect to the original server or copy the draft.	Ühenda uuesti algse serveriga või kopeeri mustand.
+Reconnect to {voice_host}	Ühenda uuesti: {voice_host}
+Reconnected	Uuesti ühendatud
+Reconnected · Microphone off	Uuesti ühendatud · Mikrofon väljas
+Reconnected. Previous channel unavailable.	Uuesti ühendatud. Eelmine kanal pole saadaval.
+Reconnecting in {seconds} s	Uus ühendamine {seconds} s pärast
+Reconnecting · Attempt {number}	Uuesti ühendamine · Katse {number}
+Record conversation…	Salvesta vestlus…
+Record · {recording_server}	Salvesta · {recording_server}
+# Settings heading or page name. Use a noun, not an activity in progress.
+Recording (heading)	Salvestamine
+# Live status on a person who is recording.
+Recording	Salvestab
+Recording controls · {recording_server}	Salvestamise juhtnupud · {recording_server}
+Recording · Stop	Salvestamine · Peata
+Recording · {state}	Salvestamine · {state}
+Recovered draft · {name}	Taastatud mustand · {name}
+Redo	Tee uuesti
+Reduce background noise	Vähenda taustamüra
+Reduce echo	Vähenda kaja
+Reduce motion	Vähenda liikumist
+Refresh	Värskenda
+Refresh the list to copy this key.	Selle võtme kopeerimiseks värskenda loendit.
+Registering with Hyprland…	Hyprlandis registreerimine…
+Rejected	Tagasi lükatud
+# Time the microphone stays on after key-up
+Release delay	Lahtilaskmise viivitus
+Release the talk key first.	Lase enne rääkimisklahv lahti.
+Release to return to your usual talk mode.	Tavalise rääkimisviisi juurde naasmiseks lase lahti.
+Release to stop	Lase lahti
+Release {chord_label}	Lase lahti {chord_label}
+Release {chord_label} to stop	Peatamiseks lase lahti {chord_label}
+Reload settings	Laadi seaded uuesti
+Remember on this computer	Jäta selles arvutis meelde
+Remind me	Tuleta meelde
+Reminder cleared	Meeldetuletus eemaldatud
+Reminder set · Inbox	Meeldetuletus määratud · Postkast
+Reminder · {author} · {place}	Meeldetuletus · {author} · {place}
+Reminders	Meeldetuletused
+Remove	Eemalda
+Remove #{name}. Channel no longer exists.	Eemalda #{name}. Kanalit enam pole.
+Remove #{name}. Channel renamed.	Eemalda #{name}. Kanal on ümber nimetatud.
+Remove a contact first. Limit 256.	Eemalda enne mõni kontakt. Kuni 256.
+Remove a shortcut or sound first.	Eemalda enne mõni kiirklahv või heli.
+Remove an older handled copy first.	Eemalda enne mõni vanem käsitletud koopia.
+Remove finished transfers first.	Eemalda enne lõpetatud ülekanded.
+Remove friend	Eemalda sõprade hulgast
+Remove from folder	Eemalda kaustast
+Remove from list	Eemalda loendist
+Remove from saved	Eemalda salvestatute hulgast
+Remove guest password?	Kas eemaldada külalisparool?
+Remove my priority	Eemalda minu eelisõigus
+Remove password	Eemalda parool
+Remove permission	Eemalda õigus
+Remove picture	Eemalda pilt
+Remove quote	Eemalda tsitaat
+Remove server?	Kas eemaldada server?
+Remove server…	Eemalda server…
+Remove these people from this server?	Kas eemaldada need inimesed sellest serverist?
+Remove this key for {name}?	Kas eemaldada see võti: {name}?
+Remove {actor}’s complaint about {title}?	Kas eemaldada kasutaja {actor} kaebus kasutaja {title} kohta?
+Remove {label}	Eemalda {label}
+Remove {name} from {name2}.	Eemalda {name} kanalist {name2}.
+Remove {name} from {title}?	Kas eemaldada {name} grupist {title}?
+Rename	Nimeta ümber
+Rename group	Nimeta grupp ümber
+Rename identity	Nimeta identiteet ümber
+Rename server	Nimeta server ümber
+Rename sound · Enter to save	Nimeta heli ümber · Enter salvestab
+Rename {name}	Nimeta ümber: {name}
+Renamed	Ümber nimetatud
+Repair the contacts file before editing contacts.	Enne kontaktide muutmist paranda kontaktide fail.
+Replace	Asenda
+Replace the existing local file?	Kas asendada olemasolev kohalik fail?
+Reply	Vasta
+Replying to {colon}	Vastad: {colon}
+Report {name}	Kaeba kasutaja {name} peale
+Request	Küsi
+Request limit reached.	Taotluste piir on käes.
+Request rejected.	Taotlus lükati tagasi.
+Request sent.	Taotlus saadetud.
+Requested	Küsitud
+Required	Nõutav
+Resend is off.	Uuesti saatmine on väljas.
+Resend original	Saada originaal uuesti
+Resending may create a duplicate.	Uuesti saatmine võib tekitada duplikaadi.
+Reserved key. Press another key or Esc.	Reserveeritud klahv. Vajuta teist klahvi või Esc.
+Reset	Lähtesta
+Resolve delivery before editing.	Enne muutmist selgita välja, kas sõnum jõudis kohale.
+Resolve this chat’s previous message first.	Tegele enne selle vestluse eelmise sõnumiga.
+Restore	Taasta
+Restore and close	Taasta ja sulge
+Restore backup	Taasta varukoopia
+Restore defaults	Taasta vaikeseaded
+Restore private keys	Taasta privaatvõtmed
+Restore the identities file before editing identities.	Enne identiteetide muutmist taasta identiteetide fail.
+Restored	Taastatud
+Restored the key for {name}.	Võti taastatud: {name}.
+Restoring replaces settings and closes Bloody TS. Only open a file you trust.	Taastamine asendab seaded ja sulgeb Bloody TS-i. Ava ainult fail, mida usaldad.
+Results	Tulemused
+Resume	Jätka
+Resume offline sample	Jätka võrguvälist näidist
+Resume sample	Jätka näidist
+Resume the sample and clear its drafts before connecting.	Enne ühendamist jätka näidist ja tühjenda selle mustandid.
+Retry	Uuesti
+Retry audio	Proovi heli uuesti
+Retry picture	Proovi pilti uuesti
+Retry · Space	Uuesti · Tühik
+Return from away	Olen tagasi
+Returning to channel…	Naasmine kanalisse…
+Review	Ülevaatus
+Review invitation	Vaata kutse üle
+Review messages to free space.	Ruumi vabastamiseks vaata sõnumid üle.
+Review resend	Vaata enne uuesti saatmist üle
+Review unsent messages	Vaata saatmata sõnumid üle
+Review · {delivery_title}	Ülevaatus · {delivery_title}
+Right	Parem
+Roster unavailable	Inimeste loend pole saadaval
+Same as system	Sama mis süsteemil
+# Keep changes
+Save	Salvesta
+Save a bookmark in Bloody TS to connect here.	Siit ühendamiseks salvesta Bloody TS-is järjehoidja.
+Save as	Salvesta kui
+Save bookmark	Salvesta järjehoidja
+Save keywords	Salvesta märksõnad
+Save message	Salvesta sõnum
+Save permission	Salvesta õigus
+Save recording	Salvesta helisalvestis
+Save to	Salvestuskoht
+Saved	Salvestatud
+Saved messages	Salvestatud sõnumid
+Saved messages do not expire.	Salvestatud sõnumid ei aegu.
+Saved to {path}	Salvestatud: {path}
+Saved until you remove them	Alles, kuni need eemaldad
+Saved · {amount}	Salvestatud · {amount}
+Saved · {label}	Salvestatud · {label}
+Scroll  ·  Line {start1} of {len}	Keri  ·  Rida {start1}/{len}
+Scroll · {start1} of {len}	Keri · {start1}/{len}
+Search	Otsi
+Search channels, people, messages and servers	Otsi kanaleid, inimesi, sõnumeid ja servereid
+Search limit is 64 characters.	Otsing võib olla kuni 64 märki.
+Search people and channels	Otsi inimesi ja kanaleid
+Search permissions	Otsi õigusi
+Search · {chord_label}	Otsi · {chord_label}
+Searching	Otsimine
+Searching messages	Sõnumite otsimine
+See the licences folder beside the app.	Vaata litsentside kausta rakenduse kõrval.
+Select	Vali
+Select all	Vali kõik
+Select another person.	Vali teine inimene.
+Selected channels	Valitud kanalid
+Selected · {name}	Valitud · {name}
+Selecting a channel here only changes its alerts.	Siin kanali valimine muudab ainult selle teavitusi.
+Selection changed. Choose the target again.	Valik muutus. Vali sihtmärk uuesti.
+Selection changed. Open the menu again.	Valik muutus. Ava menüü uuesti.
+Selection no longer available.	Valik pole enam saadaval.
+Semi-perm.	Poolpüsiv
+Semi-permanent	Poolpüsiv
+Semi-permanent · Until server restart	Poolpüsiv · Serveri taaskäivitamiseni
+Send	Saada
+Send a complaint to the server administrators.	Saada kaebus serveri administraatoritele.
+Send a private message below.	Saada allpool privaatsõnum.
+Send complaint	Saada kaebus
+Send file	Saada fail
+Send file to {channel_title}	Saada fail kanalisse {channel_title}
+Send file to {title} · {path}	Saada fail: {title} · {path}
+Send files · Enter	Saada failid · Enter
+Send message	Saada sõnum
+Send or cancel files before adding more.	Enne uute lisamist saada või tühista failid.
+Send text only	Saada ainult tekst
+Sending as {name} · {voice_host}	Saadad nimega {name} · {voice_host}
+Sending {name}	Saatmine: {name}
+Sent messages cannot be recalled.	Saadetud sõnumeid ei saa tagasi võtta.
+Sent {file}.	Saadetud: {file}.
+Separate tracks	Eraldi rajad
+Separate with commas · Enter saves · Esc cancels	Eralda komadega · Enter salvestab · Esc tühistab
+September	september
+Server	Server
+Server  Draft	Server  Mustand
+Server  {count_label}	Server  {count_label}
+Server accepted	Server võttis vastu
+Server address	Serveri aadress
+Server address not found	Serveri aadressi ei leitud
+Server address or invite link	Serveri aadress või kutselink
+Server alerts	Serveri teavitused
+Server changed. Open the bookmark again.	Server muutus. Ava järjehoidja uuesti.
+Server chat	Serveri vestlus
+Server default	Serveri vaikeseade
+Server details	Serveri andmed
+Server folder	Serverikaust
+Server group	Serverigrupp
+Server group added.	Serverigrupp lisatud.
+Server group changed.	Serverigrupp muudetud.
+Server group removed.	Serverigrupp eemaldatud.
+Server groups	Serverigrupid
+Server invitation	Serveri kutse
+Server kick accepted.	Kasutaja visati serverist välja.
+Server list full. Remove a server first.	Serverite loend on täis. Eemalda enne mõni server.
+Server name	Serveri nimi
+Server not found. Check the address and spelling.	Serverit ei leitud. Kontrolli aadressi ja kirjapilti.
+Server options	Serveri valikud
+Server password	Serveri parool
+Server removed · Ctrl+Z to undo	Server eemaldatud · Ctrl+Z võtab tagasi
+Server settings	Serveri seaded
+Server settings saved.	Serveri seaded salvestatud.
+Server stopped	Server peatus
+Server volume	Serveri helitugevus
+Server volume · Double-click to reset	Serveri helitugevus · Lähtestamiseks topeltklõpsa
+Server welcome	Serveri tervitus
+Server · {server}	Server · {server}
+Servers	Serverid
+Servers {number}	Serverid {number}
+Session	Seanss
+Session limit reached.	Seansside piir on käes.
+Session timed out	Seanss aegus
+# Apply the value
+Set	Määra
+Set away	Märgi eemalolevaks
+Set away message	Määra eemaloleku teade
+Set key	Määra klahv
+Set only	Ainult määratud
+Set talk power above 0 to moderate.	Modereerimiseks määra Talk Power üle 0.
+Settings	Seaded
+Settings could not be saved	Seadeid ei õnnestunud salvestada
+Settings folder unavailable.	Seadete kaust pole saadaval.
+Shift+Up/Down	Shift+üles/alla
+Shift+↑ ↓	Shift+↑ ↓
+Shortcut already in use.	Kiirklahv on juba kasutusel.
+Shortcut changed · Left your config alone	Kiirklahv muudetud · Sinu konfiguratsiooni ei puudutatud
+Shortcut was edited · Check Hyprland settings	Kiirklahvi on muudetud · Kontrolli Hyprlandi seadeid
+Shortcuts	Kiirklahvid
+Shorten the message to 1024 bytes.	Lühenda sõnum 1024 baidini.
+Shorten the reason to 80 bytes.	Lühenda põhjus 80 baidini.
+Shorten the topic or description.	Lühenda teemat või kirjeldust.
+Show details	Näita andmeid
+Show host message	Näita hosti sõnumit
+Show less	Näita vähem
+Show more	Näita rohkem
+Show on click only	Näita ainult klõpsamisel
+Show once	Näita üks kord
+Show picture	Näita pilti
+Show preview	Näita eelvaadet
+Show private details?	Kas näidata privaatseid andmeid?
+Show server banner	Näita serveri bännerit
+Show typing notices	Näita, kui keegi kirjutab
+Side buttons are available for Push to talk.	Küljenuppe saab kasutada push-to-talk’i jaoks.
+Signs	Märgid
+# Permission flag
+Skip	Jäta vahele
+Skip interface animations.	Jäta liidese animatsioonid vahele.
+Skip · Negate	Jäta vahele · Eita
+Small voice window	Väike kõneaken
+Small voice window off	Väike kõneaken väljas
+Small voice window on when you switch apps	Väike kõneaken sees, kui vahetad rakendust
+Snooze 1 hour	Lükka edasi 1 tund
+Snooze 10 min	Lükka edasi 10 min
+Snooze or mark done	Lükka edasi või märgi tehtuks
+So your last word is not cut off.	Et su viimast sõna ära ei lõigataks.
+Soft	Pehme
+Soften fans, keyboards and street noise.	Summuta ventilaatoreid, klaviatuure ja tänavamüra.
+Softer	Vaiksemaks
+Some data couldn’t be read	Osa andmeid ei õnnestunud lugeda
+Some emoji are missing. Install Noto Color Emoji and reopen the app.	Osa emojisid on puudu. Paigalda Noto Color Emoji ja ava rakendus uuesti.
+Some may already have arrived.	Osa võis juba kohale jõuda.
+Some TeamSpeak 3 data couldn’t be read. Close TeamSpeak 3 and try again. Locked or unsupported items stay behind.	Osa TeamSpeak 3 andmetest ei õnnestunud lugeda. Sulge TeamSpeak 3 ja proovi uuesti. Lukustatud või toetamata üksusi kaasa ei võeta.
+# Playback
+Sound	Heli
+Sound is off · {chord_label} to enable	Heli on väljas · Sisselülitamiseks {chord_label}
+Sound louder	Heli valjemaks
+Sound name	Heli nimi
+Sound off	Heli väljas
+Sound options	Heli valikud
+Sound removed · Ctrl+Z to undo	Heli eemaldatud · Ctrl+Z võtab tagasi
+Sound restored.	Heli taastatud.
+Sound set	Helikomplekt
+sound set cues background noise comfort volume	helikomplekt märguanded taustamüra helitugevus
+Sound softer	Heli vaiksemaks
+Sound unavailable · Using the built-in cue	Heli pole saadaval · Kasutatakse kaasasolevat märguannet
+Sound · {level}%	Heli · {level}%
+# Audio clips
+Soundboard	Helipaneel
+Soundboard settings	Helipaneeli seaded
+Soundboard · Open {listener_title} to play	Helipaneel · Esitamiseks ava {listener_title}
+Sounds	Helid
+Sounds · {count} · Choose a sound to preview it.	Helid · {count} · Eelkuulamiseks vali heli.
+Space to retry · Enter to change key	Tühik proovib uuesti · Enter muudab klahvi
+Space to use this channel · Enter to change key	Tühik kasutab seda kanalit · Enter muudab klahvi
+Speak above this level to open the mic.	Mikrofon avaneb, kui räägid sellest tasemest valjemini.
+Speak to check your level.	Taseme kontrollimiseks räägi.
+Speak to check your level. Only you see this meter.	Taseme kontrollimiseks räägi. Seda näidikut näed ainult sina.
+Speakers	Kõlarid
+Speaking	Räägivad
+Start Bloody TS	Käivita Bloody TS
+Start channel	Alguskanal
+Start in	Algkoht
+Start recording	Alusta salvestamist
+Starting recording…	Salvestamise alustamine…
+Stop	Peata
+Stop channel playback before previewing.	Enne eelkuulamist peata esitamine kanalis.
+Stop listening to {name}	Lõpeta kuulamine: {name}
+Stop preview	Peata eelkuulamine
+Stop reconnecting	Peata uuesti ühendamine
+Stop recording	Peata salvestamine
+Stop test	Peata test
+Stopping recording…	Salvestamise peatamine…
+Subchannels	Alamkanalid
+Subject	Teema
+Switch talk mode	Vaheta rääkimisviisi
+Switch voice	Vii kõne üle
+Switch voice from {source}?	Kas viia kõne siit ära: {source}?
+System	Süsteem
+Tab   Message	Tab   Sõnum
+Tab changes the filter	Tab vahetab filtrit
+# Voice action
+Talk	Räägi
+Talk here · {name}	Räägi siin · {name}
+Talk here · {server_title_for}	Räägi siin · {server_title_for}
+Talk power	Talk Power
+Talk power must be between 0 and 75.	Talk Power peab olema vahemikus 0 kuni 75.
+Talk power · 0 to 75	Talk Power · 0 kuni 75
+Talk with friends on any TeamSpeak 3 server.	Räägi sõpradega mis tahes TeamSpeak 3 serveris.
+# Settings heading or page name. Use a noun, not an activity in progress.
+Talking (heading)	Rääkimine
+# Active speaker status in the dock, Find and the desktop bar.
+Talking	Räägib
+Talking in {channel}	Räägib kanalis {channel}
+Talking with you	Räägib sinuga
+Target unavailable or busy.	Sihtmärk pole saadaval või on hõivatud.
+Teal	Sinakasroheline
+TeamSpeak can’t send pictures in private chats. Send one in a channel.	TeamSpeak ei saa privaatvestluses pilte saata. Saada pilt kanalisse.
+TeamSpeak connections are unavailable in this build.	TeamSpeaki ühendused pole selles versioonis saadaval.
+TeamSpeak error {code}	TeamSpeaki viga {code}
+TeamSpeak identity	TeamSpeaki identiteet
+TeamSpeak identity file	TeamSpeaki identiteedifail
+TeamSpeak is unavailable. Local tests only. Voice is off.	TeamSpeak pole saadaval. Ainult kohalikud testid. Kõne on väljas.
+TeamSpeak only shows messages sent while you’re here.	TeamSpeak näitab ainult sinu siinoleku ajal saadetud sõnumeid.
+TeamSpeak sends no earlier messages.	TeamSpeak ei saada varasemaid sõnumeid.
+TeamSpeak test servers	TeamSpeaki testserverid
+TeamSpeak unavailable.	TeamSpeak pole saadaval.
+TeamSpeak’s short name service is not answering. Try again in a few minutes, or use the full server address.	TeamSpeaki lühinimede teenus ei vasta. Proovi mõne minuti pärast uuesti või kasuta serveri täielikku aadressi.
+Tell them why	Ütle, miks
+Temporary	Ajutine
+Temporary · Disappears when empty	Ajutine · Kaob, kui tühjaks jääb
+Test	Testi
+Test relay	Testrelee
+Test relay   ·   Local messages only	Testrelee   ·   Ainult kohalikud sõnumid
+Test relay   ·   Only clients on this computer receive messages.	Testrelee   ·   Sõnumeid saavad ainult selle arvuti kliendid.
+Test relay   ·   Voice off	Testrelee   ·   Kõne väljas
+Test relay  {address}	Testrelee  {address}
+Test sound	Testi heli
+Test your audio locally.	Testi heli kohapeal.
+Testing locally	Kohalik test käib
+Testing locally · Mic off on server	Kohalik test käib · Mikrofon on serveris väljas
+Text and copies here will be lost.	Siinne tekst ja koopiad lähevad kaotsi.
+Text kept here will be lost.	Siin hoitud tekst läheb kaotsi.
+Text on other servers will be lost.	Teiste serverite tekst läheb kaotsi.
+Text size	Teksti suurus
+That address is too long.	Aadress on liiga pikk.
+That file does not exist.	Seda faili pole olemas.
+That nickname is in use. Choose another nickname.	Hüüdnimi on kasutusel. Vali teine.
+The channel list changed. Open the menu again.	Kanalite loend muutus. Ava menüü uuesti.
+The connection changed. Cancel and try again.	Ühendus muutus. Tühista ja proovi uuesti.
+The connection changed. Reopen this page from the server.	Ühendus muutus. Ava see leht serverist uuesti.
+The destination or draft changed. Emoji not inserted.	Saaja või mustand muutus. Emojit ei lisatud.
+The file changed. Download it again.	Fail muutus. Laadi see uuesti alla.
+The file size changed. Download it again.	Faili suurus muutus. Laadi see uuesti alla.
+The file transfer stopped unexpectedly.	Failiülekanne peatus ootamatult.
+The invitation will stop working.	Kutse lakkab töötamast.
+The newer draft stays unchanged.	Uuem mustand jääb muutmata.
+The server cannot find that path.	Server ei leia seda teed.
+The server controls who can read and send files.	Server otsustab, kes saab faile lugeda ja saata.
+The server did not answer. Check the address and port, then try again.	Server ei vastanud. Kontrolli aadressi ja porti ning proovi uuesti.
+The server does not allow this file operation.	Server ei luba seda failitoimingut.
+The server has not confirmed the upload. Refresh to check.	Server pole üleslaadimist kinnitanud. Kontrollimiseks värskenda.
+The server is full. Try again when someone leaves.	Server on täis. Proovi uuesti, kui keegi lahkub.
+The server refused that nickname. Choose another nickname.	Server ei lubanud seda hüüdnime. Vali teine.
+The server refused the connection. Ask its administrator about the error below.	Server keeldus ühendusest. Küsi alloleva vea kohta selle administraatorilt.
+The server refused this request.	Server lükkas taotluse tagasi.
+The server refused your picture change. {reason}	Server lükkas pildi muutmise tagasi. {reason}
+The server rejected this identity	Server lükkas selle identiteedi tagasi
+The server returned an invalid name.	Server tagastas vigase nime.
+Theme	Teema
+There are no changes to save.	Salvestatavaid muudatusi pole.
+Things	Asjad
+This affects every server. You cannot undo it.	See mõjutab kõiki servereid. Seda ei saa tagasi võtta.
+This can change your own access. Make sure another administrator can restore it.	See võib muuta sinu enda ligipääsu. Veendu, et mõni teine administraator saab selle taastada.
+This can turn message history on or off and change how long messages are kept.	See võib sõnumite ajaloo sisse või välja lülitada ja muuta sõnumite säilitusaega.
+This can’t be undone.	Seda ei saa tagasi võtta.
+This changes their permissions on the server.	See muudab inimese õigusi serveris.
+This changes who can connect. Check the password before saving.	See muudab, kes saab ühendada. Enne salvestamist kontrolli parooli.
+This changes your permissions on the server.	See muudab sinu õigusi serveris.
+This channel	See kanal
+This channel changed. Cancel and select it again.	Kanal muutus. Tühista ja vali see uuesti.
+This channel doesn’t allow uploads.	Kanal ei luba faile üles laadida.
+This channel is full.	Kanal on täis.
+This channel may not allow uploads.	Kanal ei pruugi lubada faile üles laadida.
+This chat	See vestlus
+this chat	see vestlus
+This connection only    Tab  Filter	Ainult see ühendus    Tab  Filter
+This destination is offline.	Saaja pole võrgus.
+This evening · 18:00	Täna õhtul · 18:00
+This forgets the bookmark, visit history and saved identity for this address.	See unustab selle aadressi järjehoidja, külastuste ajaloo ja salvestatud identiteedi.
+This identity is already in your list.	Identiteet on juba sinu loendis.
+This is {channel_title}	See on {channel_title}
+this list	see loend
+This may already have arrived.	See võis juba kohale jõuda.
+This mode disconnects people after showing the host message.	See režiim katkestab pärast hosti sõnumi näitamist inimeste ühenduse.
+This name is in use.	Nimi on kasutusel.
+This only clears the warning here.	See eemaldab ainult siinse hoiatuse.
+This permanently deletes the private key. Without a backup you will lose access to your server groups, permissions and local conversations.	See kustutab privaatvõtme jäädavalt. Ilma varukoopiata kaotad ligipääsu oma serverigruppidele, õigustele ja kohalikele vestlustele.
+This person is no longer available on that server.	Inimene pole selles serveris enam saadaval.
+This person moved.	Inimene läks teise kanalisse.
+This server	See server
+this server	see server
+This server sent something Bloody TS does not understand yet, so the connection was closed.	Server saatis midagi, millest Bloody TS veel aru ei saa, seega ühendus suleti.
+This server’s identity has changed. It may have been reinstalled, or someone may be intercepting the connection.	Selle serveri identiteet on muutunud. See võib olla uuesti paigaldatud või üritab keegi ühendust pealt kuulata.
+This session   Tab  Filter   Enter  Person   Ctrl+Enter  Channel	See seanss   Tab  Filter   Enter  Inimene   Ctrl+Enter  Kanal
+This session and up to {days} days back	See seanss ja kuni {days} päeva tagasi
+This session only	Ainult see seanss
+This site will see your IP address.	See sait näeb sinu IP-aadressi.
+This text will be deleted.	Tekst kustutatakse.
+Time unknown	Aeg teadmata
+To	Saaja
+To keep your server permissions on another computer, include your private keys and protect the backup with a password.	Et säilitada serveriõigused teises arvutis, võta kaasa oma privaatvõtmed ja kaitse varukoopiat parooliga.
+To {name}	Saaja: {name}
+Today	Täna
+Today {stamp}	Täna {stamp}
+Tomorrow	Homme
+Tomorrow · 09:00	Homme · 09:00
+Too many messages	Liiga palju sõnumeid
+Top matches	Parimad vasted
+Topic	Teema
+tracks wav	rajad wav
+Traffic in	Sissetulev liiklus
+Traffic out	Väljuv liiklus
+Transfers	Ülekanded
+Transfers · {len}	Ülekanded · {len}
+Trust new identity and connect	Usalda uut identiteeti ja ühenda
+Try again	Proovi uuesti
+Try another name or a shorter search.	Proovi teist nime või lühemat otsingut.
+Try another name or filter.	Proovi teist nime või filtrit.
+Try another word or fewer filters.	Proovi teist sõna või vähem filtreid.
+Try searching after a few messages.	Proovi otsida, kui mõned sõnumid on kogunenud.
+ts.example.com or ts3server://…	ts.example.com või ts3server://…
+TS3 default	TS3 vaikimisi
+Turn off	Lülita välja
+Turn off Channel Commander	Lülita Channel Commander välja
+Turn off history and delete it?	Kas lülitada ajalugu välja ja kustutada see?
+Turn off in other apps · Space	Lülita teistes rakendustes välja · Tühik
+Turn off voice activation first.	Lülita enne välja hääle järgi aktiveerimine.
+Turn on	Lülita sisse
+Turn on ({chord_label})	Lülita sisse ({chord_label})
+Turn on sound first.	Lülita enne heli sisse.
+Turn on sound to listen.	Kuulamiseks lülita heli sisse.
+Turn on sound to preview.	Eelkuulamiseks lülita heli sisse.
+Turn on the mic to play to the channel.	Kanalis esitamiseks lülita mikrofon sisse.
+Turn sound on to hear yourself.	Enda kuulmiseks lülita heli sisse.
+Turn your mic on to play to the channel. Previews work without it.	Kanalis esitamiseks lülita mikrofon sisse. Eelkuulamine töötab ilma selleta.
+Turn your sound on to use the soundboard.	Helipaneeli kasutamiseks lülita heli sisse.
+Type a message first.	Kirjuta enne sõnum.
+Type a name and press Enter.	Kirjuta nimi ja vajuta Enter.
+Type a new password	Kirjuta uus parool
+Type a reply first.	Kirjuta enne vastus.
+Type or click the field.	Kirjuta või klõpsa väljal.
+Type or paste a WAV path	Kirjuta või kleebi WAV-faili tee
+Typing is held. Press Esc to continue.	Kirjutamine on peatatud. Jätkamiseks vajuta Esc.
+Unassigned	Määramata
+Unassigned input	Saajata tekst
+Unassigned keys work only in Bloody TS.	Määramata klahvid töötavad ainult Bloody TS-is.
+Unavailable	Pole saadaval
+Unavailable · in-app alerts only	Pole saadaval · ainult rakendusesisesed teavitused
+Unbind	Eemalda
+Unblock	Tühista blokeering
+Unblock this person before sending a message.	Enne sõnumi saatmist tühista selle inimese blokeering.
+Uncommitted input	Kinnitamata tekst
+Unconfirmed. Copy lost on close.	Kinnitamata. Koopia läheb sulgemisel kaotsi.
+Undo	Võta tagasi
+Undo old key · {binding}	Võta vana klahv tagasi · {binding}
+Unexpected file response.	Ootamatu vastus faili kohta.
+Unfollow	Lõpeta jälgimine
+Unfollowed channels hide names and counts.	Mittejälgitavad kanalid peidavad nimed ja arvud.
+Ungroup servers	Lammuta serverikaust
+Unknown	Teadmata
+Unknown date · Type YYYY-MM-DD or {yesterday}	Tundmatu kuupäev · Kirjuta YYYY-MM-DD või {yesterday}
+Unknown person	Tundmatu inimene
+Unknown sender	Tundmatu saatja
+Unknown server	Tundmatu server
+Unlimited	Piiramatu
+Unlock	Ava lukust
+Unmute voice for me	Tühista vaigistus minu jaoks
+Unmute {server_title_for}	Tühista vaigistus: {server_title_for}
+Unofficial   ·   Voice off	Mitteametlik   ·   Kõne väljas
+Unofficial client for TeamSpeak servers	Mitteametlik klient TeamSpeaki serveritele
+Unofficial Linux client for TeamSpeak 3. No affiliation with TeamSpeak.	Mitteametlik TeamSpeak 3 klient Linuxile. Pole TeamSpeakiga seotud.
+Unread	Lugemata
+Unsent	Saatmata
+Unsent draft	Saatmata mustand
+Unsent text and copies will be lost.	Saatmata tekst ja koopiad lähevad kaotsi.
+Unsent text will be lost.	Saatmata tekst läheb kaotsi.
+Unsent text, including offline mail, will be lost.	Saatmata tekst, ka võrguvälised sõnumid, läheb kaotsi.
+Unset	Määramata
+Unstable	Ebastabiilne
+Unsupported operation	Toimingut ei toetata
+Until I turn it off	Kuni ma selle välja lülitan
+Until removed	Kuni eemaldamiseni
+Until tomorrow	Kuni homseni
+Until turned off	Kuni väljalülitamiseni
+Until {stamp}	Kuni {stamp}
+Up Down	Üles Alla
+Updating your picture	Pildi uuendamine
+Upload first, then send	Laadi enne üles, siis saada
+Upload first, then send · Enter	Laadi enne üles, siis saada · Enter
+Upload in progress	Üleslaadimine käib
+Upload unconfirmed.	Üleslaadimine on kinnitamata.
+Use a function key or a free Ctrl or Alt shortcut.	Kasuta funktsiooniklahvi või vaba Ctrl- või Alt-kombinatsiooni.
+Use a nickname of 3 to 30 characters.	Kasuta 3 kuni 30 märgiga hüüdnime.
+Use a shorter server name.	Kasuta lühemat serveri nime.
+Use a shorter value without extra lines.	Kasuta lühemat väärtust ilma lisaridadeta.
+Use a single file or folder name.	Kasuta ühte faili või kausta nime.
+Use a single line up to 128 bytes.	Kasuta ühte rida, kuni 128 baiti.
+Use a single line.	Kasuta ühte rida.
+Use a whole number or leave the limit empty.	Kasuta täisarvu või jäta piir tühjaks.
+Use backup’s history settings	Kasuta varukoopia ajalooseadeid
+Use bloody-ts control status, watch, show, hide, mic, sound, volume, ptt, away, dnd, join, connect, disconnect or quit.	Kasuta: bloody-ts control status, watch, show, hide, mic, sound, volume, ptt, away, dnd, join, connect, disconnect või quit.
+Use bloody-ts omarchy install or remove.	Kasuta: bloody-ts omarchy install või remove.
+Use current	Kasuta praegust
+Use HH:MM or a future YYYY-MM-DD HH:MM.	Kasuta kuju HH:MM või tulevast aega YYYY-MM-DD HH:MM.
+Use in games and other apps	Kasuta mängudes ja teistes rakendustes
+Use in offline message	Kasuta võrguvälises sõnumis
+Use in other apps	Kasuta teistes rakendustes
+Use in other apps · Space	Kasuta teistes rakendustes · Tühik
+Use key	Kasuta võtit
+Use one line up to {count} characters.	Kasuta ühte rida, kuni {count} märki.
+Use picture	Kasuta pilti
+Use privilege key	Kasuta õiguste võtit
+Use server setting	Kasuta serveri seadet
+Use {key} in games and other apps too?	Kas kasutada {key} ka mängudes ja teistes rakendustes?
+Use {key} in other apps?	Kas kasutada {key} teistes rakendustes?
+Used by a whisper list or sound.	Kasutusel sosinaloendis või heli jaoks.
+Used by sound · {name}	Kasutusel heli jaoks · {name}
+Used by the desktop talk shortcut.	Kasutusel töölaua rääkimisklahvina.
+Used by whisper · {name}	Kasutusel sosina jaoks · {name}
+# A shortcut is already in use
+Used by {name}.	Juba kasutusel: {name}.
+Used often	Sageli kasutatud
+Valid for	Kehtivus
+Value	Väärtus
+version licences	versioon litsentsid
+View chat	Vaata vestlust
+View poke	Vaata müksu
+View reminders	Vaata meeldetuletusi
+Viewing {name}	Vaatad: {name}
+# Settings page for microphone and playback
+Voice	Kõne
+Voice activation	Hääle järgi aktiveerimine
+Voice activation stays on in other windows.	Hääle järgi aktiveerimine jääb teistes akendes sisse.
+Voice in {name}	Kõne: {name}
+Voice in {owner}	Kõne: {owner}
+Voice loss · in	Kõne kadu · sisse
+Voice lost	Kõne läks kaotsi
+Voice off	Kõne väljas
+Voice profile	Hääleprofiil
+Voice settings	Kõneseaded
+Volume	Helitugevus
+Volume for you	Helitugevus sinu jaoks
+Wait	Oota
+Wait a moment before reacting again.	Enne uuesti reageerimist oota veidi.
+Wait before speaking…	Oota enne rääkimist…
+Wait for confirmation.	Oota kinnitust.
+Wait for the current transfer.	Oota praeguse ülekande lõppu.
+Wait for the previous request, then refresh.	Oota eelmise taotluse lõppu, siis värskenda.
+Wait for the previous selection to finish.	Oota, kuni eelmine valik lõpeb.
+Wait for the server and try again.	Oota serverit ja proovi uuesti.
+Wait for the server.	Oota serverit.
+Waiting for desktop approval…	Töölaua nõusoleku ootamine…
+Waiting for the server…	Serveri ootamine…
+Waiting for your last session to end…	Eelmise seansi lõppemise ootamine…
+# Previous nickname
+Was {name}	Endine nimi: {name}
+Welcome message	Tervitussõnum
+Welcome to Bloody TS	Tere tulemast Bloody TS-i
+What happened?	Mis juhtus?
+When voice moves here, switch devices, levels, talk mode, shortcuts and sounds.	Kui kõne siia liigub, vahetuvad ka seadmed, tasemed, rääkimisviis, kiirklahvid ja helid.
+When you switch away · {chord_label}	Kui mujale lähed · {chord_label}
+# Settings heading or page name. Use a noun, not an activity in progress.
+Whisper (heading)	Sosin
+# Badge when a person is whispering to you.
+Whisper	Sosistab
+Whisper from {recipient_name}	Sosin kasutajalt {recipient_name}
+Whisper keys · known servers only	Sosinaklahvid · ainult tuttavad serverid
+Whisper · {sending}	Sosin · {sending}
+Whispering	Sosistad
+Whispering to {name}	Sosistad: {name}
+Whispering to {name} · {detail}	Sosistad: {name} · {detail}
+Who may whisper to you	Kes tohib sulle sosistada
+Whole number	Täisarv
+# Shortcut group for app windows.
+Windows	Aknad
+Without keys, your server permissions won’t move.	Ilma võtmeteta sinu serveriõigused kaasa ei tule.
+Word	Sõna
+Working	Töötlemine
+Working on {name}	Töötlemine: {name}
+Working · {done} of {total}	Töötlemine · {done}/{total}
+Write a local draft	Kirjuta kohalik mustand
+Write a message	Kirjuta sõnum
+Yes	Jah
+Yesterday	Eile
+# Label next to your name
+You	Sina
+You are already connected to this server with this identity.	Oled selle identiteediga juba serveriga ühendatud.
+You are away.	Oled eemal.
+You are back.	Oled tagasi.
+You are banned from this server. Contact its administrator.	Oled sellest serverist bännitud. Võta ühendust selle administraatoriga.
+You are in	Oled kanalis
+You are in {room} on {host}.	Oled kanalis {room} serveris {host}.
+You are muted.	Sinu mikrofon on vaigistatud.
+You can review and remember each password at sign-in.	Saad iga parooli sisselogimisel üle vaadata ja meelde jätta.
+You can write again in this chat.	Saad selles vestluses jälle kirjutada.
+You don’t have permission to do this.	Sul pole selleks õigust.
+You don’t have permission to make this change.	Sul pole õigust seda muudatust teha.
+You don’t have permission to read offline messages.	Sul pole õigust võrguväliseid sõnumeid lugeda.
+You don’t have permission to send offline messages.	Sul pole õigust võrguväliseid sõnumeid saata.
+You don’t have permission to view this list.	Sul pole õigust seda loendit vaadata.
+You have reminders waiting.	Sul on ootel meeldetuletusi.
+You listen here	Kuulad siin
+You may need another administrator to restore your access.	Ligipääsu taastamiseks võid vajada teist administraatorit.
+You talk in	Räägid kanalis
+You talk in {room}	Räägid kanalis {room}
+You talk in {room} on {host}.	Räägid kanalis {room} serveris {host}.
+You were moved	Sind viidi teise kanalisse
+You whisper to	Sosistad
+Your account cannot change settings on this server.	Sinu konto ei saa selle serveri seadeid muuta.
+your channel	sinu kanal
+Your contacts	Sinu kontaktid
+Your data	Sinu andmed
+Your desktop reduces motion.	Sinu töölaud vähendab liikumist.
+Your effective permissions here and where they come from.	Sinu kehtivad õigused siin ja kust need tulevad.
+Your identity level is too low. Retry to raise it or ask the server administrator for help.	Sinu identiteedi tase on liiga madal. Tõstmiseks proovi uuesti või küsi abi serveri administraatorilt.
+Your local draft is kept until you close the app. Nothing is sent. Back or Esc returns here.	Sinu kohalik mustand jääb alles rakenduse sulgemiseni. Midagi ei saadeta. Tagasi või Esc toob siia tagasi.
+Your microphone is off.	Sinu mikrofon on väljas.
+Your microphone works	Sinu mikrofon töötab
+Your name for them	Sinu pandud nimi
+Your previous keys stay in the profile folder.	Sinu varasemad võtmed jäävad profiilikausta.
+Your saved messages will stay on this computer.	Sinu salvestatud sõnumid jäävad sellesse arvutisse.
+Your servers	Sinu serverid
+Your whisper lists	Sinu sosinaloendid
+You’re all caught up	Kõik on loetud
+You’re here with {count} other people. Say hello. @one	Siin on peale sinu veel {count} inimene. Ütle tere.
+You’re here with {count} other people. Say hello. @other	Siin on peale sinu veel {count} inimest. Ütle tere.
+You’re here with {first} and {second}. Say hello.	Siin on ka {first} ja {second}. Ütle tere.
+You’re here with {name}. Say hello.	Siin on ka {name}. Ütle tere.
+You’re in this channel.	Oled selles kanalis.
+You’re the first one here. Invite a friend.	Oled siin esimene. Kutsu mõni sõber.
+Zoom	Suum
+{caption} · {config} · {hint} · Ctrl+C to copy	{caption} · {config} · {hint} · Ctrl+C kopeerib
+{channel_title} visible again · {stamp}	{channel_title} on jälle nähtav · {stamp}
+{codec}, quality {value}	{codec}, kvaliteet {value}
+{count_label} new   Ctrl+J	{count_label} uut   Ctrl+J
+{count} bookmarks @one	{count} järjehoidja
+{count} bookmarks @other	{count} järjehoidjat
+{count} days @one	{count} päev
+{count} days @other	{count} päeva
+{count} drafts @one	{count} mustand
+{count} drafts @other	{count} mustandit
+{count} found	Leitud: {count}
+{count} held items @one	{count} ootel tekst
+{count} held items @other	{count} ootel teksti
+{count} identities @one	{count} identiteet
+{count} identities @other	{count} identiteeti
+{count} messages @one	{count} sõnum
+{count} messages @other	{count} sõnumit
+{count} new	{count} uut
+{count} of 16 selected	{count}/16 valitud
+{count} people @one	{count} inimene
+{count} people @other	{count} inimest
+{count} results @one	{count} tulemus
+{count} results @other	{count} tulemust
+{count} selected	{count} valitud
+{count} selected · Right-click for actions	{count} valitud · Toimingud parema klõpsuga
+{count} servers @one	{count} server
+{count} servers @other	{count} serverit
+{count} unread messages @one	{count} lugemata sõnum
+{count} unread messages @other	{count} lugemata sõnumit
+{day} {month}	{day}. {month}
+{done} of {total}	{done}/{total}
+{error} · Only in Bloody TS	{error} · Ainult Bloody TS-is
+{filter} · Choose a date or type YYYY-MM-DD	{filter} · Vali kuupäev või kirjuta YYYY-MM-DD
+{flag} · Draft	{flag} · Mustand
+{found} · All servers · {coverage}	{found} · Kõik serverid · {coverage}
+{group} in subchannels will hear you.	Sind kuulevad alamkanalites: {group}.
+{group} in the parent channel will hear you.	Sind kuulevad ülemkanalis: {group}.
+{group} in this channel family will hear you.	Sind kuulevad selles kanaliperes: {group}.
+{group} in this channel will hear you.	Sind kuulevad selles kanalis: {group}.
+{group} on this server will hear you.	Sind kuulevad selles serveris: {group}.
+{hours} h {minutes} min	{hours} t {minutes} min
+{key} works in Bloody TS only.	{key} töötab ainult Bloody TS-is.
+{label} · By name	{label} · Nime järgi
+{label} · Private	{label} · Privaatne
+{lead} {room}. You also hear {hear}.	{lead} {room}. Kuuled ka: {hear}.
+{len} more  ·  Next ›	Veel {len}  ·  Järgmine ›
+{len} quiet · Next ends {stamp}	{len} vaigistatud · Järgmine lõpeb {stamp}
+{link_host} will see your IP	{link_host} näeb sinu IP-aadressi
+{mark} Draft	{mark} Mustand
+{name} (channel group)	{name} (kanaligrupp)
+{name} (server group)	{name} (serverigrupp)
+{name} (you)	{name} (sina)
+{name} can come back unless you ban them.	{name} võib tagasi tulla, kui sa bänni ei anna.
+{name} is typing…	{name} kirjutab…
+{name} is typing…  ·  Bloody TS	{name} kirjutab…  ·  Bloody TS
+{name} poked you	{name} müksas sind
+{name} will be disconnected and cannot return until someone removes the ban.	{name} kaotab ühenduse ega saa naasta enne, kui keegi bänni tühistab.
+{name} will see your message at once.	{name} näeb sinu sõnumit kohe.
+{name} · {count} online	{name} · {count} võrgus
+{n} B/s	{n} B/s
+{n} dB	{n} dB
+{n} kB/s	{n} kB/s
+{n} min	{n} min
+{n} ms	{n} ms
+{n} px	{n} px
+{n} s collected	{n} s kogutud
+{n}%	{n}%
+{people}  ·  Bloody TS	{people}  ·  Bloody TS
+{place} on {server}	{place}, {server}
+{prefix}Files to {channel_title}	{prefix}Failid kanalisse {channel_title}
+{reason} · Stayed in {name}	{reason} · Jäid kanalisse {name}
+{state} · {done} of {total}	{state} · {done}/{total}
+{summary}. TS3 files stay unchanged.	{summary}. TS3 failid jäävad muutmata.
+{tip}  ·  Only Bloody TS users see reactions	{tip}  ·  Reaktsioone näevad ainult Bloody TS-i kasutajad
+{title} · Assigned	{title} · Määratud
+{title} · Unavailable	{title} · Pole saadaval
+{title} · You	{title} · Sina
+{verb} {chord_label} to join or leave	{verb} {chord_label} grupiga liitumiseks või sellest lahkumiseks
+← → Tabs   ↑ ↓ Move   Enter Open   Tab Actions	← → Kaardid   ↑ ↓ Liigu   Enter Ava   Tab Toimingud
+↑ ↓  Choose    Enter  Apply    Esc  Cancel	↑ ↓  Vali    Enter  Rakenda    Esc  Tühista
+↑ ↓  Select     Enter  Open message	↑ ↓  Vali     Enter  Ava sõnum
+✓ Remove password	✓ Eemalda parool

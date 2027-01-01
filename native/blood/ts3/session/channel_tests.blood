@@ -1,0 +1,92 @@
+namespace ts3session
+
+test "channel creation encodes a temporary moderated channel and tags the result" {
+    let s = new()
+    online(mut s,1)
+    let d = ChannelSpec {version:s.active.channel_version,name:"Quiet | room",topic:"Talk",description:"Ask first",quality:"6",power:"20",limit:"5",parent:4}
+    let q = Request {op:"channel",kind:"create_channel",id:18,session:1,body:std.json.encode(d)}
+    dispatch(mut s,q)
+    let line = transmit(mut s,1)
+    assert line.starts_with("channelcreate cpid=4 channel_name=Quiet\\s\\p\\sroom")
+    assert line.contains("channel_flag_permanent=0") && line.contains("channel_codec_quality=6") && line.contains("channel_maxclients=5")
+    assert line.contains("channel_needed_talk_power=20") && line.contains("channel_description=Ask\\sfirst")
+    receive(mut s,1,OK,100)
+    assert next_event(mut s).contains("action")
+}
+test "editing changes only specified fields and refuses recreated channels" {
+    let s = new()
+    online(mut s,1)
+    let d = ChannelSpec {version:s.active.channel_version,name:"Main",topic:"New",pass:THEM}
+    let q = Request {op:"channel",kind:"edit_channel",room:4,id:18,session:1,body:std.json.encode(d)}
+    dispatch(mut s,q)
+    assert transmit(mut s,1) == "channeledit cid=4 channel_topic=New channel_password=$THEM return_code=18"
+    receive(mut s,1,"error id=2568 return_code=18",100)
+    assert next_event(mut s).contains("permission")
+    receive(mut s,1,"notifychanneldeleted cid=7",100)
+    receive(mut s,1,"notifychannelcreated cid=7 channel_name=Up\\sstairs",100)
+    q.id = 19
+    dispatch(mut s,q)
+    assert take_command(mut s) is .None
+}
+test "channel placement checks parents and siblings and deletion never forces" {
+    let s = new()
+    online(mut s,1)
+    let d = ChannelSpec {version:s.active.channel_version,name:"Up stairs",parent:4}
+    let q = Request {op:"channel",kind:"position_channel",id:18,session:1,room:7}
+    assert channel_command(s.active,q,d) == "channelmove cid=7 cpid=4 order=0"
+    d.after = 4
+    assert channel_command(s.active,q,d).is_empty()
+    d.after = 0
+    d.parent = 0
+    assert channel_command(s.active,q,d) == "channeledit cid=7 channel_order=0"
+    d.parent = 7
+    assert channel_command(s.active,q,d).is_empty()
+    q.kind = "delete_channel"
+    assert channel_command(s.active,q,d) == "channeldelete cid=7 force=0"
+    s.active.rooms[1].info.default_room = true
+    assert channel_command(s.active,q,d).is_empty()
+}
+test "talk requests and grants reflect roster state and never follow a move" {
+    let s = new()
+    online(mut s,1)
+    receive(mut s,1,"notifyclientupdated clid=9 client_talk_power=2 client_talk_request=123 client_is_talker=0",100)
+    let roster = std.json.decode<Roster>(next_event(mut s))?
+    assert roster.rooms[0].people[0].profile.requesting
+    let d = ChannelSpec {version:s.active.channel_version}
+    let q = Request {op:"channel",kind:"ask_talk",id:18,session:1,room:4}
+    assert channel_command(s.active,q,d) == "clientupdate client_talk_request=1"
+    q.target = "$PIN:$THEM";q.ticket = 1;q.kind = "give_talk"
+    assert channel_command(s.active,q,d) == "clientedit clid=9 client_is_talker=1"
+    receive(mut s,1,"notifyclientmoved clid=9 ctid=7",100)
+    assert channel_command(s.active,q,d).is_empty()
+}
+test "a held channel command expires when the channel or selected speaker changes" {
+    let s = new()
+    online(mut s,1)
+    let d = ChannelSpec {version:s.active.channel_version,name:"Up stairs"}
+    let q = Request {op:"channel",kind:"give_talk",target:"$PIN:$THEM",ticket:1,room:4,id:18,session:1,body:std.json.encode(d)}
+    dispatch(mut s,q)
+    assert take_command(mut s) is .Some(_) && channel_current(mut s,1)
+    receive(mut s,1,"notifyclientmoved clid=9 ctid=7",100)
+    assert !channel_current(mut s,1) && !submitted(mut s,1)
+    let _ = next_event(mut s)
+    assert next_event(mut s).contains("changed")
+    dispatch(mut s,Request {op:"channel",kind:"delete_channel",room:7,id:19,session:1,body:q.body})
+    assert take_command(mut s) is .Some(_) && channel_current(mut s,1)
+    receive(mut s,1,"notifychanneledited cid=7 channel_name=Elsewhere",100)
+    assert !channel_current(mut s,1) && !submitted(mut s,1)
+    assert ready(s)
+}
+
+test "new channels refresh subscriptions and full channels explain a refused join" {
+    let s = new()
+    online(mut s,1)
+    receive(mut s,1,"notifychannelcreated cid=8 channel_name=Test",100)
+    let _ = next_event(mut s)
+    assert subscription_due(s) && view_all(mut s,1) && !subscription_due(s)
+    assert transmit(mut s,1).starts_with("channelsubscribeall")
+    assert helper(mut s,JOIN)
+    let _ = transmit(mut s,1)
+    receive(mut s,1,"error id=777 return_code=20",100)
+    assert next_event(mut s).contains("channel is full") && action_error(Row {},772).contains("people")
+}

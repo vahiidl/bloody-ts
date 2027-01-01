@@ -1,0 +1,76 @@
+namespace sonora
+
+priv const LAUNCH_WAIT: str = "Invitation queued"
+priv const FORWARDED: i32 = -2
+priv const SESSION_PACKET: u64 = 8192
+@derive(std.Json) struct Launch {
+    address: str = "", channel: Option<ChannelChoice> = .None, nickname: str = "", token: str = ""
+}
+struct LaunchInbox {
+    bus: ControlBus = ControlBus {},
+    listener: i32 = -1, polling: bool = false,
+    peers: Vec<i32> = [], reviews: Vec<Launch> = []
+}
+priv fn launch_value(server: str,name: str,token: str) -> Option<Launch> {
+    let v = Launch {address:plain_address(server),nickname:name.clone(),token:token.clone()}
+    if invite_url(server) {
+        let target = invitation_target(server)?
+        v.channel = .Some(ChannelChoice {id:target.id,path:target.path.clone()})
+    }
+    if !valid_activation(v.token) {v.token = ""}
+    if !valid_launch(v) {return .None}
+    .Some(v)
+}
+priv fn valid_launch(v: Launch) -> bool {
+    if v.address.is_empty() {if v.channel is .Some(_) {return false}}
+    else if !valid_server(v.address) || v.address.contains("?") || v.address.contains("#") || v.address.contains("@") ||
+            !safe_link("ts3server://${v.address}") {return false}
+    if !v.nickname.is_empty() && !valid_display_name(v.nickname) {return false}
+    if v.channel is .Some(ch) {
+        if ch.path.len() > 4096 {return false}
+        for c in ch.path.chars() {if c < 32 || (c >= 127 && c <= 159) {return false}}
+    }
+    valid_activation(v.token)
+}
+priv fn valid_activation(token: str) -> bool {
+    if token.len() > 2048 {return false}
+    for c in token.chars() {if c < 32 || c == 127 {return false}}
+    true
+}
+priv fn decode_launch(bytes: [u8]) -> Option<Launch> {
+    let text = std.bytes.to_str(bytes) ?? {return .None}
+    let v = std.json.decode<Launch>(text) ?? {return .None}
+    // Only the exact local format is accepted, including its set of fields.
+    if !valid_launch(v) || std.json.encode(v) != text {return .None}
+    .Some(v)
+}
+priv fn launch_ready(a: App) -> bool {
+    a.chat.teamspeak && !a.privacy && !a.chat.connecting && !a.home.switching &&
+        a.guard.mode.is_empty() && a.home.page.is_empty() && a.extra.menu.owner.is_empty() &&
+        !a.discard && !a.guard.held_button && !a.enter_down &&
+        a.chat.preedit.is_empty() && !a.input.foreign_preedit && a.deck.target.is_empty()
+}
+priv fn present_launch(mut a: App,v: Launch) {
+    let from_home = at_start(a)
+    let name = a.home.name.clone()
+    let quick = a.home.quick.clone()
+    if v.address.is_empty() {
+        let origin: Option<AddFromChat> = if from_home {.None} else {.Some(add_origin(a))}
+        home_page(mut a,"add",SLOT_ADDRESS)
+        a.home.add_from = origin
+        a.home.invite = Invitation {active:true,bookmark:true,ask_address:true}
+        a.home.address = ""
+        a.home.name = v.nickname.clone()
+    } else {
+        let address = preferred_address(a.chat,v.address)
+        let invite = Invitation {active:true,bookmark:true}
+        if v.channel is .Some(ch) {invite = Invitation {active:true,id:ch.id,path:ch.path.clone()}}
+        show_invitation(mut a,address,move invite)
+        if !v.nickname.is_empty() && !connected_address(a,address) {a.home.name = v.nickname.clone()}
+        // Default to Cancel so a key intended for the previous window cannot join.
+        focus_slot(mut a,BACK_HOME)
+    }
+    a.home.quick = quick
+    if from_home && welcome_fields(a) {a.home.interrupted_name = .Some(name)}
+    if a.extra.hint.starts_with(LAUNCH_WAIT) {a.extra.hint = "";a.extra.until = 0}
+}

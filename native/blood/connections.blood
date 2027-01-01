@@ -1,0 +1,366 @@
+namespace sonora
+// Only the selected App reaches display, input and portal dispatch. Background
+// helpers keep their own pipes, roster, conversations, ingress and receipts.
+struct Background {
+    state: App, helper: Helper, ready: SendReadiness, armed: bool = false
+}
+struct Badge {
+    session:u64 = 0,
+    talking:bool = false, listening: bool = false, speakers: str = "",
+    address: str, online: bool, retry: bool, unread: bool, mentions: u64, retained: bool
+}
+struct Deck {
+    talk_session:u64 = 0, ears:Vec<EarHit> = [],
+    left: LeftCall = LeftCall {}, speaker_room: str = "", speaker_name: str = "", speaker_uid:str = "", speaker_tint:u64 = 0,
+    sets:VoiceSets = VoiceSets {},
+    fold_id:u64 = 0, closing_folder:u64 = 0, fold_end:u64 = 0, rail_press:u64 = NO_SLOT,
+    fold_revision:u64 = 0, over_header:bool = false, drop_zone:i32 = 0, group_drag:bool = false,
+    target_identity: Option<str> = .None,
+    profiles_damaged: bool = false, profiles: Vec<ClientProfile> = [ClientProfile {}],
+    remote: OtherAlarms = OtherAlarms {},
+    reminders: Reminders = Reminders {},
+    invite: Invitation = Invitation {},
+    inbox: Inbox = Inbox {},
+    other_drafts: DraftSummary = DraftSummary {},
+    mics: Vec<MicChoice> = [], mic_session: u64 = 0, mic_room: u64 = 0,
+    listening: str = "", take_voice: bool = false, transfer: u64 = 0, private_key: u32 = 0, unmute: bool = false,
+    message: FriendRoute = FriendRoute {},
+    friends: Map<str,Vec<FriendRoute>> = Map.new<str,Vec<FriendRoute>>(),
+    target: str = "", nickname: str = "", serial: u64 = 0, generation: u64 = 0,
+    badges: Vec<Badge> = [], retained: bool = false, change: u64 = 0,
+    pointer: u64 = 0, drag: str = "", over: str = "", dragging: bool = false, revision: u64 = 0
+}
+priv fn background_open(a: App,address: str) -> bool {
+    for b in a.deck.badges {if b.address == address {return true}}
+    false
+}
+priv fn has_unread(h: Chat) -> bool {
+    for key in h.unread.keys_view() {
+        if readable_scope(h,key) && (h.unread.get(key) ?? 0) > 0 {return true}
+    }
+    false
+}
+priv fn refresh_badges(mut a: App,list: Vec<Background>) {
+    a.deck.inbox.total = 0
+    a.deck.inbox.tagged = 0
+    a.deck.badges.clear()
+    a.deck.retained = false
+    a.deck.other_drafts = DraftSummary {}
+    for b in list {
+        let h: view Chat = b.state.chat
+        a.deck.inbox.total += inbox_count(a,h)
+        a.deck.inbox.tagged += inbox_tagged(a,h)
+        let kept = reviewable(b.state)
+        a.deck.retained = a.deck.retained || unsent_text(b.state)
+        if kept {count_drafts(mut a.deck.other_drafts,b.state)}
+        let hear = b.state.speaker.passive && b.state.speaker.playing && a.audio.prefs.sound &&
+            server_gain(b.state.speaker.setting) > 0 && h.connected
+        a.deck.badges.push(Badge {session:h.session,talking:!b.state.audio.talking.is_empty() || (hear && !b.state.speaker.names.is_empty()),listening:hear,speakers:if hear {b.state.speaker.names.clone()} else {""},address:h.address.clone(),online:h.connected,retry:h.connecting || h.retry.room != 0,
+            unread:has_unread(h),mentions:personal_unread(h),retained:kept})
+    }
+    a.deck.change += 1
+}
+priv fn open_connection(mut a: App,address: str,name: str) {
+    a.deck.talk_session = 0
+    a.deck.message = FriendRoute {}
+    a.deck.invite = Invitation {}
+    a.deck.left.retry = false
+    a.deck.target_identity = .None
+    a.deck.target = address.clone()
+    a.deck.nickname = name.clone()
+}
+// The stop goes after any partial write, never through the coalescing UI
+// queue. Only a matching receipt or process exit can release capture.
+priv fn park_audio(mut a: App,mut helper: Helper,token: u64) {
+    if !a.silent && helper.process != 0 && a.chat.connected && a.chat.joined != 0 {
+        let q = VoiceCommand {session:a.chat.session,room:a.chat.joined,action:"park",on:false,test_id:token}
+        if a.speaker.setting.keep {
+            a.speaker.passive = true
+            q = listener_request(a,true)
+            q.test_id = token
+        }
+        queue_audio(mut helper,q)
+        helper.park = token
+        helper.generation = a.chat.session
+    }
+    a.silent = true
+    // Invalidate even a delayed status from the old visit to this room.
+    let id = a.audio.recorder.id+1
+    let test_id = a.audio.test_id+1
+    a.audio = VoicePanel {prefs:std.mem.replace(mut a.audio.prefs,VoicePrefs {}),recorder:Recorder {id},board:Soundboard {id:a.audio.board.id+1},test_id}
+}
+priv fn connection_switch(mut a: App,mut helper: Helper,mut ready: SendReadiness,mut list: Vec<Background>,time: u64) -> bool {
+    if a.deck.target.is_empty() {return false}
+    let talk = a.deck.talk_session
+    a.deck.talk_session = 0
+    let reconnect = a.deck.left.retry
+    a.deck.left.retry = false
+    let address = std.mem.take(mut a.deck.target)
+    let invite = std.mem.replace(mut a.deck.invite,Invitation {})
+    let message = std.mem.replace(mut a.deck.message,FriendRoute {})
+    if a.home.page == "tools" || !a.guard.mode.is_empty() || !a.chat.preedit.is_empty() {return false}
+    let name = std.mem.take(mut a.deck.nickname)
+    let profile = std.mem.replace(mut a.deck.target_identity,.None) ?? assigned_profile(a.chat,address)
+    let pos = for i in 0..list.len() {if list[i].state.chat.profile == profile && (list[i].state.chat.address == address || (list[i].state.chat.connected && endpoint_key(list[i].state.chat.address) == endpoint_key(address))) {break i}} else {list.len()}
+    let fresh = pos == list.len()
+    if talk != 0 && (fresh || !a.focused || !voice_live(a) || list[pos].state.chat.session != talk ||
+        !voice_ready(list[pos].state) || !list[pos].state.speaker.playing || !list[pos].state.speaker.passive) {return false}
+    let arriving = a.deck.reminders.arriving
+    if arriving != 0 && (fresh || !list[pos].state.chat.connected || list[pos].state.chat.session != arriving) {return false}
+    if a.deck.inbox.jump is .Some(r) && (fresh || !list[pos].state.chat.connected || list[pos].state.chat.session != r.session) {return false}
+    if !message.uid.is_empty() && (fresh || !friend_available(list[pos].state,message)) {
+        a.home.error = "This person is no longer available on that server."
+        return false
+    }
+    a.chat.retry.mic_device = ""
+    a.deck.mic_session = 0
+    let deck = std.mem.replace(mut a.deck,Deck {})
+    deck.serial += 1
+    let next = if fresh {
+        deck.generation += 1
+        let app = App {manager:true,d:Directory {},chat:Chat {teamspeak:true,session:deck.generation << 32}}
+        Background {state:app,helper:Helper {path:helper.path.clone()},ready:SendReadiness {}}
+    } else {list.try_remove(pos) ?? {a.deck = move deck;return false}}
+    let keep = a.chat.connected || a.chat.connecting || a.chat.retry.room != 0 || reviewable(a) || (!a.start.parked && !a.d.entries.is_empty())
+    let revision = a.home.revision+1
+    next.state.start.store = a.start.store.clone()
+    if fresh {next.state.library.days = a.library.days}
+    next.state.width = a.width
+    next.state.height = a.height
+    next.state.metrics = a.metrics
+    next.state.scheme = a.scheme
+    next.state.lang = a.lang.clone()
+    next.state.shares.always = a.shares.always
+    next.state.hide_channel = a.hide_channel
+    next.state.compact = a.compact
+    next.state.x11 = a.x11
+    next.state.focused = a.focused
+    next.state.enter_down = a.enter_down
+    next.state.home.first = a.home.first
+    next.state.home.nickname = a.home.nickname.clone()
+    next.state.chat.saved = std.mem.take(mut a.chat.saved)
+    if a.chat.profile == profile {
+        next.state.chat.contacts = a.chat.contacts.clone()
+        next.state.chat.contacts_damaged = a.chat.contacts_damaged
+        next.state.chat.profile = profile.clone()
+        next.state.chat.reload_profile = a.chat.reload_profile
+    } else {
+        next.state.chat.reload_profile = true
+        // A pending Inbox jump belongs to the window. Contacts and
+        // reminder files are reloaded for the incoming identity.
+    }
+    next.state.alerts.prefs = a.alerts.prefs.clone()
+    next.state.signals.prefs = a.signals.prefs
+    next.state.audio.prefs = a.audio.prefs.clone()
+    next.state.audio.binding = a.audio.binding.clone()
+    next.state.audio.global_ready = a.audio.global_ready
+    next.state.audio.portal_note = a.audio.portal_note.clone()
+    next.state.keys = a.keys.clone()
+    next.state.extra.text_px = a.extra.text_px
+    next.state.extra.spacing = a.extra.spacing
+    next.state.bar = a.bar.clone()
+    next.state.reduce = a.reduce
+    next.state.extra.page = a.extra.page
+    next.state.extra.side = a.extra.side;next.state.extra.details = a.extra.details
+    next.state.picker.often = a.picker.often.clone()
+    next.state.silent = fresh || next.state.silent || deck.listening != address
+    if !next.state.silent {deck.listening = ""}
+    deck.take_voice = talk != 0
+    next.state.deck = move deck
+    next.state.home.revision = revision
+    next.state.home.hover = NO_SLOT
+    next.state.nav = ""; next.state.nav_shown = ""
+    if fresh || (reconnect && !next.state.chat.connected && !next.state.chat.connecting && next.state.chat.retry.room == 0) {
+        home_page(mut next.state,"add",SLOT_CONNECT)
+        if a.chat.connected && (!at_start(a) || a.home.add_from is .Some(_)) {
+            next.state.home.previous_chat = a.chat.address.clone()
+        }
+        next.state.home.invite = invite
+        next.state.home.profile = .Some(profile)
+        next.state.home.address = address
+        next.state.home.name = name
+        finish_switch(mut next.state,time)
+    } else if next.state.home.page != "password" && (next.state.chat.connected || !next.state.d.entries.is_empty()) {
+        return_chat(mut next.state)
+        if invite.active {go_to_channel(mut next.state,invite,time)}
+        if !message.uid.is_empty() && friend_available(next.state,message) {
+            inspect_person(mut next.state,"${next.state.chat.pin}:${message.uid}")
+            message_person(mut next.state)
+            next.state.tree = false
+        }
+    }
+    let old = std.mem.replace(mut a,move next.state)
+
+    // Never resume a file form, transfer or thumbnail request on a different pipe.
+    old.suggest = Suggestions {}; old.suggest_scan = 0
+    old.signals.queued = ChatSignal {}
+    old.signals.until = 0
+    old.shares = Shares {}
+    pause_transfers(mut old.transfers)
+    old.files = Files {id:old.files.id}
+    old.pictures = Pictures {id:old.pictures.id}
+    old.preview = Preview {}
+    let pipe = std.mem.replace(mut helper,move next.helper)
+    let prior = std.mem.replace(mut ready,move next.ready)
+    ready.shown = 0
+    depart_draft(mut old)
+    old.focused = false
+    old.chat.reading = ""
+    if voice_live(old) {
+        // Navigation does not grant capture. Keep the same helper and
+        // physical talk key, but stop media scoped to the hidden page.
+        stop_board(mut old.audio)
+        if old.audio.testing {mic_test(mut old.audio,false)}
+        record_stop(mut old.audio)
+        pipe.quiet = false
+        a.deck.listening = old.chat.address.clone()
+    } else if !old.silent {park_audio(mut old,mut pipe,a.deck.serial)}
+    let secret = old.editor.owner == "home/password"
+    if keep || pipe.process != 0 {list.push(Background {state:old,helper:pipe,ready:prior})}
+    a.input.field = ""
+    a.input.typing = 0
+    a.input.published = 0
+    a.input.foreign_key = true
+    a.input.suspended = true
+    a.editor = Editor {previous:if secret {"home/password"} else {""}}
+    a.messages = MessageUI {}
+    a.guard = Guard {returned:true,edit:a.chat.serial}
+    a.shown_start = StartControls {}
+    a.home.hits.clear()
+    a.published_rows = Rows {}
+    refresh_badges(mut a,list)
+    refresh_friends(mut a,list)
+    true
+}
+priv fn assign_voice(mut a: App,helper: Helper,list: Vec<Background>) -> bool {
+    if (a.deck.transfer != 0 && a.deck.transfer != a.chat.session) || !a.silent || !voice_ready(a) || helper.park != 0 || !a.deck.listening.is_empty() {return false}
+    for b in list {if b.helper.park != 0 {return false}}
+    a.silent = false
+    sync_voice(mut a)
+    if a.deck.transfer != 0 {
+        if a.deck.transfer == a.chat.session && a.deck.unmute {restore_talk(mut a.audio,a.deck.private_key)}
+        a.deck.transfer = 0
+        a.deck.unmute = false
+    }
+    true
+}
+
+// Parked pipes use the same one-shot epoll worker. No timer is required
+// for an idle connected server. Re-arm only after draining a wake.
+priv fn background_wait(mut list: Vec<Background>,poller: i32,t: u64) -> i32 needs {Native} {
+    let delay = -1i32
+    let starting = 0i32
+    let queued = false
+    for i in 0..list.len() {
+        let b: view Background = list[i]
+        if b.state.chat.connecting {
+            if b.helper.process == 0 {
+                if b.state.chat.last.due > t {delay = sooner(delay,retry_wait(b.state.chat,t))}
+                else {queued = true}
+                continue
+            }
+            starting += 1
+        }
+        let wait = sooner(retry_wait(b.state.chat,t),action_wait(b.state.chat,t))
+        if b.helper.process != 0 {
+            if !b.armed && b.helper.quiet && b.state.chat.pending.kind.is_empty() && poller >= 0 {
+                let ms = event_timeout(b.state,b.helper,Gate {},poller,false)
+                if ms < 0 {list[i].armed = true}
+                wait = sooner(wait,ms)
+            } else if !b.armed {wait = sooner(wait,helper_timeout(b.helper))}
+        }
+        delay = sooner(delay,wait)
+    }
+    if queued && starting < LOGIN_BATCH {0} else {delay}
+}
+priv fn pump_background(mut a: App,mut b: Background) -> bool needs {Native,Child,Unicode,std.Unsafe} {
+    b.armed = false
+    // One authority for pins, nicknames and blocks, including auto-reconnect.
+    std.mem.swap(mut a.chat.saved,mut b.state.chat.saved)
+    std.mem.swap(mut a.alerts.prefs,mut b.state.alerts.prefs)
+    let saved = if b.state.chat.connecting || b.state.chat.retry.room != 0 {saved_index(b.state.chat,b.state.chat.address)} else {SERVER_LIMIT}
+    let nickname = if saved < b.state.chat.saved.len() {b.state.chat.saved[saved].name.clone()} else {""}
+    let _ = signal_tick(mut b.state,now())
+    let changed = service_chat(mut b.state,mut b.helper,mut b.ready)
+    let expired = expire_action(mut b.state.chat,now())
+    // remember_server puts the latest connection first. A background
+    // reconnect must never retarget an open form, menu or rail gesture.
+    if b.state.chat.save_due && saved < b.state.chat.saved.len() {
+        b.state.chat.saved[0].name = nickname
+        let row = b.state.chat.saved[0].clone()
+        let i = 0u64
+        while i < saved {
+            b.state.chat.saved[i] = b.state.chat.saved[i+1].clone()
+            i += 1
+        }
+        b.state.chat.saved[saved] = row
+    }
+    std.mem.swap(mut a.chat.saved,mut b.state.chat.saved)
+    std.mem.swap(mut a.alerts.prefs,mut b.state.alerts.prefs)
+    if b.state.chat.save_due {
+        a.chat.save_due = true
+        b.state.chat.save_due = false
+        a.home.revision += 1
+        a.shown_start.valid = false
+        a.finder.indexed = false
+        a.finder.servers.clear()
+        a.finder.pending = true
+    }
+    b.state.alerts.queue.clear()
+    b.state.alerts.popups.clear()
+    changed || expired
+}
+priv fn run_background(mut a: App,mut list: Vec<Background>,wake: bool) -> bool needs {Native,Child,Unicode,std.Unsafe} {
+    let dirty = false
+    let presence = false
+    let reaped = false
+    // Pace automatic logins without delaying an explicit foreground login.
+    let starting = 0i32
+    for b in list {if b.state.chat.connecting && b.helper.process != 0 {starting += 1}}
+    for i in 0..list.len() {
+        if list[i].state.chat.connecting && list[i].helper.process == 0 {
+            // The previous helper is gone. Waiting for the server to
+            // release this identity must not occupy a login slot.
+            if list[i].state.chat.last.due > now() || starting >= LOGIN_BATCH {continue}
+            starting += 1
+            list[i].state.chat.pending.deadline = now()+patience(list[i].state.chat,true)
+        }
+        if !list[i].state.silent {
+            list[i].state.focused = a.focused
+            if !list[i].state.audio.queue.is_empty() || list[i].state.audio.focused != a.focused {list[i].armed = false}
+        }
+        if !wake && list[i].armed {continue}
+        if list[i].helper.process == 0 && !list[i].state.chat.connecting && list[i].state.chat.retry.room == 0 {continue}
+        let connected = list[i].state.chat.connected
+        let roster = list[i].state.chat.roster
+        let was_starting = list[i].state.chat.connecting
+        if pump_background(mut a,mut list[i]) {dirty = true}
+        if was_starting && !list[i].state.chat.connecting {starting -= 1}
+        if list[i].helper.process == 0 {reaped = true}
+        if connected != list[i].state.chat.connected || roster != list[i].state.chat.roster {presence = true}
+    }
+    if reaped && prune_cancelled(mut list) {dirty = true;presence = true}
+    if presence {refresh_friends(mut a,list)}
+    if dirty {refresh_badges(mut a,list)}
+    dirty
+}
+priv fn stop_background(mut list: Vec<Background>) needs {Child} {
+    for i in 0..list.len() {stop(mut list[i].helper)}
+}
+
+// A rail click can cancel an attempt while its helper still needs reaping.
+// Do not keep a phantom connection that would intercept the next login.
+priv fn prune_cancelled(mut list: Vec<Background>) -> bool {
+    let count = list.len()
+    let i = count
+    while i > 0 {
+        i -= 1
+        let b: view Background = list[i]
+        if b.helper.process == 0 && !b.state.chat.connected && !b.state.chat.connecting &&
+           b.state.home.page != "password" && !b.state.chat.changed &&
+           b.state.chat.retry.room == 0 && b.state.d.entries.is_empty() && !reviewable(b.state) {
+            let _ = list.try_remove(i)
+        }
+    }
+    list.len() != count
+}

@@ -1,0 +1,46 @@
+namespace probe
+
+@derive(std.Json) priv struct End { event: str, session: u64, error: str }
+
+priv fn verify(pin: str) -> u8 needs { std.sys.Env,std.sys.Fs,wire.Native, std.sys.Net, std.sys.Clock, std.os.Libc, std.sys.Stdio } {
+    let s = ts3session.new()
+    let req = r#"{"op":"connect","session":7,"name":"Local","address":"127.0.0.1:9987"}"#
+    if !ts3session.helper(mut s,req) || ts3session.address(s) != "127.0.0.1:9987" { return 1 }
+    let g = ts3session.generation(s)
+    if g != 7 { return 2 }
+    ts3session.tick(mut s,g,std.sys.Clock.now())
+    let c = wire.open("127.0.0.1",9987,pin)
+    defer wire.release(move c)
+    while wire.state(c) == .Handshaking {
+        wire.tick(mut c)
+        ts3session.tick(mut s,g,std.sys.Clock.now())
+        std.sys.Clock.sleep(std.time.Duration {ns:1000000})
+    }
+    if wire.state(c) != .AwaitingClientInit || wire.server_pin(c) != pin {
+        std.sys.Stdio.eprintln(wire.error(c))
+        return 3
+    }
+    if ts3session.ready(s) || ts3session.take_event(mut s) is .Some(_) { return 4 }
+    let identity = ts3session.Identity {pin:wire.server_pin(c),uid:wire.uid(c),key_offset:wire.key_offset(c)}
+    if ts3session.awaiting_clientinit(mut s,g,identity) != .MissingVersionSignature { return 5 }
+    if ts3session.ready(s) || ts3session.generation(s) != 0 { return 6 }
+    if ts3session.take_clientinit(mut s,g) is .Some(_) || ts3session.take_command(mut s) is .Some(_) { return 7 }
+    let .Some(event) = ts3session.take_event(mut s) else { return 8 }
+    let terminal = std.json.decode_bytes<End>(event) ?? { return 9 }
+    if terminal.event != "disconnected" || terminal.session != g ||
+       !terminal.error.contains("TeamSpeak-issued version signature") { return 10 }
+    if ts3session.take_event(mut s) is .Some(_) || wire.receive(mut c) is .Some(_) { return 11 }
+    wire.close(mut c)
+    if wire.state(c) != .Closed || wire.server_pin(c) != "" { return 12 }
+    std.sys.Stdio.eprintln("AwaitingClientInit, pinned proof verified, MissingVersionSignature, generation 0")
+    std.sys.Stdio.eprintln("No login or ordinary commands queued. One disconnected event. Closed.")
+    0
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host, wire.Native } {
+        let args = std.os.args()
+        if args.len() != 1 { return 13 }
+        provide { std.os.Libc } { return verify(args[0]) }
+    }
+}

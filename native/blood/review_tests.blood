@@ -1,0 +1,494 @@
+namespace sonora
+priv fn fixture(rooms: u64) -> App needs { Unicode } fails { Invalid } {
+    let v: Vec<Room> = []
+    for i in 0..rooms { v.push(Room {id:i+1,name:"Arena ${i+1}"}) }
+    let servers: Vec<Server> = [Server {id:1,name:"League",rooms:v}]
+    App {d:load(std.json.encode(servers))?}
+}
+test "focused draft stays in Studio through Down, focus loss and search" {
+    provide { Unicode } {
+        let a = App {d:load(r#"[{"id":1,"name":"Night Shift","rooms":[{"id":2,"name":"Studio"},{"id":3,"name":"Music room"}]}]"#)?}
+        click(mut a,456,696)
+        dispatch(mut a,"","hello")
+        dispatch(mut a,"Down","")
+        dispatch(mut a,"","world")
+        assert state(a).title == "Studio"
+        assert a.draft_focus
+        dispatch(mut a,"Ctrl+K","")
+        dispatch(mut a,"","Music")
+        dispatch(mut a,"Escape","")
+        a.focused = false
+        dispatch(mut a,"","ignored")
+        a.focused = true
+        dispatch(mut a,"","again")
+        assert a.d.drafts.get("r/1/2")? == "helloworldagain"
+        dispatch(mut a,"Ctrl+K","")
+        dispatch(mut a,"","Music")
+        dispatch(mut a,"Return","")
+        assert !a.draft_focus
+        dispatch(mut a,"","unfocused")
+        assert !a.d.drafts.contains("r/1/3")
+        click(mut a,456,696)
+        dispatch(mut a,"","music")
+        dispatch(mut a,"Alt+Left","")
+        assert !a.draft_focus
+        assert state(a).title == "Studio"
+        assert a.d.drafts.get("r/1/2")? == "helloworldagain"
+        assert a.d.drafts.get("r/1/3")? == "music"
+    }
+}
+test "short last page previous button and blank space" {
+    provide { Unicode } {
+        let a = fixture(97)?
+        dispatch(mut a,"Ctrl+K","")
+        click(mut a,616,686)
+        assert a.search.page.number == 1
+        click(mut a,482,306)
+        assert a.search.page.number == 0
+        click(mut a,616,686)
+        click(mut a,482,686)
+        assert a.search.page.number == 1
+        assert a.search.open
+    }
+}
+test "offscreen people and servers cannot be clicked" {
+    provide { Unicode } {
+        let people: Vec<Person> = []
+        let servers: Vec<Server> = []
+        for i in 0..12 { people.push(Person {uid:"$i",name:"Person $i"}) }
+        for i in 0..12 {
+            servers.push(Server {id:i.to_u32(),name:"Server $i",rooms:[Room {id:1,name:"Lobby",people:people.clone()}]})
+        }
+        let a = App {d:load(std.json.encode(servers))?}
+        click(mut a,1122,734)
+        assert !a.d.entries[10].row.contact
+        click(mut a,23,666)
+        assert a.d.current == 0
+    }
+}
+test "page geometry across result counts and compact sizes" {
+    provide { Unicode } {
+        for size in [1152i32,850,750] {
+            for n in [0u64,1,7,8,96,97] {
+                let a = fixture(std.num.max(1u64,n))?
+                a.width = size
+                a.height = if size == 1152 {740} else if size == 850 {600} else {480}
+                dispatch(mut a,"Ctrl+K","")
+                if n == 0 { dispatch(mut a,"","missing") }
+                let l = layout(a)
+                assert a.search.page.total == n
+                assert l.footer+31 <= a.height
+                assert l.results.y+l.results.h <= l.footer
+                assert l.draft.y+l.draft.h <= a.height
+                assert l.draft.x+l.draft.w < l.roster
+                assert l.room_count > 0
+                click(mut a,l.next.x+16,l.footer+17)
+                if n == 97 {
+                    assert a.search.page.number == 1
+                    click(mut a,l.previous.x+16,l.footer+17)
+                    assert a.search.page.number == 1
+                    let short = layout(a)
+                    click(mut a,short.previous.x+16,short.footer+17)
+                    assert a.search.page.number == 0
+                } else { assert a.search.page.number == 0 }
+                click(mut a,l.close.x+15,l.close.y+15)
+                assert !a.search.open
+                click(mut a,l.draft.x+3,l.draft.y+10)
+                assert a.draft_focus
+            }
+        }
+    }
+}
+test "wheel routing, magnitude, direction and fractional input" {
+    provide { Unicode } {
+        let a = fixture(97)?
+        dispatch(mut a,"Ctrl+K","")
+        wheel(mut a,40,300,-2.0,false)
+        wheel(mut a,302,203,0.0,false)
+        assert a.search.selected == 0
+        wheel(mut a,302,203,-0.5,false)
+        assert a.search.selected == 0
+        wheel(mut a,302,203,-0.5,false)
+        assert a.search.selected == 1
+        wheel(mut a,302,203,2.0,true)
+        assert a.search.selected == 3
+        wheel(mut a,302,203,1.0,false)
+        assert a.search.selected == 2
+        dispatch(mut a,"Escape","")
+        wheel(mut a,140,374,-3.0,false)
+        assert first(a) == 3
+        wheel(mut a,700,400,2.0,false)
+        assert first(a) == 3
+    }
+}
+
+test "candidate keys cannot activate a restored surface or mutate another editor" {
+    provide { Native,std.Unsafe,Unicode } {
+        let a = fixture(2)?
+        a.draft_focus = true
+        assert bind_editor(mut a)
+        text_event(mut a,"before",false)
+        key_event(mut a,"Ctrl+K",false,false,true,0)
+        assert bind_editor(mut a)
+        text_event(mut a,"Arena",false)
+        text_event(mut a,"preedit",true)
+        key_event(mut a,"Return",false,false,true,0)
+        text_event(mut a,"",true)
+        key_event(mut a,"Return",false,true,true,0)
+        key_event(mut a,"Return",false,false,false,0)
+        assert a.search.open
+        text_event(mut a,"preedit",true)
+        key_event(mut a,"Escape",false,false,true,0)
+        assert bind_editor(mut a)
+        key_event(mut a,"Escape",false,true,true,0)
+        key_event(mut a,"Escape",false,false,false,0)
+        assert a.search.open && a.chat.preedit.is_empty()
+        text_event(mut a,"late",false)
+        assert a.search.query == "Arenalate"
+        key_event(mut a,"Escape",false,false,true,0)
+        text_event(mut a,"stale",false)
+        assert bind_editor(mut a)
+        text_event(mut a,"fresh",false)
+        assert current_text(a) == "beforefresh"
+    }
+}
+test "grapheme selection and UTF-8 limits preserve complete drafts" {
+    provide { Native,std.Unsafe,Unicode } {
+        let d = Directory {}
+        let h = connected(mut d)?
+        let a = App {manager:true,d,chat:h,draft_focus:true}
+        assert bind_editor(mut a)
+        let prefix = ""
+        for j in 0..1023 { prefix.push("W") }
+        text_event(mut a,"${prefix}é",false)
+        assert current_text(a).len() == 1025
+        send_chat(mut a.chat,10,false)
+        assert a.chat.outbound.is_empty()
+        assert current_text(a).len() == 1025
+        assert edit_key(mut a,"Select",false)
+        text_event(mut a,"a👩‍🚀b",false)
+        assert edit_key(mut a,"Left",false)
+        assert edit_key(mut a,"Backspace",false)
+        assert current_text(a) == "ab"
+        assert edit_key(mut a,"Home",false)
+        assert edit_key(mut a,"Right",true)
+        text_event(mut a,"Z",false)
+        assert current_text(a) == "Zb"
+        assert edit_key(mut a,"Return",true)
+        assert current_text(a) == "Z\nb"
+    }
+}
+test "queued commit-only edits remain detached while a normal first key is accepted" {
+    provide { Native,std.Unsafe,Unicode } {
+        let a = fixture(2)?
+        a.draft_focus = true
+        assert bind_editor(mut a)
+        text_event(mut a,"origin",false)
+        dispatch(mut a,"Ctrl+K","")
+        assert bind_editor(mut a)
+        receive_edit(mut a,"candidate",true,true)
+        receive_edit(mut a,"old",false,true)
+        assert a.search.query.is_empty() && a.chat.preedit.is_empty()
+        assert a.input.held[0].body == "old"
+        a.input.printable = 115
+        receive_edit(mut a,"s",false,true)
+        assert a.search.query == "s"
+        receive_edit(mut a,"fresh",false,false)
+        assert a.search.query == "sfresh"
+        dispatch(mut a,"Escape","")
+        assert bind_editor(mut a)
+        assert current_text(a) == "origin"
+        review_next(mut a)
+        assert a.guard.item.body == "old"
+        guard_key(mut a,"Tab",false)
+        guard_key(mut a,"Tab",false)
+        guard_key(mut a,"Return",false)
+        assert a.guard.focus == 3 && a.guard.armed
+        guard_key(mut a,"Tab",true)
+        guard_key(mut a,"Return",false)
+        assert a.input.held.is_empty() && a.input.bytes == 0
+        assert current_text(a) == "origin"
+    }
+}
+test "queued Enter cannot submit another draft after a DM change" {
+    provide { Native,std.Unsafe,Unicode } {
+        let d = Directory {}
+        let h = connected(mut d)?
+        let a = App {manager:true,d,chat:h,draft_focus:true}
+        assert bind_editor(mut a)
+        edit_chat(mut a.chat,"Lobby",false)
+        destination(mut a.chat,"direct","b")
+        assert bind_editor(mut a)
+        edit_chat(mut a.chat,"Bob",false)
+        receive_edit(mut a,"private",false,true)
+        a.input.remaining = 2
+        process_event(mut a,[0x300u64,0,0,13u64 << 32,0])
+        process_event(mut a,[0x301u64,0,0,13u64 << 32,0])
+        assert a.chat.outbound.is_empty() && !a.enter_down
+        assert a.chat.drafts.get("direct/7/b")? == "Bob"
+        assert a.chat.drafts.get("room/7/1/1")? == "Lobby"
+        key_event(mut a,"Return",false,false,true,0)
+        let req = std.json.decode<Send>(a.chat.outbound)?
+        assert req.target == "b" && req.body == "Bob"
+        assert a.input.held[0].body == "private"
+    }
+}
+
+test "disarm on workspace transitions and require fresh discard selection" {
+    provide { Native,std.Unsafe,Unicode } {
+        let a = fixture(2)?
+        a.draft_focus = true
+        dispatch(mut a,"","PrivateHidden")
+        for kind in [0x203u64,0x209,0x20d,0x20f,0x216,0x103,0x104] {
+            a.focused = true
+            review_next(mut a)
+            guard_key(mut a,"Tab",false)
+            guard_key(mut a,"Tab",false)
+            guard_key(mut a,"Return",false)
+            assert a.guard.armed && a.guard.focus == 3
+            a.guard.resend = true
+            process_event(mut a,[kind,0,0,0,0])
+            assert !a.guard.armed && !a.guard.resend && a.guard.focus == 0
+            guard_key(mut a,"Return",false)
+            assert a.d.drafts.get("r/1/1")? == "PrivateHidden"
+            resume_editing(mut a)
+        }
+        review_next(mut a)
+        guard_key(mut a,"Tab",false)
+        guard_key(mut a,"Tab",false)
+        guard_key(mut a,"Return",false)
+        guard_key(mut a,"Return",false)
+        assert a.d.drafts.get("r/1/1")? == "PrivateHidden"
+    }
+}
+
+test "editable runs and line wraps stay bounded independently of static labels" {
+    provide { Native,std.Unsafe } {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {}
+        defer close_fonts(c)
+        assert fonts(mut c,lib)
+        label(mut c,4,20,360,"Static",INK,true)
+        let fixed = c.cost
+        let text = ""
+        for i in 0..64 {
+            text.push("WWWWWWWWWWWWWWWW")
+            let _ = field_metrics(mut c,"prefix $i")
+            assert c.fields.runs.len() <= FIELD_RUNS
+            assert c.fields.dots <= FIELD_DOTS
+        }
+        let box = Area { x:10,y:30,w:500,h:72 }
+        let editor = Editor { caret:1024,anchor:1024 }
+        composer_text(mut c,box,editor,text,true,"","")
+        let dots = c.fields.dots
+        let lines = c.wraps.len()
+        composer_text(mut c,box,editor,text,true,"","")
+        assert c.fields.dots == dots && lines == 1 && c.wraps.len() == lines
+        assert !c.fields.runs.contains(text)
+        assert c.cache.len() == 1 && c.cost == fixed
+        for w in 300..310 { let _ = wrapped(mut c,text,w.to_i32()); assert c.wraps.len() <= 4 }
+        let overlay = "x"
+        for i in 0..1600 { overlay.push("̸") }
+        let retained = c.fields.dots
+        let metrics = field_metrics(mut c,overlay)
+        assert metrics.spill.dots.len() > FIELD_DOTS
+        assert metrics.width == metrics.spill.width && metrics.rtl == metrics.spill.rtl
+        assert !c.fields.runs.contains(overlay) && c.fields.dots == retained
+        let prior = c.glyphs
+        edit_line(mut c,10,40,400,overlay,INK,metrics.spill)
+        assert c.glyphs == prior+1601
+        c.wraps = Map.new<str,Vec<TextLine>>()
+        for w in 300..304 { let _ = wrapped(mut c,"keep",w.to_i32()) }
+        let many = ""
+        for i in 0..512 { many.push("\n") }
+        assert wrapped(mut c,many,300).len() == 513
+        assert c.wraps.len() == 4 && c.wraps.contains("300:keep")
+        invalidate_text(mut c)
+        assert c.cache.is_empty() && c.cost == 0
+        assert c.fields.runs.is_empty() && c.fields.dots == 0 && c.wraps.is_empty()
+    }
+}
+
+test "a queued text commit consumes only the immediately associated scalar" {
+    provide { Unicode } {
+        let a = fixture(2)?
+        a.draft_focus = true
+        assert bind_editor(mut a)
+        for key in [97u64,33,66,64] {
+            a.input.printable = key
+            receive_edit(mut a,std.text.from_scalar(key.to_u32()),false,true)
+        }
+        assert current_text(a) == "a!B@"
+        receive_edit(mut a,"@",false,true)
+        a.input.printable = 97
+        receive_edit(mut a,"z",false,true)
+        assert current_text(a) == "a!B@"
+        assert a.input.held[0].body == "@" && a.input.held[1].body == "z"
+    }
+}
+
+test "interface font preferences and incomplete palettes" {
+    assert interface_family("gtk-font-name = DejaVu Sans 11") == "DejaVu Sans"
+    assert interface_family("") == "system-ui"
+    assert interface_family("gtk-font-name = unwanted:file") == "system-ui"
+    assert valid_colors("background = '#1e1e22'") is .None
+    let .Some(p) = valid_colors("background = '#1e1e22'\nforeground = '#ececf1'\naccent = '#5ba8ff'") else { assert false; return }
+    for t in [roles(p),roles(Palette { light:true }),roles(Palette {})] {
+        assert contrast(t.on_accent,t.accent) >= 4.5
+        for color in [t.link,t.dim,t.ink,t.warn,t.alert] {
+            for surface in [t.canvas,t.side,t.raised,t.chosen] { assert contrast(color,surface) >= 4.5 }
+        }
+    }
+}
+
+test "emoji variation and joiners align the suffix, caret and click" {
+    provide { Native,std.Unsafe } {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {}
+        defer close_fonts(c)
+        assert fonts(mut c,lib)
+        let b = Area { x:12,y:100,w:456,h:66 }
+        for text in ["🚀️A","🚀‍🚀A","😀️A"] {
+            let at = text.len()-1
+            let e = Editor {caret:text.len(),anchor:at}
+            let full = shape_text(c.fonts,text,false,true)
+            let prefix = shape_text(c.fonts,text[0..at].clone(),false,true)
+            composer_text(mut c,b,e,text,true,"","")
+            assert c.caret_x == 26+full.width
+            let finish = c.caret_x
+            assert nearest(c.hits,finish,115) == text.len()
+            let pixel = 107u64*c.width.to_u64()+26+prefix.width.to_u64()
+            assert c.pixels[pixel] == c.theme.selection
+            e.caret = at
+            composer_text(mut c,b,e,text,true,"","")
+            assert c.caret_x == 26+prefix.width && c.caret_x < finish
+            assert nearest(c.hits,c.caret_x,115) == at
+            if text == "🚀️A" { assert c.caret_x == 41 && finish == 50 }
+        }
+    }
+}
+
+test "scrolled editor uses stable rows and legal gesture endpoints" {
+    provide { Native,std.Unsafe } {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {}
+        defer close_fonts(c)
+        assert fonts(mut c,lib)
+        let b = Area { x:12,y:362,w:456,h:66 }
+        let text = "alpha\nbeta\ngamma"
+        let e = Editor {caret:text.len(),anchor:text.len()}
+        composer_text(mut c,b,e,text,true,"","")
+        assert c.view_start == 6
+        for reverse in [true,false] {
+            let left = if reverse {112i32} else {26i32}
+            let top = if reverse {397i32} else {377i32}
+            pointer_edit(mut e,c,left,top,false)
+            composer_text(mut c,b,e,text,true,"","")
+            assert c.view_start == 6
+            pointer_edit(mut e,c,138-left,774-top,true)
+            assert std.num.min(e.anchor,e.caret) == 6 && std.num.max(e.anchor,e.caret) == text.len()
+        }
+        for word in ["xّA","a‍A","a‌A","🚀️A"] {
+            composer_text(mut c,b,Editor {caret:word.len(),anchor:word.len()},word,true,"","")
+            for point in c.hits { assert point.at == 0 || point.at == word.len()-1 || point.at == word.len() }
+        }
+        let mixed = "AאבZ"
+        composer_text(mut c,b,Editor {caret:mixed.len(),anchor:mixed.len()},mixed,true,"","")
+        for reverse in [true,false] {
+            let start = if reverse {52i32} else {35i32}
+            pointer_edit(mut e,c,start,377,false)
+            pointer_edit(mut e,c,87-start,377,true)
+            assert std.num.min(e.anchor,e.caret) == 1 && std.num.max(e.anchor,e.caret) == 5
+        }
+        let tie = [Stop {at:1,x:30,y:20},Stop {at:2,x:40,y:20}]
+        assert nearest(tie,35,15) == 1
+        let rockets = "🚀"
+        for i in 1..320 { rockets.push("‍🚀") }
+        composer_text(mut c,b,Editor {caret:rockets.len(),anchor:0},rockets,true,"","")
+        assert c.caret_x == 452 && c.caret_y == 369 && nearest(c.hits,452,377) == rockets.len()
+        composer_text(mut c,b,Editor {},rockets,true,"","")
+        assert c.caret_x == 26 && nearest(c.hits,26,377) == 0
+    }
+}
+
+test "selection ink applies only at painted caret intersections" {
+    provide { Native,std.Unsafe } {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {}
+        defer close_fonts(c)
+        assert fonts(mut c,lib)
+        c.theme.accent = 0xffffff
+        c.theme.selection = 0xffffff
+        c.theme.on_selection = 0
+        let box = Area { x:12,y:362,w:456,h:66 }
+        composer_text(mut c,box,Editor {caret:6,anchor:8},"alpha123",true,"","")
+        assert c.ranges.is_empty()
+        for row in 0..17 {
+            let at = (c.caret_y.to_u64()+row)*c.width.to_u64()+c.caret_x.to_u64()
+            assert c.pixels[at] == 0 && c.pixels[at+1] == 0
+        }
+        c.ranges = [Area {x:c.caret_x+1,y:c.caret_y+3,w:20,h:6}]
+        paint_caret(mut c)
+        for row in 0..17 {
+            let at = (c.caret_y.to_u64()+row)*c.width.to_u64()+c.caret_x.to_u64()
+            assert c.pixels[at] == 0xffffff
+            assert c.pixels[at+1] == (if row >= 3 && row < 9 {0u32} else {0xffffff})
+        }
+    }
+}
+
+test "a rejected first frame restores the last shown geometry and read position" {
+    let a = App {d:Directory {},manager:true,copy_post:3,scroll:2,scroll_byte:6,anchor_char:41}
+    let c = Canvas {caret_x:70,caret_y:180,view_start:9,review_page:ReviewPage {limit:5},copy_post:3,used_scroll:2,
+        bounds:Area {x:4,y:100,w:80,h:52},hits:[Stop {at:11,x:70,y:180}]}
+    let saved = reading(a)
+    let prior = suspend_display(mut c)
+    a.width = 320; a.scroll = 0; a.scroll_byte = 0; a.guard.offset = 9
+    c.width = 320; c.caret_x = 200; c.caret_y = 32; c.copy_post = 5; c.review_page.limit = 10
+    c.hits.push(Stop {at:17,x:200,y:32})
+    c.bounds = Area {x:100,y:20,w:140,h:30}
+    rollback_display(mut a,mut c,move prior)
+    restore_reading(mut a,saved)
+    assert c.width == 1152 && a.width == c.width && c.bounds.x == 4 && c.view_start == 9
+    assert c.hits.len() == 1 && c.hits[0].at == 11 && c.caret_x == 70 && c.caret_y == 180
+    assert a.copy_post == 3 && c.copy_post == 3 && c.review_page.limit == 5 && a.guard.offset == 0
+    assert a.scroll == 2 && a.scroll_byte == 6 && a.anchor_char == 41
+}
+test "a skipped badge pass keeps the first presented receipt" {
+    provide { Unicode } {
+        let d = Directory {}
+        let h = connected(mut d)?
+        assert receive(mut h,mut d,Notice {event:"message",session:7,kind:"room",target:"1",uid:"b",author:"Bob",body:"visible"})?
+        let a = App {manager:true,d,chat:h}
+        let c = Canvas {}
+        let prior = suspend_display(mut c)
+        c.shown = 1; c.shown_scope = "room/7/1/1"; c.anchored = true; c.copy_post = 1
+        assert accept_display(mut a,c,prior,true)
+        let badge = suspend_display(mut c)
+        c.shown = 0; c.copy_post = 0; c.anchored = false
+        rollback_display(mut a,mut c,move badge)
+        assert c.shown == 1 && c.copy_post == 1 && a.copy_post == 1 && unread_total(a.chat) == 0
+    }
+}
+test "a changed non-editor target fences queued actions but allows releases" {
+    let g = Gate {actions:2,clicks:1}
+    assert blocked_press(mut g,0x300,"Return",false)
+    assert !blocked_press(mut g,0x301,"Return",false)
+    assert blocked_press(mut g,0x300,"Copy",false)
+    assert blocked_press(mut g,0x401,"",false)
+    assert !blocked_press(mut g,0x300,"Return",false)
+    assert !blocked_press(mut g,0x401,"",false)
+    g.skipped = true
+    assert blocked_press(mut g,0x300,"Return",false)
+    assert !blocked_press(mut g,0x20f,"",false)
+    assert !blocked_press(mut g,0x302,"",false)
+    assert !blocked_press(mut g,0x301,"Return",false)
+}

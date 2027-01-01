@@ -1,0 +1,56 @@
+namespace sonora
+// Style the shaped grapheme cells without changing advances. That keeps
+// ligatures, RTL order, byte anchors and line wraps identical to plain text.
+// Only the first rasterization of a decorated line pays this cost.
+// blend uses RGB24. Mark foreground and fill separately in the high
+// byte so selection replaces both without recoloring bitmap emoji.
+priv const TEXT_INK: u32 = 0x01000000
+priv const CODE_FILL: u32 = 0x02000000
+@derive(Copy) priv struct InkStyle {
+    bold: bool = false, italic: bool = false, underline: bool = false, strike: bool = false,
+    code: bool = false, color: u32 = 0xffffffff
+}
+priv fn decorate(mut run: Run,p: Post,line: LineRef,t: Theme,px: i32,width: i32) {
+    let count = least(width,run.width)
+    if count <= 0 {return}
+    let pens = Vec.filled<InkStyle>(count.to_u64(),InkStyle {})
+    for span in p.spans {
+        if span.end <= line.start || span.start >= line.end {continue}
+        let color = if span.tag == "color" {ensure(span.color,[t.canvas],4.5)} else {t.accent}
+        for cell in run.cells {
+            let at = line.start+cell.start
+            if at < span.start || at >= span.end {continue}
+            let lo = most(0,least(cell.before,cell.after))
+            let hi = least(count,most(cell.before,cell.after))
+            if hi <= lo {continue}
+            for i in lo.to_u64()..hi.to_u64() {
+                if !span.url.is_empty() {pens[i].underline = true; pens[i].color = t.accent}
+                else if span.tag == "b" {pens[i].bold = true}
+                else if span.tag == "i" {pens[i].italic = true}
+                else if span.tag == "s" || span.tag == "strike" {pens[i].strike = true}
+                else if span.tag == "u" {pens[i].underline = true}
+                else if span.tag == "code" {pens[i].code = true}
+                else if span.tag == "quote" && pens[i].color == 0xffffffff {pens[i].color = t.dim}
+                else if span.tag == "color" {pens[i].color = color}
+            }
+        }
+    }
+    let old = std.mem.take(mut run.dots)
+    for i in 0..pens.len() {
+        let style = pens[i]
+        if style.code {
+            for j in 0..px.to_u64() {run.dots.push(Dot {x:i.to_i32(),y:j.to_i32()-px+3,alpha:255,rgb:t.raised | CODE_FILL})}
+        }
+        if style.underline {run.dots.push(Dot {x:i.to_i32(),y:2,alpha:255,rgb:style.color | TEXT_INK})}
+        if style.strike {run.dots.push(Dot {x:i.to_i32(),y:0-px/3,alpha:255,rgb:style.color | TEXT_INK})}
+    }
+    for dot in old {
+        if dot.rgb != 0xffffffff || dot.x < 0 || dot.x >= count {run.dots.push(dot);continue}
+        let ink = pens[dot.x.to_u64()]
+        let pixel = dot
+        pixel.rgb = ink.color | TEXT_INK
+        if ink.italic {pixel.x -= pixel.y/5}
+        run.dots.push(pixel)
+        if ink.bold {pixel.x += 1;run.dots.push(pixel)}
+    }
+}

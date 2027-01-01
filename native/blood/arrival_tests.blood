@@ -1,0 +1,190 @@
+namespace sonora
+priv fn route_reply(mut a: App,n: Notice) -> bool needs {Unicode} fails {Invalid} {
+    let line = std.bytes.Bytes.new()
+    receive_batch(mut line,mut a,std.bytes.of_str("${std.json.encode(n)}\n"))?
+}
+
+test "bookmark selects a full path and startup waits for a verified move" {
+    provide {Unicode,Native} {
+        let a = server_app()
+        request_server(mut a,1,false)
+        let welcome = server_welcome(a,TEST_PIN)
+        assert route_reply(mut a,welcome)?
+        assert a.chat.saved[0].landing.last == 1
+        a.start.home = false
+        open_bookmark(mut a)
+        pick_arrival(mut a,ROOM_PARENT)
+        assert placement_open(a) && start_label(a.home.start_in,3) == "Lobby / Games"
+        server_key(mut a,"Escape",false,2)
+        assert !placement_open(a) && a.home.page == "bookmark"
+        pick_arrival(mut a,ROOM_PARENT)
+        pick_arrival(mut a,ROOM_PICK+3)
+        pick_arrival(mut a,SLOT_CONNECT)
+        toggle_startup(mut a,0)
+        let list = std.json.decode<Vec<Saved>>(std.json.encode(a.chat.saved))?
+        assert list[0].landing.id == 2 && list[0].bookmark && list[0].landing.path == "Lobby / Games"
+        let b = server_app()
+        b.chat.saved = list
+        show_home(mut b)
+        let helper = Helper {}
+        let ready = SendReadiness {}
+        let others: Vec<Background> = []
+        connect_at_launch(mut b,mut helper,mut ready,mut others,4)
+        assert route_reply(mut b,server_welcome(b,TEST_PIN))?
+        assert b.chat.target == "1" && b.chat.pending.target == "2" && !b.audio.want_mic
+        assert route_reply(mut b,Notice {event:"roster",session:b.chat.session,id:b.chat.pending.id,joined:2,rooms:welcome.rooms.clone()})?
+        assert b.chat.joined == 2 && b.chat.target == "2" && b.d.entries[b.d.current].rid == 2
+        assert b.chat.saved[0].landing.last == 2 && b.chat.saved[0].landing.last_path == "Lobby / Games"
+    }
+}
+
+test "missing and refused Last joined channels stay in lobby without losing the choice" {
+    provide {Unicode} {
+        for id in [2u64,9u64] {
+            let a = server_app()
+            a.chat.saved = [Saved {address:a.home.address.clone(),name:"Riley",pin:TEST_PIN,landing:Landing {mode:"last",last:id}}]
+            request_server(mut a,1,false)
+            assert route_reply(mut a,server_welcome(a,TEST_PIN))?
+            if id == 2 {
+                assert a.chat.pending.kind == "join" && a.chat.saved[0].landing.last == 2
+                assert route_reply(mut a,Notice {event:"failed",session:a.chat.session,id:a.chat.pending.id,error:"TeamSpeak error 781"})?
+                assert a.home.page != "password" && a.chat.status.contains("password")
+            }
+            assert a.chat.pending.kind.is_empty() && a.chat.joined == 1 && a.chat.target == "1"
+            assert a.chat.status.contains("Stayed in Lobby") && a.chat.saved[0].landing.last == id
+        }
+    }
+}
+
+test "invitation review keeps secrets off disk and routes only after confirmation" {
+    provide {Unicode} {
+        let a = server_app()
+        show_home(mut a)
+        a.home.quick = "ts3server://ts.example.net?port=9987&channel=Lobby%2FGames&password=hidden&channelpassword=secret"
+        assert copyable_url(a.home.quick) == "ts3server://ts.example.net?port=9987&channel=Lobby%2FGames"
+        show_servers(mut a)
+        activate_server(mut a,SLOT_CONNECT,1)
+        assert !a.chat.connecting && a.home.invite.path == "Lobby / Games" && a.home.name == "Riley"
+        assert a.home.address == "ts.example.net:9987" && a.home.quick.is_empty()
+        show_servers(mut a)
+        activate_server(mut a,SLOT_CONNECT,2)
+        assert route_reply(mut a,server_welcome(a,TEST_PIN))?
+        assert a.chat.pending.target == "2" && !std.json.encode(a.chat.saved).contains("hidden")
+        assert channel_url(a,2) == "ts3server://ts.example.net?port=9987&cid=2&channel=Lobby%2FGames"
+        let v = invitation_target("ts3server://[::1]?cid=2&channel=Lobby%2F%C3%89t%C3%A9%20%26%20Co") ?? Invitation {}
+        assert v.id == 2 && v.path == "Lobby / Été & Co"
+        assert encoded_path("Été & Co") == "%C3%89t%C3%A9%20%26%20Co"
+        destination(mut a.chat,"server","")
+        assert route_reply(mut a,Notice {event:"roster",session:a.chat.session,id:a.chat.pending.id,joined:2,rooms:server_welcome(a,TEST_PIN).rooms})?
+        assert a.chat.kind == "server"
+    }
+}
+
+test "a link inside a call needs consent and cancel keeps the conversation" {
+    provide {Unicode,Native} {
+        let a = server_app()
+        request_server(mut a,1,false)
+        assert route_reply(mut a,server_welcome(a,TEST_PIN))?
+        a.start.home = false
+        a.audio.want_mic = true
+        a.messages.session = a.chat.session
+        a.messages.scope = chat_scope(a.chat)
+        let post = rich_fixture("[URL=${channel_url(a,2)}]Invitation[/URL]")
+        post.scope = a.messages.scope.clone()
+        a.chat.posts.push(post)
+        a.messages.start = MessagePoint {number:8,link:1}
+        activate_link(mut a)
+        assert a.guard.mode.is_empty() && a.home.invite.path == "Lobby / Games"
+        assert a.start.slot == BACK_HOME && a.chat.pending.kind.is_empty() && a.audio.want_mic
+        server_key(mut a,"Escape",false,2)
+        assert !at_start(a) && a.chat.target == "1" && a.chat.pending.kind.is_empty()
+        review_invitation(mut a,channel_url(a,2))
+        show_servers(mut a)
+        activate_server(mut a,SLOT_CONNECT,3)
+        assert !at_start(a) && a.chat.pending.target == "2"
+    }
+}
+
+test "server password retry keeps the reviewed channel and older bookmarks use default" {
+    provide {Unicode} {
+        let old = std.json.decode<Saved>("{\"address\":\"ts.example.net\",\"name\":\"Riley\"}")?
+        assert old.landing.mode.is_empty()
+        let a = server_app()
+        init_home(mut a,"ts3server://ts.example.net?port=9987&cid=2")
+        request_server(mut a,1,false)
+        assert route_reply(mut a,Notice {event:"disconnected",session:a.chat.session,error:"TeamSpeak error 1028",server:TEST_PIN})?
+        a.home.password.value = "fixture"
+        submit_password(mut a,2)
+        assert route_reply(mut a,server_welcome(a,TEST_PIN))?
+        assert a.chat.pending.kind == "join" && a.chat.pending.target == "2"
+    }
+}
+
+test "full rooms explain a refused arrival without hiding the notice under the mic card" {
+    provide {Unicode} {
+        let a = server_app()
+        a.width = 1280
+        init_home(mut a,"ts3server://ts.example.net?port=9987&cid=2")
+        request_server(mut a,1,false)
+        assert route_reply(mut a,server_welcome(a,TEST_PIN))?
+        assert route_reply(mut a,Notice {event:"failed",session:a.chat.session,id:a.chat.pending.id,error:"This channel is full."})?
+        a.start.home = false
+        a.home.page = ""
+        a.audio.hint.until = 100
+        assert a.chat.status == "Channel full · Stayed in Lobby"
+        let b = mic_card(a)
+        assert b.h > 0 && b.y+b.h < plan(a).compose.y-draft_band(a)
+    }
+}
+
+test "typing a prefix selects a bookmark channel without staging held chat input" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        a.home.page = "bookmark"
+        a.home.start_in.choices = [ChannelChoice {id:8,path:"Games / Music"}]
+        pick_arrival(mut a,ROOM_PARENT)
+        start_prefix(mut a,"M",4000000000)
+        start_prefix(mut a,"u",4200000000)
+        assert a.home.tools.place_index == 2 && a.home.start_in.prefix == "mu"
+        pick_arrival(mut a,ROOM_PICK+2)
+        assert a.home.start_in.value.id == 8 && a.input.held.is_empty()
+    }
+}
+test "only a standalone invitation becomes a review card with its original link" {
+    let url = "ts3server://127.0.0.1?port=9987&cid=1&channel=Default%20Channel"
+    let p = Post {scope:"room/1/1",author:"A",body:url.clone(),at:1}
+    parse_post(mut p)
+    assert invite_span(p) == 1 && p.spans[0].url == url
+    p.body = "See $url"
+    assert invite_span(p) == 0
+}
+
+test "quick channel switches save in order and a later bookmark change wins" {
+    provide {std.sys.Host,std.sys.Threads.Live} {
+        let tmp = std.r#test.TempDir.new()?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let a = server_app()
+        a.start.store = tmp.join("servers.json")?
+        a.chat.saved = [Saved {address:"127.0.0.1",name:"Guest",landing:Landing {last:2}}]
+        let saving = save_arrival(mut a,.None)
+        a.chat.saved[0].landing.last = 3
+        saving = save_arrival(mut a,move saving)
+        assert finish_servers(mut a,move saving)
+        assert load_servers(a.start.store)[0].landing.last == 3
+        a.chat.saved[0].alias = "Office"
+        assert write_servers(mut a)
+        assert load_servers(a.start.store)[0].alias == "Office"
+    }
+}
+
+test "channel cache matches only identical snapshots" {
+    provide {std.sys.Host} {
+        let tmp = std.r#test.TempDir.new()?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let path = tmp.join("server.channels")?
+        assert !cached_channels(path,"Games")
+        std.sys.Fs.write(path,std.bytes.of_str("Games"))?
+        assert cached_channels(path,"Games")
+        assert !cached_channels(path,"Music") && !cached_channels(path,"Game") && !cached_channels(path,"Games 2")
+    }
+}

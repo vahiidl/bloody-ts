@@ -1,0 +1,108 @@
+namespace sonora
+
+// A new helper proves the pin before joining. No secrets or drafts here.
+struct Reconnect {
+    room: u64 = 0, address: str = "", name: str = "", pin: str = "",
+    attempt: u64 = 0, due: u64 = 0, seconds: u64 = 0,
+    mic_uid: str = "", mic_device: str = "", input: str = "", activation: bool = false
+}
+
+priv fn retryable(error: str) -> bool {
+    // Match helper diagnostics exactly. Server-supplied explanations
+    // (including kick and ban messages) cannot select a transport retry.
+    match error {
+        "Transport lost" | "Connection timeout" | "Session timed out" | "Connection timed out." |
+        "Connection to the server lost" | "Server stopped" | "Packet acknowledgment timeout" |
+        "UDP connection failed" | "UDP receive failed" | "UDP retransmission failed" |
+        "UDP ping failed" | "Initial datagram failed" | "Command transmission failed" |
+        "Login transmission failed" | "Server address not found" | "Init1 cookie timeout" |
+        "Init1 challenge timeout" | "Server identity exchange timeout" |
+        "Encrypted clientek acknowledgment timeout" | "Encrypted login confirmation timeout" => true,
+        _ => false
+    }
+}
+
+priv fn ended(mut h: Chat,why: str) {
+    let next = Reconnect {}
+    if h.teamspeak && h.pending.kind != "disconnect" && ((h.last.until == 0 && retryable(why)) || (h.connecting && why == "TeamSpeak error 521")) {
+        if h.retry.room != 0 { next = std.mem.replace(mut h.retry,Reconnect {}) }
+        else if h.connected && h.joined != 0 && h.pin.len() == 64 {
+            next = Reconnect {room:h.joined,address:h.address.clone(),name:h.name.clone(),pin:h.pin.clone()}
+        }
+    }
+    let text = if !h.teamspeak || why.starts_with("Kicked ") || why.starts_with("Banned ") || why.starts_with("Removed ") {why.clone()}
+        else {readable_error(mut h,why)}
+    if h.teamspeak && h.connecting && why.starts_with("Banned from the server") {
+        h.error_number = "3329"
+        text.push(" · Contact the server administrator.")
+    }
+    offline(mut h,text)
+    if next.room != 0 {
+        next.due = 0
+        next.seconds = 0
+        h.retry = next
+    } else if h.teamspeak { h.notice = text }
+}
+
+priv fn stop_retry(mut h: Chat) {
+    offline(mut h,"Reconnect stopped.")
+    h.notice = "Reconnect stopped. Drafts kept."
+}
+
+priv fn reconnect_progress(l:Language,h: Chat) -> str {
+    if h.connected {return tr(l,"Returning to channel…")}
+    if h.connecting {return phrase(l,"Reconnecting · Attempt {number}",["number",local_digits(l,"${h.retry.attempt}")])}
+    phrase(l,"Reconnecting in {seconds} s",["seconds",local_digits(l,"${h.retry.seconds}")])
+}
+
+priv fn retry_delay(attempt: u64) -> u64 {
+    match attempt {
+        0 => 2, 1 => 4, 2 => 8, 3 => 16, 4 => 32, _ => 60
+    }
+}
+
+priv fn retry_wait(h: Chat,t: u64) -> i32 {
+    if h.last.until != 0 {return wait_ms(if h.last.due == 0 {h.last.until} else {h.last.due},t)}
+    if h.retry.room == 0 {return -1}
+    if h.connecting || h.connected {return -1}
+    if h.retry.seconds == 0 {return 0}
+    wait_ms(h.retry.due-(h.retry.seconds-1)*1000000000,t)
+}
+
+// Only call after the previous helper has been reaped. The countdown
+// refreshes once per second even when neither pipe nor keyboard is active.
+priv fn advance_retry(mut h: Chat,t: u64) -> bool {
+    if h.retry.room == 0 || h.connecting || h.connected {return false}
+    if h.pin != h.retry.pin || h.address != h.retry.address || h.name != h.retry.name ||
+       known_pin(h,h.address) != h.retry.pin {
+        stop_retry(mut h)
+        return true
+    }
+    if h.retry.due == 0 { h.retry.due = t+retry_delay(h.retry.attempt)*1000000000 }
+    if t < h.retry.due {
+        let seconds = (h.retry.due-t-1)/1000000000+1
+        if seconds == h.retry.seconds {return false}
+        h.retry.seconds = seconds
+        return true
+    }
+    h.retry.attempt += 1
+    connect_next(mut h,t)
+    if !h.connecting { h.retry = Reconnect {} }
+    true
+}
+
+priv fn restore_channel(mut h: Chat,mut d: Directory,t: u64) {
+    if h.retry.room == 0 || !h.connected || !h.pending.kind.is_empty() {return}
+    let id = h.retry.room
+    if h.joined != id {
+        // The helper uses its existing pin + channel credential store.
+        request_join(mut h,id,t)
+        if h.pending.kind == "join" {return}
+        h.notice = "Reconnected. Previous channel unavailable."
+    } else {
+        d.current = d.rooms.get("1/$id") ?? d.current
+        if h.kind != "past" { destination(mut h,"room","$id") }
+        h.status = "Reconnected · Microphone off"
+    }
+    h.retry = Reconnect {}
+}

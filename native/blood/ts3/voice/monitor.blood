@@ -1,0 +1,39 @@
+namespace voice
+
+pub fn testing(v: Session) -> bool { v.testing }
+
+pub fn volume(mut v: Session,input: u8,output: u8) {
+    if input <= 200 && output <= 200 { v.input_gain = input; v.output_gain = output }
+}
+
+priv fn scale(mut pcm: [i16],gain: u8) {
+    if gain == 100 { return }
+    for i in 0..pcm.len() { pcm[i] = saturate(pcm[i].to_i32()*gain.to_i32()/100) }
+}
+
+// Starting and stopping both revoke transmission and discard queued input.
+// Open a new stream even when the previous capture was already active.
+pub fn local_test(mut v: Session,on: bool) -> bool needs { Audio } {
+    mute_mic(mut v,true)
+    if !on { return true }
+    if !v.focused || !playback(v) || !has_input(v) { return false }
+    v.testing = open_stream(mut v.mic,v.input,true)
+    if !v.testing { silence(mut v) }
+    v.testing
+}
+pub fn end_test(mut v: Session) needs { Audio } {
+    if v.testing { silence(mut v) }
+}
+
+// One slot bounds drift between the two hardware clocks. Never enqueue an
+// extra playback frame that would put the other speakers behind the test.
+priv fn render_local(mut v: Session,mut sum: [i32]) {
+    let n = sum.len()
+    let channels = n/samples
+    for i in 0..n {
+        let x = sum[i].to_i64()*v.server_gain.to_i64()
+        if v.testing && v.pending {x += v.local[i/channels].to_i64()*100}
+        sum[i] = (x*v.output_gain.to_i64()/(10000*v.streams.to_i64())).to_i32()
+    }
+    if v.testing {v.pending = false}
+}

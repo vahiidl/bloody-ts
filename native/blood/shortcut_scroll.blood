@@ -1,0 +1,23 @@
+namespace sonora
+priv fn key_top(a: App) -> i32 {settings_top(a,sizes(a).group)+sizes(a).group+sizes(a).heading+sizes(a).block+card_padding(a)+sizes(a).section_after}
+priv fn key_offset(a: App) -> i32 {shortcut_y(a,a.keys.first)+a.keys.shift.to_i32()}
+priv fn key_last(a: App) -> i32 {
+    let end = keys_floor(a)+key_offset(a)-key_top(a)
+    for i in a.keys.first..key_count() {if shortcut_y(a,i) >= end {return i}}
+    key_count()
+}
+priv fn key_scroll(mut a: App,pixels: f32) {
+    let limit = most(0,shortcut_y(a,key_count()-1)+key_row_height(a)+key_top(a)-keys_floor(a))
+    let pos = std.f32.clamp(shortcut_y(a,a.keys.first).to_f32()+a.keys.shift-pixels,0.0,limit.to_f32())
+    let first = 0i32
+    while first+1 < key_count() && shortcut_y(a,first+1) <= pos.to_i32() {first += 1}
+    a.keys.first = first
+    a.keys.shift = pos-shortcut_y(a,first).to_f32()
+}
+priv fn key_page(mut a: App,down: bool) {
+    let step = most(1,key_capacity(a)-1)*if down {1} else {-1}
+    let row = std.num.clamp(a.guard.focus-a.keys.first,0,key_capacity(a)-1)
+    a.keys.first = std.num.clamp(a.keys.first+step,0,most(0,key_count()-key_capacity(a)))
+    a.keys.shift = 0.0
+    a.guard.focus = least(key_count()-1,a.keys.first+row)
+}

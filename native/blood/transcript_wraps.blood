@@ -1,0 +1,41 @@
+namespace sonora
+// Live post numbers never repeat within a window, even on reconnect.
+// A receipt can change the header but never the body. Keep only offsets,
+// not text, and invalidate with the other font-dependent caches.
+struct TranscriptWraps {
+    marked: Map<u64,Vec<TextLine>> = Map.new<u64,Vec<TextLine>>(),
+    faces: Map<u64,QuoteFace> = Map.new<u64,QuoteFace>(),
+    width: i32 = 0, large: bool = false,
+    first: u64 = 0, disk: Map<u64,Vec<TextLine>> = Map.new<u64,Vec<TextLine>>(),
+    rows: Map<u64,Vec<TextLine>> = Map.new<u64,Vec<TextLine>>()
+}
+priv fn post_lines(mut c: Canvas,p: Post,width: i32) -> Vec<TextLine> needs { Native,std.Unsafe } {
+    wrapped_post(mut c,p,width,false,0)
+}
+priv fn wrapped_post(mut c: Canvas,p: Post,width: i32,large: bool,reserved: i32) -> Vec<TextLine> needs { Native,std.Unsafe } {
+    if width != c.transcript_wraps.width || large != c.transcript_wraps.large {
+        c.transcript_wraps = TranscriptWraps {width,large}
+    }
+    if reserved > 0 {
+        if c.transcript_wraps.marked.lookup(p.number) is .Some(parts) {return parts}
+    } else if p.number >= EARLY_ID && c.transcript_wraps.disk.lookup(p.number) is .Some(parts) {return parts}
+    else if c.transcript_wraps.rows.lookup(p.number) is .Some(parts) { return parts }
+    let wrap = width-reserved
+    let emoji = emoji_size(p.emoji_px,c.text_px)
+    let parts = if (large || c.text_px != 0) && c.styles.len() > 3 {sized_lines(c.styles[3],std.text.trim_end(p.body),wrap,emoji)} else {sized_lines(c.fonts,std.text.trim_end(p.body),wrap,emoji)}
+    if p.quote > 0 {
+        let compact: Vec<TextLine> = [TextLine {start:0,end:p.quote}]
+        for row in parts {if row.start > p.quote {compact.push(row)}}
+        parts = compact
+    }
+    // Bound storage even for posts consisting almost entirely of newlines.
+    if reserved > 0 {
+        if c.transcript_wraps.marked.len() >= 128 {c.transcript_wraps.marked.clear()}
+        c.transcript_wraps.marked.insert(p.number,parts.clone())
+    } else if p.number >= EARLY_ID {c.transcript_wraps.disk.insert(p.number,parts.clone())}
+    else if p.number != 0 && parts.len() <= 32 {
+        if c.transcript_wraps.rows.len() >= 2048 { c.transcript_wraps.rows = Map.new<u64,Vec<TextLine>>() }
+        c.transcript_wraps.rows.insert(p.number,parts.clone())
+    }
+    parts
+}

@@ -1,0 +1,207 @@
+namespace sonora
+
+// Keep the old F-key preference readable. New choices store an SDL
+// keycode plus collapsed left/right modifiers, never a stream of keys.
+priv fn talk_code(p: VoicePrefs) -> u32 {
+    if p.code == 0 { 0x40000039+p.key.to_u32() } else { p.code }
+}
+priv fn key_mods(sdl: u64) -> u8 {
+    let mods = 0u8
+    if (sdl & 3) != 0 { mods += 1 }
+    if (sdl & 192) != 0 { mods += 2 }
+    if (sdl & 768) != 0 { mods += 4 }
+    if (sdl & 3072) != 0 { mods += 8 }
+    mods
+}
+
+// Outside SDL's keycode and scancode namespaces. Only the two side
+// buttons are eligible, leaving ordinary clicks and scrolling alone.
+priv const SIDE_BACK:u32 = 0x50000004
+priv const SIDE_FORWARD:u32 = 0x50000005
+priv fn side_code(code:u32) -> bool {code == SIDE_BACK || code == SIDE_FORWARD}
+priv fn symbol_name(code: u32) -> str {
+    if code == SIDE_BACK {return "Mouse4"}
+    if code == SIDE_FORWARD {return "Mouse5"}
+    if code == 32 { return "space" }
+    if (code >= 33 && code < 127) || (code >= 160 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff)) {
+        return std.text.from_scalar(code)
+    }
+    if code < 0x40000000 { return "" }
+    let scan = code-0x40000000
+    if scan >= 58 && scan <= 69 { return "F${scan-57}" }
+    if scan >= 104 && scan <= 115 { return "F${scan-91}" }
+    if scan >= 89 && scan <= 97 { return "KP_${scan-88}" }
+    match scan {
+        57 => "Caps_Lock", 70 => "Print", 71 => "Scroll_Lock", 72 => "Pause", 73 => "Insert",
+        83 => "Num_Lock", 84 => "KP_Divide", 85 => "KP_Multiply", 86 => "KP_Subtract",
+        87 => "KP_Add", 98 => "KP_0", 99 => "KP_Decimal", 101 => "Menu",
+        _ => ""
+    }
+}
+
+priv fn suitable_key(code: u32,mods: u8) -> bool {
+    if code >= 0x4000003a && code <= 0x4000003d { return false }
+    if !keyboard(code.to_u64(),if (mods & 2) != 0 {192u64} else {0u64}).is_empty() { return false }
+    let name = symbol_name(code)
+    !name.is_empty() && name != "NoSymbol"
+}
+
+priv fn typing_key(p: VoicePrefs) -> bool {
+    let code = talk_code(p)
+    (code < 0x40000000 || (code >= 0x40000054 && code <= 0x40000063)) && (p.mods & 14) == 0
+}
+
+priv fn modifier_prefix(p: VoicePrefs) -> str {
+    let s = ""
+    if (p.mods & 2) != 0 { s.push("CTRL+") }
+    if (p.mods & 4) != 0 { s.push("ALT+") }
+    if (p.mods & 1) != 0 { s.push("SHIFT+") }
+    if (p.mods & 8) != 0 { s.push("LOGO+") }
+    s
+}
+priv fn talk_trigger(p: VoicePrefs) -> str {
+    let s = modifier_prefix(p)
+    s.push(symbol_name(talk_code(p)))
+    s
+}
+
+priv fn pick_key(mut v: VoicePanel,code: u32,sdl: u64) {
+    v.key_error = ""
+    if code == 27 { v.picking = false; return }
+    if code >= 0x400000e0 && code <= 0x400000e7 { return }
+    let mods = key_mods(sdl)
+    if !suitable_key(code,mods) {
+        v.key_error = "Reserved key. Press another key or Esc."
+        return
+    }
+    release_ptt(mut v)
+    v.prefs.code = code
+    v.prefs.mods = mods
+    v.save = true
+    v.picking = false
+    v.reconnect = true
+}
+
+priv fn start_hold(mut v: VoicePanel,background: bool) {
+    if v.held || !v.want_mic || v.prefs.activation || v.picking { return }
+    v.tail_at = 0
+    v.scan = 0
+    v.hold_id += 1
+    v.stop_until = 0
+    v.rearm = false
+    v.background = background
+    v.held = true
+    v.timed_out = false
+    audio_command(mut v,"ptt",true)
+}
+
+// Only a deliberate PTT key-up gets a speech tail. Safety stops and whispers bypass it.
+priv fn end_talk_key(mut v: VoicePanel) {
+    if !v.held || v.prefs.release_ms <= 0 || !v.whisper.sending.is_empty() {release_ptt(mut v);return}
+    v.held = false
+    v.tail_at = 1
+    v.pulse = 0
+    v.since = 0
+    v.warning = false
+}
+
+priv fn close_desktop_hold(mut v: VoicePanel) {
+    if !v.background {return}
+    release_ptt(mut v)
+    v.timed_out = true
+    v.stop_until = 1
+    v.rearm = true
+}
+
+priv fn desktop_status(v:VoicePanel) -> str {
+    if v.timed_out {return "Mic closed · Press again"}
+    if !v.background {return ""}
+    if v.warning {"Mic live · Under 10 s"} else {"Mic live · Desktop"}
+}
+
+priv fn known_binding(v:VoicePanel) -> bool {
+    if v.desktop.manual[0] {return !v.desktop.installed.is_empty() && v.desktop.lines[0] == v.desktop.installed}
+    !v.binding.is_empty() && std.text.ascii_lower_str(v.binding) == std.text.ascii_lower_str(talk_trigger(v.prefs))
+}
+
+priv fn maintain_hold(mut v: VoicePanel,t: u64) -> bool {
+    if v.stop_until == 1 {v.stop_until = t+4000000000}
+    if v.stop_until != 0 && t >= v.stop_until {v.stop_until = 0;v.timed_out = false;return true}
+    if v.tail_at == 1 {v.tail_at = t+least(500,v.prefs.release_ms).to_u64()*1000000}
+    if v.tail_at != 0 && t >= v.tail_at {release_ptt(mut v);return true}
+    if !v.held { return false }
+    if v.since == 0 { v.since = t; v.pulse = t }
+    if t < v.pulse || t-v.pulse >= 1000000000 || (v.background && t-v.since >= clips.DESKTOP_LIMIT) {
+        if v.background {close_desktop_hold(mut v)} else {release_ptt(mut v);v.timed_out = true}
+        return true
+    }
+    if t-v.pulse >= 250000000 {
+        v.pulse = t
+        audio_command(mut v,"renew",true)
+    }
+    if v.background && !v.warning && t-v.since >= clips.DESKTOP_WARN {
+        v.warning = true
+        return true
+    }
+    false
+}
+
+// Check key-up before dispatch gates. A keyboard layout change must
+// not hide the physical release, nor may releasing Ctrl leave Ctrl+G on.
+priv fn local_release(mut v: VoicePanel,physical: u64,mods: u64) {
+    let h = v.mute_hold
+    if h.room != 0 && !h.global && (physical >> 32 == h.key.code.to_u64() || (key_mods(mods) & h.key.mods) != h.key.mods) {mute_end(mut v,false)}
+    if v.background && v.focused && known_binding(v) &&
+        (physical >> 32 == talk_code(v.prefs).to_u64() || (key_mods(mods) & v.prefs.mods) != v.prefs.mods) {
+        release_ptt(mut v)
+        v.rearm = true
+    }
+    if !v.held || v.background { return }
+    let scan = (physical & 0xffffffff).to_u32()
+    if !v.whisper.sending.is_empty() {
+        let key = v.whisper.key
+        if physical >> 32 == key.code.to_u64() || (scan != 0 && scan == v.scan) || (key_mods(mods) & key.mods) != key.mods {release_ptt(mut v)}
+        return
+    }
+    if physical >> 32 == talk_code(v.prefs).to_u64() || (scan != 0 && scan == v.scan) ||
+        (key_mods(mods) & v.prefs.mods) != v.prefs.mods { end_talk_key(mut v) }
+}
+
+priv fn side_press(mut a:App,button:u64,mods:u64) {
+    if !a.focused || a.privacy || (button != 4 && button != 5) {return}
+    let code = if button == 4 {SIDE_BACK} else {SIDE_FORWARD}
+    if a.guard.mode == "keys" && a.keys.picking {
+        if a.guard.focus == 0 {keys_capture(mut a,code.to_u64(),mods,false)}
+        else {a.keys.error = "Side buttons are available for Push to talk."}
+        return
+    }
+    if a.guard.mode == "voice" && a.audio.picking {pick_key(mut a.audio,code,mods);return}
+    if talk_code(a.audio.prefs) != code || a.audio.held {return}
+    if voice_input(mut a,code.to_u64(),mods,false) && a.audio.held {a.audio.scan = code}
+}
+priv fn device_release(mut v:VoicePanel,kind:u64,button:u64) {
+    if kind == 0x306 || kind == 0x405 || kind == 0x304 {
+        release_ptt(mut v)
+        v.mute_hold = MuteHold {}
+        v.resume_scan = 0
+    } else if kind == 0x402 && v.background && v.focused && side_code(talk_code(v.prefs)) &&
+            (talk_code(v.prefs).to_u64() & 255) == button && known_binding(v) {
+        release_ptt(mut v)
+        v.rearm = true
+    } else if kind == 0x402 && v.held && !v.background && side_code(v.scan) &&
+              (v.scan.to_u64() & 255) == button {end_talk_key(mut v)}
+}
+
+// logind encodes session IDs as a D-Bus path component, including
+// escaping a leading digit. Keep another login's unlock out of ours.
+priv fn login_path(id:str) -> str {
+    if id.is_empty() {return ""}
+    let path = "/org/freedesktop/login1/session/"
+    for i in 0..id.len() {
+        let c = id.byte(i)
+        if (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || (i != 0 && c >= 48 && c <= 57) {
+            path.push(std.text.from_scalar(c.to_u32()))
+        } else {path.push("_");path.push(std.enc.hex_str([c]))}
+    }
+    path
+}

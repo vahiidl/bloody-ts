@@ -1,0 +1,36 @@
+namespace wire
+
+// Wait only at a packet boundary. Retries, reassembly and media keep
+// their regular cadence. A datagram or pipe close wakes us immediately.
+priv fn quiet_ms(r: Core,t: u64) -> i32 {
+    if r.step != .Active || !r.pending.is_empty() || !r.inbox.is_empty() ||
+       !r.outbox.is_empty() || !r.media.inbox.is_empty() ||
+       !r.command.queue.is_empty() || !r.low.queue.is_empty() ||
+       r.command.fragments != 0 || r.low.fragments != 0 {return 0}
+    let due = std.num.min(r.ping+2*SECOND,r.last+30*SECOND)
+    if r.watch.publishing && r.watch.due != 0 {due = std.num.min(due,r.watch.due)}
+    if due <= t {return 0}
+    ((due-t+999999)/1000000).to_i32()
+}
+pub fn wait_quiet(c: Connection,input: i32) -> bool needs {std.os.Libc,std.sys.Clock} {
+    wait_input(c.core.fd,input,quiet_ms(c.core,std.sys.Clock.now()))
+}
+// During setup keep the driver's five millisecond deadline, but let
+// an arriving packet or cancellation end the wait immediately.
+pub fn wait_login(c: Connection,input: i32) -> bool needs {std.os.Libc} {
+    wait_input(c.core.fd,input,5)
+}
+
+test "quiescent sockets wake at the next ping and never sleep over queued work" {
+    let r = Core {step:.Active,ping:SECOND,last:SECOND}
+    assert quiet_ms(r,SECOND) == 2000 && quiet_ms(r,3*SECOND) == 0
+    r.watch.due = SECOND+10000000
+    assert quiet_ms(r,SECOND) == 2000
+    r.watch.publishing = true
+    assert quiet_ms(r,SECOND) == 10
+    r.command.fragments = 1
+    assert quiet_ms(r,SECOND) == 0
+    r.command.fragments = 0
+    r.outbox.push(std.bytes.Bytes.new())
+    assert quiet_ms(r,SECOND) == 0
+}

@@ -1,0 +1,259 @@
+namespace sonora
+struct IdentityPanel {
+    suggest:bool = false, pick: str = "", manual: bool = false, file: str = "", action: str = "", message: str = "",
+    inspected:str = "", encrypted:bool = false, from_chat:bool = false,
+    restore_days:bool = false, keys:bool = false, restored:bool = false,
+    selected: u64 = 0, mode: str = "", reassign:u64 = 0
+}
+
+priv fn identity_dialog(mut c: Canvas,mut f: Flow,a: App,backdrop: bool) needs {Native,std.Unsafe} {
+    let v: view IdentityPanel = a.home.identity
+    let current = a.deck.profiles[v.selected].name.clone()
+    if !backdrop && v.mode.starts_with("backup_") {backup_dialog(mut c,mut f,a);return}
+    if !backdrop && v.mode == "delete" {
+        tile(mut f,"title",phrase(c.lang,"Delete {current}?",["current","$current"]),NO_SLOT,most(f.line,sizes(a).heading))
+        if v.reassign > 0 {
+            let count = counted(c.lang,v.reassign,"{count} bookmark","{count} bookmarks")
+            home_copy(mut c,mut f,phrase(c.lang,"Reassign {count} to {name} before deleting this identity.",["count","$count","name","${a.deck.profiles[0].name}"]),"section")
+        }
+        home_copy(mut c,mut f,tr(c.lang,"This permanently deletes the private key. Without a backup you will lose access to your server groups, permissions and local conversations."),"error")
+    } else if !backdrop && v.manual {
+        let title = match v.mode {"new" => tr(c.lang,"New identity"),"rename" => tr(c.lang,"Rename identity"),"import" => tr(c.lang,"Import identity"),_ => tr(c.lang,"Export identity")}
+        tile(mut f,"title",title,NO_SLOT,most(f.line,sizes(a).heading))
+        f.y += sizes(a).block-f.gap
+        let path = v.mode == "import" || v.mode == "export"
+        home_field(mut f,if path {tr(c.lang,"TeamSpeak identity file")} else {tr(c.lang,"Identity name")},if path {tr(c.lang,"Absolute path")} else {tr(c.lang,"Name")},SLOT_NAME)
+    } else {
+        home_copy(mut c,mut f,tr(c.lang,"Each identity has its own contacts and messages. Keep exported keys private."),"copy")
+        f.y += sizes(a).block-f.gap
+        for i in 0..a.deck.profiles.len() {
+            let p: view ClientProfile = a.deck.profiles[i]
+            let names: Vec<str> = []
+            if p.ts_default {names.push(tr(c.lang,"TS3 default"))}
+            if !p.nickname.is_empty() {names.push(p.nickname.clone())}
+            for s in a.chat.saved {if s.profile == p.id {names.push(server_title(s))}}
+            tile(mut f,"profile",if names.is_empty() {tr(c.lang,"No saved servers")} else {std.text.join(names,", ")},PROFILE_ROW+i,f.line+sizes(a).caption+2*f.gap)
+        }
+        home_copy(mut c,mut f,v.message,"copy")
+        form_pair(mut f,IMPORT_ID,tr(c.lang,"Import…"),PROFILE_NEW,tr(c.lang,"New identity"),false)
+        fit_actions(mut c,mut f,sizes(a))
+    }
+    if backdrop {return}
+    let error = if a.editor.error.is_empty() {a.home.error.clone()} else {a.editor.error.clone()}
+    if v.manual || v.mode == "delete" {
+        home_copy(mut c,mut f,error,"error")
+        form_pair(mut f,PROFILE_CANCEL,tr(c.lang,"Cancel"),PROFILE_SAVE,match v.mode {
+            "import" => tr(c.lang,"Import"),"export" => tr(c.lang,"Export"),"delete" => if v.reassign > 0 {tr(c.lang,"Reassign & delete")} else {tr(c.lang,"Delete identity")},"new" => tr(c.lang,"Create"),_ => tr(c.lang,"Save")
+        },v.mode == "delete")
+    } else {home_copy(mut c,mut f,error,"error")}
+}
+priv fn identity_action(mut a: App,slot: u64) {
+    if slot == IDENTITY {
+        home_page(mut a,"identity",PROFILE_ROW)
+        a.home.identity = IdentityPanel {action:"show"}
+        return
+    }
+    if a.home.page != "identity" {return}
+    let i = a.home.identity.selected
+    a.home.error = ""
+    if a.home.identity.mode.starts_with("backup_") && slot == PROFILE_CANCEL {
+        let chat = a.home.identity.from_chat
+        a.unsaved = false
+        a.discard = false
+        a.home.identity = IdentityPanel {}
+        show_home(mut a)
+        if chat {return_chat(mut a)}
+        voice_open(mut a)
+        adjust_voice(mut a,V_BACKUP,false)
+        return
+    }
+    if slot == BACKUP_DAYS {
+        a.home.identity.restore_days = !a.home.identity.restore_days
+        a.home.revision += 1
+        return
+    } else if slot == BACKUP_PICK {
+        a.home.identity.pick = a.home.identity.mode.clone()
+        return
+    } else if slot == INCLUDE_KEYS {
+        if a.home.identity.mode == "backup_in" && !a.home.identity.encrypted {return}
+        a.home.identity.keys = !a.home.identity.keys
+        if !a.home.identity.encrypted {a.home.password = PasswordPrompt {}}
+        a.editor.reset = true
+        focus_slot(mut a,if a.home.identity.keys || a.home.identity.encrypted {ROOM_PASSWORD} else {SLOT_NAME})
+        a.home.revision += 1
+        return
+    } else if slot == EXPORT_BACKUP || slot == IMPORT_BACKUP {
+        a.home.password = PasswordPrompt {}
+        a.home.identity = IdentityPanel {suggest:slot == EXPORT_BACKUP,selected:i,manual:true,mode:if slot == EXPORT_BACKUP {"backup_out"} else {"backup_in"}}
+    } else if slot == PROFILE_CANCEL {
+        a.home.password = PasswordPrompt {}
+        a.unsaved = false
+        a.discard = false
+        a.home.identity = IdentityPanel {selected:i}
+    } else if slot == PROFILE_SAVE {
+        let mode = a.home.identity.mode.clone()
+        let input = a.home.identity.file.trim().clone()
+        if mode == "new" || mode == "rename" {
+            if !valid(input) || input.len() > 64 {a.home.error = "Enter a short identity name.";return}
+            for p in a.deck.profiles {if p.name == input {a.home.error = "This name is in use.";return}}
+            a.home.identity.file = input
+        } else if mode != "delete" && !std.path.is_abs_in(std.path.host_flavor(),input) {a.home.error = "Enter an absolute file path.";return}
+        a.home.identity.action = mode
+        return
+    } else if slot >= PROFILE_ROW && slot-PROFILE_ROW < a.deck.profiles.len() {
+        a.home.identity = IdentityPanel {selected:slot-PROFILE_ROW}
+        a.home.tools.selection = slot
+        a.home.tools.place_index = 0
+        a.home.tools.place_first = 0
+    } else if slot == PROFILE_COPY {a.home.identity.action = "copy";return}
+    else if slot == PROFILE_DELETE {
+        if i == 0 {return}
+        let id = a.deck.profiles[i].id.clone()
+        let n = reassign_count(mut a,id) ?? {return}
+        a.home.identity = IdentityPanel {selected:i,mode:"delete",reassign:n}
+    } else if slot == PROFILE_NEW || slot == PROFILE_RENAME {
+        a.home.identity = IdentityPanel {selected:i,manual:true,mode:if slot == PROFILE_NEW {"new"} else {"rename"},file:if slot == PROFILE_NEW {""} else {a.deck.profiles[i].name.clone()}}
+    } else if slot == IMPORT_ID || slot == EXPORT_ID {
+        let mode = if slot == IMPORT_ID {"import"} else {"export"}
+        a.home.identity = IdentityPanel {selected:i,pick:mode.clone(),mode}
+        return
+    } else {return}
+    focus_slot(mut a,if a.home.identity.manual {SLOT_NAME} else if slot == PROFILE_DELETE {PROFILE_CANCEL} else {PROFILE_ROW+a.home.identity.selected})
+    a.editor.reset = true
+    a.home.revision += 1
+}
+priv fn service_identities(mut a: App,path: str) needs {Child,Native,std.sys.Fs,std.os.Libc} {
+    let op = std.mem.take(mut a.home.identity.action)
+    if a.deck.profiles_damaged {a.home.error = "Restore identities.json before editing identities.";return}
+    let i = a.home.identity.selected
+    if op == "copy" {
+        let uid = a.deck.profiles[i].uid.clone()
+        if uid.is_empty() {a.home.error = "Open this identity first."} else {copy_message(mut a,uid)}
+        return
+    }
+    let adding = op == "new" || op == "import"
+    let before = a.deck.profiles.clone()
+    if op == "rename" {
+        a.deck.profiles[i].name = a.home.identity.file.clone()
+    } else {
+        if adding && before.len() >= 128 {a.home.error = "Identity list full.";return}
+        let id = if adding {std.enc.hex_str(std.crypto.sha256("${now()}/${before.len()}"))[0..32].clone()} else {before[i].id.clone()}
+        let saved:Vec<Saved> = []
+        if op == "delete" {
+            let count = reassign_count(mut a,id) ?? {return}
+            if count != a.home.identity.reassign {a.home.error = "Bookmarks changed. Review them again.";return}
+            saved = a.chat.saved.clone()
+            reassign_servers(mut a.chat,id)
+            if !write_servers(mut a) {a.chat.saved = move saved;return}
+        }
+        let result = identity_command(path,op,a.home.identity.file,id)
+        if op == "delete" && result != "Deleted" {
+            a.chat.saved = move saved
+            a.home.error = result
+            let _ = write_servers(mut a)
+            return
+        }
+        if op == "delete" && result == "Deleted" {
+            if a.chat.profile == id {switch_profile(mut a,"")}
+            let _ = a.deck.profiles.try_remove(i)
+            i = 0
+        } else {
+            let parts = std.text.split(result," · ")
+            if parts.len() != 3 || !parts[2].starts_with("UID ") || parts[2].len() != 32 {a.home.error = result;return}
+            let uid = parts[2][4..32].clone()
+            if adding {
+                for p in before {
+                    if p.uid == uid {
+                        // Settings-only restores can leave a named profile waiting for its key.
+                        // Fill it only after the helper verified the imported UID.
+                        let restored = op == "import" && !p.id.is_empty() && attach_profile(a,id,p.id)
+                        let _ = identity_command(path,"delete","",id)
+                        if restored {
+                            a.home.identity = IdentityPanel {message:phrase(a.lang,"Restored the key for {name}.",["name",p.name.clone()])}
+                            a.home.revision += 1
+                            a.unsaved = false
+                            return
+                        }
+                        a.home.error = "This identity is already in your list."
+                        return
+                    }
+                }
+                i = before.len()
+                a.deck.profiles.push(ClientProfile {id:id.clone(),name:if op == "new" {a.home.identity.file.clone()} else {"Imported ${uid[0..8]}"}})
+            }
+            a.deck.profiles[i].uid = uid
+            a.deck.profiles[i].level = parts[1].clone()
+        }
+    }
+    if !save_profiles(a) {
+        if adding {let _ = identity_command(path,"delete","",a.deck.profiles[i].id)}
+        if op != "delete" {a.deck.profiles = before}
+        a.home.error = "Could not save your identity list."
+        i = 0
+    }
+    a.unsaved = false
+    a.discard = false
+    a.home.identity = IdentityPanel {selected:i,message:if op == "export" {"Exported. Keep the file private."} else {""}}
+    if op != "show" {focus_slot(mut a,PROFILE_ROW+i)}
+    a.home.revision += 1
+    a.editor.reset = true
+}
+
+// Use a separate short-lived helper. Only the path and public status cross
+// this boundary. A busy filesystem must not freeze the window indefinitely.
+priv fn identity_command(path: str,action: str,file: str,profile: str) -> str needs { Child } {
+    let failure = "Cannot run the identity helper."
+    if !std.path.is_abs_in(std.path.host_flavor(),path) { return failure }
+    provide { std.mem.Arena } {
+        let exe = std.ffi.CStr.from_str(path) ?? {return failure}
+        let op = std.ffi.CStr.from_str(action) ?? {return failure}
+        let source = std.ffi.CStr.from_str(if file.is_empty() {"-"} else {file.clone()}) ?? {return failure}
+        let flag = c"--identity"
+        let tag = std.ffi.CStr.from_str(profile) ?? {return failure}
+        let args = [exe.as_ptr(),flag.as_ptr(),op.as_ptr(),source.as_ptr(),if profile.is_empty() {0u64} else {tag.as_ptr()},0u64]
+        let h = Helper {process:Child.launch(args,true)}
+        if !attach(mut h) {return failure}
+        defer stop(mut h)
+        let buffer = [0u8;512]
+        for _ in 0..100 {
+            let count = Child.read(h.output,mut buffer)
+            if count > 0 {return (std.bytes.to_str(buffer[..count]) ?? failure).trim().clone()}
+            if Child.status(h.output) != 3 {return failure}
+            Child.pause(5)
+        }
+    }
+    "Identity operation timed out. Check the file before retrying."
+}
+
+priv fn reassign_count(mut a:App,id:str) -> Option<u64> {
+    if id.is_empty() {return .None}
+    if a.chat.profile == id && (a.chat.connected || a.chat.connecting || a.chat.retry.room != 0 || reviewable(a)) {
+        a.home.error = "Finish your drafts and disconnect first."
+        return .None
+    }
+    let count = 0u64
+    for s in a.chat.saved.clone() {
+        if s.profile != id {continue}
+        if !can_bind(mut a,s.address,"") {return .None}
+        let endpoint = endpoint_key(s.address)
+        for other in a.chat.saved {
+            if other.shortcut == s.shortcut && other.profile.is_empty() && endpoint_key(other.address) == endpoint {
+                a.home.error = phrase(a.lang,"Default already has a bookmark for {name}.",["name",server_title(s)])
+                return .None
+            }
+        }
+        count += 1
+    }
+    .Some(count)
+}
+priv fn reassign_servers(mut h:Chat,id:str) {
+    for i in 0..h.saved.len() {
+        if h.saved[i].profile == id {
+            bind_profile(mut h.saved[i],"")
+            h.saved[i].bookmark = true
+        }
+        let keep:Vec<ProfilePin> = []
+        for pin in h.saved[i].pins {if pin.id != id {keep.push(pin.clone())}}
+        h.saved[i].pins = move keep
+    }
+}

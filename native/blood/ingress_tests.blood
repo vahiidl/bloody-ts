@@ -1,0 +1,368 @@
+namespace sonora
+
+priv fn ingress_window() -> App needs { Unicode } fails { Invalid } {
+    let d = Directory {}
+    let h = connected(mut d)?
+    let a = App {manager:true,d,chat:h,draft_focus:true,focused:true}
+    let _ = bind_editor(mut a)
+    a
+}
+
+test "session input needs a successful focused frame in its own generation" {
+    provide { Native,std.Unsafe,Unicode } {
+        let a = ingress_window()?
+        input_frame(mut a.input,6,9)
+        let press = [0x300u64,100000000,0,13u64 << 32,0]
+        assert foreign_press(mut a,press,160000000)
+        let c = Canvas {}
+        let previous = suspend_display(mut c)
+        rollback_display(mut a,mut c,move previous)
+        assert foreign_press(mut a,press,160000000)
+        input_frame(mut a.input,7,100000000)
+        for t in [0u64,98000000,100000000,100000001,101000000,162000000] {
+            assert foreign_press(mut a,[0x300u64,t,0,13u64 << 32,0],160000000)
+            assert foreign_press(mut a,[0x300u64,t,0,118u64 << 32,192],160000000)
+            assert foreign_press(mut a,[0x401u64,t,0,1,0],160000000)
+            session_edit(mut a,"stale",false,false,t,160000000)
+        }
+        assert a.input.held.len() == 6 && current_text(a).is_empty()
+        input_frame(mut a.input,7,144000000)
+        assert a.input.published == 100000000
+        assert !foreign_press(mut a,[0x401u64,101000001,0,1,0],160000000)
+        assert !foreign_press(mut a,[0x300u64,102000000,0,118u64 << 32,192],160000000)
+        process_event(mut a,[0x20fu64,160000000,0,0,0])
+        assert !a.focused && a.input.published == 0
+        process_event(mut a,[0x20eu64,170000000,0,0,0])
+        assert a.focused && foreign_press(mut a,[0x300u64,172000000,0,13u64 << 32,0],180000000)
+        input_frame(mut a.input,7,180000000)
+        assert foreign_press(mut a,[0x300u64,178000000,0,13u64 << 32,0],190000000)
+        assert !foreign_press(mut a,[0x300u64,182000000,0,13u64 << 32,0],190000000)
+        assert a.chat.outbound.is_empty() && a.chat.sequence == 0
+    }
+}
+
+test "old physical scalar and repeat cannot replace selection or inherit a fresh text stamp" {
+    provide { Native,std.Unsafe,Unicode } {
+        let a = ingress_window()?
+        input_frame(mut a.input,7,200000000)
+        receive_edit(mut a,"saved",false,false)
+        assert edit_key(mut a,"Select",false)
+        let rev = a.chat.serial
+        let q = (113u64 << 32) + 20
+        assert foreign_press(mut a,[0x300u64,180000000,0,q,0],240000000)
+        a.input.printable = 113
+        session_edit(mut a,"q",false,true,238000000,240000000)
+        assert foreign_press(mut a,[0x300u64,250000000,0,q,1u64 << 40],260000000)
+        session_edit(mut a,"q",false,false,252000000,260000000)
+        assert !foreign_press(mut a,[0x301u64,180000000,0,q,0],260000000)
+        assert a.input.held.len() == 2 && a.input.held[0].body == "q" && a.input.held[1].body == "q"
+        assert a.chat.serial == rev && current_text(a) == "saved" && a.editor.anchor == 0 && a.editor.caret == 5
+        assert !foreign_press(mut a,[0x300u64,262000000,0,q,0],264000000)
+        admitted_edit(mut a,[0x300u64,262000000,0,q,0])
+        a.input.printable = 113
+        session_edit(mut a,"q",false,true,264000000,264000000)
+        assert !foreign_press(mut a,[0x300u64,280000000,0,q,1u64 << 40],280000000)
+        session_edit(mut a,"q",false,false,280000000,280000000)
+        assert current_text(a) == "qq" && a.editor.anchor == 2 && a.editor.caret == 2
+        assert !foreign_press(mut a,[0x301u64,282000000,0,q,0],282000000)
+        assert foreign_press(mut a,[0x300u64,284000000,0,q,1u64 << 40],284000000)
+        assert a.chat.outbound.is_empty()
+    }
+}
+
+test "pending composition and commit remain unassigned across welcome and deliberate focus" {
+    provide { Native,std.Unsafe,Unicode } {
+        let a = ingress_window()?
+        let old = chat_scope(a.chat)
+        receive_edit(mut a,"  old  ",false,false)
+        let rev = a.chat.versions.get(old)?
+        offline(mut a.chat,"lost")
+        connect_next(mut a.chat,200)
+        let _ = bind_editor(mut a)
+        session_edit(mut a,"before",false,false,420000000,424000000)
+        session_edit(mut a,"candidate",true,false,422000000,424000000)
+        assert a.chat.preedit.is_empty() && a.input.held.len() == 1
+        assert receive(mut a.chat,mut a.d,Notice {event:"connected",session:8,server:"Test",r#self:"a",joined:1,rooms:[Room {id:1,name:"Lobby"}]})?
+        a.draft_focus = false
+        let _ = bind_editor(mut a)
+        input_frame(mut a.input,8,500000000)
+        assert !foreign_press(mut a,[0x300u64,502000000,0,9u64 << 32,0],520000000)
+        key_event(mut a,"Tab",false,false,true,520000000)
+        admitted_edit(mut a,[0x300u64,502000000,0,9u64 << 32,0])
+        assert bind_editor(mut a)
+        session_edit(mut a,"  雪  ",false,false,518000000,520000000)
+        assert current_text(a).is_empty() && a.chat.preedit.is_empty() && a.chat.outbound.is_empty()
+        assert a.input.held.len() == 2 && a.input.held[0].body == "before" && a.input.held[1].body == "  雪  "
+        assert a.chat.history[0].key == old && a.chat.drafts.get(old)? == "  old  " && a.chat.versions.get(old)? == rev
+        assert a.input.foreign_preedit
+        session_edit(mut a,"",true,false,519000000,520000000)
+        a.editor.active = true
+        assert publish_draft(mut a,test_field(),true,520000000)
+        resume_input(mut a,[0x300u64,521500000,0,(102u64 << 32)+33,0],522000000)
+        session_edit(mut a,"fresh",true,false,522000000,530000000)
+        assert a.chat.preedit == "fresh" && current_text(a).is_empty()
+        session_edit(mut a,"fresh",false,false,528000000,530000000)
+        assert current_text(a) == "fresh" && a.chat.preedit.is_empty()
+        key_event(mut a,"Return",false,false,true,270)
+        assert a.chat.outbound == std.json.encode(Send {session:8,id:1,kind:"room",target:"1",body:"fresh"})
+        assert a.chat.drafts.get(old)? == "  old  "
+    }
+}
+
+test "standalone commit stamped only on delivery needs post-welcome input" {
+    provide { Unicode } {
+        let a = ingress_window()?
+        input_frame(mut a.input,7,10000000)
+        session_edit(mut a,"  unknown  ",false,false,20000000,20000001)
+        assert current_text(a).is_empty() && a.input.held[0].body == "  unknown  "
+        a.width = 320; a.height = 400
+        let click = [0x401u64,22000000,0,(0x42c80000u64 << 32)+1,0x437a0000]
+        assert !foreign_press(mut a,click,23000000)
+        admitted_edit(mut a,click)
+        session_edit(mut a,"雪",false,false,24000000,25000000)
+        assert current_text(a) == "雪"
+        session_edit(mut a,"candidate",true,false,0,26000000)
+        assert a.chat.preedit.is_empty()
+        session_edit(mut a,"uncertain",false,false,27000000,27000000)
+        assert current_text(a) == "雪" && a.input.held[1].body == "uncertain"
+        assert a.chat.outbound.is_empty() && a.chat.sequence == 0
+    }
+}
+
+test "late commit cannot use the previous editor during a live switch" {
+    provide { Unicode } {
+        let a = ingress_window()?
+        input_frame(mut a.input,7,10000000)
+        let q = (113u64 << 32) + 20
+        assert !foreign_press(mut a,[0x300u64,12000000,0,q,0],12000001)
+        let before = a.editor.owner.clone()
+        destination(mut a.chat,"direct","b")
+        assert owner(a) != before
+        a.input.printable = 113
+        session_edit(mut a,"q",false,true,12000002,12000003)
+        assert a.input.held[0].body == "q" && a.chat.drafts.is_empty()
+        assert bind_editor(mut a)
+        assert !foreign_press(mut a,[0x300u64,12000004,0,q,0],12000005)
+        admitted_edit(mut a,[0x300u64,12000004,0,q,0])
+        a.input.printable = 113
+        session_edit(mut a,"q",false,true,12000006,12000007)
+        assert current_text(a) == "q" && a.input.held.len() == 1
+        assert a.chat.outbound.is_empty() && a.chat.sequence == 0
+    }
+}
+
+test "rejected composition clear does not assign a late commit after fresh focus" {
+    provide { Native,std.Unsafe,Unicode } {
+        for clear_first in [false,true] {
+            for cancel in [false,true] {
+                let a = ingress_window()?
+                input_frame(mut a.input,7,10000000)
+                a.draft_focus = false
+                assert bind_editor(mut a)
+                session_edit(mut a,"unowned",true,false,9000000,11000000)
+                assert a.input.foreign_preedit && a.chat.preedit.is_empty()
+                let tab = [0x300u64,13000000,0,(9u64 << 32)+43,0]
+                assert !foreign_press(mut a,tab,14000000)
+                process_event(mut a,tab)
+                admitted_edit(mut a,tab)
+                assert bind_editor(mut a) && !a.input.foreign_key
+                if clear_first || cancel { session_edit(mut a,"",true,false,15000000,16000000) }
+                if cancel {
+                    let q = [0x300u64,17000000,0,(113u64 << 32)+20,0]
+                    assert !foreign_press(mut a,q,18000000)
+                    a.editor.active = true
+                    resume_input(mut a,q,18000000)
+                    assert paused_input(a)
+                    assert publish_draft(mut a,test_field(),true,15500000)
+                    resume_input(mut a,q,18000000)
+                    process_event(mut a,q)
+                    admitted_edit(mut a,q)
+                    session_edit(mut a,"q",false,false,17500000,18000000)
+                    assert current_text(a) == "q" && a.input.held.is_empty()
+                } else {
+                    session_edit(mut a,"  late 雪  ",false,false,17000000,18000000)
+                    if !clear_first { session_edit(mut a,"",true,false,19000000,20000000) }
+                    assert current_text(a).is_empty() && a.input.held.len() == 1
+                    review_next(mut a)
+                    assert a.guard.item.kind == "Unassigned input" && a.guard.item.body == "  late 雪  "
+                }
+                assert a.chat.outbound.is_empty() && a.chat.sequence == 0 && a.chat.preedit.is_empty()
+            }
+        }
+    }
+}
+
+test "release and rejected or nonediting gestures cannot authorize a bare commit" {
+    provide { Native,std.Unsafe,Unicode } {
+        for veto in [false,true] {
+            for n in 0..6 {
+                let a = ingress_window()?
+                a.width = 320; a.height = 400
+                input_frame(mut a.input,7,10000000)
+                let g = Gate {actions:if n == 0 {1} else {0},skipped:n == 1}
+                let click = (0x42c80000u64 << 32)+65536
+                let ev = if n == 0 {[0x300u64,12000000,0,(13u64 << 32)+40,0]}
+                         else if n == 1 {[0x401u64,12000000,0,click+1,0x437a0000]}
+                         else if n == 2 {[0x300u64,12000000,0,225,1]}
+                         else if n == 3 {[0x401u64,12000000,0,click+3,0x437a0000]}
+                         else if n == 4 {[0x401u64,12000000,0,click+1,0x433e0000]}
+                         else {[0x300u64,12000000,0,(113u64 << 32)+20,0]}
+                let key = if n == 0 {"Return"} else {""}
+                let blocked = blocked_press(mut g,ev[0],key,false)
+                assert blocked == (n < 2)
+                assert !foreign_press(mut a,ev,14000000)
+                assert a.input.foreign_key && a.input.repeat_scan == 0
+                if !blocked && !veto {
+                    process_event(mut a,ev)
+                    admitted_edit(mut a,ev)
+                }
+                if n == 2 || n == 5 {
+                    let up = [0x301u64,14000000,0,ev[3],0]
+                    assert !foreign_press(mut a,up,15000000)
+                    process_event(mut a,up)
+                    assert a.input.repeat_scan == 0
+                }
+                session_edit(mut a,"q",false,false,15000000,16000000)
+                if n == 5 && !veto {
+                    assert current_text(a) == "q" && a.input.held.is_empty()
+                } else {
+                    assert current_text(a).is_empty() && a.input.held.len() == 1 && a.input.held[0].body == "q"
+                }
+                assert a.chat.outbound.is_empty() && a.chat.sequence == 0
+            }
+        }
+    }
+}
+
+test "composer click then roster update keeps queued text together through a late paint" {
+    provide { Native,std.Unsafe,Unicode } {
+        let a = find_fixture()?
+        assert bind_editor(mut a)
+        a.editor.active = true
+        input_frame(mut a.input,a.chat.session,1000000)
+        assert publish_draft(mut a,test_field(),true,2000000)
+        let press = center_event(composer(a))
+        let canvas = Canvas {bounds:composer(a)}
+        field_press(mut a,canvas,press,9500000)
+        process_event(mut a,press)
+        admitted_edit(mut a,press)
+        let update = server_welcome(a,TEST_PIN)
+        update.event = "roster"
+        assert receive(mut a.chat,mut a.d,update)?
+        assert !bind_editor(mut a)
+        a.input.remaining = 3
+        assert draft_key_blocked(mut a,"",10000000,40000000)
+        deliver_text(mut a,"Reme",false,true,11000000,40000000)
+        assert !publish_draft(mut a,test_field(),true,41000000)
+        a.input.remaining = 0
+        deliver_text(mut a,"mber this note",false,false,43000000,44000000)
+        assert current_text(a) == "Remember this note" && a.input.held.is_empty()
+        process_event(mut a,[0x300u64,45000000,1,13u64 << 32,0])
+        assert a.chat.pending.body == "Remember this note"
+    }
+}
+
+test "refocus allows only text for the last visible recipient before its repaint" {
+    provide {Native,std.Unsafe,Unicode} {
+        let a = find_fixture()?
+        assert bind_editor(mut a)
+        a.editor.active = true
+        input_frame(mut a.input,a.chat.session,1000000)
+        assert publish_draft(mut a,test_field(),true,2000000)
+        process_event(mut a,[0x20fu64,3000000,1,0,0])
+        assert bind_editor(mut a)
+        process_event(mut a,[0x20eu64,4000000,1,0,0])
+        assert bind_editor(mut a)
+        resume_field(mut a,4000000)
+        input_frame(mut a.input,a.chat.session,9000000)
+        assert publish_draft(mut a,test_field(),true,9000000)
+        assert foreign_press(mut a,[0x300u64,5000000,1,13u64 << 32,0],10000000)
+        assert draft_key_blocked(mut a,"Return",5000000,10000000)
+        deliver_text(mut a,"你好",false,true,6000000,10000000)
+        assert current_text(a) == "你好" && a.input.held.is_empty() && a.chat.outbound.is_empty()
+        a.chat.session += 1
+        deliver_text(mut a,"other session",false,true,7000000,11000000)
+        assert a.input.held.len() == 1 && a.input.held[0].body == "other session"
+    }
+}
+
+test "a queued Escape dismisses the login greeting without activating another control" {
+    provide {Native,std.Unsafe,Unicode} {
+        let a = find_fixture()?
+        a.chat.greeting = Greeting {text:"Hello",due:true}
+        show_greeting(mut a)
+        a.input.remaining = 2
+        let esc = [0x300u64,1000000,1,27u64 << 32,0]
+        assert foreign_press(mut a,esc,9000000)
+        assert dismiss_welcome(a,esc,"welcome")
+        process_event(mut a,esc)
+        assert a.guard.mode.is_empty() && !a.chat.greeting.due && a.chat.connected
+        assert !dismiss_welcome(a,esc,"welcome")
+    }
+}
+
+test "a roster vetoed click inside the displayed field still identifies a keyless commit" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        assert bind_editor(mut a)
+        a.editor.active = true
+        input_frame(mut a.input,a.chat.session,1000000)
+        assert publish_draft(mut a,test_field(),true,2000000)
+        let canvas = Canvas {bounds:composer(a)}
+        let press = center_event(canvas.bounds)
+        let update = server_welcome(a,TEST_PIN)
+        update.event = "roster"
+        assert receive(mut a.chat,mut a.d,update)?
+        let gate = Gate {clicks:1}
+        assert blocked_press(mut gate,0x401,"",true)
+        field_press(mut a,canvas,press,18000000)
+        deliver_text(mut a,"First words",false,true,10000000,19000000)
+        assert current_text(a) == "First words" && a.input.held.is_empty()
+    }
+}
+
+test "a changed destination cannot accept a suffix once the queued prefix drains" {
+    provide {Native,std.Unsafe,Unicode} {
+        let a = find_fixture()?
+        assert bind_editor(mut a)
+        a.editor.active = true
+        input_frame(mut a.input,a.chat.session,1000000)
+        assert publish_draft(mut a,test_field(),true,2000000)
+        a.chat.kind = "server"
+        a.chat.target = ""
+        assert bind_editor(mut a)
+        let canvas = Canvas {bounds:composer(a)}
+        let old = center_event(canvas.bounds)
+        assert publish_draft(mut a,test_field(),true,12000000)
+        field_press(mut a,canvas,old,15000000)
+        assert a.input.typing == 0
+        deliver_text(mut a,"Reme",false,true,10000000,15000000)
+        finish_prefix(mut a)
+        let key = [0x300u64,18000000,1,(109u64 << 32)|16,0]
+        admitted_edit(mut a,key)
+        deliver_text(mut a,"mber this note",false,false,19000000,20000000)
+        assert draft_key_blocked(mut a,"Return",21000000,22000000)
+        assert a.input.held.len() == 1 && a.input.held[0].body == "Remember this note"
+        assert current_text(a).is_empty() && a.chat.outbound.is_empty()
+    }
+}
+
+test "the selected chat owns immediate typing even if its first frame is late" {
+    provide { Native,std.Unsafe,Unicode } {
+        let a = find_fixture()?
+        assert bind_editor(mut a)
+        a.editor.active = true
+        input_frame(mut a.input,a.chat.session,1000000)
+        assert publish_draft(mut a,test_field(),true,2000000)
+        process_event(mut a,center_event(plan(a).server))
+        assert a.chat.kind == "server" && bind_editor(mut a)
+        a.input.remaining = 5
+        a.chat.roster += 1
+        assert publish_draft(mut a,test_field(),true,40000000)
+        assert draft_key_blocked(mut a,"",10000000,41000000)
+        deliver_text(mut a,"Where do",false,true,11000000,41000000)
+        deliver_text(mut a," we start",false,false,43000000,44000000)
+        assert current_text(a) == "Where do we start" && a.input.held.is_empty()
+        assert a.chat.outbound.is_empty()
+    }
+}

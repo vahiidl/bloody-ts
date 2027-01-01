@@ -1,0 +1,110 @@
+namespace sonora
+test "offline mail composition confirms one UID and keeps the failed text separate from chat" {
+    provide {Unicode} {
+        let a = tools_fixture()?
+        let scope = chat_scope(a.chat)
+        edit_chat(mut a.chat,"keep me",false)
+        open_tools(mut a,"server","")
+        tools_activate(mut a,MAIL,1)
+        let q = std.json.decode<AdminRequest>(a.chat.outbound)?
+        assert q.kind == "inbox" && receive(mut a.chat,mut a.d,Notice {event:"admin",session:q.session,id:q.id,kind:q.kind.clone()})?
+        tools_activate(mut a,WRITE_MAIL,2)
+        assert a.home.tools.mail.choices.len() == 1
+        tools_activate(mut a,MAIL_TO,3)
+        assert bind_editor(mut a) && a.editor.owner == "home/subject"
+        replace_text(mut a,"Friday")
+        focus_slot(mut a,SLOT_ADDRESS)
+        assert bind_editor(mut a) && a.editor.owner == "home/letter"
+        replace_text(mut a,"After lunch")
+        replace_text(mut a,"\nSecond line")
+        tools_activate(mut a,SLOT_CONNECT,4)
+        assert a.chat.outbound.is_empty() && a.home.tools.mail.page == "confirm"
+        tools_activate(mut a,SLOT_CONNECT,5)
+        let sent = std.json.decode<AdminRequest>(a.chat.outbound)?
+        let letter = std.json.decode<Letter>(sent.body)?
+        assert sent.kind == "send_mail" && letter.uid == "BBBBBBBBBBBBBBBBBBBBBBBBBBA="
+        assert letter.subject == "Friday" && letter.text == "After lunch\nSecond line"
+        assert receive(mut a.chat,mut a.d,Notice {event:"admin",session:sent.session,id:sent.id,kind:sent.kind,error:"Denied"})?
+        tools_activate(mut a,EDIT_MAIL,6)
+        assert a.home.tools.mail.page == "compose" && a.home.tools.mail.letter.text == "After lunch\nSecond line"
+        assert chat_scope(a.chat) == scope && a.chat.drafts.get(scope)? == "keep me" && a.chat.failures.is_empty()
+    }
+}
+test "offline inbox requires a matching message before deletion and drops unread only on acceptance" {
+    provide {Unicode} {
+        let a = tools_fixture()?
+        open_tools(mut a,"server","")
+        tools_activate(mut a,MAIL,1)
+        let item = AdminItem {key:42,title:"Friday",actor:"Kai",uid:"BBBBBBBBBBBBBBBBBBBBBBBBBBA="}
+        let inbox = a.chat.pending.id
+        assert receive(mut a.chat,mut a.d,Notice {event:"admin",session:1,id:inbox,kind:"inbox",records:[item.clone()]})?
+        assert a.chat.unread_mail.contains(42)
+        tools_activate(mut a,MAIL_ROW,2)
+        let q = std.json.decode<AdminRequest>(a.chat.outbound)?
+        assert q.snapshot == inbox && q.item == 1 && q.kind == "read_mail"
+        let read = Notice {event:"admin",session:1,id:q.id,kind:q.kind.clone(),records:[item]}
+        read.records[0].key = 43
+        assert !receive(mut a.chat,mut a.d,read)?
+        read.records[0].key = 42
+        assert receive(mut a.chat,mut a.d,read)?
+        tools_activate(mut a,MAIL_DELETE,3)
+        assert a.chat.outbound.is_empty() && a.home.tools.mail.page == "delete"
+        tools_activate(mut a,SLOT_CONNECT,4)
+        let del = std.json.decode<AdminRequest>(a.chat.outbound)?
+        assert del.snapshot == q.id && del.kind == "delete_mail" && a.chat.unread_mail.contains(42)
+        assert receive(mut a.chat,mut a.d,Notice {event:"admin",session:1,id:del.id,kind:del.kind})?
+        assert a.chat.unread_mail.is_empty()
+    }
+}
+test "streaming hides popups and drafts even after a modal reset or a disconnect" {
+    provide {Unicode} {
+        let a = alert_app()?
+        edit_chat(mut a.chat,"private draft",false)
+        let scope = chat_scope(a.chat)
+        let e = Notice {event:"message",session:1,kind:"direct",target:"one",uid:"one",author:"Finn",body:"private"}
+        a.focused = false
+        incoming_alert(mut a,e)
+        assert a.alerts.popups.len() == 1
+        let route = a.alerts.popups[0].route.clone()
+        hide_private(mut a)
+        incoming_alert(mut a,e)
+        assert a.alerts.popups.is_empty() && owner(a).is_empty() && a.privacy
+        request_close(mut a)
+        assert !guard_actions(a).contains(1)
+        resume_editing(mut a)
+        assert !follow_alert(mut a,route) && owner(a).is_empty()
+        private_action(mut a,3)
+        assert a.privacy && a.chat.drafts.get(scope)? == "private draft"
+        offline(mut a.chat,"Disconnected")
+        private_action(mut a,2)
+        assert a.privacy && a.guard.mode == "reveal"
+        private_action(mut a,2)
+        assert a.privacy && a.guard.mode == "privacy"
+        private_action(mut a,2)
+        private_action(mut a,3)
+        assert !a.privacy && a.guard.mode.is_empty()
+    }
+}
+
+test "a personal unread count adds one row and fences the previous channel list" {
+    provide {Unicode} {
+        let a = tools_fixture()?
+        close_tools(mut a)
+        for compact in [true,false] {
+            a.compact = compact
+            let before = target(a)
+            let top = tree_top(a)
+            let count = Notice {event:"mail_count",session:1,id:2}
+            assert receive(mut a.chat,mut a.d,count)?
+            let p = plan(a)
+            let b = mail_area(a,p)
+            assert mail_total(a.chat) == 2 && b.y == p.server.y+p.server.h
+            assert tree_top(a) == top+b.h && target(a) != before
+            count.session = 2
+            count.id = 0
+            assert !receive(mut a.chat,mut a.d,count)? && mail_total(a.chat) == 2
+            count.session = 1
+            assert receive(mut a.chat,mut a.d,count)? && tree_top(a) == top
+        }
+    }
+}

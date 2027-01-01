@@ -1,0 +1,11 @@
+Package {
+    name: "ts3helper"
+    entry: "ts3helper.main"
+    deps: [
+        Dep { name: "voice", allow_ffi: true }
+        Dep { name: "ts3", source: .Path { path: "../driver" }, allow_ffi: true }
+        Dep { name: "ts3session", source: .Path { path: "../session" }, caps: [] }
+        Dep { name: "wire", source: .Path { path: "../wire" }, allow_ffi: true }
+    ]
+    ffi: Ffi { symbols: ["signal", "getaddrinfo", "freeaddrinfo", "getnameinfo", "res_query", "arc4random"] }
+}

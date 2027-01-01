@@ -1,0 +1,40 @@
+namespace sonora
+
+priv fn rich_fixture(body: str) -> Post {
+    let p = Post {scope:"x",author:"Nora",body:body.clone(),at:1,number:8}
+    parse_post(mut p)
+    p
+}
+test "chat links allow only explicit network schemes without misleading authority" {
+    for s in ["https://example.test/a?b=1&c=2","HTTP://127.0.0.1:99","ts3server://voice.test?port=9987","https://[::1]:443/"] {
+        assert safe_link(s)
+    }
+    for s in ["file:///etc", "javascript:alert(1)", "https:///x","https://a@b", "https://a:0","https://a\\@b","https://a\nb","https://a/‮b","ftp://site"] {
+        assert !safe_link(s)
+    }
+    let p = rich_fixture("Visit (https://a.test/p(a)). [URL=https://example.test/a]Read more[/URL] 🚀")
+    assert p.spans.len() == 2 && p.body.ends_with("Read more 🚀")
+    assert p.spans[0].url == "https://example.test/a" && p.spans[1].url == "https://a.test/p(a)"
+}
+test "a disguised chat link requires confirmation and loses its target on session change" {
+    provide { Native } {
+        let a = server_app()
+        a.start.home = false
+        a.d.entries.push(Entry {row:Row {key:"x",server:"S",name:"N",path:""},room:0,sid:1,rid:1,depth:0,parent:0,index:"",place:""})
+        a.chat.session = 4
+        a.messages.session = 4
+        a.messages.scope = chat_scope(a.chat)
+        let p = rich_fixture("[url=https://a.test]https://b.test[/url]")
+        p.scope = a.messages.scope.clone()
+        a.chat.posts.push(p)
+        a.messages.start = MessagePoint {number:8,link:1}
+        activate_link(mut a)
+        assert a.guard.mode == "chat_link" && a.guard.focus == 0
+        a.messages.shown_end = 7
+        confirm_link(mut a)
+        confirm_link(mut a)
+        assert a.messages.page == 7 && a.guard.mode == "chat_link"
+        a.chat.session = 5
+        assert chosen_link(a) is .None
+    }
+}

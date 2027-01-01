@@ -1,0 +1,205 @@
+namespace ts3session
+
+priv fn terminal(mut s: Session) {
+    assert generation(s) == 0 && !ready(s) && client_id(s) is .None
+    assert next_event(mut s).contains("\"event\":\"disconnected\"")
+    assert take_event(mut s) is .None && take_command(mut s) is .None
+    assert take_clientinit(mut s,0) is .None
+}
+
+test "a message acknowledged after a network gap completes exactly once" {
+    let s = new()
+    online(mut s,1)
+    assert helper(mut s,SEND)
+    assert transmit(mut s,1).contains("return_code=18")
+    tick(mut s,1,0)
+    tick(mut s,1,12000000000)
+    assert ready(s) && take_command(mut s) is .None
+    receive(mut s,1,OK,101)
+    assert next_event(mut s) == r#"{"event":"sent","session":1,"id":18,"at":101}"#
+    receive(mut s,1,OK,102)
+    assert take_event(mut s) is .None && take_command(mut s) is .None
+}
+
+test "disconnect with unresolved send never succeeds, fails or replays" {
+    for mode in ["disconnect","lost","cancel","timeout","duplicate"] {
+        let s = new()
+        online(mut s,1)
+        assert helper(mut s,SEND)
+        assert transmit(mut s,1).contains("return_code=18")
+        assert helper(mut s,OPEN.replace("localhost","different"))
+        assert address(s) == "localhost" && take_event(mut s) is .None
+        match mode {
+            "disconnect" => { assert helper(mut s,r#"{"op":"disconnect","session":1}"#) },
+            "lost" => { lost(mut s,1) },
+            "cancel" => { cancel(mut s,1) },
+            "timeout" => {
+                tick(mut s,1,0)
+                tick(mut s,1,29999999999)
+                assert ready(s)
+                tick(mut s,1,30000000000)
+            },
+            _ => { assert helper(mut s,SEND) }
+        }
+        terminal(mut s)
+        online(mut s,2)
+        assert take_command(mut s) is .None
+        receive(mut s,1,OK,200)
+        receive(mut s,1,"notifyserverstop",200)
+        lost(mut s,1)
+        cancel(mut s,1)
+        tick(mut s,1,50000000000)
+        assert awaiting_clientinit(mut s,1,identity()) == .Stale
+        assert ready(s) && take_event(mut s) is .None
+        assert helper(mut s,SEND.replace("\"session\":1","\"session\":2"))
+        assert transmit(mut s,2).contains("return_code=18")
+        receive(mut s,1,OK,200)
+        assert take_event(mut s) is .None
+        receive(mut s,2,OK,201)
+        assert next_event(mut s).contains("\"session\":2")
+    }
+}
+
+test "backpressure and premature reply cannot confirm an unsent command" {
+    let s = new()
+    online(mut s,1)
+    assert helper(mut s,SEND)
+    let .Some(held) = take_command(mut s) else { assert false; return }
+    assert held.len() > 0 && take_command(mut s) is .None
+    assert !submitted(mut s,2)
+    receive(mut s,1,OK,123)
+    terminal(mut s)
+    assert !submitted(mut s,1)
+    online(mut s,2)
+    assert take_command(mut s) is .None
+}
+
+test "independent sessions and failures keep separate pending requests" {
+    let a = new()
+    let b = new()
+    online(mut a,1)
+    online(mut b,1)
+    assert helper(mut a,SEND) && helper(mut b,SEND)
+    assert transmit(mut a,1) == transmit(mut b,1)
+    assert helper(mut a,JOIN)
+    assert next_event(mut a).contains("Busy")
+    receive(mut a,1,"error id=2568 return_code=18 msg=private",200)
+    let denial = next_event(mut a)
+    assert denial.contains("permission") && !denial.contains("private")
+    assert helper(mut a,SEND)
+    assert next_event(mut a).contains("Reused")
+    assert take_event(mut b) is .None
+    receive(mut b,1,OK,200)
+    assert next_event(mut b).contains("\"event\":\"sent\"")
+    receive(mut a,1,"notifyserverstop",200)
+    terminal(mut a)
+    assert ready(b)
+}
+
+test "visible roster changes and server scoped recipients" {
+    let s = new()
+    online(mut s,1)
+    receive(mut s,1,"notifychannelcreated cid=81 channel_name=X",100)
+    assert next_event(mut s).contains("\"id\":81")
+    receive(mut s,1,"notifychanneledited cid=81 channel_name=New",100)
+    assert next_event(mut s).contains("\"name\":\"New\"")
+    receive(mut s,1,"notifyclientupdated clid=9 client_nickname=New\\sname",100)
+    assert next_event(mut s).contains("New name")
+    receive(mut s,1,"notifyclientmoved clid=9 ctid=81",100)
+    let roster = std.json.decode<Roster>(next_event(mut s))?
+    assert roster.joined == 4 && roster.rooms[2].people[0].uid == "$PIN:$THEM"
+    receive(mut s,1,"notifyclientleftview clid=9",100)
+    assert !next_event(mut s).contains(THEM)
+    receive(mut s,1,"notifychanneldeleted cid=81",100)
+    assert !next_event(mut s).contains("\"id\":81")
+    let direct = r#"{"op":"send","session":1,"id":1,"kind":"direct","target":"PEER","body":"hello"}"#
+    assert helper(mut s,direct.replace("PEER","$PIN:$THEM"))
+    assert next_event(mut s).contains("Invalid message target")
+    receive(mut s,1,OTHER.replace("clid=9","clid=16"),100)
+    assert next_event(mut s).contains(THEM)
+    let wrong = direct.replace("PEER","${PIN.replace("0","1")}:$THEM")
+    assert helper(mut s,wrong.replace("\"id\":1","\"id\":2"))
+    assert next_event(mut s).contains("Invalid message target")
+    assert helper(mut s,direct.replace("PEER","$PIN:$THEM").replace("\"id\":1","\"id\":3"))
+    let .Some(bytes) = take_command(mut s) else { assert false; return }
+    assert bytes.to_str()?.contains("target=16 ")
+    receive(mut s,1,"notifyclientleftview clid=16",101)
+    terminal(mut s)
+}
+
+test "untrusted incoming author and membership mismatches close the session" {
+    for cmd in ["$POST targetmode=1 target=6", "$POST targetmode=9", POST.replace(THEM,ME),
+                "$POST targetmode=3 invokerid=8", "notifyclientleftview clid=42",
+                "notifychanneldeleted cid=4", "notifyclientmoved clid=9 ctid=99",
+                "notifyclientupdated clid=9 client_unique_identifier=$ME"] {
+        let s = new()
+        online(mut s,1)
+        receive(mut s,1,cmd,200)
+        terminal(mut s)
+    }
+    let quiet = new()
+    online(mut quiet,1)
+    receive(mut quiet,1,"$POST targetmode=3".replace("invokerid=9","invokerid=8"),200)
+    assert ready(quiet) && take_event(mut quiet) is .None
+    receive(mut quiet,1,OTHER,201)
+    assert ready(quiet)
+    let s = new()
+    online(mut s,1)
+    receive(mut s,1,"notifyclientmoved clid=9 ctid=7",100)
+    assert next_event(mut s).contains("roster")
+    receive(mut s,1,"$POST targetmode=2",101)
+    terminal(mut s)
+}
+
+test "deadlines and cancellation apply during connection and incomplete bootstrap" {
+    let s = new()
+    assert helper(mut s,OPEN)
+    cancel(mut s,1)
+    terminal(mut s)
+    synthetic(mut s,2)
+    tick(mut s,2,55)
+    receive(mut s,2,INIT,10)
+    tick(mut s,2,30000000055)
+    terminal(mut s)
+    synthetic(mut s,3)
+    receive(mut s,3,"error id=3329 msg=secret",0)
+    assert next_event(mut s).contains("3329") && generation(s) == 0
+}
+
+test "reserve termination on event overflow and reject oversized commands" {
+    let s = new()
+    online(mut s,1)
+    for _ in 0..16 { receive(mut s,1,"$POST targetmode=2",100) }
+    assert generation(s) == 0
+    for _ in 0..15 { assert next_event(mut s).contains("\"event\":\"message\"") }
+    terminal(mut s)
+    online(mut s,2)
+    let big = "x a="
+    big.push("z".repeat(65532))
+    receive(mut s,2,big,100)
+    assert ready(s)
+    big.push("x")
+    receive(mut s,2,big,100)
+    terminal(mut s)
+    synthetic(mut s,3)
+    for _ in 0..17 { queue(mut s,"x") }
+    terminal(mut s)
+}
+
+test "strict helper framing, fields and message boundaries" {
+    for invalid in [OPEN.replace("1","0"),OPEN.replace("1","1,\"session\":1"),
+                    OPEN.replace("1","1,\"extra\":1"),"$OPEN\n","{}",JOIN.replace("20","0")] {
+        let s = new()
+        assert !helper(mut s,invalid)
+        assert generation(s) == 0 && take_command(mut s) is .None
+    }
+    let s = new()
+    online(mut s,1)
+    let request = r#"{"op":"send","session":1,"id":1,"kind":"server","target":"","body":"X"}"#
+    assert helper(mut s,request.replace("X","é".repeat(513)))
+    assert next_event(mut s).contains("Invalid message")
+    assert helper(mut s,request.replace("X","é".repeat(512)).replace("\"id\":1","\"id\":2"))
+    assert transmit(mut s,1).contains("é".repeat(512))
+    assert !helper(mut s,"{}")
+    terminal(mut s)
+}

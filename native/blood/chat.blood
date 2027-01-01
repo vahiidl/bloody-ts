@@ -1,0 +1,683 @@
+namespace sonora
+// A request is immutable once queued. In particular its destination does
+// not depend on the current focus when an answer arrives.
+@derive(std.Json) struct Connect { op: str = "connect", session: u64, address: str, name: str }
+@derive(std.Json) struct Send { op: str = "send", session: u64, id: u64, kind: str, target: str, body: str }
+@derive(std.Json) struct Join { op: str = "join", session: u64, id: u64, room: u64 }
+@derive(std.Json) struct WhisperGroup {server: bool, id: u64, name: str}
+@derive(std.Json) struct GroupIcons {ticket:u64, icons:Vec<str>}
+@derive(std.Json) struct Notice {
+    stopped_hold: u64 = 0,
+    server_icon:str = "",
+    badges:Vec<GroupIcons> = [],
+    greeting: str = "", host_message: str = "", host_mode: str = "", banner: str = "",
+    limited:Vec<str> = [], commanders: Vec<u64> = [], whisper_groups: Vec<WhisperGroup> = [],
+    recent: Vec<RecentEvent> = [],
+    unseen: Vec<u64> = [], mic_device: str = "", channel_version: u64 = 0,
+    records: Vec<AdminItem> = [],
+    board_id: u64 = 0, playing: bool = false, board_message: str = "",
+    record_id: u64 = 0, record_state: u8 = 0, record_frames: u64 = 0, record_paused: bool = false, record_message: str = "",
+    whispers: Vec<str> = [],
+    attempts: u64 = 0, wrong: bool = false,
+    room: u64 = 0, testing: bool = false, test_id: u64 = 0, mic: bool = false, sound: bool = false, level: u8 = 0,
+    auto_input: str = "", auto_output: str = "", inputs: Vec<str> = [], outputs: Vec<str> = [], talking: Vec<str> = [],
+    event: str, session: u64, id: u64 = 0, server: str = "", r#self: str = "",
+    joined: u64 = 0, rooms: Vec<Room> = [], kind: str = "", target: str = "",
+    uid: str = "", author: str = "", body: str = "", at: u64 = 0, error: str = ""
+}
+struct Outgoing { scope: str = "", audience: str = "", session: u64 = 0, unknown: bool = false, reason: str = "", submitted: u64 = 0, id: u64 = 0, kind: str = "", target: str = "", body: str = "", revision: u64 = 0, deadline: u64 = 0 }
+struct Post { welcome:bool = false, mention_read: bool = false, starred: bool = false, reconnected: u64 = 0, history_id: u64 = 0, reactions: Vec<Reaction> = [], fingerprint: str = "", owner: str = "", chat_id: str = "", host: str = "", emoji_px: u64 = 14, quote: u64 = 0, spans: Vec<Inline> = [], mention: bool = false, hidden: bool = false, sender: str = "", nickname: str = "", audience: str = "", number: u64 = 0, request: u64 = 0, state: str = "", scope: str, author: str, body: str, at: u64, own: bool = false }
+struct Archive { key: str, title: str }
+struct Chat {
+    search_recent:Vec<str> = [],
+    server_icon:str = "",
+    fallback_login:u64 = 0, requested_name:str = "",
+    greeting: Greeting = Greeting {},
+    whisper_groups: Vec<WhisperGroup> = [],
+    limited:Vec<str> = [], guest_rights: u64 = 0, guest_link: str = "", guest_room: u64 = 0,
+    chosen: PeopleSet = PeopleSet {}, group: GroupRun = GroupRun {},
+    replies: Map<str,str> = Map.new<str,str>(),
+    profile: str = "", reload_profile: bool = false,
+    follow: Following = Following {}, follow_due: bool = false, partial_roster: bool = false,
+    recent: Vec<RecentEvent> = [],
+    arrival: Arrival = Arrival {},
+    manual_read: str = "",
+    reading: str = "", live_first: u64 = 0, read_boundary: u64 = 0, read_until: u64 = 0,
+    wall: u64 = 0, threads: Vec<Thread> = [], thread_revision: u64 = 0,
+    earlier: Earlier = Earlier {}, earlier_number: u64 = 18446744073709551600,
+    quotes: Map<str,str> = Map.new<str,str>(),
+    unread_mail: Vec<u64> = [], mail_count: u64 = 0,
+    channel_version: u64 = 0,
+    denied: Set<str> = Set.new<str>(), admin: AdminView = AdminView {},
+    mentions: Map<str,u64> = Map.new<str,u64>(),
+    last: LastSession = LastSession {}, retry: Reconnect = Reconnect {}, notice: str = "",
+    contacts: Vec<Contact> = [], contacts_due: bool = false, contacts_damaged: bool = false, poke_uid: str = "",
+    poke_until: u64 = 0, poke_count: u64 = 0, poke: str = "", poke_number: u64 = 0, poke_at: u64 = 0, poke_author: str = "", poke_body: str = "",
+    confirmation: str = "", confirm_error: bool = false, confirm_until: u64 = 0,
+    // A TeamSpeak server, rather than the test relay on this computer.
+    teamspeak: bool = false, pin: str = "", changed: bool = false,
+    saved: Vec<Saved> = [], save_due: bool = false,
+    resume_rooms: Vec<RoomEdit> = [],
+    room_epochs: Map<str,u64> = Map.new<str,u64>(), archive_open: bool = false,
+    connection: u64 = 0, origins: Map<str,u64> = Map.new<str,u64>(),
+    room_numbers: Map<str,u64> = Map.new<str,u64>(), last_room_number: u64 = 0,
+    handled: Vec<Outgoing> = [], history: Vec<Archive> = [], seen: Map<str,u64> = Map.new<str,u64>(),
+    peer: str = "", address: str = "", name: str = "", uid: str = "", session: u64 = 0,
+    error_number: str = "", connect_error: str = "", connecting: bool = false, connected: bool = false, joined: u64 = 0,
+    kind: str = "room", target: str = "", sequence: u64 = 0,
+    outbound: str = "", pending: Outgoing = Outgoing {}, failures: Map<str,Outgoing> = Map.new<str,Outgoing>(),
+    retained_labels: bool = false, live: Map<str,str> = Map.new<str,str>(), labels: Map<str,str> = Map.new<str,str>(),
+    roster: u64 = 0, status: str = "", preedit: str = "",
+    drafts: Map<str,str> = Map.new<str,str>(), versions: Map<str,u64> = Map.new<str,u64>(),
+    file_eviction: u64 = 0, archive_eviction: u64 = 0, next_post: u64 = 0, latest: Map<str,u64> = Map.new<str,u64>(),
+    serial: u64 = 0, oldest: u64 = 0, posts: Vec<Post> = [], unread: Map<str,u64> = Map.new<str,u64>()
+}
+priv fn local_address(addr: str) -> bool {
+    if !addr.starts_with("127.0.0.1:") || addr.len() > 15 { return false }
+    let port = std.num.parse_u64(addr[10..addr.len()]) ?? { return false }
+    port > 0 && port <= 65535 && addr == "127.0.0.1:$port"
+}
+const NAME_WARNING: str = "Enter a display name up to 64 bytes."
+priv fn valid_display_name(name: str) -> bool {
+    if name.len() > 64 || !valid(name) {return false}
+    // valid already rejects C0 and C1 controls, including tab, LF and NEL.
+    // Skip the remaining Unicode White_Space scalars without trimming bytes.
+    for c in name.chars() {
+        if c == 0x20 || c == 0xa0 || c == 0x1680 || (c >= 0x2000 && c <= 0x200a) {continue}
+        if c == 0x2028 || c == 0x2029 || c == 0x202f || c == 0x205f || c == 0x3000 {continue}
+        return true
+    }
+    false
+}
+// IDs belong to this window. A launch failure consumes the reserved
+// generation. Timestamps only govern deadlines and are never identifiers.
+priv fn connect_next(mut h: Chat,time: u64) {
+    if h.connecting || h.connected { return }
+    if h.session == std.u64.MAX || (h.teamspeak && (h.session & 0xffffffff) == 0xffffffff) { h.connect_error = ""; h.status = "Session limit reached."; return }
+    begin_session(mut h,h.session+1,time)
+}
+priv fn begin_session(mut h: Chat,session: u64,time: u64) {
+    if h.connecting || h.connected { return }
+    h.connect_error = ""
+    h.error_number = ""
+    h.notice = ""
+    if h.teamspeak { if !begin_server(mut h) { return } }
+    else if !local_address(h.address) { h.status = "TeamSpeak connections are unavailable in this build."; return }
+    if !valid_display_name(h.name) { h.status = NAME_WARNING; return }
+    if session <= h.session { h.status = "Invalid session"; return }
+    h.limited.clear();h.guest_rights = 0;h.guest_link = ""
+    h.chosen = PeopleSet {};h.group = GroupRun {}
+    h.session = session
+    h.archive_open = false
+    h.connecting = true
+    h.status = if h.teamspeak {"Connecting to ${h.address}…"} else {"Connecting to test relay…"}
+    h.pending = Outgoing { kind:"connect",deadline:time+patience(h,true) }
+    h.outbound = if h.teamspeak && h.follow.selected {
+        std.json.encode(Login {session,address:h.address.clone(),name:h.name.clone(),password:"",remember:false,follow:h.follow.clone()})
+    } else {std.json.encode(Connect { session,address:h.address.clone(),name:h.name.clone() })}
+}
+// A room's first observed roster number lives only as long as that
+// uninterrupted membership in the directory. UIDs are opaque suffixes.
+priv fn scope_key(h: Chat,kind: str,target: str) -> str {
+    if kind == "past" { return target.clone() }
+    if kind == "room" {
+        let epoch = h.room_epochs.get(target) ?? 0
+        return "room/${h.session}/$epoch/$target"
+    }
+    "$kind/${h.session}/$target"
+}
+priv fn server_scope(h: Chat) -> str { scope_key(h,"server","") }
+priv fn chat_scope(h: Chat) -> str { scope_key(h,h.kind,h.target) }
+
+priv fn freeze_selection(mut h: Chat) {
+    if h.kind == "past" { return }
+    let old = chat_scope(h)
+    h.peer = h.labels.get(old) ?? (h.live.get(old) ?? "Unavailable")
+    h.kind = "past"
+    h.target = old
+    h.archive_open = false
+}
+
+// Full history is a ring. Ordered reads use post_slot, while lookups
+// by unique id can visit the physical slots in any order.
+priv fn post_slot(h:Chat,i:u64) -> u64 {(h.oldest+i)%2048}
+
+// Derive archive rows only from retained material and selection. Never
+// reconstruct an audience from a replacement roster or a request target.
+priv fn archived(mut h: Chat) {archive_titles(mut h,0)}
+priv fn archive_titles(mut h: Chat,start:u64) {
+    let titles = Map.new<str,str>()
+    for i in start..h.posts.len() {
+        let p:view Post = h.posts[post_slot(h,i)]
+        if !h.live.contains(p.scope) {
+            titles.insert(p.scope.clone(),if p.audience.is_empty() {p.author.clone()} else {p.audience.clone()})
+        }
+    }
+    for k in h.drafts.keys_view() {
+        if !h.live.contains(k) { titles.insert(k.clone(),h.labels.get(k) ?? "Unavailable") }
+    }
+    for k in h.failures.keys_view() {
+        if !h.live.contains(k) && h.failures.get_view(k) is .Some(f) { titles.insert(k.clone(),f.audience.clone()) }
+    }
+    if h.kind == "past" && !h.live.contains(h.target) {
+        // Selection keeps an otherwise empty thread reachable. It must
+        // never replace an original audience with a later roster name.
+        if titles.lookup(h.target) is .Some(title) { h.peer = title }
+        else { titles.insert(h.target.clone(),h.peer.clone()) }
+    }
+    let rows: Vec<Archive> = []
+    let origins = Map.new<str,u64>()
+    for key in titles.keys_view() {
+        // A previous connection cannot authorize a destination on this one.
+        // Kept history loads in the channel. Keep unresolved work reachable.
+        if h.teamspeak && h.connected && key.starts_with("room/") && !key.starts_with("room/${h.session}/") &&
+            !h.drafts.contains(key) && !h.failures.contains(key) && (h.unread.get(key) ?? 0) == 0 &&
+            !(h.kind == "past" && h.target == key) {continue}
+        if !listed_private(h,key) {rows.push(Archive {key:key.clone(),title:titles.get(key) ?? ""})}
+        origins.insert(key.clone(),h.origins.get(key) ?? h.connection)
+    }
+    for p in h.handled {
+        origins.insert(p.scope.clone(),h.origins.get(p.scope) ?? h.connection)
+    }
+    h.origins = origins
+    h.history = rows
+    number_archived_rooms(mut h)
+}
+// A resolved request may have outlived its transcript entry. Handled
+// copies carry their own audience and keep only their connection origin.
+priv fn reconcile_work(mut h: Chat,key: str) {
+    if !h.failures.contains(key) && !h.drafts.contains(key) && h.pending.scope != key {
+        if h.live.lookup(key) is .Some(title) { h.labels.insert(key.clone(),title) }
+        else { let _ = h.labels.remove(key) }
+    }
+    archived(mut h)
+}
+priv fn count_label(n: u64) -> str { if n > 99 {"99+"} else {"$n"} }
+priv fn edit_chat(mut h: Chat,text: str,erase: bool) {
+    if h.kind == "past" || h.connecting { return }
+    let scope = chat_scope(h)
+    let draft = h.drafts.get(scope) ?? ""
+    if erase {
+        if draft.is_empty() { return }
+        draft = draft[0..std.text.prev_grapheme(draft,draft.len())].clone()
+    } else {
+        if text.contains("\0") || text.len()+draft.len() > 8192 { h.status = "Edit rejected. Draft limit is 8192 bytes."; return }
+        draft.push(text)
+    }
+    save_edit(mut h,scope,draft)
+}
+priv fn save_edit(mut h: Chat,scope: str,draft: str) {
+    if h.retry.room != 0 || h.kind == "past" || scope != chat_scope(h) || h.connecting { return }
+    if !h.drafts.contains(scope) && h.drafts.len() >= 128 { h.status = "Draft storage full. Edit rejected."; return }
+    let _ = h.quotes.remove(scope)
+    h.serial += 1
+    if draft.is_empty() {
+        let _ = h.drafts.remove(scope)
+        let _ = h.versions.remove(scope)
+    } else {
+        h.versions.insert(scope.clone(),h.serial)
+        h.drafts.insert(scope.clone(),draft.clone())
+    }
+}
+priv fn destination(mut h: Chat,kind: str,target: str) {
+    if h.connected { h.status = "" }
+    let leaving = h.kind == "past" && (kind != "past" || h.target != target) &&
+                  !h.drafts.contains(h.target) && !h.failures.contains(h.target)
+    if !h.manual_read.is_empty() && scope_key(h,kind,target) != h.manual_read {h.manual_read = ""}
+    if h.kind != kind || h.target != target {
+        h.reading = ""
+        h.read_boundary = 0
+        h.read_until = 0
+    }
+    h.archive_open = kind == "past"
+    h.kind = kind.clone()
+    h.target = target.clone()
+    h.preedit = ""
+    // A selected row may have lost its last draft while Review was open.
+    if leaving { archived(mut h) }
+}
+priv fn reserve_request(mut h: Chat) -> bool {
+    if h.sequence == std.u64.MAX { h.status = "Request limit reached."; return false }
+    h.sequence += 1
+    true
+}
+priv fn send_chat(mut h: Chat,time: u64,retry: bool) {
+    send_payload(mut h,time,retry,"")
+}
+priv fn send_payload(mut h:Chat,time:u64,retry:bool,link:str) {
+    submit_payload(mut h,time,retry,link,"")
+}
+priv fn submit_payload(mut h:Chat,time:u64,retry:bool,link:str,attachment:str) {
+    if h.retry.room != 0 { return }
+    if h.kind == "past" { return }
+    if !h.connected { h.status = "Disconnected. Draft kept."; return }
+    if !h.preedit.is_empty() { return }
+    if !h.pending.kind.is_empty() || !h.outbound.is_empty() { h.status = "Busy. Wait for confirmation."; return }
+    if h.kind == "room" && h.target != "${h.joined}" { h.status = "Join this room before sending."; return }
+    if h.kind == "direct" && (h.target == h.uid || !valid(h.target)) { h.status = "Select another person."; return }
+    let scope = chat_scope(h)
+    if !available_target(h,scope) { h.status = "Destination unavailable. Draft kept."; return }
+    let body = if link.is_empty() {h.drafts.get(scope) ?? ""} else {link.clone()}
+    // Attachment posts have no composer revision to consume on acknowledgement.
+    let version = if link.is_empty() {h.versions.get(scope) ?? 0} else {std.u64.MAX}
+    if retry {
+        let failed = h.failures.get(scope) ?? { return }
+        if !retry_allowed(h,failed) { return }
+        body = failed.body.clone()
+        version = failed.revision
+    } else if h.failures.contains(scope) {
+        h.status = "Resolve this chat’s previous message first."
+        return
+    }
+    if !retry && h.failures.len() >= 128 { h.status = "Review messages to free space."; return }
+    if !retry && link.is_empty() && h.quotes.contains(scope) && composer_words(h).trim().is_empty() {h.status = "Type a reply first.";return}
+    if body.trim().is_empty() { h.status = "Type a message first."; return }
+    if !attachment.is_empty() {body = "$attachment\n$body"}
+    if body.len() > 1024 { h.status = "Over 1024 bytes. Shorten to send."; return }
+    let wire_text = if h.teamspeak && link.is_empty() {format_send(body)} else {body.clone()}
+    if wire_text.len() > 1024 {h.status = "Formatting exceeds 1024 bytes. Shorten to send.";return}
+    if !reserve_request(mut h) { return }
+    h.pending = Outgoing { scope:scope.clone(),audience:h.live.get(scope) ?? "",session:h.session,id:h.sequence,kind:h.kind.clone(),target:h.target.clone(),body:body.clone(),
+                           revision:version,deadline:time+(if h.teamspeak {33000000000u64} else {patience(h,false)}) }
+    h.outbound = std.json.encode(Send { session:h.session,id:h.sequence,kind:h.kind.clone(),target:h.target.clone(),body:wire_text.clone() })
+    // The pending transcript entry retains the full text. New input has a
+    // separate lifetime and must never be cleared by a late confirmation.
+    if !retry && link.is_empty() {
+        let _ = h.quotes.remove(scope)
+        let _ = h.drafts.remove(scope)
+        let _ = h.versions.remove(scope)
+    }
+    let entry = Post {sender:h.uid.clone(),nickname:h.name.clone(),audience:h.pending.audience.clone(),scope,author:h.name.clone(),body:wire_text,at:0,request:h.sequence,own:true,state:"Pending" }
+    post(mut h,entry)
+    let _ = h.failures.remove(chat_scope(h))
+    h.status = "Pending server confirmation"
+}
+priv fn request_join(mut h: Chat,room: u64,time: u64) {
+    if !h.connected || room == 0 || h.joined == room { return }
+    if !h.pending.kind.is_empty() || !h.outbound.is_empty() { h.status = "Busy. Wait for confirmation."; return }
+    let scope = scope_key(h,"room","$room")
+    if !h.live.contains(scope) || !reserve_request(mut h) { return }
+    h.pending = Outgoing {scope,session:h.session,id:h.sequence,kind:"join",target:"$room",deadline:time+patience(h,false)}
+    h.outbound = std.json.encode(Join { session:h.session,id:h.sequence,room })
+    h.status = "Joining…"
+}
+priv fn post(mut h: Chat,move p: Post) {
+    if h.teamspeak {
+        p.owner = h.uid.clone()
+        p.chat_id = conversation_id(h,p.scope)
+        p.host = h.live.get(server_scope(h)) ?? h.address.clone()
+        p.fingerprint = reaction_key(p.sender,p.body)
+        parse_post(mut p)
+    }
+    h.next_post += 1
+    p.number = h.next_post
+    if h.posts.len() == 2048 {
+        let index = 0u64
+        // Preserve the pending send and the only unread tail of a quiet
+        // thread. With 2,048 distinct unread threads the hard cap wins.
+        for i in 0..h.posts.len() {
+            let item:view Post = h.posts[post_slot(h,i)]
+            if item.request == h.pending.id && !h.pending.body.is_empty() {
+                if index == i {index += 1}
+                continue
+            }
+            if (h.latest.get(item.scope) ?? 0) != item.number {index = i;break}
+        }
+        // Only a protected prefix needs to move. The common case
+        // overwrites a single slot without moving any other post.
+        while index > 0 {
+            let slot = post_slot(h,index)
+            let previous = post_slot(h,index-1)
+            h.posts.swap(slot,previous)
+            index -= 1
+        }
+        let old:view Post = h.posts[h.oldest]
+        // Forget an exhausted conversation only when its last unread post
+        // leaves history. Never use a shifting array index as a receipt.
+        if (h.latest.get(old.scope) ?? 0) == old.number {
+            let _ = h.seen.remove(old.scope)
+            let _ = h.latest.remove(old.scope)
+            let _ = h.unread.remove(old.scope)
+            let _ = h.mentions.remove(old.scope)
+        }
+        if old.body.starts_with("ts3file://") {h.file_eviction = old.number}
+        if h.kind == "past" && old.scope == h.target { h.archive_eviction = old.number }
+        if !h.live.contains(old.scope) {archive_titles(mut h,1)}
+    }
+    if !p.own && !p.welcome {
+        let _ = h.seen.remove(p.scope)
+        let n = h.unread.get(p.scope) ?? 0
+        if n == 0 && !h.reading.is_empty() && h.reading == p.scope {h.live_first = p.number}
+        h.unread.insert(p.scope.clone(),n+1)
+        h.latest.insert(p.scope.clone(),p.number)
+    }
+    if h.teamspeak {remember_thread(mut h,p)}
+    if h.posts.len() < 2048 {h.posts.push(p)}
+    else {
+        h.posts[h.oldest] = p
+        h.oldest = post_slot(h,1)
+    }
+}
+priv fn acknowledge_view(mut h: Chat,scope: str,through: u64) -> bool {
+    if through == 0 || (h.latest.get(scope) ?? 0) != through { return false }
+    let _ = h.seen.remove(scope)
+    let _ = h.latest.remove(scope)
+    let _ = h.unread.remove(scope)
+    let _ = h.mentions.remove(scope)
+    true
+}
+priv fn unread_total(h: Chat) -> u64 {
+    let count = 0u64
+    for scope in h.unread.keys_view() {
+        if readable_scope(h,scope) { count += h.unread.get(scope) ?? 0 }
+    }
+    count
+}
+priv fn live_failure(h: Chat) -> bool {
+    for scope in h.failures.keys_view() { if h.live.contains(scope) { return true } }
+    false
+}
+priv fn fail_request(mut h: Chat,reason: str,unknown: bool) {
+    if h.group.request != 0 && h.group.request == h.pending.id {
+        h.pending = Outgoing {}
+        h.outbound = ""
+        group_result(mut h,reason)
+        return
+    }
+    if h.admin.id != 0 && h.admin.id == h.pending.id {h.admin.error = reason.clone(); h.admin.done = true}
+    if !h.pending.body.is_empty() {
+        for i in 0..h.posts.len() {
+            if h.posts[i].request == h.pending.id && h.posts[i].scope == h.pending.scope {
+                h.posts[i].state = if unknown {"Not confirmed"} else {"Not sent"}
+                h.posts[i].at = h.pending.submitted
+            }
+        }
+        let key = h.pending.scope.clone()
+        h.pending.unknown = unknown
+        h.pending.reason = reason.clone()
+        h.failures.insert(key,h.pending.clone())
+    }
+    if h.pending.body.is_empty() || h.pending.scope == chat_scope(h) { h.status = reason.clone() }
+    h.pending = Outgoing {}
+    h.outbound = ""
+}
+priv fn offline(mut h: Chat,reason: str) {
+    h.limited.clear();h.guest_rights = 0;h.guest_link = ""
+    h.chosen = PeopleSet {};h.group = GroupRun {}
+    h.replies = Map.new<str,str>()
+    h.denied = Set.new<str>()
+    h.unread_mail.clear()
+    h.mail_count = 0
+    h.admin = AdminView {}
+    h.retry = Reconnect {}
+    h.last = LastSession {}
+    if h.connecting {h.connect_error = reason.clone()}
+    if !h.pending.body.is_empty() { fail_request(mut h,"Disconnected. Delivery unknown.",true) }
+    else { fail_request(mut h,reason,false) }
+    if h.connected {
+        retain_room_edits(mut h)
+        freeze_selection(mut h)
+        h.live = Map.new<str,str>()
+        h.room_epochs = Map.new<str,u64>()
+        archived(mut h)
+    }
+    h.connected = false
+    h.connecting = false
+    h.joined = 0
+}
+priv fn expire(mut h: Chat,time: u64) -> bool {
+    if h.pending.kind.is_empty() || time < h.pending.deadline { return false }
+    if h.pending.kind == "disconnect" { offline(mut h,"Disconnected.") }
+    else if h.pending.kind == "connect" { ended(mut h,"Connection timed out.") }
+    else if h.pending.kind == "join" { fail_request(mut h,"Join not confirmed.",true) }
+    else if h.pending.kind == "action" {fail_request(mut h,"Action not confirmed.",true)}
+    else { fail_request(mut h,"Delivery unknown. Check before retrying.",true) }
+    true
+}
+priv fn receive(mut h: Chat,mut d: Directory,e: Notice) -> bool needs { Unicode } fails { Invalid } {
+    if e.session == 0 || e.session != h.session || (!h.connected && !h.connecting) { return false }
+    if e.event == "disconnected" {
+        let why = if valid(e.error) { e.error.clone() } else {"Disconnected."}
+        ended(mut h,why)
+        return true
+    }
+    if (e.event == "poke" || e.event == "message") && relationship(h,e.uid) == "blocked" {return false}
+    if h.connected && h.teamspeak && e.event == "guest_rights" {
+        h.guest_rights = e.id
+        h.limited = e.limited.clone()
+        return true
+    }
+    if h.connected && h.teamspeak && e.event == "guest_copy" && e.id != 0 && h.pending.id == e.id && (h.pending.target == "guest_copy" || h.pending.target == "token_copy") {
+        h.pending = Outgoing {}
+        h.outbound = ""
+        h.guest_link = e.body.clone()
+        h.guest_room = e.room
+        return true
+    }
+    if h.connected && h.teamspeak && e.event == "mail_count" {
+        h.mail_count = e.id
+        if e.id == 0 {h.unread_mail.clear()}
+        return true
+    }
+    if h.connected && h.teamspeak && e.event == "mail_waiting" {
+        if e.id == 0 || h.unread_mail.contains(e.id) || h.unread_mail.len() >= 256 {return false}
+        h.unread_mail.push(e.id)
+        return true
+    }
+    if h.connected && h.teamspeak && e.event == "admin" {return admin_receipt(mut h,e)}
+    if h.connected && h.teamspeak && (e.event == "poke" || e.event == "action") {return action_notice(mut h,e)}
+    if e.event == "failed" {
+        if h.pending.kind.is_empty() || h.pending.id != e.id { return false }
+        let reason = if valid(e.error) { e.error.clone() } else {"Request rejected."}
+        if h.teamspeak { reason = readable_error(mut h,reason) }
+        if h.retry.room != 0 { h.retry = Reconnect {}; h.notice = reason.clone() }
+        if h.connecting { offline(mut h,reason) } else { fail_request(mut h,reason,false) }
+        return true
+    }
+    if e.event == "connected" || e.event == "roster" {
+        let initial = e.event == "connected"
+        if initial != h.connecting { return false }
+        if !initial && e.id != 0 && (e.id != h.pending.id || h.pending.kind != "join" || h.pending.target != "${e.joined}") { return false }
+        if initial && (!valid(e.r#self) || !valid(e.server)) { fail Invalid {why:"Invalid server identity"} }
+        let server = if initial || (h.teamspeak && valid(e.server)) { e.server.clone() } else { d.entries[d.current].row.server.clone() }
+        if h.roster == std.u64.MAX { fail Invalid {why:"Roster limit reached"} }
+        let delta = MemberDelta {}
+        let simple = !h.retained_labels && h.replies.is_empty() && h.labels.len() == h.live.len()
+        let patched = !initial && h.teamspeak && e.joined == h.joined && d.rooms.contains("1/${e.joined}") &&
+                      patch_members(mut d,mut delta,server,e.rooms)?
+        let updated = if patched {std.mem.replace(mut d,Directory {})} else {live_directory(server,e.rooms)?}
+        for id in e.unseen {
+            if id != e.joined && updated.rooms.lookup("1/$id") is .Some(i) {updated.entries[i].row.roster_known = false}
+        }
+        let joined = updated.rooms.get("1/${e.joined}") ?? { fail Invalid {why:"Joined room unavailable"} }
+        let selected = if initial { joined } else if patched {updated.current} else { updated.rooms.get(d.entries[d.current].row.key) ?? joined }
+        updated.current = selected
+        if initial {
+            h.recent.clear()
+            h.last = LastSession {}
+            h.uid = e.r#self.clone()
+            h.poke = ""; h.poke_count = 0; h.poke_until = 0
+            h.connected = true
+            h.connecting = false
+            if h.teamspeak {
+                if !remember_server(mut h,h.uid,e.server) { fail Invalid {why:"Invalid server identity"} }
+            } else { h.status = "Connected to test relay" }
+            let greeting = h.status.clone()
+            h.pending = Outgoing {}
+            h.outbound = ""
+            h.connection += 1
+            // Keep a private thread frozen until the user chooses another
+            // destination. Never restore a live room or server by its name.
+            if h.kind != "past" || !h.target.starts_with("direct/") {
+                destination(mut h,"room","${e.joined}")
+                // Opening the room clears old notices, not this one.
+                if h.teamspeak { h.status = greeting }
+            }
+        } else {
+            if !patched && h.teamspeak && server != d.entries[d.current].row.server {
+                for i in 0..h.saved.len() {
+                    if h.saved[i].address == h.address && h.saved[i].pin == h.pin {
+                        h.saved[i].server = server.clone()
+                        h.save_due = true
+                    }
+                }
+            }
+            if h.pending.kind == "join" && !updated.rooms.contains("1/${h.pending.target}") {
+                fail_request(mut h,"Room no longer available.",false)
+            }
+            if !h.replies.is_empty() && (!h.follow.selected || e.unseen.is_empty()) {
+                // In a complete roster a missing person has really left.
+                let gone:Vec<str> = []
+                for uid in h.replies.keys_view() {
+                    if !updated.people.contains("1/$uid") {gone.push(uid.clone())}
+                }
+                for uid in gone {let _ = h.replies.remove(uid)}
+            }
+            if (h.kind == "room" && !updated.rooms.contains("1/${h.target}")) ||
+               (h.kind == "direct" && !updated.people.contains("1/${h.target}") && !h.replies.contains(h.target)) {
+                freeze_selection(mut h)
+            }
+            if h.kind == "direct" {
+                if updated.people.lookup("1/${h.target}") is .Some(i) { h.peer = updated.entries[i].row.name.clone() }
+            }
+            if e.id != 0 { h.pending = Outgoing {}; h.outbound = ""; h.status = "Joined room" }
+            if !patched {
+                for i in 0..updated.entries.len() {
+                    if updated.entries[i].room != i { continue }
+                    if d.rooms.lookup(updated.entries[i].row.key) is .Some(old) {
+                        updated.entries[i].collapsed = d.entries[old].collapsed && branch(updated.entries[i])
+                    }
+                }
+                refresh(mut updated,0)
+            }
+        }
+        if h.teamspeak && updated.people.lookup("1/${h.uid}") is .Some(me) {
+            updated.entries[me].tint = own_tint(h)
+            let actual = updated.entries[me].row.name.clone()
+            if initial && h.name != actual {
+                h.status = "Connected as $actual"
+                h.confirmation = h.status.clone()
+                h.confirm_until = 0
+            }
+            h.name = actual
+        }
+        h.denied = Set.new<str>()
+        h.partial_roster = !e.unseen.is_empty()
+        h.channel_version = e.channel_version
+        h.roster += 1
+        if initial && h.teamspeak {continue_server_chat(mut h)}
+        if patched && simple {patch_targets(mut h,updated,delta)}
+        else {refresh_targets(mut h,updated)}
+        if initial {restore_room_edits(mut h)}
+        // We still own an unoffered frame. Retire it if the destination
+        // vanished. A submitted send instead awaits its own id and scope.
+        if !h.outbound.is_empty() && !h.pending.body.is_empty() && !available_target(h,h.pending.scope) {
+            fail_request(mut h,"Destination unavailable.",false)
+        }
+        archived(mut h)
+        if !initial && e.joined != h.joined {
+            h.notice = if valid(e.error) { e.error.clone() } else { "" }
+            if !h.notice.is_empty() { h.status = h.notice.clone() }
+        }
+        if initial || e.event == "roster" {
+            let path = icon_path(e.server_icon)
+            h.server_icon = if path.is_empty() {""} else {path[6..path.len()].clone()}
+        }
+        if !e.badges.is_empty() {
+            let ids = Map.new<u64,u64>()
+            for i in 0..e.badges.len() {ids.insert(e.badges[i].ticket,i)}
+            for entry in mut updated.entries {
+                if entry.ticket != 0 && ids.lookup(entry.ticket) is .Some(i) {entry.badges = e.badges[i].icons.clone()}
+            }
+        }
+        if !e.commanders.is_empty() {
+            let officers = Set.new<u64>()
+            for ticket in e.commanders {let _ = officers.insert(ticket)}
+            for entry in mut updated.entries {entry.commander = entry.ticket != 0 && officers.contains(entry.ticket)}
+        }
+        h.whisper_groups = e.whisper_groups.clone()
+        h.joined = e.joined
+        d = updated
+        return true
+    }
+    if !h.connected { return false }
+    if e.event == "sent" {
+        if e.id == 0 { return false }
+        if e.id != h.pending.id || h.pending.body.is_empty() {
+            let late = ""
+            for k in h.failures.keys_view() {
+                let f = h.failures.get(k) ?? {continue}
+                if f.session == e.session && f.id == e.id && f.unknown { late = k.clone(); break }
+            }
+            if late.is_empty() {
+                for i in 0..h.handled.len() {
+                    if h.handled[i].session == e.session && h.handled[i].id == e.id && h.handled[i].unknown {
+                        h.handled[i].unknown = false
+                        late = h.handled[i].scope.clone()
+                        break
+                    }
+                }
+                if late.is_empty() { return false }
+            } else {
+                let _ = h.failures.remove(late)
+                reconcile_work(mut h,late)
+            }
+            for i in 0..h.posts.len() {
+                if h.posts[i].request == e.id && h.posts[i].scope == late {
+                    h.posts[i].state = "Server accepted"
+                    if e.at > 0 { h.posts[i].at = e.at }
+                }
+            }
+            if late == chat_scope(h) { h.status = "" }
+            return true
+        }
+        let scope = h.pending.scope.clone()
+        if h.pending.revision != std.u64.MAX && (h.versions.get(scope) ?? 0) == h.pending.revision {
+            let _ = h.quotes.remove(scope)
+            let _ = h.drafts.remove(scope)
+            let _ = h.versions.remove(scope)
+        }
+        for i in 0..h.posts.len() {
+            if h.posts[i].request == e.id && h.posts[i].scope == scope {
+                h.posts[i].state = "Server accepted"
+                h.posts[i].at = if e.at > 0 {e.at} else {h.pending.submitted}
+            }
+        }
+        h.pending = Outgoing {}
+        h.outbound = ""
+        if scope == chat_scope(h) { h.status = "" }
+        return true
+    }
+    if e.event == "message" {
+        if !valid(e.uid) || !valid(e.author) || e.body.trim().is_empty() || e.body.contains("\0") ||
+           e.body.len() > (if h.teamspeak {8192u64} else {1024u64}) || e.at > 253402300799 { fail Invalid {why:"Invalid message"} }
+        if e.uid == h.uid { return false }
+        if e.kind == "room" {
+            if e.target != "${h.joined}" { return false }
+        } else if e.kind == "direct" {
+            if e.target != e.uid {return false}
+            // The sender's channel can be unfollowed after this message.
+            // Remember only the identity. The helper resolves it on send.
+            let replyable = h.teamspeak && person_key(e.uid) && e.uid.starts_with("${h.pin}:") &&
+                canonical_uid(e.uid[65..e.uid.len()]) && relationship(h,e.uid) != "blocked"
+            if replyable {h.replies.insert(e.uid.clone(),e.author.clone())}
+            if !d.people.contains("1/${e.uid}") {
+                if !replyable || !h.follow.selected {return false}
+                let reply = scope_key(h,"direct",e.uid)
+                let label = actor(1,e.uid,e.author)
+                h.live.insert(reply.clone(),label.clone())
+                h.labels.insert(reply.clone(),label)
+                if h.kind == "past" && h.target == reply && h.preedit.is_empty() {destination(mut h,"direct",e.uid)}
+            }
+        } else if e.kind != "server" || !e.target.is_empty() { return false }
+        let scope = scope_key(h,e.kind,e.target)
+        let audience = h.live.get(scope) ?? {
+            if e.kind != "direct" || d.people.contains("1/${e.uid}") {return false}
+            actor(1,e.uid,e.author)
+        }
+        if h.kind == "direct" && h.target == e.uid { h.peer = e.author.clone() }
+        post(mut h,Post {scope,audience,sender:e.uid.clone(),nickname:e.author.clone(),author:actor(1,e.uid,e.author),body:e.body.clone(),at:e.at})
+        return true
+    }
+    fail Invalid {why:"Unexpected helper event"}
+}

@@ -1,0 +1,72 @@
+#!/bin/bash
+# Install and update use the same staged replacement. Never touch the profile.
+set -euo pipefail
+cd "$(dirname "$(readlink -f "$0")")"
+root=${HOME:?}/.local
+data=${XDG_DATA_HOME:-}
+[[ $data == /* ]] || data=$root/share
+app=$root/opt/bloody-ts
+bin=$root/bin/bloody-ts
+desktop=$data/applications/bloody-ts.desktop
+icons=$data/icons/hicolor
+icon=$icons/scalable/apps/bloody-ts.svg
+sets=$HOME/.config/omarchy/icons
+if [[ $PWD == "$app" ]]; then echo "Run install in the newly extracted release." >&2; exit 1; fi
+sha256sum --quiet -c SHA256SUMS
+./run --check
+if [[ -L $app || ( -e $app && ! -f $app/.managed ) ]]; then
+    echo "An unmanaged installation exists. Move it aside before installing." >&2; exit 1
+fi
+if [[ ! -f $app/.managed ]]; then
+    for target in "$bin" "$desktop" "$icon"; do
+        if [[ -e $target || -L $target ]]; then echo "Move the existing $target aside first." >&2; exit 1; fi
+    done
+fi
+mkdir -p "$root/opt" "$root/bin" "${desktop%/*}" "${icon%/*}" "$icons"/{symbolic,512x512}/apps
+stage=$(mktemp -d "$root/opt/.bloody-ts.XXXXXXXX")
+cleanup() {
+    if [[ -d $stage/old && ! -e $app ]]; then mv "$stage/old" "$app"; fi
+    rm -rf -- "$stage"
+}
+trap cleanup EXIT
+trap 'exit 1' HUP INT TERM
+mkdir "$stage/new"
+# Copy only release files. A previously unpacked directory may contain extras.
+while read -r hash file; do cp --parents -- "$file" "$stage/new/"; done < SHA256SUMS
+cp SHA256SUMS "$stage/new/"
+touch "$stage/new/.managed"
+# Quote the program according to the desktop entry Exec rules, independent of PATH.
+cmd=${bin//%/%%}
+cmd=${cmd//\\/\\\\\\\\}
+cmd=${cmd//\"/\\\\\"}
+cmd=${cmd//\$/\\\\\$}
+cmd=${cmd//\`/\\\\\`}
+while IFS= read -r line; do
+    case $line in
+        Exec=*) printf 'Exec="%s" %%u\n' "$cmd" ;;
+        *) printf '%s\n' "$line" ;;
+    esac
+done < bloody-ts.desktop > "$stage/desktop"
+if [[ -d $app ]]; then mv "$app" "$stage/old"; fi
+mv "$stage/new" "$app"
+ln -sfnT "$app/run" "$bin"
+"$app/omarchy-bar" update || echo "Restart the Omarchy shell to refresh Bloody TS." >&2
+install -m644 "$stage/desktop" "$desktop"
+install -m644 "$app/bloody-ts-symbolic.svg" "$icons/symbolic/apps/"
+if command -v omarchy-theme-set-icons >/dev/null; then
+    # Omarchy draws this template again after every theme change and links the
+    # result as our icon. The fixed picture serves icon sets without it.
+    install -m644 "$app/bloody-ts.icon.png" "$icons/512x512/apps/bloody-ts.png"
+    mkdir -p "$sets"/{papercraft,arcade}
+    for set in "$sets"/*/; do
+        own=${set}bloody-ts.svg
+        if [[ -L ${set%/} || -e $own ]] || { [[ -e $own.tpl ]] && ! grep -q 'Installed by Bloody TS' "$own.tpl"; }; then continue; fi
+        install -m644 "$app/bloody-ts.svg.tpl" "$own.tpl"
+    done
+    if [[ ! -L $icon ]]; then rm -f -- "$icon"; fi
+    omarchy-theme-set-icons || echo "The icon follows the theme after the next theme change." >&2
+else
+    install -m644 "$app/bloody-ts.svg" "$icon"
+fi
+if command -v update-desktop-database >/dev/null; then update-desktop-database "${desktop%/*}"; fi
+echo "Bloody TS installed for this user. Start it from the applications menu."

@@ -1,0 +1,43 @@
+namespace sonora
+
+// Called once, immediately after accepting the helper's message. Attach the
+// match to the immutable post, so later renames or keyword edits don't change
+// history. Read state belongs to this exact generation and room epoch.
+priv fn tag_mention(mut h: Chat,e: Notice) {
+    if h.posts.is_empty() || e.session != h.session || e.event != "message" {return}
+    let i = post_slot(h,h.posts.len()-1)
+    let scope = scope_key(h,e.kind,e.target)
+    if h.posts[i].own || h.posts[i].mention || h.posts[i].sender != e.uid ||
+       h.posts[i].scope != scope || (h.posts[i].body != e.body && h.posts[i].fingerprint != reaction_key(e.uid,e.body)) || !h.unread.contains(scope) {return}
+    h.posts[i].mention = true
+    let n = h.mentions.get(scope) ?? 0
+    h.mentions.insert(scope,n+1)
+}
+
+priv fn active_mentions(h: Chat) -> u64 {
+    let count = 0u64
+    for scope in h.mentions.keys_view() {
+        if readable_scope(h,scope) {count += h.mentions.get(scope) ?? 0}
+    }
+    count
+}
+
+priv fn personal_unread(h:Chat) -> u64 {
+    let count = 0u64
+    for k in h.unread.keys_view() {
+        if !readable_scope(h,k) {continue}
+        let n = h.unread.get(k) ?? 0
+        count += if k.starts_with("direct/") {n} else {std.num.min(n,h.mentions.get(k) ?? 0)}
+    }
+    count
+}
+priv fn mention_badge(mut c: Canvas,b: Area,n: u64) needs {Native,std.Unsafe} {
+    fill(mut c,b,b.h/2,c.theme.alert)
+    ui_text(mut c,b,badge_count(c.lang,n),density(c.ui.compact).small,true,c.theme.on_alert,true)
+}
+
+priv fn mark_mention(mut c: Canvas,b: Area) {
+    let t = c.theme
+    rect(mut c,b.x,b.y,b.w,b.h,blend(t.canvas,t.warn,34))
+    rect(mut c,b.x,b.y,3,b.h,t.warn)
+}

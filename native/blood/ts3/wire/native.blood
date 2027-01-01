@@ -1,0 +1,18 @@
+namespace wire
+
+pub extern service Native {
+    fn stamp() -> u64 = "btw_stamp";
+    fn init() -> bool = "btw_init";
+    fn wipe(mut p: [u8]) = "btw_wipe";
+    fn random(mut p: [u8]) = "btw_random";
+    fn hash(data: [u8], mut out: [u8]) -> bool = "btw_hash";
+    fn modexp(x: [u8], modulus: [u8], level: u32, mut out: [u8]) -> bool = "btw_modexp";
+    fn generate(mut secret: [u8], mut point: [u8]) -> i32 = "btw_generate";
+    fn check_pair(secret: [u8]) -> bool = "btw_check_pair";
+    fn sign(secret: [u8], msg: [u8], mut sig: [u8]) -> i32 = "btw_sign";
+    fn verify(point: [u8], msg: [u8], sig: [u8]) -> bool = "btw_verify";
+    fn base(scalar: [u8], mut out: [u8]) -> bool = "btw_base";
+    fn multiply(scalar: [u8], point: [u8], mut out: [u8]) -> bool = "btw_multiply";
+    fn add(a: [u8], b: [u8], mut out: [u8]) -> bool = "btw_add";
+    fn eax(encrypt: bool, material: [u8], meta: [u8], data: [u8], mut out: [u8], mut tag: [u8]) -> bool = "btw_eax";
+}

@@ -1,0 +1,180 @@
+namespace ts3session
+
+// All numeric targets and permission names come from this generation.
+// Keep the server's permission dictionary independent of each list snapshot.
+priv struct Policy {
+    limited:Vec<str> = [],
+    names: Map<u64,str> = Map.new<u64,str>(), rights: Map<u64,str> = Map.new<u64,str>(),
+    fields: Map<str,str> = Map.new<str,str>(), server: Vec<AdminItem> = [], channel: Vec<AdminItem> = [],
+    revision: u64 = 0
+}
+priv fn policy_command(kind: str) -> str {
+    match kind {
+        "room_overview" | "person_overview" => "permoverview",
+        "catalog" => "permissionlist", "settings" => "servergetvariables",
+        "server_roles" => "servergrouplist", "channel_roles" => "channelgrouplist",
+        "server_rules" => "servergrouppermlist", "channel_rules" => "channelgrouppermlist",
+        "room_rules" => "channelpermlist", "person_rules" => "clientpermlist", _ => ""
+    }
+}
+priv fn rule_list(kind: str) -> bool {
+    kind == "server_rules" || kind == "channel_rules" || kind == "room_rules" || kind == "person_rules"
+}
+priv fn role_list(kind: str) -> bool {kind == "server_roles" || kind == "channel_roles"}
+priv fn role_op(kind: str) -> bool {
+    kind == "role_create" || kind == "role_rename" || kind == "role_copy" || kind == "role_delete"
+}
+priv fn policy_write(kind: str) -> bool {kind == "save_settings" || kind == "rule_set" || kind == "rule_clear" || role_op(kind)}
+priv fn policy_right(p: Policy,name: str) -> bool {
+    for id in p.names.keys_view() {
+        if (p.names.get(id) ?? "") == name {return (p.rights.get(id) ?? "") == "1"}
+    }
+    false
+}
+priv fn read_rights(mut p: Policy,cmd: Command) {
+    p.revision += 1
+    p.rights = Map.new<u64,str>()
+    for r in cmd.rows {
+        let id = positive(r,"permid") ?? {continue}
+        if id <= 65535 && p.rights.len() < 2048 {p.rights.insert(id,get(r,"permvalue"))}
+    }
+}
+priv fn read_roles(mut p: Policy,cmd: Command,server: bool) {
+    let list: Vec<AdminItem> = []
+    for r in cmd.rows {
+        if get(r,"type") != "1" {continue}
+        let key = positive(r,if server {"sgid"} else {"cgid"}) ?? {continue}
+        let name = title(r,"name") ?? {continue}
+        list.push(AdminItem {key,title:name})
+    }
+    p.revision += 1
+    if server {p.server = move list} else {p.channel = move list}
+}
+priv fn policy_arg(kind: str,id: u64) -> str {
+    match kind {
+        "server_rules" => "sgid=$id", "channel_rules" => "cgid=$id",
+        "room_rules" => "cid=$id", "person_rules" => "cldbid=$id", _ => ""
+    }
+}
+priv fn policy_target(a: Active,v: AdminState) -> bool {
+    let id = v.database
+    if v.scope == "room_rules" {return room_index(a,id) < a.rooms.len() && v.version == a.channel_version}
+    if v.scope == "person_rules" {
+        for p in a.peers {
+            if !p.hidden && p.ticket == v.ticket && p.database == id && scoped(a,p.uid) == v.target {return true}
+        }
+        return false
+    }
+    if v.scope == "server_rules" {
+        for r in a.policy.server {if r.key == id {return true}}
+        return false
+    }
+    if v.scope == "channel_rules" {
+        for r in a.policy.channel {if r.key == id {return true}}
+        return false
+    }
+    true
+}
+priv fn policy_request(mut s: Session,q: Request) {
+    let v = AdminState {kind:q.kind.clone(),scope:q.kind.clone(),target:q.target.clone(),ticket:q.ticket,revision:s.active.policy.revision}
+    let line = policy_command(q.kind)
+    let fresh = !s.active.late_lists.contains(q.kind) && q.room == 0
+    if policy_write(q.kind) {
+        let old: view AdminState = s.active.admin
+        fresh = fresh && old.snapshot != 0 && q.snapshot == old.snapshot && old.revision == v.revision &&
+            q.target.is_empty() && q.ticket == 0 && policy_target(s.active,old)
+        if fresh {
+            v.scope = old.scope.clone()
+            v.database = old.database
+            v.version = old.version
+            v.ticket = old.ticket
+            v.target = old.target.clone()
+            if role_op(q.kind) {line = role_command(s.active,q)}
+            else if q.kind == "save_settings" {line = settings_command(s.active,q)}
+            else {line = rule_command(s.active,q)}
+        }
+    } else {
+        fresh = fresh && q.snapshot == 0 && q.body.is_empty()
+        if overview(q.kind) {
+            for p in s.active.peers {
+                if p.hidden {continue}
+                if q.kind == "person_overview" {
+                    if q.ticket == 0 || q.item != 0 || p.ticket != q.ticket || scoped(s.active,p.uid) != q.target {continue}
+                    v.room = p.room
+                } else {
+                    if p.id != s.active.clid || q.ticket != 0 || !q.target.is_empty() {continue}
+                    v.room = q.item
+                }
+                v.database = p.database
+                break
+            }
+            fresh = fresh && v.database > 0 && room_index(s.active,v.room) < s.active.rooms.len()
+            // TS3 3.13 requires the selector even for a full overview.
+            line.push(" cid=${v.room} cldbid=${v.database} permid=0")
+        } else if q.kind == "person_rules" {
+            for p in s.active.peers {
+                if p.ticket == q.ticket && !p.hidden && scoped(s.active,p.uid) == q.target {v.database = p.database;break}
+            }
+            fresh = fresh && q.item == 0 && q.ticket != 0
+        } else {
+            fresh = fresh && q.target.is_empty() && q.ticket == 0
+            v.database = q.item
+        }
+        if rule_list(q.kind) {
+            v.version = s.active.channel_version
+            fresh = fresh && v.database != 0 && policy_target(s.active,v)
+            line.push(" ${policy_arg(q.kind,v.database)}")
+        } else if !overview(q.kind) {fresh = fresh && q.item == 0}
+    }
+    if !fresh || line.is_empty() {
+        rejected(mut s,q.session,q.id,if s.active.late_lists.contains(q.kind) {"Reconnect before loading this list again."} else {"Check the values and refresh the selection before trying again."})
+        return
+    }
+    s.active.admin = move v
+    s.active.pending = Pending {id:q.id,admin:true,action:true}
+    queue(mut s,"$line return_code=${q.id}")
+}
+priv fn role_command(a: Active,q: Request) -> str {
+    let v: view AdminState = a.admin
+    if !role_list(v.scope) {return ""}
+    let server = v.scope == "server_roles"
+    let prefix = if server {"servergroup"} else {"channelgroup"}
+    let key = if server {"sgid"} else {"cgid"}
+    let id = q.item
+    if q.kind != "role_delete" && (!label(q.body) || q.body.len() > 30) {return ""}
+    let name = escape(q.body)
+    if q.kind == "role_create" && id == 0 {return "${prefix}add name=$name type=1"}
+    for item in v.records {
+        if item.key != id {continue}
+        if q.kind == "role_delete" && q.body.is_empty() {return "${prefix}del $key=$id force=0"}
+        if q.kind == "role_rename" {return "${prefix}rename $key=$id name=$name"}
+        if q.kind == "role_copy" {return "${prefix}copy s$key=$id t$key=0 type=1 name=$name"}
+    }
+    ""
+}
+@derive(std.Json) priv struct RuleChange {value: str, skip: bool, negate: bool}
+priv fn signed_rule(text: str) -> bool {
+    let n = std.num.parse_i64(text) ?? {return false}
+    n >= -2147483648 && n <= 2147483647 && "$n" == text
+}
+priv fn rule_command(a: Active,q: Request) -> str {
+    let v: view AdminState = a.admin
+    if !rule_list(v.scope) {return ""}
+    let id = q.item
+    let field = policy_arg(v.scope,v.database)
+    let prefix = match v.scope {"person_rules" => "client","room_rules" => "channel","server_rules" => "servergroup",_ => "channelgroup"}
+    let present = for r in v.records {if r.key == id {break true}} else {false}
+    if q.kind == "rule_clear" {
+        if present && q.body.is_empty() {return "${prefix}delperm $field permid=$id"}
+        return ""
+    }
+    if !a.policy.names.contains(id) && !present {return ""}
+    let change = std.json.decode<RuleChange>(q.body) ?? {return ""}
+    if !signed_rule(change.value) {return ""}
+    let line = "${prefix}addperm $field permid=$id permvalue=${change.value}"
+    if prefix == "servergroup" {line.push(if change.negate {" permnegated=1"} else {" permnegated=0"})}
+    else if change.negate {return ""}
+    if prefix == "servergroup" || prefix == "client" {line.push(if change.skip {" permskip=1"} else {" permskip=0"})}
+    else if change.skip {return ""}
+    line
+}

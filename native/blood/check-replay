@@ -1,0 +1,30 @@
+#!/usr/bin/env python3
+"""Untimed pipe-level regression checks. No application behavior lives here."""
+import json
+import os
+import subprocess
+import sys
+
+env = dict(os.environ, SDL_VIDEO_DRIVER="dummy")
+env.pop("SONORA_FRAME", None)
+command = [sys.argv[1], "--replay-v1", "--preview"]
+for invalid in (b'{', b'{\n', b'{"id":1,"key":"Down"}', b'{"id":1,"key":"Down"\n', b'\xff\n'):
+    result = subprocess.run(command, input=invalid, env=env, capture_output=True, timeout=10)
+    assert result.returncode != 0 and result.stderr, result
+    assert len(result.stdout.splitlines()) == 1, result.stdout
+    assert json.loads(result.stdout)["id"] == 0
+
+with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, env=env) as child:
+    initial = json.loads(child.stdout.readline())["state"]
+    child.stdin.write(b'{"id":1,"key":"bogus"}\r\n{"id":2,"key":"Ct')
+    child.stdin.flush()
+    assert child.stdout.readline() == b'{"id":1,"ok":false,"error":"Unsupported key"}\n'
+    child.stdin.write(b'rl+K"}\n{"id":3,"text":"Reza"}\r\n')
+    child.stdin.close()
+    opened = json.loads(child.stdout.readline())
+    assert opened["id"] == 2 and opened["state"]["search"]
+    assert opened["state"]["room"] == initial["room"]
+    result = json.loads(child.stdout.readline())
+    assert result["id"] == 3 and result["state"]["query"] == "Reza"
+    assert child.wait(timeout=10) == 0 and child.stdout.read() == b""
+print("PASS: malformed UTF-8/JSON, missing LF, unsupported key, CRLF, split reads, EOF")

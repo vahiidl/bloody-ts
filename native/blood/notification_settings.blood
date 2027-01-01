@@ -1,0 +1,160 @@
+namespace sonora
+
+priv fn option_count() -> i32 {10}
+
+priv fn toggle_label(on: bool) -> str { if on {"On"} else {"Off"} }
+
+priv fn option_name(i: i32) -> str {
+    match i {
+        1 => "Desktop alerts", 2 => "Message previews",
+        3 => "Keywords", 4 => "Do not disturb", 5 => "Server alerts",
+        6 => "Quiet server", 7 => "Channel", 8 => "Channel alerts", _ => "Quiet channel"
+    }
+}
+
+priv fn option_value(a: App,i: i32) -> str {
+    let v: view Alerts = a.alerts
+    match i {
+        1 => toggle_label(v.prefs.desktop),
+        2 => toggle_label(v.prefs.previews),
+        5 => mode_name(alert_rule(a,0).mode),
+        7 => {
+            let id = rule_channel(a)
+            let index = a.d.rooms.get("1/$id") ?? {return "Unavailable"}
+            a.d.entries[index].row.name.clone()
+        },
+        8 => mode_name(alert_rule(a,rule_channel(a)).mode),
+        _ => if v.prefs.keywords.is_empty() {"Add words…"} else {v.prefs.keywords.clone()}
+    }
+}
+
+priv fn missing_notice(a: App) -> bool {a.alerts.desktop_missing && a.alerts.prefs.desktop}
+priv fn retry_desktop(a: App) -> Area {
+    let b = alert_row(a,1)
+    let s = sizes(a)
+    let w = least(b.w/2,s.add_width)
+    area(b.x+b.w-w,b.y+b.h,w,s.small_button)
+}
+priv fn options_screen(mut c: Canvas,a: App) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    let t = c.theme
+    settings_page(mut c,a,PAGE_NOTIFICATIONS)
+    for i in 1i32..option_count() {
+        let b = alert_row(a,i)
+        let field = option_control(a,i)
+        if i == 1 || i == 5 || i == 7 {
+            let name = if i == 1 {tr(c.lang,"Desktop")} else if i == 5 {tr(c.lang,"This server")} else {tr(c.lang,"This channel")}
+            let h = s.line
+            let last = alert_row(a,if i == 1 {4} else if i == 5 {6} else {9})
+            settings_rows(mut c,a,b.y,last.y+last.h)
+            ui_text(mut c,area(b.x-s.pad,b.y-h-card_padding(a)-if a.height < 630 {s.hair} else {s.section_after},b.w,h),name,s.sub,true,t.ink,false)
+        }
+        let enabled = !a.alerts.editing && (!quiet_field(i) || !quiet_key(a,i).is_empty())
+        let _ = setting_row(mut c,b,i == 1 || i == 5 || i == 7,enabled,false)
+        let focus = most(1,a.alerts.row) == i && a.focused
+        if quiet_field(i) {
+            let key = quiet_key(a,i)
+            let label = quiet_status(a.lang,a.alerts.prefs,key)
+            let active = !label.is_empty()
+            let text = if key.is_empty() {tr(c.lang,"Unavailable")} else if active {label} else {tr(c.lang,"Off")}
+            ui_text(mut c,area(b.x,b.y,field.x-b.x-s.gap,b.h),tr(c.lang,option_name(i)),s.body,false,t.ink,false)
+            if active && enabled {ui_row(mut c,field,t.canvas,true,focus)}
+            else {ui_field(mut c,field,focus && c.ui.keyboard,false,enabled)}
+            ui_text(mut c,area(field.x+s.field_pad,field.y,field.w-s.icon-s.field_pad*2,field.h),text,s.body,false,if key.is_empty() {t.dim} else {t.ink},false)
+            if active && enabled {ui_icon(mut c,quiet_close(a,i),"close",tr(c.lang,"Turn off"),"",false)}
+            else if !key.is_empty() {icon(mut c,"down",field.x+field.w-s.icon-s.gap,field.y+(field.h-s.icon)/2,t.dim)}
+            continue
+        }
+        let value = option_value(a,i)
+        if i == 5 || i == 8 || (i == 3 && a.alerts.prefs.keywords.is_empty()) {value = tr(c.lang,value)}
+        let toggle = i == 1 || i == 2
+        let edge = if toggle {cue_switch(a,i).x} else {field.x}
+        ui_text(mut c,area(b.x,b.y,edge-b.x-s.gap,b.h),tr(c.lang,option_name(i)),s.body,false,t.ink,false)
+        if toggle {ui_switch(mut c,cue_switch(a,i),value == "On",focus,enabled)}
+        else {
+            ui_field(mut c,field,focus && (c.ui.keyboard || a.alerts.editing),false,enabled || i == 3)
+            let arrow = i != 3
+            let pad = if arrow {s.indent} else {s.field_pad}
+            if arrow {
+                icon(mut c,"down",field.x+field.w-(pad+s.icon)/2,field.y+(field.h-s.icon)/2,t.dim)
+            }
+            if i == 3 && a.alerts.editing {short_field(mut c,a,field,"keywords",a.alerts.buffer,tr(c.lang,"Add words…"));continue}
+            ui_text(mut c,area(field.x+s.field_pad,field.y,field.w-pad-s.field_pad,field.h),value,s.body,false,t.ink,false)
+        }
+    }
+    quiet_summary_button(mut c,a)
+    if missing_notice(a) {
+        let b = alert_row(a,1)
+        let retry = retry_desktop(a)
+        ui_text(mut c,area(b.x,retry.y,retry.x-b.x-s.gap,retry.h),if b.w < s.dialog {tr(c.lang,"In-app alerts only")} else {tr(c.lang,"Unavailable · in-app alerts only")},s.small,false,t.warn,false)
+        ui_button(mut c,retry,tr(c.lang,"Retry"),"neutral",a.alerts.row == 10)
+    }
+    let note = if a.alerts.full {tr(c.lang,"Alert settings full. Reset another channel first.")} else if a.alerts.failed {tr(c.lang,"Could not save alerts.")} else if a.alerts.editing {tr(c.lang,"Separate with commas · Enter saves · Esc cancels")}
+        else if a.alerts.choice.field == QUIET_LIST {tr(c.lang,"Choose a duration or use × to end quiet mode.")}
+        else if a.alerts.prefs.dnd {tr(c.lang,"Do not disturb silences sounds and desktop alerts.")}
+        else if missing_notice(a) {""}
+        else if a.alerts.row == 5 {tr(c.lang,"Mentions includes private messages and pokes.")}
+        else if a.alerts.row == 6 || a.alerts.row == 9 {tr(c.lang,"Quiet stops alerts. Voice and unread counts stay on.")}
+        else if a.alerts.row >= 7 {tr(c.lang,"Selecting a channel here only changes its alerts.")}
+        else {tr(c.lang,"Desktop alerts appear when the window is in the background.")}
+    settings_footer(mut c,a,note)
+    if a.alerts.choice.field != 0 {alert_choices(mut c,a)}
+}
+
+priv fn change_option(mut a: App,i: i32,back: bool) {
+    a.alerts.row = i
+    if quiet_field(i) || i == QUIET_LIST {alert_choice_open(mut a,i);return}
+    if i == 3 {
+        a.alerts.editing = true
+        a.alerts.buffer = a.alerts.prefs.keywords.clone()
+        return
+    }
+    if i == 1 {a.alerts.prefs.desktop = !a.alerts.prefs.desktop}
+    else if i == 2 {a.alerts.prefs.previews = !a.alerts.prefs.previews}
+    else {change_rule(mut a,i,back)}
+    a.alerts.popups.clear()
+    a.alerts.queue.clear()
+    if i <= 4 {a.alerts.save = true}
+}
+
+priv fn options_key(mut a: App,key: str,shift: bool) {
+    if a.alerts.choice.field != 0 {alert_choice_key(mut a,key,shift);return}
+    let count = if !a.alerts.prefs.pauses.is_empty() {QUIET_LIST} else if missing_notice(a) {10} else {9}
+    let row = most(1,a.alerts.row)
+    if key == "Delete" && quiet_field(row) {
+        let target = quiet_key(a,row)
+        if paused(a.alerts.prefs,target) {stop_quiet(mut a,target)}
+        return
+    }
+    if key == "Escape" {a.alerts.page = "";resume_editing(mut a);return}
+    if key == "Tab" || key == "Up" || key == "Down" {
+        let step = if key == "Up" || (key == "Tab" && shift) {count-1} else {1}
+        a.alerts.row = 1+(row-1+step)%count
+        if a.alerts.row == 10 && !missing_notice(a) {a.alerts.row = 1+(9+step)%count}
+    } else if key == "Return" || key == "Right" || key == "Left" {
+        if row == 10 {a.alerts.retry_desktop = true;a.alerts.row = 1;return}
+        if row == 5 || row == 7 || row == 8 {alert_choice_open(mut a,row)}
+        else {change_option(mut a,row,false)}
+    }
+}
+
+priv fn finish_keywords(mut a: App,save: bool) {
+    if save {
+        a.alerts.prefs.keywords = a.alerts.buffer.trim().clone()
+        a.alerts.save = true
+    }
+    a.alerts.buffer = ""
+    a.alerts.editing = false
+}
+
+priv fn keyword_key(mut a: App,physical: u64,mods: u64,repeat: bool) needs {Native,std.Unsafe} {
+    let key = layout_key(a,physical >> 32,mods)
+    if key == "Escape" || key == "Return" {
+        if repeat {return}
+        finish_keywords(mut a,key == "Return")
+        return
+    }
+    let value = std.mem.take(mut a.alerts.buffer)
+    short_edit(mut a,mut value,"keywords",physical,mods,repeat,key,256)
+    a.alerts.buffer = move value
+}

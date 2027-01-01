@@ -1,0 +1,194 @@
+namespace sonora
+
+struct Greeting {
+    title: str = "", due: bool = false, leave: bool = false, text: str = "", banner: str = "",
+    offset: i32 = 0
+}
+priv fn has_greeting(g: Greeting) -> bool {!g.text.is_empty() || !g.banner.is_empty()}
+priv fn server_greeting(mut h: Chat,e: Notice) {
+    let modal = e.host_mode == "2" || e.host_mode == "3"
+    let g = Greeting {title:e.server.clone(),text:e.greeting.trim().clone(),leave:e.host_mode == "3"}
+    let log = g.text.clone()
+    if (e.host_mode == "1" || e.host_mode == "2") && !e.host_message.trim().is_empty() {
+        if !log.is_empty() {log.push("\n")}
+        log.push(e.host_message.trim())
+    }
+    if modal && !e.host_message.trim().is_empty() {
+        if !g.text.is_empty() {g.text.push("\n\n")}
+        g.text.push(e.host_message.trim())
+    }
+    if web_picture(e.banner) {g.banner = e.banner.clone()}
+    if !log.is_empty() {
+        let scope = server_scope(h)
+        post(mut h,Post {scope,welcome:true,author:"Server welcome",body:log,at:h.wall})
+    }
+    let shown = Post {scope:"",author:"",at:0,body:g.text.clone()}
+    parse_post(mut shown)
+    g.text = shown.body.clone()
+    g.due = (modal && has_greeting(g)) || !g.banner.is_empty()
+    h.greeting = move g
+}
+priv fn banner_key(h: Chat) -> str {
+    std.enc.hex_str(std.crypto.sha256("${h.pin}\n${h.greeting.banner}"))
+}
+priv fn banner_allowed(a: App) -> bool {
+    if a.chat.greeting.banner.is_empty() {return false}
+    let i = saved_index(a.chat,a.chat.address)
+    i < a.chat.saved.len() && a.chat.saved[i].banner_allowed == banner_key(a.chat)
+}
+priv fn toggle_banner(mut a: App) {
+    let i = saved_index(a.chat,a.chat.address)
+    if i >= a.chat.saved.len() || a.chat.greeting.banner.is_empty() {return}
+    a.chat.saved[i].banner_allowed = if banner_allowed(a) {""} else {banner_key(a.chat)}
+    a.chat.save_due = true
+}
+// The welcome belongs beside the conversation. Opening the panel by itself
+// respects a panel that was closed before, and never covers the window.
+priv fn reveal_greeting(mut a: App) {
+    a.chat.greeting.due = false
+    if !beside_details(a) || a.hide_channel || person_panel(a) || show_channel(a) {return}
+    inspect_channel(mut a,"${a.chat.joined}")
+}
+priv fn open_greeting(mut a: App) {
+    if !beside_details(a) || a.chat.greeting.leave || !a.d.rooms.contains("1/${a.chat.joined}") {show_greeting(mut a);return}
+    inspect_channel(mut a,"${a.chat.joined}")
+    a.more_welcome = true
+}
+priv fn show_greeting(mut a: App) {
+    release_ptt(mut a.audio)
+    seal_input(mut a.input)
+    disarm(mut a)
+    a.chat.greeting.due = a.chat.greeting.leave
+    a.chat.greeting.offset = 0
+    a.guard.mode = "welcome"
+    a.guard.focus = 0
+}
+priv fn link_host(url: str) -> str {
+    let start = (url.find("://") ?? {return url.clone()})+3
+    let rest = url[start..url.len()].clone()
+    for i in 0..rest.len() {
+        let b = rest.byte(i)
+        if b == 47 || b == 63 || b == 35 || b == 58 {return rest[0..i].clone()}
+    }
+    rest
+}
+// One block for both places: a single button with its consequence, then the
+// picture itself with a small control to hide it again.
+priv fn banner_height(c: Canvas,a: App,w: i32) -> i32 {
+    let s = sizes(a)
+    if !banner_allowed(a) {return s.button+s.tight+s.line}
+    if a.banner.shown && c.images.get_view("banner") is .Some(img) {
+        return most(s.icon_button,least((w.to_u64()*img.h/std.num.max(1u64,img.w)).to_i32(),s.line*7))
+    }
+    s.line*3
+}
+priv fn banner_button(a: App,b: Area) -> Area {
+    let s = sizes(a)
+    if banner_allowed(a) {area(b.x+b.w-s.icon_button,b.y,s.icon_button,s.icon_button)} else {area(b.x,b.y,b.w,s.button)}
+}
+priv fn paint_banner(mut c: Canvas,a: App,b: Area,focus: bool) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    let t = c.theme
+    let button = banner_button(a,b)
+    if !banner_allowed(a) {
+        ui_button(mut c,button,tr(c.lang,"Show server banner"),"",focus)
+        ui_text(mut c,area(b.x,button.y+button.h+s.tight,b.w,s.line),phrase(c.lang,"{link_host} will see your IP",["link_host","${link_host(a.chat.greeting.banner)}"]),s.small,false,t.dim,false)
+        return
+    }
+    if a.banner.shown && c.images.get_view("banner") is .Some(img) {
+        let w = most(1,least(b.w,(b.h.to_u64()*img.w/std.num.max(1u64,img.h)).to_i32()))
+        let h = most(1,least(b.h,(w.to_u64()*img.h/std.num.max(1u64,img.w)).to_i32()))
+        image(mut c,"banner",b.x+(b.w-w)/2,b.y+(b.h-h)/2,w.to_u64(),h.to_u64())
+        if focus || b.has(c.ui.x,c.ui.y) {
+            fill(mut c,button,s.radius,t.floating)
+            ui_icon(mut c,button,"close",tr(c.lang,"Hide banner"),"",focus)
+        }
+        return
+    }
+    fill(mut c,b,s.radius,t.raised)
+    ui_text(mut c,area(b.x+s.gap,b.y,b.w-2*s.gap-s.icon_button,b.h),if a.banner.error.is_empty() {tr(c.lang,"Loading banner…")} else {tr(c.lang,"Banner unavailable")},s.small,false,t.dim,false)
+    ui_icon(mut c,button,"close",tr(c.lang,"Hide banner"),"",focus)
+}
+priv fn greeting_area(a: App) -> Area {
+    let s = sizes(a)
+    let w = least(s.dialog+s.latest,a.width-2*s.gutter)
+    let h = least(a.height-2*s.gutter,2*s.dialog_pad+s.heading+5*s.line+s.button+3*s.gap+
+        if a.chat.greeting.banner.is_empty() {0i32} else {s.line*7})
+    area((a.width-w)/2,(a.height-h)/2,w,h)
+}
+priv fn greeting_banner(a: App,h: i32) -> Area {
+    let s = sizes(a)
+    let b = inset(greeting_area(a),s.dialog_pad)
+    area(b.x,b.y+s.heading+s.gap,b.w,h)
+}
+priv fn greeting_button(a: App,i: i32) -> Area {
+    let s = sizes(a)
+    if i == 1 {return banner_button(a,greeting_banner(a,0))}
+    let b = inset(greeting_area(a),s.dialog_pad)
+    let w = least(s.latest,b.w/3)
+    area(b.x+b.w-w,b.y+b.h-s.button,w,s.button)
+}
+priv fn greeting_scroll(mut a: App,step: i32) {
+    a.chat.greeting.offset = std.num.clamp(a.chat.greeting.offset+step,0,a.guard.page.limit.to_i32())
+}
+priv fn dismiss_welcome(a: App,ev: [u64],mode: str) -> bool {
+    mode == "welcome" && a.guard.mode == mode && a.focused && a.chat.connected &&
+    !a.chat.greeting.leave && !a.privacy && ((ev[4] >> 40) & 255) == 0
+}
+priv fn greeting_key(mut a: App,key: str) needs {Native} {
+    if key == "Escape" || (key == "Return" && a.guard.focus == 0) {
+        a.chat.greeting.due = false
+        let leave = a.chat.greeting.leave
+        resume_editing(mut a)
+        if leave && a.chat.connected {
+            request_disconnect(mut a,now())
+        }
+        return
+    }
+    if key == "Up" || key == "Down" || key == "PageDown" || key == "PageUp" {
+        greeting_scroll(mut a,if key == "Up" {-1} else if key == "Down" {1} else if key == "PageDown" {4} else {-4})
+        return
+    }
+    if a.chat.greeting.banner.is_empty() {return}
+    if key == "Tab" {a.guard.focus = (a.guard.focus+1)%2;return}
+    if key == "Return" {toggle_banner(mut a)}
+}
+priv fn greeting_click(mut a: App,x: i32,y: i32) needs {Native} {
+    if !greeting_area(a).has(x,y) || sheet_close(sizes(a),greeting_area(a)).has(x,y) {greeting_key(mut a,"Escape");return}
+    for i in 0i32..2 {
+        if i > 0 && a.chat.greeting.banner.is_empty() {return}
+        if greeting_button(a,i).has(x,y) {a.guard.focus = i;greeting_key(mut a,"Return");return}
+    }
+}
+priv fn greeting_screen(mut c: Canvas,a: App) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    let t = c.theme
+    let g: view Greeting = a.chat.greeting
+    let b = greeting_area(a)
+    let inner = inset(b,s.dialog_pad)
+    ui_veil(mut c)
+    ui_dialog(mut c,b)
+    c.ui.close = sheet_close(s,b)
+    ui_icon(mut c,c.ui.close,"close",tr(c.lang,"Close · Esc"),"",false)
+    ui_text(mut c,area(inner.x,inner.y,inner.w-s.icon_button,s.heading),g.title,s.title,true,t.ink,false)
+    let y = inner.y+s.heading+s.gap
+    if !g.banner.is_empty() {
+        let h = banner_height(c,a,inner.w)
+        paint_banner(mut c,a,greeting_banner(a,h),a.guard.focus == 1)
+        y += h+s.block
+    }
+    let parts = wrapped(mut c,g.text,inner.w)
+    let end = greeting_button(a,0).y-s.gap
+    let count = most(1,(end-y)/s.line)
+    let limit = most(0,parts.len().to_i32()-count)
+    c.review_page.limit = limit.to_u64()
+    let start = least(limit,g.offset).to_u64()
+    scrollbar(mut c,a,"greeting",inner.x+inner.w+bar_width(a),y,count*s.line,count,limit,start.to_i32())
+    for i in start..std.num.min(parts.len(),start+count.to_u64()) {
+        ui_text(mut c,area(inner.x,y,inner.w,s.line),g.text[parts[i].start..parts[i].end].clone(),s.body,false,t.ink,false)
+        y += s.line
+    }
+    let close = greeting_button(a,0)
+    if limit > 0 {ui_text(mut c,area(inner.x,close.y,close.x-inner.x,close.h),phrase(c.lang,"Scroll · {start1} of {len}",["start1","${start+1}","len","${parts.len()}"]),s.small,false,t.dim,false)}
+    ui_button(mut c,close,if g.leave {tr(c.lang,"Disconnect")} else {tr(c.lang,"Close")},if g.leave {"danger"} else {"primary"},a.guard.focus == 0)
+}

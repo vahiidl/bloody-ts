@@ -1,0 +1,224 @@
+namespace sonora
+// Two people take turns writing one to five short lines each. Names and
+// spaces are shorter than a line, so single lines pack the most rows.
+priv fn turns_fixture(place: str,count: u64) -> App needs {Native,std.Unsafe,Unicode} fails {Invalid} {
+    let a = find_fixture()?
+    if place != "channel" && place != "pictures" {destination(mut a.chat,"direct","Kai")}
+    let scope = chat_scope(a.chat)
+    let picture = "ts3file://cat.png?channel=1&path=/&size=100&date=1"
+    let loading = "ts3file://dog.png?channel=1&path=/&size=100&date=1"
+    let left = 0u64
+    let turn = 0u64
+    let turns = [1u64,1,2,1,1,3,1,1,5,1,1,4]
+    for i in 0..count {
+        if left == 0 {left = turns[turn%12];turn += 1}
+        left -= 1
+        let name = if place == "alone" || turn%2 == 0 {"Bob"} else {"Eve"}
+        let body = if place == "pictures" && i%9 == 4 {picture.clone()} else if place == "pictures" && i%9 == 8 {loading.clone()} else {"line $i"}
+        post(mut a.chat,Post {scope:scope.clone(),sender:name.clone(),author:name,body,at:11})
+    }
+    if place == "pictures" {
+        a.shares.loaded.push(photo_key(picture))
+        assert share_room(a) && photo_height(a,displayed_post(a.chat,a.chat.posts.len()-count+4)) == 176
+    }
+    a
+}
+priv fn history_canvas() -> Canvas {
+    Canvas {width:1280,height:1400,clip_bottom:1400,pixels:Vec.filled<u32>(1792000,0)}
+}
+priv fn first_number(a: App) -> u64 {
+    let scope = chat_scope(a.chat)
+    for i in 0..a.chat.posts.len() {
+        let p: view Post = displayed_post(a.chat,i)
+        if p.scope == scope && !p.hidden {return p.number}
+    }
+    0
+}
+// Turn the wheel until the picture stops moving. No frame on the way may
+// leave a hole above the oldest line or stand still before the first one.
+priv fn wheel_to_first(mut c: Canvas,mut a: App) needs {Native,std.Unsafe,Unicode} {
+    let first = first_number(a)
+    let area = plan(a).chat
+    // A picture is drawn once it fits whole, at either edge.
+    let gap = 2*history_step(a)+sizes(a).msg_gap+a.extra.spacing+if a.shares.loaded.is_empty() {0} else {2*176}
+    for _i in 0..300 {
+        let old = suspend_display(mut c)
+        desktop(mut c,a)
+        let _ = accept_display(mut a,c,old,true)
+        assert !c.message_rows.is_empty()
+        let top = c.message_rows[0].number
+        if top == first {return}
+        // A hole above the oldest line.
+        assert c.message_rows[0].box.y <= area.y+gap
+        let scroll = a.scroll
+        let shift = history_shift(a)
+        scroll_input(mut a,area.x+area.w/2,area.y+area.h/2,1.0,false)
+        // The wheel stops before the first line.
+        assert a.scroll != scroll || history_shift(a) != shift
+    }
+    assert false
+}
+priv fn check_wheel(compact: bool) needs {Native,std.Unsafe,Unicode} fails {Invalid} {
+    let lib = 0u64
+    assert Native.ft(mut lib) == 0
+    defer finish(lib)
+    let c = history_canvas()
+    defer close_fonts(c)
+    assert fonts(mut c,lib)
+    // Different heights put the edge of the picture on every line of a turn.
+    for height in [480i32,560,640,720,760,800,840,1000,1200,1400] {
+        for place in ["channel","private","alone","pictures"] {
+            let a = turns_fixture(place,40)?
+            a.compact = compact
+            a.height = height
+            wheel_to_first(mut c,mut a)
+        }
+    }
+    for px in [12i32,22] {
+        let a = turns_fixture("pictures",40)?
+        a.compact = compact
+        a.height = 800
+        a.extra.spacing = 10
+        change_size(mut a,px)
+        sync_chat_type(mut c,a)
+        wheel_to_first(mut c,mut a)
+    }
+}
+test "the wheel reaches the first of forty grouped messages in Default" {
+    provide {Native,std.Unsafe,Unicode} {
+        check_wheel(false)?
+    }
+}
+test "the wheel reaches the first of forty grouped messages in Compact" {
+    provide {Native,std.Unsafe,Unicode} {
+        check_wheel(true)?
+    }
+}
+test "small steps pass the New line and the top without sliding back" {
+    provide {Native,std.Unsafe,Unicode} {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = history_canvas()
+        defer close_fonts(c)
+        assert fonts(mut c,lib)
+        for compact in [false,true] {
+            for place in ["channel","pictures"] {
+                let a = turns_fixture(place,60)?
+                a.compact = compact
+                a.height = 640
+                a.focused = true
+                let scope = chat_scope(a.chat)
+                a.chat.unread.insert(scope.clone(),12)
+                a.chat.read_boundary = first_number(a)+30
+                a.chat.posts[a.chat.posts.len()-20].reconnected = 11
+                let area = plan(a).chat
+                let old = a.scroll
+                let still = 0u64
+                for _i in 0..600 {
+                    // One row at a time, then a frame without any input.
+                    scroll_pixels(mut a,area.x+area.w/2,area.y+area.h/2,history_step(a).to_f32(),false)
+                    let shown = 0u64
+                    let part = 0u64
+                    for frame in 0..3 {
+                        let display = suspend_display(mut c)
+                        desktop(mut c,a)
+                        let _ = accept_display(mut a,c,display,true)
+                        if frame == 0 {shown = c.read_index;part = c.used_scroll}
+                        assert c.read_index == shown && c.used_scroll == part
+                    }
+                    if a.scroll == old {still += 1} else {assert a.scroll > old;old = a.scroll}
+                }
+                assert still > 100 && c.message_rows[0].number == first_number(a)
+                // Nothing older is left, so a further part of a step shows nothing new.
+                let y = c.message_rows[0].box.y
+                for px in [5.0f32,9.0,13.0,21.0,70.0] {
+                    scroll_pixels(mut a,area.x+area.w/2,area.y+area.h/2,px,false)
+                    let display = suspend_display(mut c)
+                    desktop(mut c,a)
+                    let _ = accept_display(mut a,c,display,true)
+                    assert c.message_rows[0].box.y == y
+                }
+            }
+        }
+    }
+}
+test "a jump into grouped messages stays centred and still" {
+    provide {Native,std.Unsafe,Unicode} {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = history_canvas()
+        defer close_fonts(c)
+        assert fonts(mut c,lib)
+        for size in [(false,700i32),(false,1000),(false,1400),(true,700),(true,1400)] {
+            for place in ["channel","private","alone"] {
+                // Search results, the first unread line and quotes share this anchor.
+                for n in 0..40 {
+                    let a = turns_fixture(place,160)?
+                    a.compact = size.0
+                    a.height = size.1
+                    a.focused = true
+                    let area = plan(a).chat
+                    let number = first_number(a)+70+n
+                    a.scroll_byte = number
+                    a.jump = SearchJump {number,session:a.chat.session,scope:chat_scope(a.chat),until:now()+2000000000}
+                    let y = 0
+                    for frame in 0..4 {
+                        let old = suspend_display(mut c)
+                        desktop(mut c,a)
+                        let _ = accept_display(mut a,c,old,true)
+                        assert c.message_rows[0].box.y <= area.y+2*history_step(a)+sizes(a).msg_gap
+                        let at = 0
+                        for r in c.message_rows {if r.number == number {at = r.box.y}}
+                        if frame == 0 {
+                            y = at
+                            assert y > area.y+area.h/4 && y < area.y+area.h*3/4
+                        }
+                        assert at == y
+                    }
+                }
+            }
+        }
+    }
+}
+test "the oldest loaded line asks for an earlier page in a tall window" {
+    provide {Native,std.Unsafe,Unicode} {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = history_canvas()
+        defer close_fonts(c)
+        assert fonts(mut c,lib)
+        for compact in [false,true] {
+            for size in [(230i32,0u64),(700,0),(1300,0),(700,24),(1300,24)] {
+                let a = find_fixture()?
+                a.compact = compact
+                let scope = chat_scope(a.chat)
+                for i in 0..90 {
+                    let name = if i%2 == 0 {"Bob"} else {"Eve"}
+                    post(mut a.chat,Post {scope:scope.clone(),sender:name.clone(),author:name,body:"line $i",at:11})
+                }
+                a.chat.earlier = Earlier {scope:scope.clone(),cursor:5}
+                // Newest first, as pages arrive from disk.
+                for i in 0..size.1 {
+                    let name = if i%2 == 0 {"Eve"} else {"Bob"}
+                    a.chat.earlier.rows.push(Post {scope:scope.clone(),number:EARLY_ID+500-i,sender:name.clone(),author:name,body:"old $i",at:10})
+                }
+                let area = area(40,40,520,size.0)
+                c.more_earlier = false
+                transcript_layout(mut c,a,area,history_step(a),true)
+                assert !c.more_earlier
+                a.scroll = 100000
+                transcript_layout(mut c,a,area,history_step(a),true)
+                // The wheel leaves the oldest line in view, not a large offset.
+                a.scroll = c.used_scroll
+                c.more_earlier = false
+                c.message_rows.clear()
+                transcript_layout(mut c,a,area,history_step(a),true)
+                assert c.more_earlier
+                assert c.message_rows[0].number == if size.1 > 0 {EARLY_ID+477} else {first_number(a)}
+            }
+        }
+    }
+}

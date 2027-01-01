@@ -1,0 +1,161 @@
+namespace sonora
+@derive(std.Json) struct RecentEvent {
+    kind: str, uid: str, person: str, room: u64, channel: str, prior: str, at: u64,
+    epoch: u64 = 0
+}
+priv const RECENT_KINDS: [str;6] = ["All","Joins","Leaves","Moves","Kicks","Names"]
+priv fn recent_kind(kind: str) -> u64 {
+    match kind {"join" => 1,"leave" => 2,"move" => 3,"kick" | "kick_channel" | "ban" => 4,"rename" => 5,_ => 0}
+}
+priv fn recent_event(mut a: App,e: Notice) -> bool {
+    if !a.chat.connected || e.session != a.chat.session {return false}
+    let open = a.guard.mode == "find" && a.finder.messages.page == "recent"
+    if open && !a.finder.pending && a.finder.selected < a.finder.results.len() {
+        a.finder.recent_anchor = a.finder.results[a.finder.selected]
+    }
+    for item in e.recent {
+        if recent_kind(item.kind) == 0 || !item.uid.starts_with("${a.chat.pin}:") ||
+           relationship(a.chat,item.uid) == "blocked" || !valid(item.person) || !valid(item.channel) {continue}
+        let row = item.clone()
+        row.epoch = a.chat.room_epochs.get("${row.room}") ?? 0
+        if a.chat.recent.len() >= 128 {
+            let _ = a.chat.recent.try_remove(0)
+            if open && a.finder.recent_anchor != NO_SLOT && a.finder.recent_anchor > 0 {a.finder.recent_anchor -= 1}
+        }
+        a.chat.recent.push(row)
+    }
+    if !open {return false}
+    a.finder.pending = true
+    true
+}
+priv fn recent_refresh(mut a: App) needs {Unicode} {
+    if !a.finder.pending {return}
+    let term = fold(a.finder.query)
+    a.finder.results.clear()
+    let selected = 0u64
+    for j in 0..a.chat.recent.len() {
+        let i = a.chat.recent.len()-j-1
+        let r: view RecentEvent = a.chat.recent[i]
+        if a.finder.kind_filter != 0 && a.finder.kind_filter != recent_kind(r.kind) {continue}
+        if relationship(a.chat,r.uid) == "blocked" {continue}
+        if !term.is_empty() && !fold(r.person).contains(term) && !fold(local_name(a.chat,r.uid,r.person)).contains(term) &&
+           !(r.kind == "rename" && fold(r.prior).contains(term)) {continue}
+        if i == a.finder.recent_anchor {selected = a.finder.results.len()}
+        a.finder.results.push(i)
+    }
+    let shifted = a.finder.first+selected.to_i32()-a.finder.selected.to_i32()
+    a.finder.first = if a.finder.recent_anchor == NO_SLOT {0} else {std.num.clamp(shifted,0,most(0,a.finder.results.len().to_i32()-find_count(a)))}
+    a.finder.selected = selected
+    a.finder.recent_anchor = NO_SLOT
+    a.finder.pending = false
+    a.finder.revision += 1
+}
+priv fn recent_command(mut a: App,cmd: str,i: u64) needs {Native} {
+    if cmd == "kind" && i < RECENT_KINDS.len() {
+        a.finder.kind_filter = i
+        a.finder.pending = true
+        return
+    }
+    if i >= a.chat.recent.len() {return}
+    let row = a.chat.recent[i].clone()
+    let room = "${row.room}"
+    if cmd == "person" && a.d.people.contains("1/${row.uid}") {
+        find_close(mut a)
+        if at_start(a) {return_chat(mut a)}
+        inspect_person(mut a,row.uid)
+    } else if (a.chat.room_epochs.get(room) ?? 0) == row.epoch && a.d.rooms.contains("1/$room") {
+        find_close(mut a)
+        if at_start(a) {return_chat(mut a)}
+        inspect_channel(mut a,room)
+    } else {feedback(mut a,"This channel is no longer available.")}
+}
+priv fn recent_key(mut a: App,key: str,shift: bool,repeat: bool) -> bool needs {Native} {
+    if key == "Tab" {
+        recent_command(mut a,"kind",(a.finder.kind_filter+if shift {5} else {1})%6)
+        return true
+    }
+    if key != "Return" && key != "JoinFound" {return false}
+    if !repeat && find_ready(a) && a.finder.selected < a.finder.results.len() {
+        let i = a.finder.results[a.finder.selected]
+        recent_command(mut a,if key == "JoinFound" {"room"} else {"person"},i)
+    }
+    true
+}
+priv fn recent_description(l:Language,r: RecentEvent) -> str {
+    match r.kind {
+        "rename" => phrase(l,"Was {name}",["name",r.prior.clone()]), "move" => phrase(l,"Moved from {name}",["name",r.prior.clone()]),
+        "kick_channel" => tr(l,"Kicked from channel"), "kick" => tr(l,"Kicked from server"),
+        "ban" => tr(l,"Banned from server"), "join" => tr(l,"Joined the server"), _ => tr(l,"Left the server")
+    }
+}
+priv fn recent_row(mut c: Canvas,a: App,b: Area,pos: u64) needs {Native,std.Unsafe} {
+    let i = a.finder.results[pos]
+    let r: view RecentEvent = a.chat.recent[i]
+    let t = c.theme
+    let s = sizes(a)
+    let line = (b.h-2*s.tight)/2
+    let name = local_name(a.chat,r.uid,r.person)
+    let face = area(b.x,b.y+(b.h-s.avatar)/2,s.avatar,s.avatar)
+    let hit = list_box(s,b)
+    ui_row(mut c,hit,t.floating,pos == a.finder.selected,false)
+    picture(mut c,face,name,false,false,t.floating,person_tint(a,r.uid,name))
+    draw_portrait(mut c,a,r.uid,face)
+    let x = face.x+face.w+s.gap
+    let end = b.x+b.w
+    let split = x+(end-x)*56/100
+    let y = b.y+s.tight
+    let room = area(split,y+line,end-split,line)
+    let label = if name == r.person {name.clone()} else {"$name · ${r.person}"}
+    ui_text(mut c,area(x,y,end-x-s.stamp,line),label,s.body,true,t.ink,false)
+    ui_text(mut c,area(end-s.stamp,y,s.stamp,line),local_digits(c.lang,stamp(r.at)),s.small,false,t.dim,true)
+    ui_text(mut c,area(x,y+line,split-x-s.gap,line),recent_description(c.lang,r),s.small,false,t.dim,false)
+    let over = hot(mut c,room,tr(c.lang,"Channel details"))
+    ui_aligned(mut c,room,"# ${r.channel}",s.small,over,t.accent,false,true)
+    c.library_view.buttons.push(LibraryHit {box:room,cmd:"room",index:i})
+    c.library_view.buttons.push(LibraryHit {box:hit,cmd:"person",index:i})
+}
+priv fn recent_screen(mut c: Canvas,a: App) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    let t = c.theme
+    let w = least(a.width-2*s.inset,if a.compact {526} else {636})
+    let line = most(s.line,a.metrics.line)
+    let row = 2*line+2*s.tight
+    let field_h = most(s.field,line+2*s.gap)
+    let head = s.header+field_h+2*s.gap+s.small_button
+    let foot = line+2*s.gap
+    let cap = most(1,least(9,(a.height-2*s.inset-head-foot)/row))
+    let count = least(cap,a.finder.results.len().to_i32())
+    let h = head+most(least(3,cap),count)*row+foot
+    let b = area((a.width-w)/2,(a.height-h)/2,w,h)
+    save_backdrop(mut c,b)
+    ui_dialog(mut c,b)
+    c.library_view = LibraryView {box:b,rows:cap}
+    let x = b.x+s.pad
+    let width = w-2*s.pad
+    let server = a.chat.live.get(server_scope(a.chat)) ?? a.chat.address.clone()
+    ui_text(mut c,area(x,b.y,width-s.icon_button,s.header),phrase(c.lang,"Recent activity · {server}",["server","$server"]),s.sub,true,t.ink,false)
+    let close = area(x+width-s.icon_button,b.y+(s.header-s.icon_button)/2,s.icon_button,s.icon_button)
+    ui_icon(mut c,close,"close",tr(c.lang,"Close · Esc"),"",false)
+    c.library_view.buttons.push(LibraryHit {box:close,cmd:"close"})
+    let field = area(x,b.y+s.header,width,field_h)
+    ui_field(mut c,field,a.focused,false,true)
+    find_field(mut c,a,inset(field,s.gap),tr(c.lang,"Filter by person"))
+    let y = field.y+field.h+s.gap
+    for i in 0..6 {
+        let tab = area(x+width*i.to_i32()/6,y,width/6-s.tight,s.small_button)
+        ui_button(mut c,tab,tr(c.lang,RECENT_KINDS[i]),if a.finder.kind_filter == i {"tab_selected"} else {"tab"},false)
+        c.library_view.buttons.push(LibraryHit {box:tab,cmd:"kind",index:i})
+    }
+    y += s.small_button+s.gap
+    if count == 0 {
+        ui_text(mut c,area(x,y+row/2,width,row),if a.chat.recent.is_empty() {tr(c.lang,"No activity yet")} else {tr(c.lang,"No matching activity")},s.body,true,t.ink,true)
+        ui_text(mut c,area(x,y+row+row/4,width,row),tr(c.lang,"Only events seen while connected appear here."),s.small,false,t.dim,true)
+    }
+    let start = std.num.min(a.finder.first.to_u64(),a.finder.results.len()-count.to_u64())
+    for i in start..start+count.to_u64() {
+        recent_row(mut c,a,area(x,y,width,row),i)
+        y += row
+    }
+    let note = if width >= 480 {tr(c.lang,"This session   Tab  Filter   Enter  Person   Ctrl+Enter  Channel")} else {tr(c.lang,"This connection only    Tab  Filter")}
+    ui_text(mut c,area(x,b.y+h-foot,width,foot),note,s.small,false,t.dim,false)
+}

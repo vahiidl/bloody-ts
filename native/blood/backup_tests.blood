@@ -1,0 +1,71 @@
+namespace sonora
+test "backup restores folders, profiles and contacts without leaking keys or accepting foreign files" {
+    provide {std.os.Libc,std.sys.Host,Native,Vault,LocalDB,Unicode,std.Unsafe} {
+        let tmp = std.r#test.TempDir.new()?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let a = server_app()
+        assert EXPORT_BACKUP != BOOK_ADDRESS && IMPORT_BACKUP != BOOK_ADDRESS
+        let root = tmp.path()
+        let id = "a".repeat(32)
+        a.deck.profiles.push(ClientProfile {id:id.clone(),name:"Work"})
+        let contacts = "$root/profile-$id/contacts.json"
+        std.sys.Fs.make_dir_all("$root/profile-$id")?
+        let fixture = "fixture\n${std.enc.hex_str(std.crypto.sha256("fixture"))}\n"
+        assert write_backup("$root/identity",fixture)
+        assert write_backup("$root/profile-$id/identity",fixture)
+        assert write_backup(contacts,"[]")
+        let records:Vec<Saved> = [Saved {profile:id.clone(),address:"127.0.0.1:9987",name:"Guest",voice_set:"Home"}]
+        assert write_backup("$root/servers.json",std.json.encode(records))
+        let db = load_sql()
+        if db.handle != 0 {assert backup_days(db,root,"",.Some(7))? == 7}
+        let plain = backup_text(a,root,false)
+        assert !plain.contains("fixture") && plain.contains("Work") && plain.contains("Home")
+        assert !backup_valid(BackupFile {file:"../identity",profile:"",text:"[]"},true)
+        assert !backup_valid(BackupFile {file:"contacts.json",profile:"../escape",text:"[]"},true)
+        let secret = backup_text(a,root,true)
+        assert secret.contains("fixture") && !restore_backup(root,secret,false,false)
+        let password = "example passphrase"
+        let envelope = vault(secret,password,false)
+        assert !envelope.is_empty() && !envelope.contains("fixture")
+        assert vault(envelope,"wrong password",true).is_empty()
+        let protected_path = "$root/encrypted"
+        assert write_backup(protected_path,envelope)
+        open_backup(mut a,1)
+        a.home.identity.file = protected_path
+        inspect_backup(mut a)
+        assert a.home.identity.encrypted && !a.home.identity.keys
+        a.home.password.value = password.clone()
+        identity_action(mut a,INCLUDE_KEYS)
+        assert a.home.identity.keys && a.home.password.value == password
+        a.home.identity.file = "$root/plain"
+        assert write_backup(a.home.identity.file,plain)
+        inspect_backup(mut a)
+        identity_action(mut a,INCLUDE_KEYS)
+        assert !a.home.identity.encrypted && !a.home.identity.keys && a.home.password.value.is_empty()
+        identity_action(mut a,PROFILE_CANCEL)
+        assert a.guard.mode == "voice" && a.alerts.page == "backup"
+        let data = vault(envelope,password,true)
+        assert data == secret
+        std.sys.Fs.remove(contacts)?
+        if db.handle != 0 {assert backup_days(db,root,"",.Some(0))? == 0}
+        assert restore_backup(root,data,true,true)
+        if db.handle != 0 {assert backup_days(db,root,"",.None)? == 7}
+        assert std.sys.Fs.exists(contacts)?
+        assert !write_backup(contacts,"[]")
+    }
+}
+test "a selected WAV file is converted for preview and keeps its profile" {
+    provide {std.sys.Host,Chime,std.Unsafe} {
+        let tmp = std.r#test.TempDir.new()?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let a = server_app()
+        let pcm:Vec<u8> = [82,73,70,70,40,0,0,0,87,65,86,69,102,109,116,32,16,0,0,0,1,0,1,0,128,187,0,0,0,119,1,0,2,0,16,0,100,97,116,97,4,0,0,0,1,32,0,0]
+        std.sys.Fs.write("${tmp.path()}/Soft.wav",pcm)?
+        pack_folder(mut a,tmp.path())
+        assert tmp.path().starts_with("/")
+        assert a.alerts.prefs.clips.len() == 1
+        let sound = pack_pcm(a.alerts.prefs,Cue {volume:100,file:1})
+        assert sound.len() == 2 && sound[0] == 8193
+        assert snapshot_voice(a,"Home").clips == ["Soft.wav"]
+    }
+}

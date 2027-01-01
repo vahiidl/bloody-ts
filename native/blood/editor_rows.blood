@@ -1,0 +1,226 @@
+namespace sonora
+@derive(Copy) struct RowShape {
+    up: i32, down: i32, gap: i32,
+    origin: i32 = 0, ink: i32 = 0, extent: i32 = 0,
+    reserve: bool = false, composing: bool = false, legacy: bool = false
+}
+@derive(Copy) struct FieldRow {
+    shape: RowShape, top: i32, height: i32, baseline: i32, legacy: bool
+}
+priv fn row_face(font: Font) -> RowShape needs {Native} {
+    let ext = Vec.filled<i32>(12,0)
+    let _ = Native.extents(font.hb,mut ext.items.slice_mut(0,12))
+    RowShape {up:most(14,(ext[0]+63)/64),down:most(4,(63-ext[1])/64),gap:most(1,(ext[2]+63)/64)}
+}
+priv fn row_pair(b: Area,a: RowShape,z: RowShape) -> bool {
+    a.up+a.down+a.gap+z.up+z.down <= b.h-4-if a.reserve {1} else {0}
+}
+// Retain scalars only. Looking up the next line may evict this one.
+priv fn row_shape(mut c: Canvas,b: Area,value: str,part: TextLine,face: RowShape,cursor: u64,composing: bool) -> RowShape needs {Native,std.Unsafe} {
+    let text = value[part.start..part.end].clone()
+    let m = field_metrics(mut c,text)
+    if c.fields.runs.get_view(text) is .Some(run) {
+        return row_ink(b,run,face,cursor,part,composing)
+    }
+    row_ink(b,m.spill,face,cursor,part,composing)
+}
+priv fn row_ink(b: Area,run: view Run,face: RowShape,cursor: u64,part: TextLine,composing: bool) -> RowShape {
+    let width = b.w-28
+    let origin = run_origin(b.x+14,width,run)
+    // Only a single unbreakable grapheme can overrun the wrap width.
+    if run.width > width-2 && (cursor >= part.end) != run.rtl {origin -= run.width-width+2}
+    // Spend unused horizontal room on negative bearings and RTL overhang.
+    // Move the pen and the byte stops together, never the outer targets.
+    if run.width <= width-2 {
+        let bounds = ink_box(run)
+        let first = most(b.x+14,b.x+8-bounds.x)
+        let last = least(b.x+14+width-run.width,b.x+b.w-8-bounds.x-bounds.w)
+        if first <= last {origin = std.num.clamp(origin,first,last)}
+    }
+    let top = 0i32
+    let end = 0i32
+    for dot in run.dots {
+        if dot.alpha == 0 || origin+dot.x < b.x+8 || origin+dot.x >= b.x+b.w-8 {continue}
+        if end == top {top = dot.y; end = dot.y+1}
+        else {top = least(top,dot.y); end = most(end,dot.y+1)}
+    }
+    let up = most(face.up,0-top)
+    let down = most(face.down,end+if composing && !face.reserve {1} else {0})
+    let legacy = up+down+face.gap <= 20 && end <= (if composing {3} else {4}) && top >= -14
+    RowShape {up,down,gap:face.gap,origin,ink:top,extent:end-top,reserve:face.reserve,composing,legacy}
+}
+priv fn place_row(s: RowShape,top: i32,height: i32,legacy: bool,y: i32) -> FieldRow {
+    if legacy {
+        return FieldRow {shape:s,top:y-14,height:18,baseline:y,legacy}
+    }
+    let room = height-if s.composing || s.reserve {1} else {0}
+    let h = least(room,s.up+s.down)
+    let start = top+(room-h)/2
+    // Drop spare leading and shift before considering any compression.
+    let baseline = if s.extent > h {start+std.num.clamp((0-s.ink).to_i64()*h.to_i64()/s.extent.to_i64(),0i64,h.to_i64()).to_i32()}
+        else {std.num.clamp(start+least(s.up,h-1),start-s.ink,start+h-s.ink-s.extent)}
+    FieldRow {shape:s,top:start,height:h,baseline,legacy}
+}
+priv fn field_row(mut c: Canvas,b: Area,r: FieldRow,run: view Run,base: u64,pre:Preedit,anchor: u64,cursor: u64,legal: [u8],affinity: i32,active: bool) {
+    let at = pre.lo
+    let x = b.x+14
+    let width = b.w-28
+    let s = r.shape
+    let rule = r.top+r.height-if r.legacy {1} else {0}
+    if s.reserve && s.extent > r.height {
+        // Scale the byte edges with the same pivot as the ink. Keep the
+        // original run and line breaks intact, including uncached runs.
+        let pen = s.origin+if run.rtl {run.width} else {0i32}
+        let origin = std.num.clamp(pen,b.x+8,b.x+b.w-8)
+        let pivot = origin-s.origin
+        let edges = Run {rtl:run.rtl}
+        for cell in run.cells {
+            edges.cells.push(Cluster {start:cell.start,end:cell.end,
+                before:scaled_edge(cell.before-pivot,r.height,s.extent),
+                after:scaled_edge(cell.after-pivot,r.height,s.extent)})
+        }
+        let scaled = r
+        scaled.shape.origin = origin
+        row_edges(mut c,b,scaled,edges,base,at,anchor,cursor,legal,affinity,active)
+        fit_strip(mut c,Area {x:b.x+8,y:r.top,w:b.w-16,h:r.height},s,run,origin,true)
+        if s.composing {underline_preedit(mut c,edges,pre,base,origin,x,width,rule)}
+    } else {
+        row_edges(mut c,b,r,run,base,at,anchor,cursor,legal,affinity,active)
+        let clip = Area {x:b.x+8,y:r.top,w:b.w-16,h:r.height}
+        if s.extent > r.height {fit_row(mut c,clip,s,run)}
+        else {draw_run_in(mut c,s.origin,r.baseline,clip,c.theme.ink,run)}
+        if s.composing {underline_preedit(mut c,run,pre,base,s.origin,x,width,rule)}
+    }
+    if active {paint_caret(mut c)}
+    c.ranges = []
+}
+priv fn scaled_edge(x: i32,h: i32,source: i32) -> i32 {
+    let half = if x < 0 {0-source/2} else {source/2}
+    ((x.to_i64()*h.to_i64()+half.to_i64())/source.to_i64()).to_i32()
+}
+priv fn row_edges(mut c: Canvas,b: Area,r: FieldRow,run: view Run,base: u64,at: u64,anchor: u64,cursor: u64,legal: [u8],affinity: i32,active: bool) {
+    let x = b.x+14
+    let width = b.w-28
+    let s = r.shape
+    let edge = affinity
+    if s.composing {
+        for cell in run.cells {
+            if base+cell.end == cursor {edge = caret_column(s.origin+cell.after,x,width,run.rtl); break}
+        }
+    }
+    let caret = row_positions(mut c,run,base,x,r.baseline,width,std.num.min(at,anchor),std.num.max(at,anchor),cursor,legal,edge,s.origin,if r.legacy {-1} else {r.top},r.top+r.height,run.rtl)
+    for i in 0..c.ranges.len() {
+        let a = c.ranges[i]
+        c.ranges[i] = Area {x:a.x,y:r.top,w:a.w,h:r.height}
+        rect(mut c,a.x,r.top,a.w,r.height,c.theme.selection)
+    }
+    if active {
+        c.caret_x = caret
+        c.caret_y = r.top+if r.legacy {1} else {0}
+        c.caret_h = r.top+r.height-c.caret_y
+    }
+}
+
+// A row taller than the entire field. Composite in source order over the
+// solid field/selection columns, then integrate exact vertical coverage.
+// A fixed-height strip also bounds temporary storage for stacked marks.
+@derive(Copy) struct Column {weight: u64 = 0,red: u64 = 0,green: u64 = 0,blue: u64 = 0}
+priv fn fit_row(mut c: Canvas,b: Area,s: RowShape,run: view Run) {
+    fit_strip(mut c,b,s,run,b.x,false)
+}
+priv fn fit_strip(mut c: Canvas,b: Area,s: RowShape,run: view Run,pivot: i32,uniform: bool) {
+    cover(mut c,b)
+    c.glyphs += run.glyphs
+    c.missing += run.missing
+    let x = most(0,b.x)
+    let w = least(c.width,b.x+b.w)-x
+    if w <= 0 || b.y < 0 || b.y+b.h > c.height || b.h <= 0 {return}
+    let start = (b.y*c.width+screen_x(c,x,w)).to_u64()
+    let width = w.to_u64()
+    let height = b.h.to_u64()
+    let source = s.extent.to_u64()
+    // Distances are in 1/source pixel units. Anchor at the paragraph
+    // edge. Every input pixel contributes to at most two output columns.
+    let span = if uniform {height} else {source}
+    let offset = (pivot-x).to_u64()*(source-span)
+    let sums = Vec.filled<Column>(width,Column {})
+    let bg = Vec.filled<u32>(width,0)
+    let fg = Vec.filled<u32>(width,c.theme.ink)
+    for i in 0..width {
+        let px = (offset+i*span+span/2)/source
+        bg[i] = c.pixels[start+(if c.lang.rtl {width-1-px} else {px})]
+        for area in c.ranges {
+            if area.has(x+px.to_i32(),b.y) {fg[i] = c.theme.on_selection; break}
+        }
+    }
+    let strip = std.num.min(96u64,source)
+    let pixels = Vec.filled<u32>(strip*width,0)
+    let base = 0u64
+    while base < source {
+        let count = std.num.min(source-base,strip)
+        for j in 0..count {
+            for i in 0..width {pixels[j*width+i] = bg[i]}
+        }
+        for dot in run.dots {
+            let dx = s.origin+(if c.lang.rtl {run.width-1-dot.x} else {dot.x})-x
+            let dy = dot.y-s.ink
+            if dx < 0 || dx >= w || dy < base.to_i32() || dy >= (base+count).to_i32() {continue}
+            let i = (dy.to_u64()-base)*width+dx.to_u64()
+            let ink = if dot.rgb == 0xffffffff {fg[dx.to_u64()]} else {dot.rgb}
+            pixels[i] = blend(pixels[i],ink,dot.alpha)
+        }
+        for j in 0..count {
+            let lo = (base+j)*height
+            let hi = lo+height
+            while lo < hi {
+                let row = lo/source
+                let end = (row+1)*source
+                let weight = std.num.min(end,hi)-lo
+                let dst = start+row*c.width.to_u64()
+                for i in 0..width {
+                    let rgb = pixels[j*width+i].to_u64()
+                    if rgb == bg[i].to_u64() {continue}
+                    let left = offset+i*span
+                    let right = left+span
+                    while left < right {
+                        let k = left/source
+                        let until = std.num.min(right,(k+1)*source)
+                        let mass = (until-left)*weight
+                        sums[k].red += ((rgb >> 16)&255)*mass
+                        sums[k].green += ((rgb >> 8)&255)*mass
+                        sums[k].blue += (rgb&255)*mass
+                        sums[k].weight += mass
+                        left = until
+                    }
+                }
+                if lo+weight == end {
+                    let total = source*source
+                    for i in 0..width {
+                        let col = sums[i]
+                        if col.weight == 0 {continue}
+                        let rest = total-col.weight
+                        let rgb = c.pixels[dst+(if c.lang.rtl {width-1-i} else {i})].to_u64()
+                        let red = (col.red+((rgb >> 16)&255)*rest+total/2)/total
+                        let green = (col.green+((rgb >> 8)&255)*rest+total/2)/total
+                        let blue = (col.blue+(rgb&255)*rest+total/2)/total
+                        c.pixels[dst+(if c.lang.rtl {width-1-i} else {i})] = ((red << 16)|(green << 8)|blue).to_u32()
+                        sums[i] = Column {}
+                    }
+                }
+                lo += weight
+            }
+        }
+        base += count
+    }
+}
+
+priv fn field_hint(mut c: Canvas,band: Area,row: FieldRow,run: view Run,hint: str) needs {Native,std.Unsafe} {
+    let ink = ink_box(run)
+    if ink.w > band.w || ink.h > band.h {
+        fitted_label(mut c,band,band.y,band.y+band.h,hint,hint,c.theme.dim)
+    } else {
+        let y = std.num.clamp(row.baseline,band.y-ink.y,band.y+band.h-ink.y-ink.h)
+        let x = std.num.clamp(band.x,band.x-ink.x,band.x+band.w-ink.x-ink.w)
+        draw_run_in(mut c,x,y,band,c.theme.dim,run)
+    }
+}

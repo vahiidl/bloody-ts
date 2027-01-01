@@ -1,0 +1,201 @@
+namespace sonora
+test "history is opt in and manual saves survive a restart and turning retention off" {
+    provide {LocalDB,std.os.Libc,std.sys.Host,Native,std.Unsafe,Unicode} {
+        let tmp = std.r#test.TempDir.new()?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let a = find_fixture()?
+        a.start.store = "${tmp.path()}/bloody-ts/servers.json"
+        let _ = service_library(mut a)
+        assert a.library.days == 0 && !std.sys.Fs.exists(local_path(a))?
+        let e = Notice {event:"message",session:1,kind:"room",target:"1",uid:"Kai",author:"Kai",body:"[url=https://example.com]Guide[/url] ’CAFÉ",at:10}
+        assert receive(mut a.chat,mut a.d,e)?
+        retain_accepted(mut a,e)
+        assert a.library.writes.is_empty()
+        a.library.action = "enable"
+        let _ = service_library(mut a)
+        assert a.library.error.is_empty() && a.library.days == 30
+        assert receive(mut a.chat,mut a.d,e)?
+        retain_accepted(mut a,e)
+        assert a.library.writes.len() == 1 && a.library.writes[0].body.contains("https://example.com")
+        a.library.item = a.library.writes[0].clone()
+        a.library.action = "save"
+        let _ = service_library(mut a)
+        assert a.library.error.is_empty()
+        let b = find_fixture()?
+        b.start.store = a.start.store.clone()
+        open_library(mut b,"search")
+        let _ = service_library(mut b)
+        assert b.library.days == 30 && b.finder.messages.hits.len() == 1
+        assert b.finder.messages.locations[0].starred
+        assert b.finder.messages.hits[0].chat == "room/1"
+        b.finder.messages.group = "chat"
+        b.finder.messages.chat = "room/2"
+        b.finder.pending = true
+        let _ = service_library(mut b)
+        assert b.finder.messages.hits.is_empty()
+        b.finder.messages.chat = "room/1"
+        b.finder.messages.owner = "another server"
+        b.finder.pending = true
+        let _ = service_library(mut b)
+        assert b.finder.messages.hits.is_empty()
+        b.finder.messages.owner = b.chat.uid.clone()
+        b.finder.query = "’café"
+        b.finder.pending = true
+        let _ = service_library(mut b)
+        assert b.finder.messages.scanning
+        b.finder.messages.resume = 0
+        let _ = service_library(mut b)
+        assert b.finder.messages.hits.len() == 1
+        library_page(mut b,"privacy")
+        b.library.action = "off"
+        let _ = service_library(mut b)
+        assert b.library.days == 0 && b.library.saved == 1 && b.library.stored == 0
+        library_page(mut b,"saved")
+        let _ = service_library(mut b)
+        assert b.finder.messages.hits.len() == 1
+        library_page(mut b,"privacy")
+        b.library.action = "delete"
+        let _ = service_library(mut b)
+        assert b.library.saved == 0 && b.library.stored == 0
+    }
+}
+test "message storage pages by row id and bounds work even on an absent term" {
+    provide {LocalDB,std.os.Libc,std.sys.Host,Native,std.Unsafe,Unicode} {
+        let tmp = std.r#test.TempDir.new()?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let a = find_fixture()?
+        a.start.store = "${tmp.path()}/bloody-ts/servers.json"
+        a.library.action = "enable"
+        let _ = service_library(mut a)
+        for i in 0..172 {
+            a.library.writes.push(Kept {owner:a.chat.uid.clone(),sender:"Kai",chat:"room/1",body:"Record $i"})
+        }
+        open_library(mut a,"search")
+        let _ = service_library(mut a)
+        assert a.library.error.is_empty() && a.finder.messages.hits.len() == 50 && a.finder.messages.more
+        assert a.finder.messages.hits[49].body == "Record 122"
+        a.finder.shown = a.finder.revision
+        library_command(mut a,"older",0)
+        let _ = service_library(mut a)
+        assert a.finder.messages.hits[0].body == "Record 121"
+        a.finder.shown = a.finder.revision
+        library_command(mut a,"newer",0)
+        let _ = service_library(mut a)
+        assert a.finder.messages.hits[0].body == "Record 171"
+        a.finder.query = "' OR 1 = 1"
+        a.finder.pending = true
+        let _ = service_library(mut a)
+        a.finder.messages.resume = 0
+        let _ = service_library(mut a)
+        assert a.finder.messages.scanning && a.finder.messages.hits.is_empty()
+        let _ = service_library(mut a)
+        assert !a.finder.messages.scanning && a.finder.messages.hits.is_empty()
+    }
+}
+test "continuous activity cannot postpone expiry and unsafe directories are refused" {
+    provide {LocalDB,std.os.Libc,std.sys.Host,Native,std.Unsafe,Unicode} {
+        let tmp = std.r#test.TempDir.new()?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let a = find_fixture()?
+        a.start.store = "${tmp.path()}/bloody-ts/servers.json"
+        a.library.action = "enable"
+        library_store(mut a,10000,false)?
+        a.library.action = ""
+        a.library.writes.push(Kept {owner:a.chat.uid.clone(),sender:"Kai",chat:"room/1",body:"First"})
+        library_store(mut a,10100,false)?
+        assert a.library.last_purge == 10000
+        a.library.writes.clear()
+        a.finder.messages.page = "privacy"
+        library_store(mut a,10101+30*86400,true)?
+        assert a.library.stored == 0
+        let path = "${tmp.path()}/broken"
+        std.sys.Fs.write(path,std.bytes.of_str("file"))?
+        assert !private_store("$path/local.sqlite3")
+        std.sys.Fs.write(local_path(a),std.bytes.of_str("broken"))?
+        let _ = service_library(mut a)
+        assert !a.library.error.is_empty()
+    }
+}
+test "history never stores pending sends and switching Find views preserves the draft" {
+    provide {Unicode,Native} {
+        let a = find_fixture()?
+        let scope = chat_scope(a.chat)
+        save_edit(mut a.chat,scope,"draft")
+        open_library(mut a,"search")
+        let _ = bind_editor(mut a)
+        replace_text(mut a,"long search term")
+        library_page(mut a,"saved")
+        let _ = bind_editor(mut a)
+        replace_text(mut a,"a")
+        assert a.finder.query == "a"
+        find_close(mut a)
+        assert (a.chat.drafts.get(scope) ?? "") == "draft"
+        send_chat(mut a.chat,10,false)
+        assert kept_post(a.chat.posts[0]) is .None
+        let e = Notice {event:"sent",session:1,id:a.chat.pending.id,at:1}
+        assert receive(mut a.chat,mut a.d,e)?
+        a.library.days = 30
+        retain_accepted(mut a,e)
+        assert a.library.writes.len() == 1 && a.library.writes[0].body == "draft"
+        assert conversation_id(a.chat,"direct/1/one/two") == "direct/one/two"
+    }
+}
+test "search excerpts keep Unicode boundaries and retention reductions require confirmation" {
+    provide {Unicode,Native} {
+        let e = hit_excerpt("Kai shared a link to Café","café")
+        assert e.text[e.start..e.end] == "Café"
+        let a = find_fixture()?
+        open_library(mut a,"privacy")
+        a.finder.pending = false
+        a.finder.roster = a.chat.roster
+        a.finder.shown = a.finder.revision
+        a.library.days = 90
+        library_command(mut a,"days",0)
+        assert a.finder.messages.confirm == "days" && a.library.action.is_empty()
+        library_command(mut a,"confirm",0)
+        assert a.library.action.is_empty()
+        a.finder.shown = a.finder.revision
+        library_command(mut a,"cancel",0)
+        assert a.library.action.is_empty() && a.library.days == 90 && a.finder.messages.confirm.is_empty()
+    }
+}
+test "message shortcut respects existing bindings and disappears on reassignment" {
+    let a = server_app()
+    assert command_key(a,102,64) == "SearchMessages"
+    a.keys.changes.push(Assignment {action:"Keys",chord:Chord {code:102,mods:2}})
+    assert command_key(a,102,64) == "Keys"
+    assert binding(a,15).mods == 3
+    a.keys.changes.push(Assignment {action:"SearchMessages",chord:Chord {code:105,mods:4}})
+    assert command_key(a,105,256) == "SearchMessages"
+}
+test "privacy is a settings page and remains available without SQLite" {
+    provide {LocalDB,std.os.Libc,Native,std.sys.Host,std.Unsafe,Unicode} {
+        let a = find_fixture()?
+        voice_open(mut a)
+        let tab = settings_tab(a,PAGE_PRIVACY)
+        assert settings_navigation(mut a,tab.x+1,tab.y+1)
+        assert a.finder.messages.page == "privacy"
+        a.library.unavailable = true
+        let _ = service_library(mut a)
+        assert a.library.error.contains("History unavailable")
+        let back = settings_tab(a,PAGE_VOICE)
+        assert settings_navigation(mut a,back.x+1,back.y+1)
+        assert a.guard.mode == "voice" && a.alerts.page.is_empty()
+    }
+}
+
+test "typing batches automatic history until idle but never defers actions" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        assert bind_editor(mut a)
+        a.library.session = a.chat.session
+        a.library.days = 30
+        a.library.typing_until = 900000000
+        assert library_wait(a,200000000) == -1
+        a.library.writes.push(Kept {body:"incoming"})
+        assert batch_history(a,200000000) && library_wait(a,200000000) == 700
+        assert !batch_history(a,900000000) && library_wait(a,900000000) == 0
+        a.library.action = "off"
+        assert !batch_history(a,200000000)
+    }
+}

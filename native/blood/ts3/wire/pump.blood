@@ -1,0 +1,222 @@
+namespace wire
+
+priv fn ack(mut r: Core, kind: u8, id: u16, bootstrap: bool) -> Option<std.bytes.Bytes> needs { Native,std.os.Libc } {
+    let payload = std.bytes.Bytes.new()
+    payload.push_u16_be(id)
+    let k = kind.to_u64()
+    let p = seal(r.keys.iv,r.tx[k],r.cid,kind,payload,bootstrap)?
+    r.tx[k] += 1
+    if !transmit(r.fd,p) { return .None }
+    if r.watch.due != 0 {r.watch.sent += p.len()}
+    .Some(move p)
+}
+priv fn control(mut r: Core, kind: u8, id: u16) -> bool needs { std.os.Libc } {
+    let k = kind.to_u64()
+    let p = bytes(r.keys.mac)
+    p.push_u16_be(pid(r.tx[k]))
+    r.tx[k] += 1
+    p.push_u16_be(r.cid)
+    p.push_byte(kind | 128)
+    if kind == 5 { p.push_u16_be(id) }
+    if !transmit(r.fd,p) {return false}
+    if r.watch.due != 0 {r.watch.sent += p.len()}
+    true
+}
+
+// A replayed ACK must never complete an outstanding command after ID wrap.
+priv fn remember(mut r: Core, n: u64) -> bool {
+    if n > r.high_ack {
+        let distance = n-r.high_ack
+        r.ack_seen = if distance >= 64 { 0 } else { r.ack_seen << distance }
+        r.high_ack = n
+    }
+    let age = r.high_ack-n
+    if age >= 64 { return false }
+    let bit = 1u64 << age
+    if (r.ack_seen & bit) != 0 { return false }
+    r.ack_seen = r.ack_seen | bit
+    true
+}
+priv fn acknowledged(mut r: Core, d: [u8], now: u64) -> bool needs { Native } {
+    if d.len() != 13 { return true }
+    // Once logged in, servers acknowledge commands in clear under the shared
+    // MAC, as they do for pings. It only stops a retry, never grants access.
+    if d[10] == 0x86 && r.step == .Active {
+        if std.bytes.common_prefix_len(d,r.keys.mac) == 8 { settle(mut r,short(d,11),now) }
+        return true
+    }
+    if d[10] != 6 { return true }
+    let seq = sequence(r.high_ack+1,short(d,8)) ?? { return true }
+    // 3.13.9 acknowledges clientek before switching to negotiated keys.
+    // This public frame grants no application privileges.
+    if r.step == .Confirm && seq == 0 {
+        if unseal(r.keys.iv,0,d,true) is .Some(public_ack) {
+            if short(public_ack,0) == 1 {
+                r.pending.clear()
+                r.step = .Login
+                r.status = .AwaitingClientInit
+            }
+            return true
+        }
+    }
+    let data = unseal(r.keys.iv,seq,d,false) ?? { return true }
+    if !remember(mut r,seq) { return true }
+    settle(mut r,short(data,0),now)
+    true
+}
+priv fn settle(mut r: Core, target: u64, now: u64) {
+    for i in 0..r.pending.len() {
+        if pid(r.pending[i].seq).to_u64() != target { continue }
+        let _ = r.pending.swap_remove(i) ?? { return }
+        if r.step == .Confirm {
+            // Newer servers acknowledge clientek with the negotiated keys.
+            // The login itself has not been sent yet.
+            r.step = .Login
+            r.status = .AwaitingClientInit
+        } else if r.step == .Login {
+            r.step = .Active
+            r.status = .Secure
+            r.ping = now
+        }
+        r.last = now
+        return
+    }
+}
+priv fn dispatch(mut r: Core, d: [u8], now: u64) -> bool needs { Native,std.os.Libc,std.sys.Clock } {
+    if d.len() < 11 || d.len() > 500 { return true }
+    let flags = d[10]
+    let kind = flags & 15
+    if flags == 0x88 || flags == 0xa8 { return init_step(mut r,d,now) }
+    if r.step == .Cookie || r.step == .Puzzle { return true }
+    let boot = r.step == .License
+    if !boot && kind == 2 && replay_license(mut r.license_ack,r.fd,d) { return true }
+    if !boot && kind == 6 { return acknowledged(mut r,d,now) }
+    let raw = short(d,8)
+    if r.step == .Active && kind < 2 { incoming(mut r,d); return true }
+    if r.step == .Active && (flags == 0x84 || flags == 0x85) {
+        if std.bytes.common_prefix_len(d,r.keys.mac) != 8 { return true }
+        // TS3 3.13.7 sends a two-byte trailer on server pings.
+        // Both forms identify the ping by its header packet ID.
+        if kind == 4 && (d.len() == 11 || d.len() == 13) { return control(mut r,5,raw.to_u16()) }
+        if kind == 5 && d.len() == 13 && r.tx[4] > 1 && short(d,11) == pid(r.tx[4]-1).to_u64() {
+            if now > r.ping && r.sample < r.ping {
+                r.latency_ns = now-r.ping
+                r.sample = now
+            }
+            r.last = now
+        }
+        return true
+    }
+    if (kind != 2 && kind != 3) || (flags & 0x80) != 0 { return true }
+    if (boot && kind != 2) || r.step == .Confirm || (r.step == .Login && r.offset == 0) { return true }
+    let expected = if kind == 2 { r.command.expected } else { r.low.expected }
+    let seq = sequence(expected,raw) ?? { return true }
+    if seq >= expected+WINDOW || seq+WINDOW < expected { return true }
+    let plain = unseal(r.keys.iv,seq,d,boot) ?? { return true }
+    let piece = Piece { seq,flags,payload:plain }
+    let cap = if boot { 8192u64 } else { LIMIT }
+    if kind == 2 {
+        if !ordered(mut r.command,move piece,mut r.inbox,now,cap) { return false }
+    } else {
+        if !ordered(mut r.low,move piece,mut r.inbox,now,cap) { return false }
+    }
+    if !boot && seq == expected {
+        r.last = now
+        if r.step == .Login {
+            r.step = .Active
+            r.status = .Secure
+            r.ping = now
+        }
+    }
+    let reply = ack(mut r,kind+4,raw.to_u16(),boot) ?? { return false }
+    if boot {
+        remember_license(mut r.license_ack,seq,d,reply,now)
+        if !r.inbox.is_empty() { return confirm(mut r,now) }
+    }
+    true
+}
+
+priv fn flush(mut r: Core, now: u64) -> bool needs { Native,std.os.Libc } {
+    if r.outbox.is_empty() { return true }
+    if r.offset == r.outbox[0].len() && r.pending.is_empty() {
+        erase(mut r.outbox[0])
+        let _ = r.outbox.try_remove(0)
+        r.offset = 0
+        if r.outbox.is_empty() { return true }
+    }
+    let size = r.outbox[0].len()
+    while r.offset < size && r.pending.len() < WINDOW {
+        let seq = r.tx[2]
+        for p in r.pending { if seq >= p.seq+WINDOW { return true } }
+        let end = if size-r.offset > 487 { r.offset+487 } else { size }
+        let split = size > 487 && (r.offset == 0 || end == size)
+        let flags = if split { 0x32u8 } else { 0x22u8 }
+        let data = r.outbox[0].view_range(r.offset,end)
+        let p = seal(r.keys.iv,seq,r.cid,flags,data,false) ?? { return false }
+        if !track(mut r,seq,move p,now) { return false }
+        r.tx[2] += 1
+        r.offset = end
+    }
+    true
+}
+
+priv fn timeout(step: Step) -> str {
+    match step {
+        .Cookie => "Init1 cookie timeout",
+        .Puzzle => "Init1 challenge timeout",
+        .License => "Server identity exchange timeout",
+        .Confirm => "Encrypted clientek acknowledgment timeout",
+        .Login => "Encrypted login confirmation timeout",
+        .Active => "Connection timeout"
+    }
+}
+priv fn expired(since: u64, now: u64) -> bool { since != 0 && now-since >= 30*SECOND }
+priv fn stalled(s: Stream, now: u64) -> bool {
+    (!s.queue.is_empty() && now-s.gap_since >= 30*SECOND) ||
+    (s.fragments != 0 && now-s.fragment_since >= 30*SECOND)
+}
+priv fn poll(mut r: Core, now: u64) -> str needs { Native,std.os.Libc,std.sys.Clock } {
+    expire_license(mut r.license_ack,now)
+    if (r.step != .Active && now-r.started >= 15*SECOND) ||
+       expired(r.last,now) || stalled(r.command,now) || stalled(r.low,now) { return timeout(r.step) }
+    let buf = [0u8;501]
+    for _ in 0..64 {
+        // Large servers send a long burst at login. Leave the rest in the
+        // socket until the session has taken these commands.
+        if r.inbox.len() >= BACKLOG { break }
+        let n = read_datagram(r.fd,mut buf)
+        if n == -1 { break }
+        if n < 0 { return "UDP receive failed" }
+        if r.watch.due != 0 {r.watch.received += n.to_u64()}
+        if !dispatch(mut r,buf[..n.to_u64()],now) {
+            if r.step == .License {
+                return if r.pin == CHANGED { "Server authentication failed: identity changed" } else { "Server authentication failed" }
+            }
+            if r.step == .Puzzle { return "Invalid or unsupported Init1 challenge" }
+            return "Invalid or overflowing command stream"
+        }
+    }
+    for i in 0..r.pending.len() {
+        if now-r.pending[i].first >= 30*SECOND { return "Packet acknowledgment timeout" }
+        if now >= r.pending[i].due {
+            if !transmit(r.fd,r.pending[i].packet) { return "UDP retransmission failed" }
+            if r.watch.due != 0 {r.watch.sent += r.pending[i].packet.len()}
+            if r.pending[i].delay < 4*SECOND { r.pending[i].delay *= 2 }
+            r.pending[i].due = now+r.pending[i].delay
+        }
+    }
+    if r.step == .Login && !flush(mut r,now) { return "Login transmission failed" }
+    if r.step == .Active {
+        if now-r.ping >= 2*SECOND {
+            if !control(mut r,4,0) { return "UDP ping failed" }
+            r.ping = now
+        }
+        if !flush(mut r,now) { return "Command transmission failed" }
+    }
+    ""
+}
+pub fn tick(mut c: Connection) needs { Native,std.sys.Net,std.os.Libc,std.sys.Clock } {
+    if c.core.fd < 0 { return }
+    let reason = poll(mut c.core,std.sys.Clock.now())
+    if !reason.is_empty() { finish(mut c.core,.Failed,reason) }
+}

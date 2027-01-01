@@ -1,0 +1,129 @@
+namespace ts3helper
+
+// RFC 1035 section 4.1 (wire names and compression), RFC 2782 (SRV).
+// The resolver supplies a single bounded answer. Nothing here changes
+// the address saved by the user or the expected TeamSpeak server pin.
+priv struct Service {
+    priority: u64, weight: u64, port: u64, host: str
+}
+priv struct Name { value: str, next: u64 }
+
+priv fn service_name(place: Place) -> str {
+    if place.explicit || place.host.contains(":") {return ""}
+    let host = std.text.ascii_lower_str(place.host)
+    if host.ends_with(".") {host = host[0..host.len()-1].clone()}
+    if host == "localhost" || host.ends_with(".localhost") || host.len() > 243 {return ""}
+    let letter = false
+    for c in host.chars() {
+        if c >= 97 && c <= 122 {letter = true}
+        else if c != 45 && c != 46 && (c < 48 || c > 57) {return ""}
+    }
+    if !letter {return ""}
+    "_ts3._udp.$host"
+}
+
+priv fn word(data: [u8],i: u64) -> u64 {
+    data[i].to_u64()*256+data[i+1].to_u64()
+}
+
+priv fn dns_name(data: [u8],start: u64) -> Option<Name> {
+    let i = start
+    let end = 0u64
+    let name = ""
+    // Limit expansion work even on hostile chains of backward pointers.
+    for _ in 0..144 {
+        if i >= data.len() {return .None}
+        let n = data[i].to_u64()
+        if n == 0 {return .Some(Name {value:std.text.ascii_lower_str(name),next:if end == 0 {i+1} else {end}})}
+        if n >= 192 {
+            if i+2 > data.len() {return .None}
+            let at = word(data,i)-49152
+            if at < 12 || at >= i {return .None}
+            if end == 0 {end = i+2}
+            i = at
+            continue
+        }
+        if n > 63 || i+1+n > data.len() {return .None}
+        i += 1
+        for c in data[i..i+n] {
+            if !(c >= 65 && c <= 90) && !(c >= 97 && c <= 122) && !(c >= 48 && c <= 57) && c != 45 && c != 95 {return .None}
+        }
+        if !name.is_empty() {name.push(".")}
+        name.push(std.bytes.to_str(data[i..i+n]) ?? {return .None})
+        if name.len() > 253 {return .None}
+        i += n
+    }
+    .None
+}
+
+priv fn srv_records(data: [u8],question: str) -> Option<Vec<Service>> {
+    if data.len() < 12 || (data[2] & 0xfa) != 128 || (data[3] & 15) != 0 || word(data,4) != 1 {return .None}
+    let q = dns_name(data,12) ?? {return .None}
+    let i = q.next
+    if q.value != question || i+4 > data.len() || word(data,i) != 33 || word(data,i+2) != 1 {return .None}
+    i += 4
+    let owner = q.value.clone()
+    let records: Vec<Service> = []
+    for _ in 0..word(data,6) {
+        let rr = dns_name(data,i) ?? {return .None}
+        i = rr.next
+        if i+10 > data.len() {return .None}
+        let kind = word(data,i)
+        let relevant = rr.value == owner && word(data,i+2) == 1
+        let end = i+10+word(data,i+8)
+        if end > data.len() {return .None}
+        i += 10
+        if relevant && kind == 5 && records.is_empty() {
+            let alias = dns_name(data,i) ?? {return .None}
+            if alias.next != end || alias.value.is_empty() {return .None}
+            owner = alias.value.clone()
+        } else if relevant && kind == 33 {
+            if end-i < 7 {return .None}
+            let name = dns_name(data,i+6) ?? {return .None}
+            if name.next != end {return .None}
+            let port = word(data,i+4)
+            if name.value.is_empty() || port != 0 {
+                records.push(Service {priority:word(data,i),weight:word(data,i+2),port,host:name.value.clone()})
+            }
+        }
+        i = end
+    }
+    .Some(move records)
+}
+
+priv fn route(records: Vec<Service>,ticket: u64) -> u64 {
+    let best = 65535u64
+    for r in records {if r.priority < best {best = r.priority}}
+    let total = 0u64
+    let count = 0u64
+    for r in records {
+        if r.priority == best {total += r.weight; count += 1}
+    }
+    let draw = ticket % (if total == 0 {count} else {total})
+    for i in 0..records.len() {
+        if records[i].priority != best {continue}
+        let weight = if total == 0 {1u64} else {records[i].weight}
+        if draw < weight {return i}
+        draw -= weight
+    }
+    0
+}
+
+priv fn endpoint(place: Place) -> Option<Place> needs {Resolver,std.Unsafe,std.os.Libc} {
+    let query = service_name(place)
+    let records = discover(query)
+    if records.is_empty() {
+        if !query.is_empty() && tsdns(query[10..].clone()) is .Some(target) {return .Some(target)}
+        let ip = numeric(place.host) ?? {return .None}
+        return .Some(Place {host:ip,port:place.port})
+    }
+    // A single root target explicitly disables the service. Otherwise try
+    // addresses in priority order, weighted within a priority group.
+    while !records.is_empty() {
+        let i = route(records,route_ticket())
+        let r = records.try_remove(i) ?? {return .None}
+        if r.host.is_empty() {return .None}
+        if numeric("${r.host}.") is .Some(ip) {return .Some(Place {host:ip,port:r.port})}
+    }
+    .None
+}

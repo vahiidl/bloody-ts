@@ -1,0 +1,134 @@
+namespace sonora
+struct Image {
+    pixels: Vec<u8>, w: u64, h: u64,
+    thumb: Vec<u32> = [], thumb_width: u64 = 0, paper: u32 = 0
+}
+priv fn assets(mut c: Canvas,root: str) -> bool needs { Native,std.sys.Fs } {
+    let names = ["icons","logo","Sasha","Maya","Kian","Otis"]
+    for name in names {
+        let bytes = std.sys.Fs.read_regular_bounded("$root.$name.png",1048576) ?? { return false }
+        defer hold(bytes)
+        let info = Vec.filled<u64>(13,0)
+        info[1] = 1
+        if Native.begin_png(mut info.items.slice_mut(0,13),bytes) == 0 { return false }
+        let w = info[1] >> 32
+        let h = info[2] & 0xffffffff
+        if w == 0 || w > 20*ICONS.len() || h == 0 || h > 240 { Native.free_png(mut info.items.slice_mut(0,13)); return false }
+        info[2] = h | (3u64 << 32)
+        let n = w*h*4
+        let pixels = Vec.filled<u8>(n,0)
+        let ok = Native.finish_png(mut info.items.slice_mut(0,13),0,mut pixels.items.slice_mut(0,n),0,0)
+        Native.free_png(mut info.items.slice_mut(0,13))
+        if ok == 0 { return false }
+        c.images.insert(name.clone(),Image {pixels,w,h})
+    }
+    true
+}
+priv fn image(mut c: Canvas,name: str,x: i32,y: i32,w: u64,h: u64) {
+    cover(mut c,area(x,y,w.to_i32(),h.to_i32()))
+    if x < 0 || x.to_u64()+w > c.width.to_u64() { return }
+    let .Some(img) = c.images.get_view(name) else { return }
+    for j in 0..h {
+        // A picture in a scrolled panel can start above or end below the window.
+        let at_y = y+j.to_i32()
+        if at_y < 0 || at_y >= c.height || !paint_y(c,at_y) {continue}
+        let row = j*img.h/h*img.w
+        for i in 0..w {
+            let at = (row+i*img.w/w)*4
+            let rgb = img.pixels[at].to_u32()*65536+img.pixels[at+1].to_u32()*256+img.pixels[at+2].to_u32()
+            let dst = at_y.to_u64()*c.width.to_u64()+screen_x(c,x,w.to_i32()).to_u64()+i
+            c.pixels[dst] = blend(c.pixels[dst],rgb,img.pixels[at+3].to_u32())
+        }
+    }
+}
+// Curved edges share the same clipping as solid spans.
+priv fn edge_pixel(mut c: Canvas,x: i32,y: i32,color: u32,alpha: u32) {
+    if alpha == 0 || !paint_y(c,y) || x < 0 || y < 0 || x >= c.width || y >= c.height {return}
+    let at = (y*c.width+screen_x(c,x,1)).to_u64()
+    c.pixels[at] = blend(c.pixels[at],color,alpha)
+}
+priv fn rounded(mut c: Canvas,x: i32,y: i32,w: i32,h: i32,r: i32,color: u32) {
+    rounded_border(mut c,x,y,w,h,r,color,w)
+}
+// An opaque inset will replace the entire centre of a dialog. Keep
+// both complete caps for the exact intermediate colour at curved edges.
+priv fn rounded_border(mut c: Canvas,x: i32,y: i32,w: i32,h: i32,r: i32,color: u32,border: i32) {
+    cover(mut c,area(x,y,w,h))
+    if h <= 0 || w <= 0 {return}
+    // Keep circles, switch tracks and other fully rounded marks intact.
+    let cap = least(w,h)/2
+    let corner = c.appearance.corners
+    let radius = if corner >= 0 && r < cap {least(corner,most(0,r))} else {most(0,least(r,cap))}
+    if border >= cap {
+        rect(mut c,x,y+radius,w,h-2*radius,color)
+    } else {
+        // A square-corner theme removes the curved caps. Keep a hollow
+        // centre for outlined icons as well as for panels.
+        if radius < border {
+            rect(mut c,x,y+radius,w,border-radius,color)
+            rect(mut c,x,y+h-border,w,border-radius,color)
+        }
+        let edge = most(border,radius)
+        rect(mut c,x,y+edge,border,h-2*edge,color)
+        rect(mut c,x+w-border,y+edge,border,h-2*edge,color)
+    }
+    if radius > 0 && radius == cap {
+        round_caps(mut c,x,y,w,h,radius,color)
+        return
+    }
+    for j in 0..radius.to_u64() {
+        let dy = (radius-j.to_i32()).to_f64()-0.5
+        let span = std.f64.sqrt((radius*radius).to_f64()-dy*dy)
+        let inset = radius-span.to_i32()
+        let alpha = ((span-span.to_i32().to_f64())*256.0).to_u32()
+        for row in [y+j.to_i32(),y+h-1-j.to_i32()] {
+            rect(mut c,x+inset,row,w-2*inset,1,color)
+            edge_pixel(mut c,x+inset-1,row,color,alpha)
+            edge_pixel(mut c,x+w-inset,row,color,alpha)
+        }
+    }
+}
+priv fn avatar(mut c: Canvas,name: str,x: i32,y: i32,speaking: bool) needs { Native,std.Unsafe } {
+    if speaking {
+        rounded(mut c,x-3,y-3,42,42,21,c.theme.accent)
+        rounded(mut c,x-1,y-1,38,38,19,c.theme.canvas)
+    }
+    if name != "icons" && name != "logo" && name != "dusk" && c.images.contains(name) { image(mut c,name,x,y,36,36) }
+    else {
+        rounded(mut c,x,y,36,36,18,c.theme.chosen)
+        label(mut c,x+10,y+23,24,initials(name),c.theme.accent,true)
+    }
+}
+
+priv fn hold(_bytes: std.bytes.Bytes) {}
+
+// Pixel centres are half units from an edge. At the poles of a circle
+// several pixels share its last scanline, so blend the full annulus.
+// Walk the inner radius once per quadrant and mirror the four corners.
+priv fn round_caps(mut c:Canvas,x:i32,y:i32,w:i32,h:i32,r:i32,ink:u32) {
+    let outer = (2*r+1)*(2*r+1)
+    let inner = outer-8*r
+    let run = 0i32
+    for j in 0i32..r {
+        let dy = 2*(r-j)-1
+        let yy = dy*dy
+        while run < r && (2*run+1)*(2*run+1)+yy <= inner {run += 1}
+        let left = x+r
+        let right = x+w-r
+        let y0 = y+j
+        let y1 = y+h-1-j
+        let span = right-left+2*run
+        rect(mut c,left-run,y0,span,1,ink)
+        rect(mut c,left-run,y1,span,1,ink)
+        for k in run..r {
+            let dx = 2*k+1
+            let d = outer-yy-dx*dx
+            if d <= 0 {break}
+            let alpha = (d*32/r).to_u32()
+            edge_pixel(mut c,left-1-k,y0,ink,alpha)
+            edge_pixel(mut c,right+k,y0,ink,alpha)
+            edge_pixel(mut c,left-1-k,y1,ink,alpha)
+            edge_pixel(mut c,right+k,y1,ink,alpha)
+        }
+    }
+}

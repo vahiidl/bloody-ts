@@ -1,0 +1,240 @@
+namespace sonora
+
+test "Manage opens on the free side, or shields a stationary pointer on narrow screens" {
+    provide {Unicode,Native} {
+        for width in [400i32,800,1280] {
+            let a = tools_fixture()?
+            let uid = a.home.tools.uid.clone()
+            close_tools(mut a)
+            a.width = width
+            a.height = 760
+            inspect_person(mut a,uid)
+            panel_menu(mut a,if width == 1280 {90} else {490},150)
+            let i = for j in 0..a.guard.menu.options.len() {
+                if a.guard.menu.options[j].action == "manage" {break j.to_i32()}
+            } else {-1i32}
+            assert i >= 0
+            let parent = menu_box(a)
+            let row = command_row(a,i)
+            let x = row.x+10
+            let y = row.y+row.h/2
+            manage_menu(mut a,i)
+            let child = menu_box(a)
+            assert parent_box(a) == parent && shielded(a,x,y)
+            if width == 1280 {assert child.x >= parent.x+parent.w}
+            if width == 800 {assert child.x+child.w <= parent.x}
+            if width == 400 {assert !beside_parent(a)}
+            let danger = command_row(a,a.guard.menu.options.len().to_i32()-1)
+            assert shielded(a,danger.x+1,danger.y+1)
+            menu_click(mut a,danger.x+1,danger.y+1)
+            assert a.guard.mode == "menu" && a.home.page.is_empty() && a.chat.outbound.is_empty()
+            menu_click(mut a,x,y)
+            assert a.guard.mode == "menu" && a.home.page.is_empty() && a.chat.outbound.is_empty()
+        }
+    }
+}
+
+test "closing a poke restores the person panel only for the same membership" {
+    provide {Unicode,Native} {
+        for stale in [false,true] {
+            let a = tools_fixture()?
+            a.width = 800
+            let uid = a.home.tools.uid.clone()
+            close_tools(mut a)
+            inspect_person(mut a,uid)
+            a.guard.focus = 2
+            a.panel_offset = 46
+            panel_menu(mut a,510,190)
+            menu_accept(mut a,1,1)
+            assert a.home.tools.kind == "poke"
+            if stale {
+                let index = a.d.people.get("1/$uid")?
+                a.d.entries[index].ticket += 1
+            }
+            server_key(mut a,"Escape",false,2)
+            if stale {assert a.guard.mode.is_empty()}
+            else {assert a.guard.mode == "person" && a.person == uid && a.panel_offset == 46 && a.guard.focus == 2}
+        }
+    }
+}
+
+test "Server details waits for the outgoing slot and the first measured ping" {
+    provide {Unicode} {
+        let a = tools_fixture()?
+        close_tools(mut a)
+        a.guard.mode = "menu"
+        a.guard.menu = ContextMenu {about:true,session:a.chat.session,address:a.chat.address.clone(),ping_due:1}
+        a.chat.outbound = "busy"
+        query_ping(mut a,1)
+        assert a.chat.outbound == "busy"
+        a.chat.outbound = ""
+        query_ping(mut a,1000000001)
+        assert a.chat.outbound.contains("latency")
+        let bytes = std.bytes.Bytes.new()
+        let reply = std.json.encode(Notice {event:"latency",session:a.chat.session,id:1570000})
+        reply.push("\n")
+        assert receive_batch(mut bytes,mut a,std.bytes.of_str(reply))?
+        assert a.guard.menu.latency == 1570000
+        a.chat.session += 1
+        a.chat.outbound = ""
+        query_ping(mut a,2000000001)
+        assert a.chat.outbound.is_empty() && a.guard.menu.ping_due == 0
+    }
+}
+
+test "Settings centers its column and paged lists scroll independently of focus" {
+    provide {Unicode,Native,std.Unsafe} {
+        let a = tools_fixture()?
+        close_tools(mut a)
+        for compact in [false,true] {
+            a.compact = compact
+            for width in [800i32,1280,2560] {
+                a.width = width
+                assert settings_x(a) == side_width(a)+(a.width-side_width(a)-sizes(a).frame-key_box(a).w)/2 && key_box(a).w+2*sizes(a).pad <= sizes(a).voice_max
+            }
+            a.width = 800;a.height = 760
+            keys_open(mut a)
+            let n = key_capacity(a)
+            keys_key(mut a,"PageDown",false)
+            assert a.keys.first == least(n-1,key_count()-n) && a.guard.focus == a.keys.first
+            keys_key(mut a,"PageUp",false)
+            assert a.keys.first == 0 && a.guard.focus == 0
+            process_event(mut a,[0x403u64,0,1,0xbf800000u64<<32,0,0])
+            assert key_offset(a) == 16 && a.guard.focus == 0 && !a.keys.picking
+            resume_editing(mut a)
+            find_open(mut a)
+            a.finder.results = Vec.filled<u64>(30,0)
+            find_scroll(mut a,2)
+            assert a.finder.selected == 0 && find_layout(a).start == 2
+            find_key(mut a,"PageDown",false,false,1)
+            assert find_layout(a).start == 1+find_layout(a).count.to_u64()
+            find_close(mut a)
+        }
+    }
+}
+
+test "person options match across locations and Manage needs an available command" {
+    provide {Unicode} {
+        let a = tools_fixture()?
+        let uid = a.home.tools.uid.clone()
+        close_tools(mut a)
+        let i = a.d.people.get("1/$uid")?
+        let m = ContextMenu {}
+        let panel = ContextMenu {panel:true}
+        person_commands(mut m,a,a.d.entries[i])
+        person_commands(mut panel,a,a.d.entries[i])
+        assert panel.options.len() == m.options.len()
+        for j in 0..m.options.len() {assert m.options[j].action == panel.options[j].action}
+        assert m.options[2].action == "volume"
+        for k in ["move","kick_channel","kick_server","ban","server_groups"] {let _ = a.chat.denied.insert("$k/$uid")}
+        let group = ContextMenu {kind:"person",uid:uid.clone()}
+        management_commands(mut group,a)
+        assert group.options.len() == 1 && group.options[0].slot == ADMIN_ROLES
+        let _ = a.chat.denied.insert("channel_groups/$uid")
+        let empty = ContextMenu {kind:"person",uid:uid.clone()}
+        offer_management(mut empty,a)
+        assert empty.options.is_empty()
+    }
+}
+test "server settings is hidden only after a matching refusal or no editable fields" {
+    provide {Unicode} {
+        let a = tools_fixture()?
+        let m = ContextMenu {kind:"server"}
+        management_commands(mut m,a)
+        assert (for item in m.options {if item.slot == POLICY_SETTINGS {break true}} else {false})
+        a.chat.pending = Outgoing {kind:"action",target:"settings",session:1,id:7}
+        a.chat.admin = AdminView {kind:"settings",id:7}
+        assert !admin_receipt(mut a.chat,Notice {event:"admin",kind:"settings",session:1,id:9})
+        assert !a.chat.denied.contains("settings")
+        assert admin_receipt(mut a.chat,Notice {event:"admin",kind:"settings",session:1,id:7})
+        let child = ContextMenu {kind:"server"}
+        management_commands(mut child,a)
+        for item in child.options {assert item.slot != POLICY_SETTINGS}
+        assert (for item in child.options {if item.slot == POLICY_RULES {break true}} else {false})
+    }
+}
+
+test "wide header spans to the edge independent of chat width and panel choice" {
+    provide {Unicode} {
+        let a = tools_fixture()?
+        close_tools(mut a)
+        for compact in [false,true] {
+            a.width = 2560
+            a.compact = compact
+            let s = sizes(a)
+            let p = plan(a)
+            assert show_channel(a) && p.chat.x+p.chat.w == a.width-s.details-s.margin-s.frame
+            assert p.compose.x == p.side+s.margin && p.compose.w == p.chat.w
+            assert p.submit.x+p.submit.w == p.compose.x+p.compose.w-s.gap
+            assert person_toggle(a,p).x+(s.icon_button+s.large_icon)/2 == a.width-s.details-s.margin-s.frame
+            dismiss_channel(mut a)
+            assert a.save_size && saved_interface(a).hide_panel
+            let closed = plan(a)
+            assert closed.chat.w == p.chat.w+s.details && closed.compose.w == closed.chat.w
+            assert person_toggle(a,closed).x+(s.icon_button+s.large_icon)/2 == a.width-s.margin
+            assert voice_close(a).x+s.icon_button == a.width-edge_pad(s)
+            inspect_channel(mut a,"1")
+            assert !saved_interface(a).hide_panel
+            let theme = appearance_control(a,7)
+            let density = appearance_control(a,1)
+            assert theme.x+theme.w == density.x+density.w
+        }
+    }
+}
+test "settings dock can disconnect without dropping drafts" {
+    provide {Unicode} {
+        let a = tools_fixture()?
+        close_tools(mut a)
+        let key = chat_scope(a.chat)
+        let prior = a.chat.drafts.get(key) ?? ""
+        settings_open(mut a)
+        let b = link_area(a)
+        assert settings_navigation(mut a,b.x+1,b.y+1)
+        assert a.guard.mode.is_empty() && a.chat.pending.kind == "disconnect"
+        assert (a.chat.drafts.get(key) ?? "") == prior
+    }
+}
+
+test "Home pages guard manual identity edits and work when Saved came from chat" {
+    provide {Unicode,Native} {
+        let a = tools_fixture()?
+        close_tools(mut a)
+        let before = chat_scope(a.chat)
+        open_library(mut a,"saved")
+        assert a.guard.mode == "find" && !at_start(a)
+        let b = area(82,106,140,24)
+        a.home.hits = [HomeHit {slot:IDENTITY,box:b}]
+        a.shown_start = StartControls {valid:true,server:true,relay:true,enabled:true,session:a.chat.session}
+        library_click(mut a,b.x+2,b.y+2)
+        assert a.home.page == "identity"
+        a.home.identity.manual = true
+        a.home.identity.file = "/an/example"
+        a.unsaved = true
+        a.shown_start.valid = true
+        activate_server(mut a,IDENTITY,0)
+        assert a.home.identity.file == "/an/example"
+        activate_server(mut a,RAIL,0)
+        assert a.discard && a.home.page == "identity" && chat_scope(a.chat) == before
+        a.discard = false
+        let mic = voice_button(a,0)
+        a.audio.want_mic = true
+        chat_click(mut a,mic.x+1,mic.y+1,false,0)
+        assert !a.audio.want_mic && a.home.identity.file == "/an/example"
+    }
+}
+
+test "wide composer focus stroke matches both complete rounded fills" {
+    for compact in [false,true] {
+        let s = density(compact)
+        for h in [s.composer,s.composer+5*s.line] {
+            let b = area(3,2,1850,h)
+            let c = Canvas {width:1860,height:160,theme:roles(Palette {light:compact}),pixels:Vec.filled<u32>(1860*160,0x776655)}
+            fill(mut c,b,s.card_radius,c.theme.accent)
+            fill(mut c,inset(b,s.hair),s.card_radius-s.hair,c.theme.field_fill)
+            let old = std.mem.take(mut c.pixels)
+            c.pixels = Vec.filled<u32>(1860*160,0x776655)
+            focused_composer(mut c,b,s)
+            assert c.pixels == old
+        }
+    }
+}

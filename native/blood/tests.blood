@@ -1,0 +1,40 @@
+namespace sonora
+test "directory, scopes, filters and Unicode match the offline reference" {
+    provide { Unicode } {
+        let d = load(r#"[{"id":1,"name":"Night Shift","rooms":[{"id":2,"name":"Studio","people":[{"name":"Reza","uid":"r","talking":true}]},{"id":1,"name":"✧ Design lab ✧"},{"id":3,"name":"کتابخانه","people":[{"name":"پریسا","uid":"p"}]},{"id":4,"parent":90,"name":"Hidden"}]}]"#)?
+        assert page(d,"#desgin",0).total == 1
+        assert page(d,"@پريسا",0).total == 1
+        assert page(d,"@پریشا",0).total == 1
+        assert page(d,"#کتاب‌خانه",0).total == 1
+        assert page(d,"in:studio",0).total == 1
+        assert page(d,"is:talking",0).total == 1
+        assert page(d,"is:empty",0).total == 1
+        assert page(d,"@ is:empty",0).total == 0
+        assert page(d,"hidden",0).total == 0
+        assert page(d,"",1).rows.is_empty()
+    }
+}
+test "malformed trees and duplicate identities are refused" {
+    provide { Unicode } {
+        let bad = ["[]","{",r#"[{"id":1,"name":"S","rooms":[{"id":1,"parent":1,"name":"X"}]}]"#,
+            r#"[{"id":1,"name":"S","rooms":[{"id":1,"name":"R","people":[{"name":"A","uid":"x"},{"name":"B","uid":"x"}]}]}]"#,
+            r#"[{"id":1,"name":"S","rooms":[{"id":1,"name":"A","id":2}]}]"#]
+        for s in bad { let result = try load(s); assert result.is_err() }
+    }
+}
+test "search, selection, tree ordering, back and forward" {
+    provide { Unicode } {
+        let d = load(r#"[{"id":1,"name":"S","rooms":[{"id":2,"parent":1,"name":"Child"},{"id":1,"name":"Root"}]}]"#)?
+        let a = App {d}
+        assert anchor(a.d) == 1
+        dispatch(mut a,"Ctrl+K","")
+        dispatch(mut a,"","Root")
+        assert state(a).total == 2
+        dispatch(mut a,"Return","")
+        assert state(a).room == "1/1"
+        dispatch(mut a,"Alt+Left","")
+        assert state(a).room == "1/2"
+        dispatch(mut a,"Alt+Right","")
+        assert state(a).room == "1/1"
+    }
+}

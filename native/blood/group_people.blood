@@ -1,0 +1,160 @@
+namespace sonora
+
+// Each selection is scoped to the current connection. A ticket identifies
+// this visit, even if the same person disconnects and rejoins in between.
+struct ChosenPeer {uid: str, ticket: u64, name: str}
+struct PeopleSet {peers: Vec<ChosenPeer> = [], anchor: str = ""}
+struct GroupRun {
+    summary:str = "Done · {done} of {total}", denied:str = "permission denied", digits:str = "en",
+    people: Vec<ChosenPeer> = [], next: u64 = 0, request: u64 = 0,
+    kind: str = "", body: str = "", room: MoveTarget = MoveTarget {}, failures: Vec<str> = []
+}
+priv fn selected_peer(group: PeopleSet,e: Entry) -> bool {
+    for p in group.peers {if p.ticket == e.ticket && p.uid == e.row.uid {return true}}
+    false
+}
+priv fn pick_peer(mut group: PeopleSet,e: Entry,me: str,toggle: bool) {
+    if e.ticket == 0 || e.row.uid.is_empty() || e.row.uid == me {return}
+    for i in 0..group.peers.len() {
+        if group.peers[i].uid == e.row.uid {
+            if group.peers[i].ticket == e.ticket && !toggle {return}
+            let _ = group.peers.try_remove(i)
+            if toggle {return}
+            break
+        }
+    }
+    group.peers.push(ChosenPeer {uid:e.row.uid.clone(),ticket:e.ticket,name:e.row.name.clone()})
+}
+priv fn select_people(mut a: App,index: u64,mods: u16) -> bool {
+    let ctrl = (mods & 192) != 0
+    let range = (mods & 3) != 0
+    if !ctrl && !range {clear_people(mut a.chat);return false}
+    let group = std.mem.replace(mut a.chat.chosen,PeopleSet {})
+    let target: view Entry = a.d.entries[a.d.roster_rows[index]]
+    let anchor = index
+    if range && !group.anchor.is_empty() {
+        for j in 0..live_rows(a) {
+            if a.d.entries[a.d.roster_rows[j]].row.uid == group.anchor {anchor = j;break}
+        }
+        if !ctrl {group.peers.clear()}
+    } else {group.anchor = target.row.uid.clone()}
+    for j in std.num.min(index,anchor)..std.num.max(index,anchor)+1 {
+        pick_peer(mut group,a.d.entries[a.d.roster_rows[j]],a.chat.uid,!range)
+    }
+    let count = group.peers.len()
+    a.chat.chosen = move group
+    a.chat.status = if count == 0 {""} else {"$count selected · Right-click for actions"}
+    true
+}
+priv fn clear_people(mut h: Chat) {
+    if h.chosen.peers.is_empty() {return}
+    h.chosen = PeopleSet {}
+    if h.status.ends_with("selected · Right-click for actions") {h.status = ""}
+}
+priv fn people_menu(mut m: ContextMenu,count: u64,l:Language) {
+    m.title = phrase(l,"{count} selected",["count",number_text(l,count)])
+    offer(mut m,"group_note","Message selected…","person")
+    offer(mut m,"group_move","Move selected…","room")
+    offer(mut m,"group_kick","Kick from server…","alert")
+    m.options[m.options.len()-1].danger = true
+    offer(mut m,"group_clear","Clear selection","close")
+}
+priv fn people_open(mut a: App,action: str) {
+    if action == "group_clear" {clear_people(mut a.chat);return}
+    open_tools(mut a,"server","")
+    if a.home.page != "tools" {return}
+    let kind = if action == "group_note" {"group_message"} else if action == "group_move" {"move"} else {"kick_server"}
+    a.home.tools.kind = kind.clone()
+    a.home.tools.members = a.chat.chosen.peers.clone()
+    if kind == "move" {
+        for e in a.d.entries {
+            if !e.row.uid.is_empty() {continue}
+            a.home.tools.options.push(MoveTarget {id:e.rid,name:e.row.name.clone(),scope:scope_key(a.chat,"room","${e.rid}")})
+        }
+        focus_slot(mut a,DESTINATION)
+    } else {focus_slot(mut a,SLOT_NAME)}
+}
+priv fn group_dialog(mut c: Canvas,mut f: Flow,a: App,t: ServerTools) needs {Native,std.Unsafe} {
+    let move_people = t.kind == "move"
+    let note = t.kind == "group_message"
+    let verb = if move_people {tr(c.lang,"Move")} else if note {tr(c.lang,"Message")} else {tr(c.lang,"Kick")}
+    let count = t.members.len()
+    let key = if move_people {"Move selection ({count})"} else if note {"Message selection ({count})"} else {"Kick selection ({count})"}
+    tile(mut f,"title",phrase(c.lang,key,["count",number_text(c.lang,count)]),NO_SLOT,most(f.line,sizes(a).heading))
+    let names: Vec<str> = []
+    for p in t.members {
+        names.push(if needs_code(a.d.known_names,p.name) {actor(1,p.uid,p.name)} else {p.name.clone()})
+    }
+    home_copy(mut c,mut f,std.text.join(names,", "),"copy")
+    if move_people && t.destination.id == 0 {
+        home_copy(mut c,mut f,tr(c.lang,"Choose a channel"),"section")
+        for i in 0..t.options.len() {home_button(mut f,DESTINATION+i,t.options[i].name,"neutral")}
+        home_button(mut f,BACK_HOME,tr(c.lang,"Cancel"),"neutral")
+        return
+    }
+    let detail = if move_people {phrase(c.lang,"Destination · {name}",["name",t.destination.name.clone()])} else if note {tr(c.lang,"Each person receives a private message.")} else {tr(c.lang,"Remove these people from this server?")}
+    home_copy(mut c,mut f,detail,"section")
+    home_field(mut f,if note {tr(c.lang,"Message")} else {tr(c.lang,"Reason (optional)")},"",SLOT_NAME)
+    home_copy(mut c,mut f,a.editor.error,"error")
+    home_copy(mut c,mut f,a.home.error,"error")
+    action_buttons(mut f,if note {tr(c.lang,"Send")} else {verb.clone()},!move_people && !note)
+}
+priv fn submit_people(mut a: App,time: u64) {
+    if !a.chat.group.people.is_empty() {a.home.error = "Wait for the previous selection to finish.";return}
+    let t: view ServerTools = a.home.tools
+    if t.kind == "group_message" && t.value.trim().is_empty() {a.home.error = "Enter a message.";return}
+    if t.kind != "group_message" && t.value.len() > 80 {a.home.error = "Shorten the reason to 80 bytes.";return}
+    if !t.value.is_empty() && !valid(t.value) {a.home.error = "Enter valid text.";return}
+    a.chat.group = GroupRun {summary:tr(a.lang,"Done · {done} of {total}"),denied:tr(a.lang,"Permission denied"),digits:a.lang.code.clone(),people:t.members.clone(),kind:t.kind.clone(),body:t.value.clone(),room:t.destination.clone()}
+    clear_people(mut a.chat)
+    close_tools(mut a)
+    group_next(mut a,time)
+}
+priv fn group_result(mut h: Chat,error: str) {
+    let i = h.group.next
+    let p: view ChosenPeer = h.group.people[i]
+    if !error.is_empty() {
+        let why = if error.contains("did not grant permission") {h.group.denied.clone()} else {error.clone()}
+        h.group.failures.push("${p.name} · $why")
+    } else if h.group.kind == "group_message" {
+        let scope = scope_key(h,"direct",p.uid)
+        let entry = Post {sender:h.uid.clone(),nickname:h.name.clone(),audience:p.name.clone(),scope,author:h.name.clone(),body:h.group.body.clone(),at:h.wall,request:h.group.request,own:true,state:"Server accepted"}
+        post(mut h,entry)
+    }
+    h.group.next += 1
+    h.group.request = 0
+    let count = h.group.people.len()
+    if h.group.next < count {return}
+    let n = h.group.failures.len()
+    let done = count-n
+    let l = Language {code:h.group.digits.clone()}
+    let summary = interpolate(h.group.summary,["done",number_text(l,done),"total",number_text(l,count)])
+    if n > 0 {summary.push(" · ");summary.push(std.text.join(h.group.failures," · "))}
+    h.status = summary.clone()
+    h.confirmation = summary
+    h.confirm_until = 0
+    h.confirm_error = n > 0
+    h.group = GroupRun {}
+}
+priv fn group_next(mut a: App,time: u64) {
+    if !a.chat.connected || !a.chat.pending.kind.is_empty() || !a.chat.outbound.is_empty() {return}
+    while !a.chat.group.people.is_empty() && a.chat.group.request == 0 {
+        let peer = a.chat.group.people[a.chat.group.next].clone()
+        let i = a.d.people.get("1/${peer.uid}") ?? a.d.entries.len()
+        if i >= a.d.entries.len() || a.d.entries[i].ticket != peer.ticket || a.d.entries[i].row.name != peer.name {
+            group_result(mut a.chat,tr(a.lang,"Selection changed. Choose the target again."))
+            continue
+        }
+        let d = a.chat.group.room.clone()
+        if a.chat.group.kind == "move" && (d.id == 0 || d.scope != scope_key(a.chat,"room","${d.id}") || (a.chat.live.get(d.scope) ?? "") != d.name) {
+            group_result(mut a.chat,tr(a.lang,"Channel unavailable"))
+            continue
+        }
+        if !reserve_request(mut a.chat) {group_result(mut a.chat,tr(a.lang,"Request limit reached."));continue}
+        let q = ServerAction {session:a.chat.session,id:a.chat.sequence,kind:a.chat.group.kind.clone(),target:peer.uid.clone(),ticket:peer.ticket,room:d.id,body:a.chat.group.body.clone()}
+        a.chat.group.request = q.id
+        a.chat.pending = Outgoing {kind:"action",target:q.kind.clone(),id:q.id,session:q.session,deadline:time+patience(a.chat,false)}
+        a.chat.outbound = std.json.encode(q)
+        a.chat.status = phrase(a.lang,"Working · {done} of {total}",["done",number_text(a.lang,a.chat.group.next+1),"total",number_text(a.lang,a.chat.group.people.len())])
+    }
+}

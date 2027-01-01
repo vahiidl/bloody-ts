@@ -1,0 +1,139 @@
+namespace ts3session
+
+priv const PIN: str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+priv const ME: str = "AAAAAAAAAAAAAAAAAAAAAAAAAAA="
+priv const THEM: str = "BBBBBBBBBBBBBBBBBBBBBBBBBBA="
+priv const OPEN: str = r#"{"op":"connect","session":1,"name":"A | B","address":"localhost"}"#
+priv const ENTER: str = "notifycliententerview clid=42 ctid=4 client_nickname=A\\s\\p\\sB client_unique_identifier=AAAAAAAAAAAAAAAAAAAAAAAAAAA="
+priv const OTHER: str = "notifycliententerview clid=9 ctid=4 client_nickname=B client_unique_identifier=BBBBBBBBBBBBBBBBBBBBBBBBBBA="
+priv const ROOMS: str = "channellist cid=4 channel_name=Main|cid=7 channel_name=Up\\sstairs"
+priv const INIT: str = "initserver aclid=42 virtualserver_name=Sample\\sServer"
+priv const SEND: str = r#"{"op":"send","session":1,"id":18,"kind":"room","target":"4","body":"Hi /|\\ 😺\n."}"#
+priv const JOIN: str = r#"{"op":"join","session":1,"id":20,"room":7}"#
+priv const POST: str = "notifytextmessage invokerid=9 invokername=B invokeruid=BBBBBBBBBBBBBBBBBBBBBBBBBBA= msg=Hello\\s\\p\\n"
+priv const OK: str = "error id=0 msg=ok return_code=18"
+
+priv fn next_event(mut s: Session) -> str {
+    let .Some(event) = take_event(mut s) else { return "missing event" }
+    event
+}
+priv fn transmit(mut s: Session, g: u64) -> str {
+    let .Some(bytes) = take_command(mut s) else { return "missing command" }
+    if !submitted(mut s,g) { return "stale command" }
+    bytes.to_str() ?? "invalid command"
+}
+priv fn identity() -> Identity { Identity {pin:PIN,uid:ME,key_offset:31} }
+
+priv fn online(mut s: Session, g: u64) {
+    synthetic(mut s,g)
+    receive(mut s,g,INIT,100)
+    let .Some(id) = client_id(s) else { assert false; return }
+    assert id == 42 && !ready(s)
+    receive(mut s,g,OTHER,100)
+    receive(mut s,g,ROOMS,100)
+    receive(mut s,g,"channellistfinished",100)
+    assert !ready(s) && take_event(mut s) is .None
+    receive(mut s,g,ENTER,100)
+    assert ready(s)
+    let welcome = next_event(mut s)
+    assert welcome.contains("\"event\":\"connected\"") && welcome.contains("\"joined\":4")
+    assert welcome.contains("\"self\":\"$PIN:$ME\"") && welcome.contains("\"uid\":\"$PIN:$THEM\"")
+    assert welcome.contains("\"server\":\"Sample Server\"") && welcome.contains("Up stairs")
+}
+
+test "helper to TS3 command to helper integration for room direct and server text" {
+    let s = new()
+    online(mut s,1)
+    assert helper(mut s,SEND)
+    assert transmit(mut s,1) == "sendtextmessage targetmode=2 msg=Hi\\s\\/\\p\\\\\\s😺\\n. return_code=18"
+    receive(mut s,1,"error id=0 msg=ok",100)
+    receive(mut s,1,"error id=0 msg=ok return_code=17",100)
+    receive(mut s,1,"notifytextmessage invokerid=42 targetmode=2 msg=echo",100)
+    assert take_event(mut s) is .None
+    receive(mut s,1,OK,101)
+    assert next_event(mut s) == r#"{"event":"sent","session":1,"id":18,"at":101}"#
+    receive(mut s,1,OK,102)
+    assert take_event(mut s) is .None
+    let direct = r#"{"op":"send","session":1,"id":19,"kind":"direct","target":"PEER","body":"a b"}"#
+    assert helper(mut s,direct.replace("PEER","$PIN:$THEM"))
+    assert transmit(mut s,1) == "sendtextmessage targetmode=1 target=9 msg=a\\sb return_code=19"
+    receive(mut s,1,"error id=2568 msg=denied failed_permid=14 return_code=19",102)
+    let failure = next_event(mut s)
+    assert failure.contains("\"id\":19") && failure.contains("permission") && failure.contains("2568")
+    assert helper(mut s,r#"{"op":"send","session":1,"id":21,"kind":"server","target":"","body":"all"}"#)
+    assert transmit(mut s,1) == "sendtextmessage targetmode=3 msg=all return_code=21"
+    receive(mut s,1,"error id=0 return_code=21",103)
+    assert next_event(mut s).contains("\"event\":\"sent\"")
+    for mode in ["targetmode=1 target=42","targetmode=2","targetmode=3"] {
+        receive(mut s,1,"$POST $mode",104)
+        let m = std.json.decode<Message>(next_event(mut s))?
+        assert m.event == "message" && m.author == "B" && m.uid == "$PIN:$THEM"
+        assert m.at == 104 && m.body == "Hello |\n" && m.session == 1
+        if mode == "targetmode=2" { assert m.kind == "room" && m.target == "4" }
+        else if mode == "targetmode=3" { assert m.kind == "server" && m.target == "" }
+        else { assert m.kind == "direct" && m.target == m.uid }
+    }
+}
+
+test "join waits for correlated acceptance and self move in either order" {
+    for ack_first in [true,false] {
+        let s = new()
+        online(mut s,1)
+        assert helper(mut s,JOIN)
+        assert transmit(mut s,1) == "clientmove clid=42 cid=7 return_code=20"
+        let ack = "error id=0 return_code=20"
+        let moved = "notifyclientmoved clid=42 ctid=7"
+        receive(mut s,1,if ack_first { ack.clone() } else { moved.clone() },100)
+        assert take_event(mut s) is .None
+        receive(mut s,1,if ack_first { moved } else { ack },100)
+        let event = std.json.decode<Joined>(next_event(mut s))?
+        assert event.id == 20 && event.joined == 7 && event.rooms[1].people[0].uid == "$PIN:$ME"
+        assert helper(mut s,SEND)
+        assert next_event(mut s).contains("Invalid message target")
+    }
+}
+
+test "public login presents the published version signature" {
+    let s = new()
+    assert helper(mut s,OPEN)
+    assert awaiting_clientinit(mut s,1,identity()) == .Queued
+    assert !ready(s) && take_command(mut s) is .None
+    let .Some(bytes) = take_clientinit(mut s,1) else { assert false; return }
+    let init = std.bytes.to_str(bytes) ?? { assert false; return }
+    assert init.contains("client_version=3.?.?\\s[Build:\\s5680278000] client_platform=Linux")
+    assert init.contains("client_version_sign=Hjd+N58Gv3ENhoKmGYy2bNRBsNNgm5kpiaQWxOj5HN2DXttG6REjymSwJtpJ8muC2gSwRuZi0R+8Laan5ts5CQ==")
+    assert take_event(mut s) is .None
+}
+
+test "a missing credential refuses before any command" {
+    let s = new()
+    assert helper(mut s,OPEN)
+    assert prepare_login(mut s,1,identity(),.None) == .MissingVersionSignature
+    assert next_event(mut s).contains("version signature")
+    assert !ready(s) && take_command(mut s) is .None && take_clientinit(mut s,1) is .None
+    assert !submitted(mut s,1) && !secure(mut s,1)
+}
+
+test "invalid identity fails before a command or connected event" {
+    let s = new()
+    assert helper(mut s,OPEN)
+    let bad = identity()
+    bad.pin = "bad"
+    assert awaiting_clientinit(mut s,1,bad) == .InvalidIdentity
+    assert next_event(mut s).contains("Invalid server or client identity")
+    assert !ready(s) && take_command(mut s) is .None && take_clientinit(mut s,1) is .None
+}
+
+test "bootstrap tolerates reordered notifications and rejects conflicting identity" {
+    let s = new()
+    synthetic(mut s,1)
+    for cmd in [ENTER,ROOMS,"channellistfinished"] { receive(mut s,1,cmd,0) }
+    assert !ready(s) && client_id(s) is .None
+    receive(mut s,1,INIT,0)
+    assert ready(s) && next_event(mut s).contains("connected")
+    receive(mut s,1,"initserver aclid=43 virtualserver_name=X",0)
+    assert generation(s) == 0 && next_event(mut s).contains("disconnected")
+    synthetic(mut s,2)
+    for cmd in [INIT,ROOMS,ENTER.replace(ME,THEM),"channellistfinished"] { receive(mut s,2,cmd,0) }
+    assert !ready(s) && next_event(mut s).contains("disconnected")
+}

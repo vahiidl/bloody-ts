@@ -1,0 +1,22 @@
+namespace ts3
+
+// Only in the disposable test workspace. Every path returns a connection
+// without a socket. Port 9990 is a sentinel for tests that forbid open.
+priv fn fixture_connection(port: u16, pin: str) -> wire.Connection needs { Helper } {
+    if port == 9990 {
+        let _ = Helper.event("{\"event\":\"unexpected_open\",\"session\":7}")
+        return wire.memory_connection(.Failed,pin)
+    }
+    if port == 9989 || port == 9991 || port == 9992 {
+        let body = "z".repeat(139700)
+        for i in 0..15 {
+            let frame = "{\"event\":\"fixture\",\"session\":7,\"n\":$i,\"body\":\"$body\"}"
+            if !Helper.event(frame) { return wire.memory_connection(.Failed,pin) }
+        }
+        if port == 9991 { let _ = Helper.event("{\"event\":\"fixture\"}") }
+        if port == 9992 { return wire.memory_connection(.Handshaking,pin) }
+    }
+    if port == 9988 { return wire.memory_connection(.Handshaking,pin) }
+    // A socket-free server cannot answer, so end the way a lost link does.
+    wire.memory_connection(.Failed,pin)
+}

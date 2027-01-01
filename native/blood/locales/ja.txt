@@ -1,0 +1,2091 @@
+# English source, tab, translation. Keep every {placeholder}.
+@name	日本語
+    Search	    検索
+  ·  TS3 default	  ·  TS3の既定
+ · Cancelling…	 · キャンセル中…
+ · Checking…	 · 確認中…
+ · Connecting	 · 接続中
+ · Listening	 · 聞いています
+ · Mic here	 · マイクはここ
+ · Not listening	 · 聞いていません
+ · Offline	 · オフライン
+ · Queued	 · 待機中
+ · Server muted	 · サーバーをミュート中
+ · Text kept	 · テキストを保持
++ Add sound	+ サウンドを追加
++10 min · {time}	+10分 · {time}
+1 day	1日
+1 for yes, 0 for no	1ではい、0でいいえ
+1 hour	1時間
+1 hour later	1時間後
+1 min	1分
+10 min	10分
+10 min later	10分後
+15 minutes	15分
+18:00 has passed. Choose another time.	18:00を過ぎています。別の時刻を選んでください。
+3 to 30 characters	3～30文字
+3D sound	3Dサウンド
+8 hours	8時間
+8 KiB limit	上限8 KiB
+# Unread badge for more than 99 messages
+99+	99+
+<1 min	1分未満
+<1 ms	<1 ms
+A privilege key can grant a group on this server. Most keys work once.	権限キーを使うと、このサーバーのグループに入れてもらえます。ほとんどのキーは1回だけ使えます。
+A server address is required	サーバーアドレスが必要です
+A time alone sets the next occurrence.	時刻だけを入力すると、次にその時刻になるときに設定されます。
+A transfer is in progress.	転送中です。
+About	情報
+Absolute path	絶対パス
+Accent	アクセントカラー
+Accepted later	あとで受理
+Access	アクセス
+Across the entire server	サーバー全体
+Action accepted.	操作が受理されました。
+Action not confirmed.	操作を確認できませんでした。
+Action refused.	操作が拒否されました。
+Action unavailable	この操作は使えません
+Active	有効
+Add	追加
+Add bookmark	ブックマークを追加
+Add contact or note	連絡先またはメモを追加
+Add emoji	絵文字を追加
+Add friend	フレンドに追加
+Add list	リストを追加
+Add people from their menu on a server.	サーバーで相手のメニューから追加できます。
+Add server	サーバーを追加
+Add sound	サウンドを追加
+Add WAV…	WAVを追加…
+Add words	単語を追加
+Add {name} to {title}?	{name}を{title}に追加しますか？
+Adjust speech volume automatically.	話し声の音量を自動で調整します。
+After	以降
+Alert output unavailable.	通知の出力先を使えません。
+Alert settings full. Reset another channel first.	通知設定がいっぱいです。先に別のチャンネルをリセットしてください。
+alerts quiet keywords desktop channel do not disturb	通知 お知らせ 静かに キーワード デスクトップ チャンネル 取り込み中
+All	すべて
+All channels	すべてのチャンネル
+All except blocked	ブロック中の人以外
+All off	すべてオフ
+all servers	すべてのサーバー
+All shortcuts	すべてのショートカット
+All {number} messages	メッセージ{number}件すべて
+All {total} {ascii_lower_str}	{ascii_lower_str}をすべて表示（{total}）
+Allow	許可
+Allow in desktop dialog…	デスクトップのダイアログで許可…
+Allow request…	リクエストを許可…
+Allow to talk…	発言を許可…
+Allow whispers	ささやきを許可
+Allow {name} to talk in {name2}.	{name}に{name2}での発言を許可します。
+Already in Hyprland settings	すでにHyprlandの設定にあります
+Already in Transfers. Resume or remove it there.	すでに「転送」にあります。そこで再開または削除してください。
+Also on	ほかのサーバー
+Always show pictures	画像を常に表示
+An invitation includes the password. Share it only with your guests.	招待にはパスワードが含まれます。招待する相手だけに共有してください。
+Answer last whisper	最後のささやきに返信
+App	アプリ
+Appearance	外観
+Applause	拍手
+April	4月
+as {name}	{name}として
+Ask a moderator for permission to talk in {name}.	{name}で話す許可をモデレーターに頼んでください。
+Ask first. Others can see you record.	先に許可を取りましょう。録音中であることはほかの人にも表示されます。
+Ask to talk	発言をリクエスト
+Ask to talk?	発言をリクエストしますか？
+Assign	割り当て
+Assign a key to Talk in your desktop shortcut settings.	デスクトップのショートカット設定で「話す」にキーを割り当ててください。
+Assign {title} to {name} in {name2}?	{name2}で{name}に{title}を割り当てますか？
+At least 10 characters	10文字以上
+At the top	一番上
+Attempt {number} · {reason}	{number}回目 · {reason}
+Audio error · F4	オーディオエラー · F4
+Audio unavailable	オーディオを使えません
+August	8月
+Automatic	自動
+Automatic ({device})	自動（{device}）
+# Presence status
+Away	離席中
+Away message	離席メッセージ
+B	B
+# Return to previous view
+Back	戻る
+Back to chat	チャットに戻る
+Back to files	ファイルに戻る
+Back to Inbox	受信箱に戻る
+Back to reply	返信に戻る
+Back to results	結果に戻る
+Back to review	確認に戻る
+Back to servers	サーバーに戻る
+Back to Sounds	サウンドに戻る
+Back to speakers  ‹	話している人に戻る  ‹
+Background noise	背景ノイズ
+Backup	バックアップ
+Backup file	バックアップファイル
+Backup password	バックアップのパスワード
+Backup saved.	バックアップを保存しました。
+Backups include bookmarks, folders, settings, profiles and contacts. Messages, saved passwords and media files stay on this computer.	バックアップには、ブックマーク、フォルダー、設定、プロファイル、連絡先が含まれます。メッセージ、保存したパスワード、メディアファイルはこのパソコンに残ります。
+Balance voices before per-person volume.	個別の音量を適用する前に、全員の声の大きさをそろえます。
+Ban	BAN
+Ban accepted.	BANが受理されました。
+Ban lifted.	BANを解除しました。
+Ban until removed	解除するまでBAN
+Ban {name}?	{name}をBANしますか？
+Banned from the server	サーバーからBANされました
+Banner image URL	バナー画像のURL
+Banner link	バナーのリンク
+Banner unavailable	バナーを表示できません
+Bans	BAN
+Bans and complaints	BANと苦情
+Before	以前
+Behind	後ろ
+Below	下
+Bind	割り当て
+Bind {key} in Hyprland · {command}	{key}をHyprlandに割り当て · {command}
+# Local contact action
+Block	ブロック
+Blocked	ブロック中
+Bloody TS and Blood use the MIT licence. The licences folder includes the Blood runtime notices, Unicode licence and tsdeclarations notice.	Bloody TSとBloodはMITライセンスです。ライセンスフォルダーには、Bloodランタイムとtsdeclarationsのライセンス表記、Unicodeライセンスが入っています。
+Bloody TS needs a text font. Install Liberation Sans or Noto Sans and reopen the app.	Bloody TSには文字用のフォントが必要です。Liberation SansかNoto Sansをインストールして、アプリを開き直してください。
+Bloody TS {release_version}	Bloody TS {release_version}
+Bloody TS · Channel message	Bloody TS · チャンネルメッセージ
+Bloody TS · Mention	Bloody TS · メンション
+Bloody TS · MIC LIVE	Bloody TS · マイクオン
+Bloody TS · MIC LIVE · Under 10 s left	Bloody TS · マイクオン · 残り10秒未満
+Bloody TS · Poke	Bloody TS · つつく
+Bloody TS · Private message	Bloody TS · プライベートメッセージ
+Bloody TS · Reminder	Bloody TS · リマインダー
+Bloody TS · Server message	Bloody TS · サーバーメッセージ
+Bloody TS · Voice	Bloody TS · ボイス
+# A saved server
+Bookmark	ブックマーク
+Bookmarks	ブックマーク
+Bookmarks changed. Review them again.	ブックマークが変更されました。もう一度確認してください。
+Bookmarks without a matching imported identity use Bloody TS Default.	一致するアイデンティティが取り込まれていないブックマークでは、Bloody TSの既定のアイデンティティを使います。
+Bright	ブライト
+Browse	参照
+Browse public servers	公開サーバーを見る
+Bubbles	バブル
+Busy. Wait for confirmation.	処理中です。確認を待ってください。
+Button image URL	ボタン画像のURL
+Button link	ボタンのリンク
+Button tooltip	ボタンの説明
+# Administrator who set a ban
+By {name}	実行者：{name}
+Cancel	キャンセル
+Cancel and switch servers to review.	キャンセルし、サーバーを切り替えて確認してください。
+Cancel file	ファイルをキャンセル
+Cancel to keep uploading.	アップロードを続けるには「キャンセル」を選んでください。
+Cancel · Esc	キャンセル · Esc
+Cancelled	キャンセルしました
+Cancelled. Original kept.	キャンセルしました。元のものは残っています。
+Cannot create Downloads. Choose a different folder.	ダウンロードフォルダーを作成できません。別のフォルダーを選んでください。
+Cannot open the folder.	フォルダーを開けません。
+Cannot paste picture. Choose a PNG or JPEG up to 16 MB.	画像を貼り付けられません。16 MBまでのPNGかJPEGを選んでください。
+Cannot read directory	フォルダーを読み込めません
+Cannot read partial file.	途中のファイルを読み込めません。
+Cannot read this backup.	このバックアップを読み込めません。
+Cannot read this file. Check its permissions.	このファイルを読み込めません。アクセス権を確認してください。
+Cannot read this picture.	この画像を読み込めません。
+Cannot restore. Check the file, private keys option and folder permissions.	復元できません。ファイル、秘密鍵の設定、フォルダーのアクセス権を確認してください。
+Cannot resume this file.	このファイルは再開できません。
+Cannot run the identity helper.	アイデンティティ用のヘルパーを実行できません。
+Cannot show this picture. Use a PNG or JPEG up to 16 MB.	この画像を表示できません。16 MBまでのPNGかJPEGを使ってください。
+Cannot start bloody-ts-helper. Reinstall Bloody TS.	bloody-ts-helperを起動できません。Bloody TSをインストールし直してください。
+Cannot start bloody-ts-transport.	bloody-ts-transportを起動できません。
+Cannot start the picture upload.	画像のアップロードを開始できません。
+Cannot start the transfer helper.	転送用のヘルパーを起動できません。
+Can’t access message storage. Check permissions and disk space.	メッセージの保存先にアクセスできません。アクセス権とディスクの空きを確認してください。
+Can’t read this sound. Choose a short WAV file.	このサウンドを読み込めません。短いWAVファイルを選んでください。
+Can’t save chat preferences.	チャットの設定を保存できません。
+Can’t stay on top here.	ここでは最前面に固定できません。
+Can’t tell repeated messages apart.	同じ内容のメッセージを区別できません。
+Change	変更
+Change group	グループを変更
+Change nickname	ニックネームを変更
+Change reminder	リマインダーを変更
+Change the audio shortcut for {name} first.	先に{name}のオーディオ用ショートカットを変更してください。
+Change time	時刻を変更
+Change time or remove reminder	時刻を変更するかリマインダーを削除
+Changing channel or server stops recording.	チャンネルやサーバーを切り替えると録音が止まります。
+Channel	チャンネル
+Channel #{id}	チャンネル #{id}
+Channel access denied	チャンネルに入れません
+Channel alerts	チャンネルの通知
+Channel Commander	チャンネルコマンダー
+Channel Commander off.	チャンネルコマンダーをオフにしました。
+Channel Commander on.	チャンネルコマンダーをオンにしました。
+Channel Commanders	チャンネルコマンダー
+Channel created.	チャンネルを作成しました。
+Channel creator group	チャンネル作成者のグループ
+Channel deleted.	チャンネルを削除しました。
+Channel details	チャンネルの詳細
+Channel family	チャンネルとサブチャンネル
+Channel files	チャンネルのファイル
+Channel full	チャンネルは満員です
+Channel group	チャンネルグループ
+Channel group changed.	チャンネルグループを変更しました。
+Channel groups	チャンネルグループ
+Channel join	チャンネルに参加
+Channel kick accepted.	チャンネルからキックしました。
+Channel leave	チャンネルから退出
+Channel moved.	チャンネルを移動しました。
+Channel name	チャンネル名
+Channel password	チャンネルのパスワード
+Channel password required	チャンネルのパスワードが必要です
+Channel playback unavailable.	チャンネルでの再生は使えません。
+Channel saved.	チャンネルを保存しました。
+Channel unavailable	チャンネルを使えません
+Channel {related}	チャンネル {related}
+Channel {room} · {server}	チャンネル {room} · {server}
+Channel · {channel}	チャンネル · {channel}
+Channel · {name}	チャンネル · {name}
+Channels	チャンネル
+Channels changed. Refresh first.	チャンネルが変更されました。先に更新してください。
+Channels {count}	チャンネル {count}
+Channels, people and servers	チャンネル、メンバー、サーバー
+Chat	チャット
+Chat and privacy	チャットとプライバシー
+Chat drafts will stay.	チャットの下書きは残ります。
+Chat preferences changed for this run only.	チャットの設定変更は今回の起動中だけ有効です。
+Chat {count_label}	チャット {count_label}
+Chat · {target}	チャット · {target}
+Check access and the input device.	アクセス権と入力デバイスを確認してください。
+Check audio devices	オーディオデバイスを確認
+Check mic access and the selected device.	マイクのアクセス権と選択中のデバイスを確認してください。
+Check pending messages and local copies.	保留中のメッセージとローカルのコピーを確認してください。
+Check speakers	スピーカーを確認
+Check the channel password and try again.	チャンネルのパスワードを確認して、もう一度お試しください。
+Check the destination and draft before replying.	返信する前に宛先と下書きを確認してください。
+Check the invitation link.	招待リンクを確認してください。
+Check the password and backup file. Decryption requires libsodium.	パスワードとバックアップファイルを確認してください。復号にはlibsodiumが必要です。
+Check the server address or invitation.	サーバーアドレスか招待を確認してください。
+Check the server password and try again.	サーバーのパスワードを確認して、もう一度お試しください。
+Check this group’s permissions. New members may gain or lose access.	このグループの権限を確認してください。新しいメンバーのアクセス権が増減することがあります。
+Check your destination and draft before adding emoji.	絵文字を追加する前に宛先と下書きを確認してください。
+Check your microphone	マイクを確認
+Check your name and note.	名前とメモを確認してください。
+Check your playback device.	再生デバイスを確認してください。
+Check your server address.	サーバーアドレスを確認してください。
+Check your settings and identities before exporting.	書き出す前に設定とアイデンティティを確認してください。
+Checking desktop shortcuts…	デスクトップのショートカットを確認中…
+Checking microphone	マイクを確認中
+Checking upload…	アップロードを確認中…
+Choose	選択
+Choose a channel	チャンネルを選択
+Choose a different name.	別の名前を選んでください。
+Choose a duration or use × to end quiet mode.	時間を選ぶか、×で静音モードを終了してください。
+Choose a fixed channel in Shortcuts.	「ショートカット」で固定チャンネルを選んでください。
+Choose a folder with WAV files or drop it here.	WAVファイルの入ったフォルダーを選ぶか、ここにドロップしてください。
+Choose a free function key or Ctrl or Alt shortcut.	空いているファンクションキーか、CtrlまたはAltを使うショートカットを選んでください。
+Choose a free shortcut.	空いているショートカットを選んでください。
+Choose a group	グループを選択
+Choose a group for {room}	{room}のグループを選択
+Choose a local file or enter its full path.	ローカルファイルを選ぶか、フルパスを入力してください。
+Choose a local WAV file.	ローカルのWAVファイルを選んでください。
+Choose a name, key and recipients.	名前、キー、送信先を選んでください。
+Choose a new file in a writable folder.	書き込めるフォルダーに新しいファイルを指定してください。
+Choose a new name in this folder.	このフォルダーでの新しい名前を選んでください。
+Choose a person	相手を選択
+Choose a picture up to 8 MB.	8 MBまでの画像を選んでください。
+Choose a PNG or JPEG within the size limits.	サイズの上限に収まるPNGかJPEGを選んでください。
+Choose a recipient	送信先を選択
+Choose a regular file.	通常のファイルを選んでください。
+Choose a server group	サーバーグループを選択
+Choose a shortcut in your Server groups.	自分のサーバーグループからショートカットを選んでください。
+Choose a shortcut with Shift free to move back.	Shiftを含まないショートカットを選んでください。Shiftは前に戻るために使います。
+Choose a valid filename.	有効なファイル名を選んでください。
+Choose an available channel.	使えるチャンネルを選んでください。
+Choose an available identity.	使えるアイデンティティを選んでください。
+Choose an earlier After date or a later Before date.	「以降」の日付を早めるか、「以前」の日付を遅らせてください。
+Choose another picture	別の画像を選択
+Choose file	ファイルを選択
+Choose file to send	送信するファイルを選択
+Choose how long {name} must stay off the server.	{name}をサーバーに入れない期間を選んでください。
+Choose local files to share.	共有するローカルファイルを選んでください。
+Choose location	場所を選択
+Choose picture	画像を選択
+Choose Remind me on a message.	メッセージの「リマインド」を選んでください。
+Choose Save message in a message’s menu.	メッセージのメニューで「メッセージを保存」を選んでください。
+Choose Save to keep the name or Esc to discard.	「保存」で名前を確定、Escで破棄します。
+Choose Send file to share a file here.	ここでファイルを共有するには「ファイルを送信」を選んでください。
+Choose Set to keep the time or Esc to discard.	「設定する」で時刻を確定、Escで破棄します。
+Choose sound folder	サウンドのフォルダーを選択
+Choose sound · {clip}	サウンドを選択 · {clip}
+Choose up to 16 recipients.	送信先は16人まで選べます。
+Choose WAV sound	WAVサウンドを選択
+Choose what to import…	取り込む項目を選択…
+Choose who hears you when you hold a list’s shortcut.	リストのショートカットを押している間、誰に声が届くかを選んでください。
+Choose who will hear you.	誰に声が届くかを選んでください。
+Choose your current channel	今いるチャンネルを選択
+Classic	クラシック
+Clean up my voice	自分の声をきれいにする
+Clear all	すべてクリア
+Clear all filters	フィルターをすべてクリア
+Clear dates	日付をクリア
+Clear search	検索をクリア
+Clear selection	選択を解除
+Clear the new password before removing the old one.	新しいパスワードを消してから、古いパスワードを削除してください。
+Clear voices	声をはっきり
+Click a sound or press its key. Everyone here hears it, including you.	サウンドをクリックするか、キーを押してください。自分を含め、ここにいる全員に聞こえます。
+Click the field.	入力欄をクリックしてください。
+Click the map or use arrow keys to position this voice.	マップをクリックするか矢印キーで、この声の位置を決めてください。
+Click to stop · {joined}	クリックで停止 · {joined}
+Client identity	アイデンティティ
+clips pads	クリップ パッド サウンド
+Close	閉じる
+Close Bloody TS?	Bloody TSを閉じますか？
+Close chat	チャットを閉じる
+Close folder	フォルダーを閉じる
+Close search	検索を閉じる
+Close settings	設定を閉じる
+Close · Esc	閉じる · Esc
+Closed	閉じました
+Closing stops the upload.	閉じるとアップロードが止まります。
+Closing stops uploads and discards unsent text.	閉じるとアップロードが止まり、未送信のテキストは破棄されます。
+Collapse	折りたたむ
+Collapse channel	チャンネルを折りたたむ
+Collecting	収集中
+Colour	色
+Compact	コンパクト
+Complaint removed.	苦情を削除しました。
+Complaint sent.	苦情を送信しました。
+Complaints	苦情
+Confirm discard	破棄の確認
+Connect	接続
+Connect and move voice to	接続して音声を移動：
+Connect to a server to see its channels and people.	サーバーに接続すると、チャンネルとメンバーが表示されます。
+Connect to choose a channel.	接続するとチャンネルを選べます。
+Connect to test relay	テストリレーに接続
+Connect to use keys in other apps.	ほかのアプリでキーを使うには接続してください。
+Connect when Bloody TS starts	Bloody TSの起動時に接続
+Connected	接続済み
+Connected as {name}	{name}として接続中
+Connected to test relay	テストリレーに接続済み
+Connected · {name}	接続済み · {name}
+Connecting	接続中
+Connecting to test relay…	テストリレーに接続中…
+Connecting to {address}…	{address}に接続中…
+Connection cancelled.	接続をキャンセルしました。
+Connection lost	接続が切れました
+Connection lost · Drafts kept	接続が切れました · 下書きは残っています
+Connection lost · Drafts kept in Review	接続が切れました · 下書きは「確認」にあります
+Connection quality	接続品質
+Connection timed out.	接続がタイムアウトしました。
+Connection timeout	接続タイムアウト
+Connection to the server lost	サーバーとの接続が切れました
+Contact	連絡先
+Contact actions	連絡先の操作
+Contact changed. Open it again.	連絡先が変更されました。開き直してください。
+Contact options	連絡先のオプション
+Contacts	連絡先
+Contacts and notes stay on this computer.	連絡先とメモはこのパソコンに保存されます。
+Contacts for this identity	このアイデンティティの連絡先
+Contacts updated.	連絡先を更新しました。
+Context	前後の内容
+Copied	コピーしました
+Copied message.	メッセージをコピーしました。
+Copied. No personal data included.	コピーしました。個人情報は含まれていません。
+Copies the group permissions without adding members.	メンバーを追加せずに、グループの権限だけをコピーします。
+Copy	コピー
+Copy address	アドレスをコピー
+Copy all	すべてコピー
+Copy binding · Ctrl+C	割り当てをコピー · Ctrl+C
+Copy bottom message   Ctrl+C	一番下のメッセージをコピー   Ctrl+C
+Copy channel link	チャンネルのリンクをコピー
+Copy current	現在の設定をコピー
+Copy details	詳細をコピー
+Copy details for a bug report	不具合報告用に詳細をコピー
+Copy failed	コピーできませんでした
+Copy full ID	完全なIDをコピー
+Copy group	グループをコピー
+Copy invite link	招待リンクをコピー
+Copy kept in {chord_label} until you close.	閉じるまで{chord_label}にコピーが残ります。
+Copy key	キーをコピー
+Copy link	リンクをコピー
+Copy text	テキストをコピー
+Could not connect	接続できませんでした
+Could not copy. Refresh the list.	コピーできませんでした。リストを更新してください。
+Could not disconnect. Try again.	切断できませんでした。もう一度お試しください。
+Could not load a PNG or JPEG up to 2 MB.	2 MBまでのPNGかJPEGを読み込めませんでした。
+Could not load contacts. Saved blocks are unavailable.	連絡先を読み込めませんでした。保存したブロックは使えません。
+Could not open link. Copy it instead.	リンクを開けませんでした。代わりにコピーしてください。
+Could not open {folder}	{folder}を開けませんでした
+Could not prepare this picture.	この画像を準備できませんでした。
+Could not read voice profiles.	ボイスプロファイルを読み込めませんでした。
+Could not save alerts.	通知設定を保存できませんでした。
+Could not save appearance.	外観を保存できませんでした。
+Could not save contacts. Changes apply only until you quit.	連絡先を保存できませんでした。変更は終了するまで有効です。
+Could not save reminders. Check local storage.	リマインダーを保存できませんでした。ローカルの保存先を確認してください。
+Could not save servers or identities.	サーバーまたはアイデンティティを保存できませんでした。
+Could not save shortcuts.	ショートカットを保存できませんでした。
+Could not save the password privately.	パスワードを安全に保存できませんでした。
+Could not save voice profiles.	ボイスプロファイルを保存できませんでした。
+Could not save voice settings.	ボイス設定を保存できませんでした。
+Could not save your identity list.	アイデンティティのリストを保存できませんでした。
+Could not send the request.	リクエストを送信できませんでした。
+Could not update Hyprland · Check your config	Hyprlandを更新できませんでした · 設定ファイルを確認してください
+Couldn’t read messages on this computer	このパソコンのメッセージを読み込めませんでした
+Country	国
+Create	作成
+Create a backup	バックアップを作成
+Create a list	リストを作成
+Create a one-use key granting {name}?	{name}を付与する1回限りのキーを作成しますか？
+Create a single-use key for a group	グループ用の1回限りのキーを作成
+Create channel	チャンネルを作成
+Create folder	フォルダーを作成
+Create group	グループを作成
+Create sub-channel…	サブチャンネルを作成…
+Creating	作成中
+Ctrl+R   Reconnect	Ctrl+R   再接続
+current channel	現在のチャンネル
+Current channel	現在のチャンネル
+Custom	カスタム
+Cut	切り取り
+Cyan	シアン
+Dark	ダーク
+December	12月
+# Standard interface size
+Default	標準
+Default already has a bookmark for {name}.	既定のアイデンティティにはすでに{name}のブックマークがあります。
+Default groups	既定のグループ
+Delete	削除
+Delete a list before adding another.	リストを1つ削除してから追加してください。
+Delete channel	チャンネルを削除
+Delete channel?	チャンネルを削除しますか？
+Delete everything	すべて削除
+Delete everything kept	保持した内容をすべて削除
+Delete group	グループを削除
+Delete history older than 7 days?	7日より古い履歴を削除しますか？
+Delete history, saves and reminders?	履歴、保存済みメッセージ、リマインダーを削除しますか？
+Delete identity	アイデンティティを削除
+Delete {current}?	{current}を削除しますか？
+Delete {name} from this channel?	このチャンネルから{name}を削除しますか？
+Delete {name}? The server will refuse if someone is still in the channel.	{name}を削除しますか？チャンネルに人がいる場合、サーバーは拒否します。
+Delete “{title}” from this server?	「{title}」をこのサーバーから削除しますか？
+Deleted	削除しました
+Deleting a group cannot be undone. You or other members may lose access to this server.	グループの削除は元に戻せません。自分やほかのメンバーがこのサーバーにアクセスできなくなることがあります。
+Delivery unconfirmed. Check the original message.	送信を確認できませんでした。元のメッセージを確認してください。
+Delivery unknown	送信結果は不明です
+Delivery unknown. Check before retrying.	送信結果は不明です。再試行する前に確認してください。
+Denoise	ノイズ除去
+Describe what happened.	何があったかを書いてください。
+Description	説明
+Desktop	デスクトップ
+Desktop alerts	デスクトップ通知
+Desktop alerts appear when the window is in the background.	ウィンドウが後ろにあるときにデスクトップ通知が表示されます。
+Desktop did not assign this key	デスクトップがこのキーを割り当てませんでした
+Desktop microphone live	デスクトップのマイクがオンです
+Desktop permission refused	デスクトップの許可が拒否されました
+Desktop shortcut request failed	デスクトップショートカットのリクエストに失敗しました
+Desktop shortcut service unavailable	デスクトップショートカットのサービスを使えません
+Desktop shortcuts unsupported	デスクトップショートカットに対応していません
+Destination unavailable.	宛先を使えません。
+Destination unavailable. Draft kept.	宛先を使えません。下書きは残っています。
+Destination unknown · Copy to use this text	宛先が不明です · コピーするとこのテキストを使えます
+Destination · {name}	宛先 · {name}
+Details include version, platform, interface size and protocol.	詳細には、バージョン、プラットフォーム、画面の表示サイズ、プロトコルが含まれます。
+Details requested.	詳細をリクエストしました。
+Devices	デバイス
+Dialog and disconnect	ダイアログを出して切断
+Direct	プライベート
+Direct   /   {recipient}	プライベート   /   {recipient}
+Direct unavailable	プライベートチャットを使えません
+Discard	破棄
+Discard all	すべて破棄
+Discard all held text?	保持したテキストをすべて破棄しますか？
+Discard and close	破棄して閉じる
+Discard changes?	変更を破棄しますか？
+Discard copy?	コピーを破棄しますか？
+Discard draft?	下書きを破棄しますか？
+Discard everything and close?	すべて破棄して閉じますか？
+Discard held text?	保持したテキストを破棄しますか？
+Discard message?	メッセージを破棄しますか？
+Discard text?	テキストを破棄しますか？
+Disconnect	切断
+Disconnect all servers and finish your drafts before restoring.	復元する前に、すべてのサーバーから切断し、下書きを片付けてください。
+Disconnect before removing this server.	このサーバーを削除する前に切断してください。
+Disconnect from {name} before switching bookmarks.	ブックマークを切り替える前に{name}から切断してください。
+Disconnected	切断しました
+Disconnected · Drafts kept here	切断しました · 下書きはここに残っています
+Disconnected. Delivery unknown.	切断しました。送信結果は不明です。
+Disconnected. Draft kept.	切断しました。下書きは残っています。
+Disconnected. Drafts are in Review.	切断しました。下書きは「確認」にあります。
+Disconnecting	切断中
+Dismiss	消去
+Dismiss all	すべて消去
+Display name	表示名
+Do not disturb	取り込み中
+Do not disturb is on.	取り込み中モードはオンです。
+Do not disturb silences sounds and desktop alerts.	取り込み中は、サウンドとデスクトップ通知が止まります。
+Do not disturb until {stamp}	{stamp}まで取り込み中
+Done	完了
+# Group action result. The first number counts successes.
+Done · {done} of {total}	完了 · {done}/{total}
+Double knock	ダブルノック
+Down	下へ
+Download	ダウンロード
+Downloading {name}	{name}をダウンロード中
+Downloads resume where they stopped. Uploads restart.	ダウンロードは止まったところから再開します。アップロードは最初からやり直します。
+Draft	下書き
+Draft storage full	下書きの保存先がいっぱいです
+Draft storage full. Edit rejected.	下書きの保存先がいっぱいです。編集は反映されませんでした。
+Draft · {position} of {count} · {address}	下書き · {position}/{count} · {address}
+Drafts and handled copies will be lost.	下書きと対応済みのコピーは失われます。
+Drafts stay on this device.	下書きはこのデバイスに残ります。
+Drag to move · Scroll to zoom	ドラッグで移動 · スクロールで拡大縮小
+Drop a picture here or paste with Ctrl+V.	ここに画像をドロップするか、Ctrl+Vで貼り付けてください。
+Due · {date}	期限 · {date}
+Each identity has its own contacts and messages. Keep exported keys private.	アイデンティティごとに連絡先とメッセージが分かれています。書き出したキーは人に渡さないでください。
+Each person receives a private message.	それぞれにプライベートメッセージが届きます。
+Earlier chat. Esc opens Channels.	以前のチャットです。Escでチャンネルを開きます。
+Earlier messages	以前のメッセージ
+Earlier {origin}	以前の接続 {origin}
+Earlier {origin} #{number}	以前の接続 {origin} #{number}
+Earlier {origin} · Channel	以前の接続 {origin} · チャンネル
+Earlier {origin} · Server	以前の接続 {origin} · サーバー
+Edit	編集
+Edit bookmark	ブックマークを編集
+Edit channel	チャンネルを編集
+Edit contact and note	連絡先とメモを編集
+Edit contact…	連絡先を編集…
+Edit direct rules	個別の権限を編集
+Edit filename	ファイル名を編集
+Edit folder…	フォルダーを編集…
+Edit message	メッセージを編集
+Edit refused. Maximum 8192 bytes.	編集できませんでした。最大8192バイトです。
+Edit {server_title}	{server_title}を編集
+Emoji does not fit in the draft.	絵文字が下書きに収まりません。
+Emoji usage could not be saved.	絵文字の使用履歴を保存できませんでした。
+Empty rooms	空のチャンネル
+Enable microphone	マイクをオンにする
+Enable sound	サウンドをオンにする
+Ends {visit_time}, {stamp}	{visit_time}に終了、{stamp}
+Enter   Review original	Enter   元のメッセージを確認
+Enter   Send	Enter   送信
+Enter   Send    Shift+Enter   New line	Enter   送信    Shift+Enter   改行
+Enter   Send    Shift+Enter   New line    Ctrl+U   Review	Enter   送信    Shift+Enter   改行    Ctrl+U   確認
+Enter a backup password of at least 10 characters.	バックアップのパスワードを10文字以上で入力してください。
+Enter a channel name up to 40 bytes.	チャンネル名を40バイト以内で入力してください。
+Enter a description up to 128 bytes.	説明を128バイト以内で入力してください。
+Enter a display name up to 64 bytes.	表示名を64バイト以内で入力してください。
+Enter a file name without slashes.	スラッシュを含まないファイル名を入力してください。
+Enter a folder name.	フォルダー名を入力してください。
+Enter a full path	フルパスを入力
+Enter a full path ending in .wav.	.wavで終わるフルパスを入力してください。
+Enter a group name up to 30 bytes.	グループ名を30バイト以内で入力してください。
+Enter a message.	メッセージを入力してください。
+Enter a password up to 64 bytes.	パスワードを64バイト以内で入力してください。
+Enter a password.	パスワードを入力してください。
+Enter a server address, such as ts.example.com or 192.0.2.1:9987.	ts.example.comや192.0.2.1:9987のようなサーバーアドレスを入力してください。
+Enter a server name up to 64 bytes.	サーバー名を64バイト以内で入力してください。
+Enter a server name.	サーバー名を入力してください。
+Enter a short identity name.	アイデンティティに短い名前を付けてください。
+Enter a short profile name.	プロファイルに短い名前を付けてください。
+Enter a subject up to 128 bytes and a message up to 1024 bytes.	件名を128バイト以内、メッセージを1024バイト以内で入力してください。
+Enter a valid value.	有効な値を入力してください。
+Enter a whole number from 1 to 65535.	1～65535の整数を入力してください。
+Enter a whole number from −2147483648 to 2147483647.	−2147483648～2147483647の整数を入力してください。
+Enter a whole number.	整数を入力してください。
+Enter again	もう一度入力
+Enter chats   Ctrl+Enter details	Enter チャット   Ctrl+Enter 詳細
+Enter opens   Ctrl+Enter joins	Enter 開く   Ctrl+Enter 参加
+Enter opens conversation	Enterで会話を開く
+Enter opens message	Enterでメッセージを開く
+Enter opens server	Enterでサーバーを開く
+Enter searches messages	Enterでメッセージを検索
+Enter sends files	Enterでファイルを送信
+Enter shows person	Enterで相手を表示
+Enter the full path to a file.	ファイルのフルパスを入力してください。
+Enter the full path, including a filename.	ファイル名を含むフルパスを入力してください。
+Enter the original password	元のパスワードを入力
+Enter to change a shortcut	Enterでショートカットを変更
+Enter valid text.	有効なテキストを入力してください。
+Entire server	サーバー全体
+Equaliser	イコライザー
+Esc to leave chat input · Hold {key} in this window	Escでチャット入力を終了 · このウィンドウで{key}を押し続ける
+Esc to show again	Escでもう一度表示
+Esc to stop · Mic off	Escで停止 · マイクオフ
+Esc to type	Escで入力
+Even out loud and quiet	大きい音と小さい音の差を減らす
+Even out voices	声の大きさをそろえる
+Everyone	全員
+Everyone here can read your message.	ここにいる全員がメッセージを読めます。
+Everyone in this channel can read this	このチャンネルの全員が読めます
+Everyone on this server	このサーバーの全員
+Everyone on this server can read this	このサーバーの全員が読めます
+Everything	すべて
+Expand	展開
+Expand channel	チャンネルを展開
+Experimental · Reduce speaker feedback.	試験的な機能 · スピーカーの音の回り込みを減らします。
+Expiry unknown	有効期限は不明
+Explore offline sample	オフラインのサンプルを見る
+Explore rooms and write a local draft. Nothing is sent. Back or Esc returns here.	チャンネルを見たり、ローカルの下書きを書いたりできます。何も送信されません。「戻る」かEscでここに戻ります。
+Explore TeamSpeak test servers.	TeamSpeakのテストサーバーを見てみましょう。
+Export	書き出す
+Export backup	バックアップを書き出す
+Export identity	アイデンティティを書き出す
+export restore	書き出し エクスポート 復元 バックアップ
+Exported. Keep the file private.	書き出しました。ファイルは人に渡さないでください。
+Extra text not held. {keys}	余分なテキストは保持されませんでした。{keys}
+F1 on a person · Volume and mute	メンバーでF1 · 音量とミュート
+Faces	顔
+Failed	失敗
+Family limit	サブチャンネル込みの上限
+Favorites	お気に入り
+February	2月
+Fewer options	オプションを減らす
+File not found. Check the full path.	ファイルが見つかりません。フルパスを確認してください。
+File picker unavailable. Type or paste a path.	ファイル選択を使えません。パスを入力するか貼り付けてください。
+File picker unavailable. Use built-in sounds.	ファイル選択を使えません。内蔵サウンドを使ってください。
+File removed	ファイルを削除しました
+File transfers	ファイル転送
+File unavailable.	ファイルを使えません。
+Filename	ファイル名
+Files in {title}	{title}のファイル
+Files removed	ファイルを削除しました
+Files unavailable	ファイルを使えません
+Fill in readable passwords at the next sign-in	読み取れるパスワードを次のログイン時に入力する
+Filter by person	人で絞り込む
+Filter servers	サーバーを絞り込む
+Find	検索
+Find a setting	設定を検索
+Find an emoji	絵文字を検索
+Find by name or address	名前かアドレスで検索
+Find by name or ID	名前かIDで検索
+Find in saved messages	保存済みメッセージを検索
+Find people and channels	メンバーとチャンネルを検索
+Find someone	人を検索
+Finish the current action and choose a bookmark again.	今の操作を終えてから、もう一度ブックマークを選んでください。
+Finish typing first	先に入力を終えてください
+Finish your drafts and disconnect before changing identity.	アイデンティティを変更する前に、下書きを片付けて切断してください。
+Finish your drafts and disconnect first.	先に下書きを片付けて切断してください。
+Finish your drafts before changing identity.	アイデンティティを変更する前に下書きを片付けてください。
+Flat	フラット
+Folder	フォルダー
+Folder created.	フォルダーを作成しました。
+Folder name	フォルダー名
+Follow	フォロー
+Food	食べ物
+For	期間
+For Arabic text, install Noto Sans Arabic and reopen the app.	アラビア文字を表示するには、Noto Sans Arabicをインストールしてアプリを開き直してください。
+For example, Headset	例：ヘッドセット
+Forget	削除
+Forget contact…	連絡先を削除…
+Forget this contact? This also removes the local name, note and any block.	この連絡先を削除しますか？ローカルの名前、メモ、ブロックも削除されます。
+Formatting exceeds 1024 bytes. Shorten to send.	書式を含めると1024バイトを超えます。短くすると送信できます。
+Found {bookmarks} and {identities}	{bookmarks}と{identities}が見つかりました
+Found {count} items @other	{count}件見つかりました
+Found {items}	{items}が見つかりました
+Friday rehearsal	金曜のリハーサル
+Friend	フレンド
+Friends	フレンド
+Friends only	フレンドのみ
+From	送信者
+From a person	送信者を指定
+From TeamSpeak 3	TeamSpeak 3から
+# Who filed a complaint
+From {name}	{name}から
+From {name} · {date}, {time}	{name}から · {date} {time}
+From {sender_label}	{sender_label}から
+Front	前
+Full path	フルパス
+GB	GB
+Give a reason	理由を入力
+Give permission to talk?	発言を許可しますか？
+Global key	グローバルキー
+Go to message	メッセージへ移動
+Go to original message	元のメッセージへ移動
+Go to servers	サーバーへ移動
+Good	良好
+Group changed. Choose a group again.	グループが変更されました。もう一度グループを選んでください。
+Group copied.	グループをコピーしました。
+Group created.	グループを作成しました。
+Group deleted.	グループを削除しました。
+Group name	グループ名
+Group renamed.	グループ名を変更しました。
+Group shortcut assigned	グループのショートカットを割り当てました
+Group shortcut removed	グループのショートカットを解除しました
+Group whisper	グループささやき
+Groups	グループ
+Groups and permissions	グループと権限
+Groups for {name}	{name}のグループ
+Guest password	ゲストパスワード
+Guest password created.	ゲストパスワードを作成しました。
+Guest password removed.	ゲストパスワードを削除しました。
+Guest passwords	ゲストパスワード
+Guest passwords are no longer available.	ゲストパスワードは使えなくなりました。
+Handle	対応済みにする
+Handle this to clear the warning.	対応済みにすると警告が消えます。
+Handle this to write again.	対応済みにすると、また書き込めます。
+Handled copies are deleted on close.	対応済みのコピーは閉じると削除されます。
+Handled locally	ローカルで対応済み
+# Search keyword in has:link, before the colon.
+Has	あり
+Has link	リンクあり
+Hear myself	自分の声を聞く
+Hear · {server_title_for}	聞く · {server_title_for}
+Held text	保持したテキスト
+Held text full. Extra text not kept.	これ以上テキストを保持できません。余分なテキストは残りません。
+Held text full. Extra text not kept. {keys}	これ以上テキストを保持できません。余分なテキストは残りません。{keys}
+Held text {count}	保持したテキスト {count}
+Held text · {keys}	保持したテキスト · {keys}
+Held {keys}	{keys}を保持しました
+Held · {held}	保留中 · {held}
+Held. Esc to continue.	保留中です。Escで続けます。
+HH:MM or YYYY-MM-DD HH:MM	HH:MMまたはYYYY-MM-DD HH:MM
+Hidden	非表示
+Hide banner	バナーを隠す
+Hide now	今すぐ隠す
+Hide private details	個人的な情報を隠す
+History is off. Only messages from this session are available.	履歴はオフです。今回のセッションのメッセージだけを見られます。
+history messages typing reactions hide	履歴 メッセージ 入力中 リアクション 非表示
+History unavailable. Install SQLite 3 and restart.	履歴を使えません。SQLite 3をインストールして再起動してください。
+History · {history}    Saved · {saved}    Reminders · {reminders}	履歴 · {history}    保存済み · {saved}    リマインダー · {reminders}
+Hold a key while you speak	話している間キーを押し続ける
+Hold to mute	押している間ミュート
+Hold {binding}	{binding}を押し続ける
+Hold {key} to talk from other windows.	ほかのウィンドウから話すには{key}を押し続けてください。
+Hold {key} to talk · All windows	{key}を押しながら話す · すべてのウィンドウ
+Hold {key} to talk · Focused window only	{key}を押しながら話す · 使用中のウィンドウのみ
+# Server list
+Home	ホーム
+Host message	ホストメッセージ
+How you talk	話し方
+ID · {id}	ID · {id}
+Identities	アイデンティティ
+# TeamSpeak identity
+Identity	アイデンティティ
+Identity list full.	アイデンティティのリストがいっぱいです。
+Identity name	アイデンティティの名前
+Identity operation timed out. Check the file before retrying.	アイデンティティの処理がタイムアウトしました。再試行する前にファイルを確認してください。
+Identity options	アイデンティティのオプション
+Identity unavailable	アイデンティティを使えません
+Identity unavailable. Edit this bookmark.	アイデンティティを使えません。このブックマークを編集してください。
+Idle	退席中
+Import	取り込む
+Import folder	フォルダーを取り込む
+Import from TeamSpeak 3	TeamSpeak 3から取り込む
+Import identity	アイデンティティを取り込む
+Import WAV folder	WAVフォルダーを取り込む
+Imported {count} items from TeamSpeak 3. @other	TeamSpeak 3から{count}件取り込みました。
+Imported · {done}    Skipped · {skipped} (duplicates or unavailable)	取り込み · {done}    スキップ · {skipped}（重複または使用不可）
+# Search keyword for a channel or conversation, before the colon.
+In	場所
+In 1 hour	1時間後
+In 10 minutes	10分後
+In a conversation	会話の中
+In a dialog	ダイアログ
+In chat, hold the list key to whisper.	チャットでは、リストのキーを押している間だけささやけます。
+In other apps	ほかのアプリ
+In server chat	サーバーチャット
+In your channel	自分のチャンネル
+In {room}	{room}内
+in {room}	{room}内
+In-app alerts only	アプリ内通知のみ
+Inbox	受信箱
+Inbox · {due} due	受信箱 · 期限切れ{due}件
+Include my sent voice	自分が送信する声も含める
+Include private keys	秘密鍵を含める
+Incorrect password. Try again or ask an administrator for the password.	パスワードが違います。もう一度試すか、管理者にパスワードを聞いてください。
+Input during focus change. Copy to use it.	ウィンドウの切り替え中に入力されました。コピーすると使えます。
+Input too large. Draft unchanged.	入力が大きすぎます。下書きは変わっていません。
+Inside	中
+Install libsodium to protect private keys.	秘密鍵を保護するにはlibsodiumをインストールしてください。
+Interface settings	画面の設定
+Interface size	表示サイズ
+Invalid backup.	無効なバックアップです。
+Invalid directory	無効なフォルダー
+Invalid measurements	無効な測定値
+Invalid message	無効なメッセージ
+Invalid or duplicate identity	無効または重複したアイデンティティ
+Invalid or duplicate server	無効または重複したサーバー
+Invalid page	無効なページ
+Invalid session	無効なセッション
+Invitation copied. Share it privately.	招待をコピーしました。個別に共有してください。
+Invitation queued · Waiting: {count}	招待が待機中 · 残り：{count}
+Invitation {invite_index} of {invite_total}	招待 {invite_index}/{invite_total}
+It may still have arrived.	届いている可能性もあります。
+I’ll meet you in the lobby.	ロビーで待ってるね。
+January	1月
+# Enter a voice channel
+Join	参加
+Join a channel to share files.	ファイルを共有するにはチャンネルに参加してください。
+Join a server to add friends from their menus.	サーバーに参加すると、メンバーのメニューからフレンドに追加できます。
+Join a server to make a whisper list.	ささやきリストを作るにはサーバーに参加してください。
+Join a TeamSpeak 3 server.	TeamSpeak 3サーバーに参加しましょう。
+Join a voice channel to play sounds.	サウンドを再生するにはボイスチャンネルに参加してください。
+Join before sending	送信する前に参加してください
+Join channel	チャンネルに参加
+Join fixed channel	固定チャンネルに参加
+Join next channel	次のチャンネルに参加
+Join not confirmed.	参加を確認できませんでした。
+Join or leave chosen group	選んだグループに参加または退出
+Join previous channel	前のチャンネルに参加
+Join the original channel first.	先に元のチャンネルに参加してください。
+Join this channel first.	先にこのチャンネルに参加してください。
+Join to send	参加して送信
+Join to send · To	参加して送信 · 宛先
+Join {channel_title} to read and write here	{channel_title}に参加すると、ここで読み書きできます
+Join {title}	{title}に参加
+# Directory filter prefix, as in is:friend.
+Is	状態
+# Badge on the channel where you are in voice.
+Joined	参加中
+# Recent activity when a person connects.
+Joined the server	サーバーに参加しました
+Joined   {joined}	参加中   {joined}
+Joined room	参加中のチャンネル
+Joined room unavailable	参加中のチャンネルを使えません
+Joining	参加処理中
+Joins	参加
+July	7月
+June	6月
+KB	KB
+Keep	残す
+Keep 7 days	7日間残す
+Keep current password	今のパスワードを残す
+Keep editing	編集を続ける
+Keep hidden	非表示のままにする
+Keep in bookmarks	ブックマークに残す
+Keep leaves the original in Review.	「残す」を選ぶと、元のものは「確認」に残ります。
+Keep listening here	ここで聞き続ける
+Keep messages after closing	閉じたあともメッセージを残す
+Keep running in the bar when closed	閉じてもバーで動かし続ける
+Keep the mic open after release	離したあともマイクを開いておく
+Keep them for	保存期間
+Keep your current choices for saving messages and how long to keep them.	メッセージの保存と保存期間の設定を今のままにします。
+Keep your password safe. It can’t be recovered.	パスワードは大切に保管してください。再発行はできません。
+Kept in {origin}	{origin}に保持
+Kept on {title} until deleted.	削除するまで{title}に残ります。
+# Keyboard binding
+Key	キー
+Key already in use	キーはすでに使われています
+Key copied. Share it privately.	キーをコピーしました。個別に共有してください。
+Key created.	キーを作成しました。
+Key or side button…	キーまたはサイドボタン…
+Key removed.	キーを削除しました。
+keyboard keys bindings hotkeys	キーボード キー 割り当て ホットキー ショートカット
+Keys	キー
+Keys work only in Bloody TS.	キーはBloody TSの中だけで使えます。
+Keywords	キーワード
+Kick	キック
+Kick from channel…	チャンネルからキック…
+Kick from server…	サーバーからキック…
+Kick selection ({count})	選択した人をキック（{count}）
+Kick {name} from channel?	{name}をチャンネルからキックしますか？
+Kick {name} from server?	{name}をサーバーからキックしますか？
+Kicked from channel	チャンネルからキックされました
+Kicked from server	サーバーからキックされました
+Kicks	キック
+Kind	種類
+Language	言語
+language theme size text compact motion window font	言語 テーマ サイズ 文字 コンパクト 動き ウィンドウ フォント
+Last joined	最後に参加したチャンネル
+Last messages	最新のメッセージ
+Last minute	直近1分
+Last visit	前回の訪問
+Last week	先週
+Late press ignored. Press Enter again.	押すのが遅かったため無視しました。もう一度Enterを押してください。
+Latest	最新
+Latest   Ctrl+J	最新   Ctrl+J
+Latest message	最新のメッセージ
+Leave offline message	オフラインメッセージを残す
+Leave unchanged	変更しない
+Leave {voice_host}	{voice_host}から退出
+Leaves	退出
+# Direction, opposite of Right.
+Left	左
+# Recent activity when a person disconnects.
+Left the server	サーバーから退出しました
+Left {voice_host}	{voice_host}から退出しました
+Less bass	低音を抑える
+Let others see when I’m typing	入力中であることをほかの人に表示
+Lift ban	BANを解除
+Lift the ban on {title}?	{title}のBANを解除しますか？
+Light	ライト
+Limit	上限
+Limit 8192 bytes	上限8192バイト
+Limit reached. Reset another person first.	上限に達しました。先に別の人をリセットしてください。
+Lines {range}	{range}行目
+Link	リンク
+Links	リンク
+Links must start with https:// or http://.	リンクはhttps://かhttp://で始めてください。
+List changed. Choose the entry again.	リストが変更されました。もう一度項目を選んでください。
+List name	リスト名
+List name and shortcut	リスト名とショートカット
+List storage full. Clear a list first.	リストの保存先がいっぱいです。先にリストを1つ空にしてください。
+List {number}	リスト{number}
+Listen only · Moderated channel	聞くだけ · モデレート中のチャンネル
+Listen to {name}	{name}を聞く
+Listeners	聞いている人
+# Settings heading or page name. Use a noun, not an activity in progress.
+Listening (heading)	受信音声
+# Current listening status in the voice dock.
+Listening	受信中
+Listening to {name}	{name}を聞いています
+lists recipients	リスト 送信先 ささやき
+Loading	読み込み中
+Loading banner	バナーを読み込み中
+Loading files	ファイルを読み込み中
+Loading picture	画像を読み込み中
+Local chat	ローカルチャット
+Local draft	ローカルの下書き
+Local draft only	ローカルの下書きのみ
+Local draft only · Nothing sent	ローカルの下書きのみ · 何も送信していません
+Local draft · {channel_title}	ローカルの下書き · {channel_title}
+Local only	ローカルのみ
+Local relay	ローカルリレー
+Local test · Mic off	ローカルテスト · マイクオフ
+Local tests only.	ローカルテストのみです。
+Local time · {reminder_label}	現地時刻 · {reminder_label}
+Lock	ロック
+Login nickname	ログイン時のニックネーム
+Louder	音量を上げる
+Lowering the limit may prevent people from reconnecting.	上限を下げると、再接続できない人が出ることがあります。
+Manage	管理
+March	3月
+Mark all read	すべて既読にする
+Mark as read	既読にする
+Mark handled	対応済みにする
+Mark handled?	対応済みにしますか？
+Mark mentions read	メンションを既読にする
+Mark this conversation read	この会話を既読にする
+Mark unread from here	ここから未読にする
+Marked as read.	既読にしました。
+Maximum people	最大人数
+May	5月
+MB	MB
+Measuring	測定中
+Measuring voice…	声を測定中…
+Mentions	メンション
+Mentions includes private messages and pokes.	メンションにはプライベートメッセージとつつきも含まれます。
+Menu	メニュー
+Message	メッセージ
+Message actions	メッセージの操作
+Message deleted.	メッセージを削除しました。
+Message history	メッセージ履歴
+Message history unavailable	メッセージ履歴を使えません
+Message on {name}	{name}でメッセージを送る
+Message previews	メッセージのプレビュー
+Message privately	プライベートメッセージを送る
+Message saved on this computer.	メッセージをこのパソコンに保存しました。
+Message selected…	選択した人にメッセージ…
+Message selection ({count})	選択した人にメッセージ（{count}）
+Message spacing	メッセージの間隔
+Message text · {size} px	メッセージの文字 · {size} px
+Message unavailable.	メッセージを表示できません。
+Message {recipient_label}	{recipient_label}にメッセージを送る
+Message {recipient_label} privately	{recipient_label}にプライベートメッセージを送る
+Messages	メッセージ
+Mic	マイク
+Mic closed · Press again	マイクを閉じました · もう一度押してください
+Mic closed. Press again to talk.	マイクを閉じました。話すにはもう一度押してください。
+Mic closes in under 10 seconds. Release and press again.	あと10秒以内にマイクが閉じます。いったん離して押し直してください。
+Mic live	マイクオン
+Mic live · Desktop	マイクオン · デスクトップ
+Mic live · Release to stop	マイクオン · 離すと停止
+Mic live · Under 10 s	マイクオン · 残り10秒未満
+Mic live · Under 10 s left · Release and press again	マイクオン · 残り10秒未満 · 離して押し直してください
+Mic live · Voice activation stays on in the background	マイクオン · 音声検出はバックグラウンドでも有効です
+Mic may resume · {chord_label} to mute	マイクが再開することがあります · {chord_label}でミュート
+Mic off	マイクオフ
+Mic off · F2 mic  F3 sound  F4 settings	マイクオフ · F2 マイク  F3 サウンド  F4 設定
+Mic off · F2 microphone   F3 sound   F4 voice settings	マイクオフ · F2 マイク   F3 サウンド   F4 ボイス設定
+Mic on	マイクオン
+Mic paused	マイク一時停止中
+Mic · {owner}	マイク · {owner}
+Microphone	マイク
+Microphone check paused	マイクの確認を一時停止中
+Microphone level	マイクのレベル
+microphone mic speakers device volume noise echo input output push to talk activation release key	マイク スピーカー デバイス 音量 ノイズ エコー 入力 出力 プッシュトゥトーク 音声検出 離す キー
+Microphone unavailable	マイクを使えません
+More	その他
+More actions	その他の操作
+More details	詳しい情報
+More options	その他のオプション
+Move	移動
+Move accepted.	移動が受理されました。
+Move between areas	エリア間を移動
+Move channel	チャンネルを移動
+Move down	下へ移動
+Move selected…	選択した人を移動…
+Move selection ({count})	選択した人を移動（{count}）
+Move server down	サーバーを下へ移動
+Move server up	サーバーを上へ移動
+Move the files from {name} or return there first.	{name}のファイルを移動するか、先にそこへ戻ってください。
+Move to channel…	チャンネルへ移動…
+Move to {name}	{name}へ移動
+Move up	上へ移動
+Move {count} files to {channel_title} @other	{count}個のファイルを{channel_title}へ移動
+Move {name}	{name}を移動
+Moved from {name}	{name}から移動
+Moves	移動
+Moves your voice	自分の音声を移動します
+Moves your voice to {title}	自分の音声を{title}へ移動します
+Moving a band switches to Custom.	帯域を動かすと「カスタム」に切り替わります。
+Mute all servers	すべてのサーバーをミュート
+Mute microphone	マイクをミュート
+Mute sound	サウンドをミュート
+Mute this server	このサーバーをミュート
+Mute voice for me	自分側だけミュート
+Muted while held · {held}	押している間ミュート中 · {held}
+My groups…	自分のグループ…
+My picture	自分の画像
+My profile	自分のプロフィール
+# Display name
+Name	名前
+Name limit is 64 bytes.	名前は64バイトまでです。
+Name shown here	ここに表示する名前
+Names	名前の変更
+Names, addresses, IDs and chat are hidden.	名前、アドレス、ID、チャットは非表示です。
+Nature	自然
+# Permission flag
+Negate	反転
+Neutral	ニュートラル
+New	新規
+New connection. Chat unverified.	新しい接続です。チャットは未確認です。
+New folder	新しいフォルダー
+New group	新しいグループ
+New guest password	新しいゲストパスワード
+New identity	新しいアイデンティティ
+New mentions will appear here.	新しいメンションはここに表示されます。
+New message	新しいメッセージ
+New messages will appear here.	新しいメッセージはここに表示されます。
+New name	新しい名前
+New password	新しいパスワード
+New profile name	新しいプロファイル名
+New server folder…	新しいサーバーフォルダー…
+Newer	新しいほうへ
+Next	次へ
+Next day	次の日
+Next page	次のページ
+Next results	次の結果
+Next sounds	次のサウンド
+Nickname	ニックネーム
+Nickname changed.	ニックネームを変更しました。
+Nickname taken · Connected as {name}	ニックネームは使用中です · {name}として接続中
+Night	ナイト
+No	いいえ
+No active guest passwords.	有効なゲストパスワードはありません。
+No activity yet	まだアクティビティはありません
+No alerts	通知なし
+No available targets.	使える対象がありません。
+No channels found	チャンネルが見つかりません
+No complaints.	苦情はありません。
+No days between these dates	この期間に該当する日がありません
+No emoji found	絵文字が見つかりません
+No expiry	無期限
+No files yet	まだファイルはありません
+No groups available.	使えるグループがありません。
+No incoming speech yet	まだ音声を受信していません
+No key	キーなし
+No longer connected	もう接続していません
+No matches	一致なし
+No matches this session	このセッションでは見つかりませんでした
+No matches this session. Message history is off.	このセッションでは見つかりませんでした。メッセージ履歴はオフです。
+No matches. Try another name or address.	見つかりませんでした。別の名前かアドレスをお試しください。
+No matching activity	一致するアクティビティはありません
+No matching assignments. Turn off Set only to see all permissions.	一致する割り当てはありません。「設定済みのみ」をオフにすると、すべての権限が表示されます。
+No matching channels, people or servers	一致するチャンネル、メンバー、サーバーはありません
+No matching contacts.	一致する連絡先はありません。
+No matching permissions.	一致する権限はありません。
+No matching servers	一致するサーバーはありません
+No matching settings	一致する設定はありません
+No messages found	メッセージが見つかりません
+No messages yet	まだメッセージはありません
+No names or addresses	名前やアドレスは含みません
+No offline messages.	オフラインメッセージはありません。
+No other channels available.	ほかに使えるチャンネルはありません。
+No other people or saved contacts.	ほかのメンバーや保存した連絡先はありません。
+No people found	メンバーが見つかりません
+No readable passwords found. Encrypted passwords stay behind.	読み取れるパスワードは見つかりませんでした。暗号化されたパスワードは取り込まれません。
+No recent speech	最近の発言はありません
+No reminders	リマインダーはありません
+No results	結果はありません
+No saved messages	保存済みメッセージはありません
+No saved servers	保存済みサーバーはありません
+No server storage available.	サーバーの保存領域を使えません。
+No supported items found. Close TeamSpeak 3 and try again.	対応する項目が見つかりませんでした。TeamSpeak 3を閉じて、もう一度お試しください。
+No topic	トピックなし
+No transfers yet.	まだ転送はありません。
+No unread mentions	未読のメンションはありません
+No unsent text remains.	未送信のテキストは残っていません。
+No unused keys to show.	表示できる未使用のキーはありません。
+No upload permission reported.	アップロードの権限が報告されていません。
+No visible rooms	表示できるチャンネルはありません
+No whisper lists	ささやきリストはありません
+Nobody	なし
+Nobody is banned.	BANされている人はいません。
+Nobody is in {name} now	今{name}には誰もいません
+Nobody online · mic paused	オンラインの人はいません · マイク一時停止中
+None	なし
+None found	見つかりませんでした
+Not available	使用不可
+Not confirmed	未確認
+Not connected	未接続
+Not followed	フォローしていません
+Not followed · Follow channel	フォローしていません · チャンネルをフォロー
+Not sent	未送信
+Not sent   ·   {failure_reason}	未送信   ·   {failure_reason}
+Not sent. Copy to use this text.	送信されていません。コピーするとこのテキストを使えます。
+Not testing	テストしていません
+Not visible	表示されていません
+Not visible · {title}	表示されていません · {title}
+Note	メモ
+Notifications	通知
+November	11月
+October	10月
+Off	オフ
+Off by default. Stored only on this computer.	既定ではオフです。このパソコンにだけ保存されます。
+Off · Keep Bloody TS in front to talk.	オフ · 話すときはBloody TSを前面にしてください。
+# Connection state
+Offline	オフライン
+Offline directory	オフラインの一覧
+Offline directory   ·   Local draft only	オフラインの一覧   ·   ローカルの下書きのみ
+Offline draft	オフラインの下書き
+Offline draft · {name}	オフラインの下書き · {name}
+Offline message	オフラインメッセージ
+Offline message sent.	オフラインメッセージを送信しました。
+Offline messages	オフラインメッセージ
+Offline messages fit 1024 bytes. Shorten this draft first.	オフラインメッセージは1024バイトまでです。先にこの下書きを短くしてください。
+Offline or not visible	オフラインまたは非表示
+Offline sample	オフラインのサンプル
+Offline · {title}	オフライン · {title}
+Older	古いほうへ
+Older messages. Join to see new ones.	以前のメッセージです。新しいメッセージを見るには参加してください。
+Omarchy bar	Omarchyバー
+Omarchy bar unavailable	Omarchyバーを使えません
+On	オン
+On server	サーバーでの名前
+On this server · {real}	このサーバーでは · {real}
+One file per person instead of one for all.	全員で1つではなく、1人につき1ファイルにします。
+One WAV per speaker in a .tracks folder.	.tracksフォルダーに、話者ごとのWAVを保存します。
+Online	オンライン
+Online elsewhere	別の場所でオンライン
+Online on	オンライン中のサーバー
+Only Bloody TS users see reactions	リアクションはBloody TSのユーザーにだけ見えます
+Only Bloody TS users see reactions and channel typing.	リアクションとチャンネルでの入力中表示は、Bloody TSのユーザーにだけ見えます。
+Only events seen while connected appear here.	接続中に起きたことだけがここに表示されます。
+Only followed channels show people	フォロー中のチャンネルだけメンバーが表示されます
+Only one login per address. Saving turns off startup for {server} ({name}).	自動接続はアドレスごとに1つだけです。保存すると{server}（{name}）の起動時接続がオフになります。
+Only when your microphone transmits.	自分のマイクが送信しているときだけです。
+Only you	自分だけ
+Only you hear the test.	テストは自分にだけ聞こえます。
+Only you see this name and note. They follow this TeamSpeak ID.	この名前とメモは自分にだけ見えます。このTeamSpeakのアイデンティティにひも付いています。
+Only you see this.	自分にだけ見えます。
+Only you · {pad_label}	自分だけ · {pad_label}
+# Switch to an already connected server or open an item
+Open	開く
+Open a private draft · Ctrl+Enter	プライベートの下書きを開く · Ctrl+Enter
+Open at	検出レベル
+Open channel files	チャンネルのファイルを開く
+Open chat	チャットを開く
+Open Client identity to create your first key before including keys.	キーを含めるには、先に「アイデンティティ」を開いて最初のキーを作成してください。
+Open draft	下書きを開く
+Open folder	フォルダーを開く
+Open licences	ライセンスを開く
+Open link	リンクを開く
+Open menu	メニューを開く
+Open picture	画像を開く
+Open sample	サンプルを開く
+Open server	サーバーを開く
+Open someone’s menu and choose Add friend.	相手のメニューを開いて「フレンドに追加」を選んでください。
+Open the original chat first.	先に元のチャットを開いてください。
+Open this address?	このアドレスを開きますか？
+Open this identity first.	先にこのアイデンティティを開いてください。
+Opened	開きました
+Opened the licences folder.	ライセンスフォルダーを開きました。
+Opened · {date}	開きました · {date}
+Opens when you speak	話すとマイクが開きます
+Optional	任意
+Or start here	またはここから始める
+Or type a name, such as :joy:	または:joy:のような名前を入力
+Orange	オレンジ
+Organize servers	サーバーを整理
+Original chat unavailable. Copy the draft to keep it.	元のチャットを使えません。残すには下書きをコピーしてください。
+Original message unavailable.	元のメッセージを表示できません。
+Original unavailable. Showing the kept copy.	元のメッセージを表示できません。保持したコピーを表示しています。
+Original unavailable. Showing the kept excerpt.	元のメッセージを表示できません。保持した抜粋を表示しています。
+Other	その他
+Other contacts	その他の連絡先
+Out	出力
+Outgoing voice loss is not available.	送信音声の損失は測定できません。
+Outgoing voice loss not available. Incoming loss uses gaps in server voice packet IDs.	送信音声の損失は測定できません。受信側の損失は、サーバーの音声パケットIDの抜けから計算します。
+Over 1024 bytes. Shorten to send.	1024バイトを超えています。短くすると送信できます。
+Overdue	期限切れ
+Overdue · {date}	期限切れ · {date}
+Overview	概要
+P to preview · Enter to turn a sound on or off	Pで試聴 · Enterでサウンドをオン/オフ
+P to preview · Space to choose a sound	Pで試聴 · スペースでサウンドを選択
+Parent channel	親チャンネル
+Parent folder	親フォルダー
+Participant {count}	参加者{count}
+Password	パスワード
+Paste	貼り付け
+Paste exceeds 8192 bytes.	貼り付ける内容が8192バイトを超えています。
+Pause	一時停止
+Pause or resume recording	録音の一時停止/再開
+Paused	一時停止中
+Paused while muted	ミュート中は一時停止
+Pending	保留中
+Pending server confirmation	サーバーの確認待ち
+People	メンバー
+People  {count}	メンバー  {count}
+People and channels	メンバーとチャンネル
+People and mail	メンバーとメール
+People in your channel can hear you.	自分のチャンネルにいる人に声が届きます。
+People watching will see names and messages.	画面を見ている人に名前とメッセージが見えます。
+Permanent	永続
+Permanent · Stays until deleted	永続 · 削除するまで残ります
+Permission denied	権限がありません
+Permission removed.	権限を削除しました。
+Permission saved.	権限を保存しました。
+Permission to talk granted.	発言を許可しました。
+Permissions	権限
+Permissions in this person’s channel at the time of lookup.	確認した時点での、この人がいるチャンネルでの権限です。
+Person	ユーザー
+Person details	ユーザーの詳細
+Person no longer available.	この人は見つからなくなりました。
+Person volume	ユーザーの音量
+Picture file	画像ファイル
+Picture preview	画像のプレビュー
+Picture removed.	画像を削除しました。
+Picture updated.	画像を更新しました。
+Picture was removed	画像は削除されました
+Ping	Ping
+Ping good	Ping良好
+Ping poor	Pingが高い
+Ping unavailable	Pingを測定できません
+Ping unstable	Pingが不安定
+Ping variation	Pingのばらつき
+Ping {latency}	Ping {latency}
+Pink	ピンク
+# Emoji category, including games and sport. Play is a playback command.
+Games and sports	ゲームとスポーツ
+Play	再生
+Play to {room}	{room}で再生
+Play {name} to {room}	{name}を{room}で再生
+Playing	再生中
+Playing {name}	{name}を再生中
+Playing {name} · You hear it too	{name}を再生中 · 自分にも聞こえます
+Playing · {name}	再生中 · {name}
+Please wait for the current transfer and try again.	今の転送が終わるのを待ってから、もう一度お試しください。
+Please wait…	お待ちください…
+PNG or JPEG · Max 8 MB and 4096×4096	PNGまたはJPEG · 最大8 MB、4096×4096
+# Send an attention request
+Poke	つつく
+Poke sent to {name}	{name}をつつきました
+Poke {name}	{name}をつつく
+Poor	不良
+Preset	プリセット
+Press a key	キーを押してください
+Press a key combination. Esc cancels.	キーの組み合わせを押してください。Escでキャンセルします。
+Press a key. Backspace clears it.	キーを押してください。Backspaceで消去します。
+Press again	もう一度押す
+Press Enter again.	もう一度Enterを押してください。
+Press Enter to save or Esc to discard.	Enterで保存、Escで破棄します。
+Press Enter to save the name.	Enterで名前を保存します。
+Press keys	キーを押す
+Preview	プレビュー
+Preview hidden	プレビューは非表示
+Preview locally	ローカルで試聴
+Preview sound	サウンドを試聴
+Preview {name} · Only you	{name}を試聴 · 自分だけ
+Preview · Only you	試聴 · 自分だけ
+Preview · Only you hear {pad_label}	試聴 · {pad_label}は自分にだけ聞こえます
+Preview · Voice in {name}	プレビュー · 音声は{name}
+Previous chat	前のチャット
+Previous page	前のページ
+Previous results	前の結果
+Previous sounds	前のサウンド
+Priority speaker for me	自分用の優先スピーカー
+Privacy	プライバシー
+Private	プライベート
+Private details hidden	個人的な情報は非表示です
+Private draft · {name} · {address}	プライベートの下書き · {name} · {address}
+Private message	プライベートメッセージ
+Private messages	プライベートメッセージ
+Private test build	非公開テスト版
+Private to	プライベートの宛先
+Private · Ctrl+Enter	プライベート · Ctrl+Enter
+Private · Not visible	プライベート · 表示されていません
+Private · Offline	プライベート · オフライン
+Private · Only the two of you can read this	プライベート · 2人だけが読めます
+Privilege key	権限キー
+Privilege key accepted.	権限キーが受理されました。
+Privilege keys	権限キー
+# User profile
+Profile	プロフィール
+Programs you run can read these files.	実行中のほかのプログラムもこれらのファイルを読めます。
+Public servers	公開サーバー
+Purple	パープル
+Push to talk	プッシュトゥトーク
+Push to talk works in other apps. Click to change.	プッシュトゥトークはほかのアプリでも使えます。クリックで変更できます。
+Push to talk works only in Bloody TS. Click for settings.	プッシュトゥトークはBloody TSの中だけで使えます。クリックで設定を開きます。
+Push to talk works only while Bloody TS is in front.	プッシュトゥトークはBloody TSが前面にあるときだけ使えます。
+Put back	元に戻す
+Quality must be between 0 and 10.	品質は0～10の間で指定してください。
+Quality {value}	品質 {value}
+Quality · 0 to 10	品質 · 0～10
+Queued	待機中
+Quiet channel	チャンネルを静音
+Quiet now · {len}	静音中 · {len}
+Quiet private chat	プライベートチャットを静音
+Quiet server	サーバーを静音
+Quiet stops alerts. Voice and unread counts stay on.	静音にすると通知が止まります。音声と未読件数はそのままです。
+Quiet until turned off	オフにするまで静音
+# Mute notifications until a local time
+Quiet until {stamp}	{stamp}まで静音
+Quit	終了
+Quote does not fit in the draft.	引用が下書きに収まりません。
+# TeamSpeak identity security level and number of attempts
+Raising identity level · {level} of {goal} · Attempts {attempts}	アイデンティティのレベルを上げています · {level}/{goal} · 試行{attempts}回
+React	リアクション
+React with emoji	絵文字でリアクション
+React · :{name}:	リアクション · :{name}:
+Reaction limit reached. Remove a reaction first.	リアクションの上限に達しました。先に1つ削除してください。
+Reactions	リアクション
+Reactions and typing	リアクションと入力中表示
+Read mentions	メンションを読む
+Read only. Esc opens Channels.	読み取り専用です。Escでチャンネルを開きます。
+Ready for another round?	もう1戦いける？
+Reason	理由
+Reason (optional)	理由（任意）
+Reason · {len} / 80 bytes	理由 · {len} / 80バイト
+Reassign & delete	割り当て直して削除
+Reassign {count} to {name} before deleting this identity.	このアイデンティティを削除する前に、{count}を{name}に割り当て直してください。
+Recent	最近
+Recent activity	最近のアクティビティ
+Recent activity · {server}	最近のアクティビティ · {server}
+Recent and suggested	最近とおすすめ
+Recipient ID · {uid}	送信先のID · {uid}
+Reconnect	再接続
+Reconnect stopped.	再接続を中止しました。
+Reconnect stopped. Drafts kept.	再接続を中止しました。下書きは残っています。
+Reconnect to continue browsing files.	ファイルを引き続き見るには再接続してください。
+Reconnect to open this inbox.	この受信箱を開くには再接続してください。
+Reconnect to the original server or copy the draft.	元のサーバーに再接続するか、下書きをコピーしてください。
+Reconnect to {voice_host}	{voice_host}に再接続
+Reconnected	再接続しました
+Reconnected · Microphone off	再接続しました · マイクオフ
+Reconnected. Previous channel unavailable.	再接続しました。前のチャンネルは使えません。
+Reconnecting in {seconds} s	{seconds}秒後に再接続します
+Reconnecting · Attempt {number}	再接続中 · {number}回目
+Record conversation…	会話を録音…
+Record · {recording_server}	録音 · {recording_server}
+# Settings heading or page name. Use a noun, not an activity in progress.
+Recording (heading)	録音
+# Live status on a person who is recording.
+Recording	録音中
+Recording controls · {recording_server}	録音の操作 · {recording_server}
+Recording · Stop	録音中 · 停止
+Recording · {state}	録音中 · {state}
+Recovered draft · {name}	復元した下書き · {name}
+Redo	やり直す
+Reduce background noise	背景ノイズを減らす
+Reduce echo	エコーを減らす
+Reduce motion	動きを減らす
+Refresh	更新
+Refresh the list to copy this key.	このキーをコピーするにはリストを更新してください。
+Registering with Hyprland…	Hyprlandに登録中…
+Rejected	拒否されました
+# Time the microphone stays on after key-up
+Release delay	離したあとの遅延
+Release the talk key first.	先に話すキーを離してください。
+Release to return to your usual talk mode.	離すと、いつもの話し方に戻ります。
+Release to stop	離すと停止
+Release {chord_label}	{chord_label}を離す
+Release {chord_label} to stop	{chord_label}を離すと停止
+Reload settings	設定を再読み込み
+Remember on this computer	このパソコンに記憶
+Remind me	リマインド
+Reminder cleared	リマインダーを解除しました
+Reminder set · Inbox	リマインダーを設定しました · 受信箱
+Reminder · {author} · {place}	リマインダー · {author} · {place}
+Reminders	リマインダー
+Remove	削除
+Remove #{name}. Channel no longer exists.	#{name}を削除してください。チャンネルはもうありません。
+Remove #{name}. Channel renamed.	#{name}を削除してください。チャンネル名が変わりました。
+Remove a contact first. Limit 256.	先に連絡先を1件削除してください。上限は256件です。
+Remove a shortcut or sound first.	先にショートカットかサウンドを1つ削除してください。
+Remove an older handled copy first.	先に古い対応済みのコピーを1つ削除してください。
+Remove finished transfers first.	先に完了した転送を削除してください。
+Remove friend	フレンドから削除
+Remove from folder	フォルダーから外す
+Remove from list	リストから外す
+Remove from saved	保存済みから外す
+Remove guest password?	ゲストパスワードを削除しますか？
+Remove my priority	自分用の優先を解除
+Remove password	パスワードを削除
+Remove permission	権限を削除
+Remove picture	画像を削除
+Remove quote	引用を削除
+Remove server?	サーバーを削除しますか？
+Remove server…	サーバーを削除…
+Remove these people from this server?	この人たちをこのサーバーから外しますか？
+Remove this key for {name}?	{name}のこのキーを削除しますか？
+Remove {actor}’s complaint about {title}?	{title}に対する{actor}の苦情を削除しますか？
+Remove {label}	{label}を削除
+Remove {name} from {name2}.	{name}を{name2}から外します。
+Remove {name} from {title}?	{name}を{title}から外しますか？
+Rename	名前を変更
+Rename group	グループ名を変更
+Rename identity	アイデンティティの名前を変更
+Rename server	サーバー名を変更
+Rename sound · Enter to save	サウンド名を変更 · Enterで保存
+Rename {name}	{name}の名前を変更
+Renamed	名前を変更しました
+Repair the contacts file before editing contacts.	連絡先を編集する前に、連絡先ファイルを修復してください。
+Replace	置き換える
+Replace the existing local file?	既存のローカルファイルを置き換えますか？
+Reply	返信
+Replying to {colon}	{colon}に返信中
+Report {name}	{name}を報告
+Request	リクエスト
+Request limit reached.	リクエストの上限に達しました。
+Request rejected.	リクエストが拒否されました。
+Request sent.	リクエストを送信しました。
+Requested	リクエスト済み
+Required	必須
+Resend is off.	再送信はオフです。
+Resend original	元のメッセージを再送信
+Resending may create a duplicate.	再送信すると重複することがあります。
+Reserved key. Press another key or Esc.	予約済みのキーです。別のキーかEscを押してください。
+Reset	リセット
+Resolve delivery before editing.	編集する前に送信結果を確認してください。
+Resolve this chat’s previous message first.	先にこのチャットの前のメッセージを処理してください。
+Restore	復元
+Restore and close	復元して閉じる
+Restore backup	バックアップを復元
+Restore defaults	初期設定に戻す
+Restore private keys	秘密鍵を復元
+Restore the identities file before editing identities.	アイデンティティを編集する前に、アイデンティティファイルを復元してください。
+Restored	復元しました
+Restored the key for {name}.	{name}のキーを元に戻しました。
+Restoring replaces settings and closes Bloody TS. Only open a file you trust.	復元すると設定が置き換わり、Bloody TSが閉じます。信頼できるファイルだけを開いてください。
+Results	結果
+Resume	再開
+Resume offline sample	オフラインのサンプルを再開
+Resume sample	サンプルを再開
+Resume the sample and clear its drafts before connecting.	接続する前に、サンプルを再開して下書きを消してください。
+Retry	再試行
+Retry audio	オーディオを再試行
+Retry picture	画像を再試行
+Retry · Space	再試行 · スペース
+Return from away	離席を解除
+Returning to channel…	チャンネルに戻っています…
+Review	確認
+Review invitation	招待を確認
+Review messages to free space.	メッセージを確認して空きを増やしてください。
+Review resend	再送信を確認
+Review unsent messages	未送信メッセージを確認
+Review · {delivery_title}	確認 · {delivery_title}
+Right	右
+Roster unavailable	メンバー一覧を表示できません
+Same as system	システムに合わせる
+# Keep changes
+Save	保存
+Save a bookmark in Bloody TS to connect here.	ここに接続するには、Bloody TSでブックマークを保存してください。
+Save as	名前を付けて保存
+Save bookmark	ブックマークを保存
+Save keywords	キーワードを保存
+Save message	メッセージを保存
+Save permission	権限を保存
+Save recording	録音を保存
+Save to	保存先
+Saved	保存しました
+Saved messages	保存済みメッセージ
+Saved messages do not expire.	保存済みメッセージに期限はありません。
+Saved to {path}	{path}に保存しました
+Saved until you remove them	削除するまで保存されます
+Saved · {amount}	保存済み · {amount}
+Saved · {label}	保存済み · {label}
+Scroll  ·  Line {start1} of {len}	スクロール  ·  {start1}行目/{len}行
+Scroll · {start1} of {len}	スクロール · {start1}/{len}
+Search	検索
+Search channels, people, messages and servers	チャンネル、メンバー、メッセージ、サーバーを検索
+Search limit is 64 characters.	検索は64文字までです。
+Search people and channels	メンバーとチャンネルを検索
+Search permissions	権限を検索
+Search · {chord_label}	検索 · {chord_label}
+Searching	検索中
+Searching messages	メッセージを検索中
+See the licences folder beside the app.	アプリの隣にあるライセンスフォルダーを見てください。
+Select	選択
+Select all	すべて選択
+Select another person.	別の人を選んでください。
+Selected channels	選択したチャンネル
+Selected · {name}	選択中 · {name}
+Selecting a channel here only changes its alerts.	ここでチャンネルを選んでも、変わるのは通知だけです。
+Selection changed. Choose the target again.	選択が変わりました。もう一度対象を選んでください。
+Selection changed. Open the menu again.	選択が変わりました。もう一度メニューを開いてください。
+Selection no longer available.	選択した項目はもう使えません。
+Semi-perm.	半永続
+Semi-permanent	半永続
+Semi-permanent · Until server restart	半永続 · サーバーの再起動まで
+Send	送信
+Send a complaint to the server administrators.	サーバー管理者に苦情を送ります。
+Send a private message below.	下からプライベートメッセージを送れます。
+Send complaint	苦情を送信
+Send file	ファイルを送信
+Send file to {channel_title}	{channel_title}にファイルを送信
+Send file to {title} · {path}	{title}にファイルを送信 · {path}
+Send files · Enter	ファイルを送信 · Enter
+Send message	メッセージを送信
+Send or cancel files before adding more.	追加する前に、今のファイルを送信するかキャンセルしてください。
+Send text only	テキストだけ送信
+Sending as {name} · {voice_host}	{name}として送信 · {voice_host}
+Sending {name}	{name}を送信中
+Sent messages cannot be recalled.	送信したメッセージは取り消せません。
+Sent {file}.	{file}を送信しました。
+Separate tracks	トラックを分ける
+Separate with commas · Enter saves · Esc cancels	カンマで区切る · Enterで保存 · Escでキャンセル
+September	9月
+Server	サーバー
+Server  Draft	サーバー  下書き
+Server  {count_label}	サーバー  {count_label}
+Server accepted	サーバーが受理しました
+Server address	サーバーアドレス
+Server address not found	サーバーアドレスが見つかりません
+Server address or invite link	サーバーアドレスまたは招待リンク
+Server alerts	サーバーの通知
+Server changed. Open the bookmark again.	サーバーが変わりました。もう一度ブックマークを開いてください。
+Server chat	サーバーチャット
+Server default	サーバーの既定
+Server details	サーバーの詳細
+Server folder	サーバーフォルダー
+Server group	サーバーグループ
+Server group added.	サーバーグループを追加しました。
+Server group changed.	サーバーグループを変更しました。
+Server group removed.	サーバーグループから外しました。
+Server groups	サーバーグループ
+Server invitation	サーバーへの招待
+Server kick accepted.	サーバーからキックしました。
+Server list full. Remove a server first.	サーバーのリストがいっぱいです。先にサーバーを1つ削除してください。
+Server name	サーバー名
+Server not found. Check the address and spelling.	サーバーが見つかりません。アドレスとつづりを確認してください。
+Server options	サーバーのオプション
+Server password	サーバーのパスワード
+Server removed · Ctrl+Z to undo	サーバーを削除しました · Ctrl+Zで元に戻す
+Server settings	サーバー設定
+Server settings saved.	サーバー設定を保存しました。
+Server stopped	サーバーが停止しました
+Server volume	サーバーの音量
+Server volume · Double-click to reset	サーバーの音量 · ダブルクリックでリセット
+Server welcome	サーバーのウェルカムメッセージ
+Server · {server}	サーバー · {server}
+Servers	サーバー
+Servers {number}	サーバー {number}
+Session	セッション
+Session limit reached.	セッションの上限に達しました。
+Session timed out	セッションがタイムアウトしました
+# Apply the value
+Set	設定する
+Set away	離席中にする
+Set away message	離席メッセージを設定
+Set key	キーを設定
+Set only	設定済みのみ
+Set talk power above 0 to moderate.	発言パワーを0より大きくすると、発言を制限できます。
+Settings	設定
+Settings could not be saved	設定を保存できませんでした
+Settings folder unavailable.	設定フォルダーを使えません。
+Shift+Up/Down	Shift+上/下
+Shift+↑ ↓	Shift+↑ ↓
+Shortcut already in use.	ショートカットはすでに使われています。
+Shortcut changed · Left your config alone	ショートカットを変更しました · 設定ファイルはそのままです
+Shortcut was edited · Check Hyprland settings	ショートカットが編集されています · Hyprlandの設定を確認してください
+Shortcuts	ショートカット
+Shorten the message to 1024 bytes.	メッセージを1024バイト以内に短くしてください。
+Shorten the reason to 80 bytes.	理由を80バイト以内に短くしてください。
+Shorten the topic or description.	トピックか説明を短くしてください。
+Show details	詳細を表示
+Show host message	ホストメッセージを表示
+Show less	表示を減らす
+Show more	もっと表示
+Show on click only	クリックしたときだけ表示
+Show once	一度だけ表示
+Show picture	画像を表示
+Show preview	プレビューを表示
+Show private details?	個人的な情報を表示しますか？
+Show server banner	サーバーのバナーを表示
+Show typing notices	入力中の表示
+Side buttons are available for Push to talk.	プッシュトゥトークにはサイドボタンを使えます。
+Signs	記号
+# Permission flag
+Skip	スキップ
+Skip interface animations.	画面のアニメーションを省きます。
+Skip · Negate	スキップ · 反転
+Small voice window	小さいボイスウィンドウ
+Small voice window off	小さいボイスウィンドウはオフ
+Small voice window on when you switch apps	アプリを切り替えたら小さいボイスウィンドウを表示
+Snooze 1 hour	1時間後に再通知
+Snooze 10 min	10分後に再通知
+Snooze or mark done	再通知または完了にする
+So your last word is not cut off.	最後の言葉が途切れないようにします。
+Soft	ソフト
+Soften fans, keyboards and street noise.	ファン、キーボード、外の騒音を和らげます。
+Softer	音量を下げる
+Some data couldn’t be read	一部のデータを読み込めませんでした
+Some emoji are missing. Install Noto Color Emoji and reopen the app.	表示できない絵文字があります。Noto Color Emojiをインストールしてアプリを開き直してください。
+Some may already have arrived.	一部はすでに届いている可能性があります。
+Some TeamSpeak 3 data couldn’t be read. Close TeamSpeak 3 and try again. Locked or unsupported items stay behind.	TeamSpeak 3の一部のデータを読み込めませんでした。TeamSpeak 3を閉じて、もう一度お試しください。ロック中や非対応の項目は取り込まれません。
+# Playback
+Sound	サウンド
+Sound is off · {chord_label} to enable	サウンドはオフです · {chord_label}でオン
+Sound louder	サウンドを大きく
+Sound name	サウンド名
+Sound off	サウンドオフ
+Sound options	サウンドのオプション
+Sound removed · Ctrl+Z to undo	サウンドを削除しました · Ctrl+Zで元に戻す
+Sound restored.	サウンドを元に戻しました。
+Sound set	サウンドセット
+sound set cues background noise comfort volume	サウンドセット 効果音 背景ノイズ コンフォートノイズ 音量
+Sound softer	サウンドを小さく
+Sound unavailable · Using the built-in cue	サウンドを使えません · 内蔵の音を使っています
+Sound · {level}%	サウンド · {level}%
+# Audio clips
+Soundboard	サウンドボード
+Soundboard settings	サウンドボードの設定
+Soundboard · Open {listener_title} to play	サウンドボード · 再生するには{listener_title}を開いてください
+Sounds	サウンド
+Sounds · {count} · Choose a sound to preview it.	サウンド · {count} · 選ぶと試聴できます。
+Space to retry · Enter to change key	スペースで再試行 · Enterでキーを変更
+Space to use this channel · Enter to change key	スペースでこのチャンネルを使用 · Enterでキーを変更
+Speak above this level to open the mic.	このレベルより大きな声で話すとマイクが開きます。
+Speak to check your level.	話してレベルを確認してください。
+Speak to check your level. Only you see this meter.	話してレベルを確認してください。このメーターは自分にだけ見えます。
+Speakers	スピーカー
+Speaking	発言中
+Start Bloody TS	Bloody TSを起動
+Start channel	開始チャンネル
+Start in	開始場所
+Start recording	録音を開始
+Starting recording…	録音を開始しています…
+Stop	停止
+Stop channel playback before previewing.	試聴する前にチャンネルでの再生を止めてください。
+Stop listening to {name}	{name}を聞くのをやめる
+Stop preview	試聴を停止
+Stop reconnecting	再接続を中止
+Stop recording	録音を停止
+Stop test	テストを停止
+Stopping recording…	録音を停止しています…
+Subchannels	サブチャンネル
+Subject	件名
+Switch talk mode	話し方を切り替え
+Switch voice	音声を切り替え
+Switch voice from {source}?	{source}から音声を切り替えますか？
+System	システム
+Tab   Message	Tab   メッセージ
+Tab changes the filter	Tabでフィルターを切り替え
+# Voice action
+Talk	話す
+Talk here · {name}	ここで話す · {name}
+Talk here · {server_title_for}	ここで話す · {server_title_for}
+Talk power	発言パワー
+Talk power must be between 0 and 75.	発言パワーは0～75の間で指定してください。
+Talk power · 0 to 75	発言パワー · 0～75
+Talk with friends on any TeamSpeak 3 server.	どのTeamSpeak 3サーバーでもフレンドと話せます。
+# Settings heading or page name. Use a noun, not an activity in progress.
+Talking (heading)	通話
+# Active speaker status in the dock, Find and the desktop bar.
+Talking	発言中
+Talking in {channel}	{channel}で発言中
+Talking with you	あなたと会話中
+Target unavailable or busy.	対象が使えないか、処理中です。
+Teal	ティール
+TeamSpeak can’t send pictures in private chats. Send one in a channel.	TeamSpeakではプライベートチャットで画像を送れません。チャンネルで送ってください。
+TeamSpeak connections are unavailable in this build.	このビルドではTeamSpeakに接続できません。
+TeamSpeak error {code}	TeamSpeakエラー {code}
+TeamSpeak identity	TeamSpeakのアイデンティティ
+TeamSpeak identity file	TeamSpeakのアイデンティティファイル
+TeamSpeak is unavailable. Local tests only. Voice is off.	TeamSpeakを使えません。ローカルテストのみです。ボイスはオフです。
+TeamSpeak only shows messages sent while you’re here.	TeamSpeakで見られるのは、ここにいる間に送られたメッセージだけです。
+TeamSpeak sends no earlier messages.	TeamSpeakは以前のメッセージを送信しません。
+TeamSpeak test servers	TeamSpeakのテストサーバー
+TeamSpeak unavailable.	TeamSpeakを使えません。
+TeamSpeak’s short name service is not answering. Try again in a few minutes, or use the full server address.	TeamSpeakの短縮名サービスが応答しません。数分後にもう一度試すか、完全なサーバーアドレスを使ってください。
+Tell them why	理由を伝えてください
+Temporary	一時的
+Temporary · Disappears when empty	一時的 · 誰もいなくなると消えます
+Test	テスト
+Test relay	テストリレー
+Test relay   ·   Local messages only	テストリレー   ·   ローカルメッセージのみ
+Test relay   ·   Only clients on this computer receive messages.	テストリレー   ·   このパソコンのクライアントだけがメッセージを受信します。
+Test relay   ·   Voice off	テストリレー   ·   ボイスオフ
+Test relay  {address}	テストリレー  {address}
+Test sound	サウンドをテスト
+Test your audio locally.	オーディオをローカルでテストします。
+Testing locally	ローカルでテスト中
+Testing locally · Mic off on server	ローカルでテスト中 · サーバーではマイクオフ
+Text and copies here will be lost.	ここのテキストとコピーは失われます。
+Text kept here will be lost.	ここに保持したテキストは失われます。
+Text on other servers will be lost.	ほかのサーバーのテキストは失われます。
+Text size	文字サイズ
+That address is too long.	アドレスが長すぎます。
+That file does not exist.	そのファイルはありません。
+That nickname is in use. Choose another nickname.	そのニックネームは使われています。別のニックネームを選んでください。
+The channel list changed. Open the menu again.	チャンネルの一覧が変わりました。もう一度メニューを開いてください。
+The connection changed. Cancel and try again.	接続が変わりました。キャンセルして、もう一度お試しください。
+The connection changed. Reopen this page from the server.	接続が変わりました。サーバーからこのページを開き直してください。
+The destination or draft changed. Emoji not inserted.	宛先か下書きが変わりました。絵文字は挿入されていません。
+The file changed. Download it again.	ファイルが変更されました。もう一度ダウンロードしてください。
+The file size changed. Download it again.	ファイルサイズが変わりました。もう一度ダウンロードしてください。
+The file transfer stopped unexpectedly.	ファイル転送が予期せず止まりました。
+The invitation will stop working.	この招待は使えなくなります。
+The newer draft stays unchanged.	新しいほうの下書きはそのままです。
+The server cannot find that path.	サーバーでそのパスが見つかりません。
+The server controls who can read and send files.	ファイルを読んだり送ったりできる人は、サーバーが決めています。
+The server did not answer. Check the address and port, then try again.	サーバーが応答しませんでした。アドレスとポートを確認して、もう一度お試しください。
+The server does not allow this file operation.	サーバーはこのファイル操作を許可していません。
+The server has not confirmed the upload. Refresh to check.	サーバーがまだアップロードを確認していません。更新して確かめてください。
+The server is full. Try again when someone leaves.	サーバーは満員です。誰かが抜けたら、もう一度お試しください。
+The server refused that nickname. Choose another nickname.	サーバーがそのニックネームを拒否しました。別のニックネームを選んでください。
+The server refused the connection. Ask its administrator about the error below.	サーバーが接続を拒否しました。下のエラーについて管理者に聞いてください。
+The server refused this request.	サーバーがこのリクエストを拒否しました。
+The server refused your picture change. {reason}	サーバーが画像の変更を拒否しました。{reason}
+The server rejected this identity	サーバーがこのアイデンティティを拒否しました
+The server returned an invalid name.	サーバーから無効な名前が返されました。
+Theme	テーマ
+There are no changes to save.	保存する変更はありません。
+Things	モノ
+This affects every server. You cannot undo it.	すべてのサーバーに影響します。元に戻せません。
+This can change your own access. Make sure another administrator can restore it.	自分のアクセス権が変わることがあります。ほかの管理者が元に戻せることを確認してください。
+This can turn message history on or off and change how long messages are kept.	メッセージ履歴のオン/オフや保存期間が変わることがあります。
+This can’t be undone.	元に戻せません。
+This changes their permissions on the server.	相手のサーバーでの権限が変わります。
+This changes who can connect. Check the password before saving.	接続できる人が変わります。保存する前にパスワードを確認してください。
+This changes your permissions on the server.	自分のサーバーでの権限が変わります。
+This channel	このチャンネル
+This channel changed. Cancel and select it again.	このチャンネルは変更されました。キャンセルして選び直してください。
+This channel doesn’t allow uploads.	このチャンネルではアップロードできません。
+This channel is full.	このチャンネルは満員です。
+This channel may not allow uploads.	このチャンネルではアップロードできないことがあります。
+This chat	このチャット
+this chat	このチャット
+This connection only    Tab  Filter	この接続のみ    Tab  フィルター
+This destination is offline.	この宛先はオフラインです。
+This evening · 18:00	今日の夕方 · 18:00
+This forgets the bookmark, visit history and saved identity for this address.	このアドレスのブックマーク、訪問履歴、保存したアイデンティティを削除します。
+This identity is already in your list.	このアイデンティティはすでにリストにあります。
+This is {channel_title}	ここは{channel_title}です
+this list	このリスト
+This may already have arrived.	すでに届いている可能性があります。
+This mode disconnects people after showing the host message.	このモードでは、ホストメッセージを表示したあとに相手を切断します。
+This name is in use.	この名前は使われています。
+This only clears the warning here.	ここの警告を消すだけです。
+This permanently deletes the private key. Without a backup you will lose access to your server groups, permissions and local conversations.	秘密鍵を完全に削除します。バックアップがないと、サーバーグループ、権限、ローカルの会話にアクセスできなくなります。
+This person is no longer available on that server.	この人はもうそのサーバーにいません。
+This person moved.	この人は移動しました。
+This server	このサーバー
+this server	このサーバー
+This server sent something Bloody TS does not understand yet, so the connection was closed.	このサーバーからBloody TSがまだ対応していないデータが届いたため、接続を閉じました。
+This server’s identity has changed. It may have been reinstalled, or someone may be intercepting the connection.	このサーバーのアイデンティティが変わりました。再インストールされたか、誰かが通信を傍受している可能性があります。
+This session   Tab  Filter   Enter  Person   Ctrl+Enter  Channel	このセッション   Tab  フィルター   Enter  メンバー   Ctrl+Enter  チャンネル
+This session and up to {days} days back	このセッションと過去{days}日まで
+This session only	このセッションのみ
+This site will see your IP address.	このサイトに自分のIPアドレスが伝わります。
+This text will be deleted.	このテキストは削除されます。
+Time unknown	時刻不明
+To	宛先
+To keep your server permissions on another computer, include your private keys and protect the backup with a password.	別のパソコンでもサーバーの権限を使うには、秘密鍵を含めて、バックアップをパスワードで保護してください。
+To {name}	{name}へ
+Today	今日
+Today {stamp}	今日 {stamp}
+Tomorrow	明日
+Tomorrow · 09:00	明日 · 09:00
+Too many messages	メッセージが多すぎます
+Top matches	上位の結果
+Topic	トピック
+tracks wav	トラック 録音 wav
+Traffic in	受信量
+Traffic out	送信量
+Transfers	転送
+Transfers · {len}	転送 · {len}
+Trust new identity and connect	新しいアイデンティティを信頼して接続
+Try again	もう一度試す
+Try another name or a shorter search.	別の名前か、短い検索語をお試しください。
+Try another name or filter.	別の名前かフィルターをお試しください。
+Try another word or fewer filters.	別の言葉にするか、フィルターを減らしてください。
+Try searching after a few messages.	メッセージがいくつか届いてから検索してください。
+ts.example.com or ts3server://…	ts.example.comまたはts3server://…
+TS3 default	TS3の既定
+Turn off	オフにする
+Turn off Channel Commander	チャンネルコマンダーをオフにする
+Turn off history and delete it?	履歴をオフにして削除しますか？
+Turn off in other apps · Space	ほかのアプリではオフにする · スペース
+Turn off voice activation first.	先に音声検出をオフにしてください。
+Turn on	オンにする
+Turn on ({chord_label})	オンにする（{chord_label}）
+Turn on sound first.	先にサウンドをオンにしてください。
+Turn on sound to listen.	聞くにはサウンドをオンにしてください。
+Turn on sound to preview.	試聴するにはサウンドをオンにしてください。
+Turn on the mic to play to the channel.	チャンネルで再生するにはマイクをオンにしてください。
+Turn sound on to hear yourself.	自分の声を聞くにはサウンドをオンにしてください。
+Turn your mic on to play to the channel. Previews work without it.	チャンネルで再生するにはマイクをオンにしてください。試聴はマイクなしでもできます。
+Turn your sound on to use the soundboard.	サウンドボードを使うにはサウンドをオンにしてください。
+Type a message first.	先にメッセージを入力してください。
+Type a name and press Enter.	名前を入力してEnterを押してください。
+Type a new password	新しいパスワードを入力
+Type a reply first.	先に返信を入力してください。
+Type or click the field.	入力するか、入力欄をクリックしてください。
+Type or paste a WAV path	WAVのパスを入力または貼り付け
+Typing is held. Press Esc to continue.	入力は保留中です。続けるにはEscを押してください。
+Unassigned	未割り当て
+Unassigned input	宛先のない入力
+Unassigned keys work only in Bloody TS.	割り当てていないキーはBloody TSの中だけで使えます。
+Unavailable	使用不可
+Unavailable · in-app alerts only	使用不可 · アプリ内通知のみ
+Unbind	割り当て解除
+Unblock	ブロック解除
+Unblock this person before sending a message.	メッセージを送る前に、この人のブロックを解除してください。
+Uncommitted input	未確定の入力
+Unconfirmed. Copy lost on close.	未確認です。閉じるとコピーは失われます。
+Undo	元に戻す
+Undo old key · {binding}	古いキーに戻す · {binding}
+Unexpected file response.	ファイルの応答が正しくありません。
+Unfollow	フォロー解除
+Unfollowed channels hide names and counts.	フォローしていないチャンネルでは、名前と人数が表示されません。
+Ungroup servers	サーバーのグループを解除
+Unknown	不明
+Unknown date · Type YYYY-MM-DD or {yesterday}	不明な日付です · YYYY-MM-DDか「{yesterday}」と入力してください
+Unknown person	不明なユーザー
+Unknown sender	不明な送信者
+Unknown server	不明なサーバー
+Unlimited	無制限
+Unlock	ロック解除
+Unmute voice for me	自分側のミュートを解除
+Unmute {server_title_for}	{server_title_for}のミュートを解除
+Unofficial   ·   Voice off	非公式   ·   ボイスオフ
+Unofficial client for TeamSpeak servers	TeamSpeakサーバー用の非公式クライアント
+Unofficial Linux client for TeamSpeak 3. No affiliation with TeamSpeak.	Linux向けの非公式TeamSpeak 3クライアントです。TeamSpeakとは関係ありません。
+Unread	未読
+Unsent	未送信
+Unsent draft	未送信の下書き
+Unsent text and copies will be lost.	未送信のテキストとコピーは失われます。
+Unsent text will be lost.	未送信のテキストは失われます。
+Unsent text, including offline mail, will be lost.	オフラインメッセージを含め、未送信のテキストは失われます。
+Unset	未設定
+Unstable	不安定
+Unsupported operation	対応していない操作
+Until I turn it off	オフにするまで
+Until removed	解除するまで
+Until tomorrow	明日まで
+Until turned off	オフにするまで
+Until {stamp}	{stamp}まで
+Up Down	上 下
+Updating your picture	画像を更新しています
+Upload first, then send	アップロードしてから送信
+Upload first, then send · Enter	アップロードしてから送信 · Enter
+Upload in progress	アップロード中
+Upload unconfirmed.	アップロードを確認できませんでした。
+Use a function key or a free Ctrl or Alt shortcut.	ファンクションキーか、空いているCtrlまたはAltのショートカットを使ってください。
+Use a nickname of 3 to 30 characters.	ニックネームは3～30文字にしてください。
+Use a shorter server name.	もっと短いサーバー名にしてください。
+Use a shorter value without extra lines.	余分な改行のない、短い値にしてください。
+Use a single file or folder name.	ファイル名かフォルダー名を1つだけ入力してください。
+Use a single line up to 128 bytes.	128バイト以内の1行にしてください。
+Use a single line.	1行にしてください。
+Use a whole number or leave the limit empty.	整数を入力するか、上限を空欄にしてください。
+Use backup’s history settings	バックアップの履歴設定を使う
+Use bloody-ts control status, watch, show, hide, mic, sound, volume, ptt, away, dnd, join, connect, disconnect or quit.	使い方：bloody-ts control status, watch, show, hide, mic, sound, volume, ptt, away, dnd, join, connect, disconnect または quit。
+Use bloody-ts omarchy install or remove.	使い方：bloody-ts omarchy install または remove。
+Use current	現在の設定を使う
+Use HH:MM or a future YYYY-MM-DD HH:MM.	HH:MMか、未来のYYYY-MM-DD HH:MMで入力してください。
+Use in games and other apps	ゲームやほかのアプリで使う
+Use in offline message	オフラインメッセージで使う
+Use in other apps	ほかのアプリで使う
+Use in other apps · Space	ほかのアプリで使う · スペース
+Use key	キーを使う
+Use one line up to {count} characters.	{count}文字以内の1行にしてください。
+Use picture	画像を使う
+Use privilege key	権限キーを使う
+Use server setting	サーバーの設定を使う
+Use {key} in games and other apps too?	{key}をゲームやほかのアプリでも使いますか？
+Use {key} in other apps?	{key}をほかのアプリで使いますか？
+Used by a whisper list or sound.	ささやきリストかサウンドで使われています。
+Used by sound · {name}	サウンドで使用中 · {name}
+Used by the desktop talk shortcut.	デスクトップの「話す」ショートカットで使われています。
+Used by whisper · {name}	ささやきで使用中 · {name}
+# A shortcut is already in use
+Used by {name}.	{name}で使われています。
+Used often	よく使うもの
+Valid for	有効期間
+Value	値
+version licences	バージョン ライセンス
+View chat	チャットを見る
+View poke	つつきを見る
+View reminders	リマインダーを見る
+Viewing {name}	{name}を表示中
+# Settings page for microphone and playback
+Voice	ボイス
+Voice activation	音声検出
+Voice activation stays on in other windows.	音声検出はほかのウィンドウでも有効なままです。
+Voice in {name}	音声は{name}
+Voice in {owner}	音声は{owner}
+Voice loss · in	音声の損失 · 受信
+Voice lost	音声が切れました
+Voice off	ボイスオフ
+Voice profile	ボイスプロファイル
+Voice settings	ボイス設定
+Volume	音量
+Volume for you	自分側の音量
+Wait	待つ
+Wait a moment before reacting again.	少し待ってからリアクションしてください。
+Wait before speaking…	話すのは少し待ってください…
+Wait for confirmation.	確認を待ってください。
+Wait for the current transfer.	今の転送を待ってください。
+Wait for the previous request, then refresh.	前のリクエストを待ってから更新してください。
+Wait for the previous selection to finish.	前の選択が終わるまで待ってください。
+Wait for the server and try again.	サーバーの応答を待って、もう一度お試しください。
+Wait for the server.	サーバーの応答を待ってください。
+Waiting for desktop approval…	デスクトップの許可を待っています…
+Waiting for the server…	サーバーの応答を待っています…
+Waiting for your last session to end…	前回のセッションの終了を待っています…
+# Previous nickname
+Was {name}	以前の名前：{name}
+Welcome message	ウェルカムメッセージ
+Welcome to Bloody TS	Bloody TSへようこそ
+What happened?	何がありましたか？
+When voice moves here, switch devices, levels, talk mode, shortcuts and sounds.	音声がここに移ったら、デバイス、レベル、話し方、ショートカット、サウンドも切り替えます。
+When you switch away · {chord_label}	別のウィンドウに切り替えたとき · {chord_label}
+# Settings heading or page name. Use a noun, not an activity in progress.
+Whisper (heading)	ささやき
+# Badge when a person is whispering to you.
+Whisper	ささやき中
+Whisper from {recipient_name}	{recipient_name}からのささやき
+Whisper keys · known servers only	ささやきキー · 登録済みのサーバーのみ
+Whisper · {sending}	ささやき · {sending}
+Whispering	ささやき中
+Whispering to {name}	{name}にささやき中
+Whispering to {name} · {detail}	{name}にささやき中 · {detail}
+Who may whisper to you	自分にささやける人
+Whole number	整数
+# Shortcut group for app windows.
+Windows	ウィンドウ
+Without keys, your server permissions won’t move.	キーを含めないと、サーバーの権限は引き継がれません。
+Word	単語
+Working	処理中
+Working on {name}	{name}を処理中
+Working · {done} of {total}	処理中 · {done}/{total}
+Write a local draft	ローカルの下書きを書く
+Write a message	メッセージを入力
+Yes	はい
+Yesterday	昨日
+# Label next to your name
+You	自分
+You are already connected to this server with this identity.	このアイデンティティですでにこのサーバーに接続しています。
+You are away.	離席中です。
+You are back.	離席を解除しました。
+You are banned from this server. Contact its administrator.	このサーバーからBANされています。管理者に連絡してください。
+You are in	現在地：
+You are in {room} on {host}.	{host}の{room}にいます。
+You are muted.	ミュート中です。
+You can review and remember each password at sign-in.	ログイン時に、パスワードを1つずつ確認して記憶できます。
+You can write again in this chat.	このチャットにまた書き込めます。
+You don’t have permission to do this.	この操作をする権限がありません。
+You don’t have permission to make this change.	この変更をする権限がありません。
+You don’t have permission to read offline messages.	オフラインメッセージを読む権限がありません。
+You don’t have permission to send offline messages.	オフラインメッセージを送る権限がありません。
+You don’t have permission to view this list.	このリストを見る権限がありません。
+You have reminders waiting.	未対応のリマインダーがあります。
+You listen here	ここで聞いています
+You may need another administrator to restore your access.	アクセス権を元に戻すには、ほかの管理者の助けが必要になることがあります。
+You talk in	話す場所：
+You talk in {room}	{room}で話します
+You talk in {room} on {host}.	{host}の{room}で話します。
+You were moved	移動されました
+You whisper to	ささやく相手：
+Your account cannot change settings on this server.	このアカウントでは、このサーバーの設定を変更できません。
+your channel	自分のチャンネル
+Your contacts	自分の連絡先
+Your data	自分のデータ
+Your desktop reduces motion.	デスクトップの設定で動きを減らしています。
+Your effective permissions here and where they come from.	ここで実際に有効な自分の権限と、その設定元です。
+Your identity level is too low. Retry to raise it or ask the server administrator for help.	アイデンティティのレベルが低すぎます。再試行してレベルを上げるか、サーバー管理者に相談してください。
+Your local draft is kept until you close the app. Nothing is sent. Back or Esc returns here.	ローカルの下書きはアプリを閉じるまで残ります。何も送信されません。「戻る」かEscでここに戻ります。
+Your microphone is off.	マイクはオフです。
+Your microphone works	マイクは正常に動いています
+Your name for them	自分が付けた呼び名
+Your previous keys stay in the profile folder.	以前のキーはプロファイルのフォルダーに残ります。
+Your saved messages will stay on this computer.	保存したメッセージはこのパソコンに残ります。
+Your servers	自分のサーバー
+Your whisper lists	自分のささやきリスト
+You’re all caught up	すべて確認済みです
+You’re here with {count} other people. Say hello. @other	ほかに{count}人がここにいます。あいさつしてみましょう。
+You’re here with {first} and {second}. Say hello.	{first}と{second}がここにいます。あいさつしてみましょう。
+You’re here with {name}. Say hello.	{name}がここにいます。あいさつしてみましょう。
+You’re in this channel.	このチャンネルにいます。
+You’re the first one here. Invite a friend.	一番乗りです。フレンドを招待しましょう。
+Zoom	ズーム
+{caption} · {config} · {hint} · Ctrl+C to copy	{caption} · {config} · {hint} · Ctrl+Cでコピー
+{channel_title} visible again · {stamp}	{channel_title}が再び表示されました · {stamp}
+{codec}, quality {value}	{codec}、品質 {value}
+{count_label} new   Ctrl+J	新着{count_label}件   Ctrl+J
+{count} bookmarks @other	ブックマーク{count}件
+{count} days @other	{count}日
+{count} drafts @other	下書き{count}件
+{count} found	{count}件見つかりました
+{count} held items @other	保持中の項目{count}件
+{count} identities @other	アイデンティティ{count}件
+{count} messages @other	メッセージ{count}件
+{count} new	新着{count}件
+{count} of 16 selected	16人中{count}人を選択
+{count} people @other	{count}人
+{count} results @other	結果{count}件
+{count} selected	{count}件選択中
+{count} selected · Right-click for actions	{count}件選択中 · 右クリックで操作
+{count} servers @other	サーバー{count}件
+{count} unread messages @other	未読メッセージ{count}件
+{day} {month}	{month}{day}日
+{done} of {total}	{done}/{total}
+{error} · Only in Bloody TS	{error} · Bloody TSの中のみ
+{filter} · Choose a date or type YYYY-MM-DD	{filter} · 日付を選ぶかYYYY-MM-DDで入力
+{flag} · Draft	{flag} · 下書き
+{found} · All servers · {coverage}	{found} · すべてのサーバー · {coverage}
+{group} in subchannels will hear you.	サブチャンネルの{group}に声が届きます。
+{group} in the parent channel will hear you.	親チャンネルの{group}に声が届きます。
+{group} in this channel family will hear you.	このチャンネルとサブチャンネルの{group}に声が届きます。
+{group} in this channel will hear you.	このチャンネルの{group}に声が届きます。
+{group} on this server will hear you.	このサーバーの{group}に声が届きます。
+{hours} h {minutes} min	{hours}時間{minutes}分
+{key} works in Bloody TS only.	{key}はBloody TSの中だけで使えます。
+{label} · By name	{label} · 名前順
+{label} · Private	{label} · プライベート
+{lead} {room}. You also hear {hear}.	{lead} {room}。{hear}も聞こえます。
+{len} more  ·  Next ›	ほか{len}人  ·  次へ ›
+{len} quiet · Next ends {stamp}	{len}件静音中 · 次の終了は{stamp}
+{link_host} will see your IP	{link_host}に自分のIPが伝わります
+{mark} Draft	{mark} 下書き
+{name} (channel group)	{name}（チャンネルグループ）
+{name} (server group)	{name}（サーバーグループ）
+{name} (you)	{name}（自分）
+{name} can come back unless you ban them.	BANしなければ、{name}はまた入れます。
+{name} is typing…	{name}が入力中…
+{name} is typing…  ·  Bloody TS	{name}が入力中…  ·  Bloody TS
+{name} poked you	{name}につつかれました
+{name} will be disconnected and cannot return until someone removes the ban.	{name}は切断され、誰かがBANを解除するまで戻れません。
+{name} will see your message at once.	メッセージは{name}にすぐ表示されます。
+{name} · {count} online	{name} · {count}人オンライン
+{n} B/s	{n} B/s
+{n} dB	{n} dB
+{n} kB/s	{n} kB/s
+{n} min	{n}分
+{n} ms	{n} ms
+{n} px	{n} px
+{n} s collected	{n}秒分を収集
+{n}%	{n}%
+{people}  ·  Bloody TS	{people}  ·  Bloody TS
+{place} on {server}	{server}の{place}
+{prefix}Files to {channel_title}	{prefix}{channel_title}へのファイル
+{reason} · Stayed in {name}	{reason} · {name}に残りました
+{state} · {done} of {total}	{state} · {done}/{total}
+{summary}. TS3 files stay unchanged.	{summary}。TS3のファイルは変わりません。
+{tip}  ·  Only Bloody TS users see reactions	{tip}  ·  リアクションはBloody TSのユーザーにだけ見えます
+{title} · Assigned	{title} · 割り当て済み
+{title} · Unavailable	{title} · 使用不可
+{title} · You	{title} · 自分
+{verb} {chord_label} to join or leave	参加/退出用の{chord_label}を{verb}
+← → Tabs   ↑ ↓ Move   Enter Open   Tab Actions	← → タブ   ↑ ↓ 移動   Enter 開く   Tab 操作
+↑ ↓  Choose    Enter  Apply    Esc  Cancel	↑ ↓  選択    Enter  適用    Esc  キャンセル
+↑ ↓  Select     Enter  Open message	↑ ↓  選択     Enter  メッセージを開く
+✓ Remove password	✓ パスワードを削除

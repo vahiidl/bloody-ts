@@ -1,0 +1,73 @@
+namespace sonora
+// A bit represents a 128 x 64 tile that may contain something besides
+// the canvas color. Clear last frame's paint, compare the union of both
+// frames. The existing pixel comparison remains authoritative within it.
+struct Coverage {
+    // A veil changes every pixel, but preserves uniform canvas tiles.
+    dark: bool = false, was_dark: bool = false,
+    painted: Vec<u64> = [], previous: Vec<u64> = [],
+    w: i32 = 0,h: i32 = 0,base: u32 = 0
+}
+priv fn cover(mut c: Canvas,b: Area) {
+    cover_pixels(mut c,screen_area(c,b))
+}
+priv fn cover_pixels(mut c: Canvas,b: Area) {
+    if c.shm.coverage.painted.is_empty() || b.w <= 0 || b.h <= 0 {return}
+    let right = least(c.width,b.x+b.w)
+    let bottom = least(c.height,b.y+b.h)
+    if right <= 0 || bottom <= 0 || b.x >= right || b.y >= bottom {return}
+    // A window can span all 64 columns. Never shift by the word size.
+    let bits = (0xffffffffffffffffu64 >> (64-(right+127)/128).to_u64()) &
+               (0xffffffffffffffffu64 << (most(0,b.x)/128).to_u64())
+    for i in (most(0,b.y)/64).to_u64()..((bottom+63)/64).to_u64() {
+        c.shm.coverage.painted[i] |= bits
+    }
+}
+priv fn base_canvas(mut c: Canvas) {
+    canvas_between(mut c,0,c.width)
+}
+// The opaque side panels repaint their columns in full. Retain the old
+// damage mask for comparison, but skip clearing those pixels twice.
+priv fn canvas_between(mut c: Canvas,first: i32,last: i32) {
+    let color = c.theme.canvas
+    if c.shm.service == 0 && !c.x11_surface {rect(mut c,0,0,c.width,c.height,color);return}
+    let n = ((c.height+63)/64).to_u64()
+    let width = c.shm.coverage.w
+    let height = c.shm.coverage.h
+    let resized = width != c.width || height != c.height
+    let total = (c.width*c.height).to_u64()
+    let old = (width*height).to_u64()
+    let reusable = width > 0 && height > 0 && old <= c.pixels.len() && c.shm.coverage.base == color &&
+        c.shm.coverage.painted.len() == ((height+63)/64).to_u64()
+    // On a stride change, clear paint using the OLD stride before treating
+    // the same linear storage as a new image. Only the extension is unknown.
+    if reusable {clear_paint(mut c,width,height,color,if resized {0} else if c.lang.rtl {width-last} else {first},if resized {width} else if c.lang.rtl {width-first} else {last})}
+    if !reusable || resized {
+        let start = if reusable {std.num.min(total,old)} else {0u64}
+        std.slice.fill(mut c.pixels.items.slice_mut(start,total),color)
+        c.shm.coverage = Coverage {w:c.width,h:c.height,base:color,painted:Vec.filled<u64>(n,0),previous:Vec.filled<u64>(n,0xffffffffffffffff)}
+    }
+}
+priv fn clear_paint(mut c: Canvas,width: i32,height: i32,color: u32,first: i32,last: i32) {
+    let n = c.shm.coverage.painted.len()
+    c.shm.coverage.was_dark = c.shm.coverage.dark
+    c.shm.coverage.dark = false
+    for i in 0..n {
+        let bits = c.shm.coverage.painted[i]
+        c.shm.coverage.previous[i] = bits
+        c.shm.coverage.painted[i] = 0
+        if c.shm.coverage.was_dark {bits = 0xffffffffffffffff}
+        let x = 0i32
+        while bits != 0 && x < width {
+            if bits&1 == 0 {bits >>= 1;x += 128;continue}
+            let left = most(first,x)
+            while bits&1 != 0 {x += 128;bits >>= 1}
+            let right = least(last,x)
+            if left >= right {continue}
+            for y in i*64..std.num.min(i*64+64,height.to_u64()) {
+                let row = y*width.to_u64()
+                std.slice.fill(mut c.pixels.items.slice_mut(row+left.to_u64(),row+right.to_u64()),color)
+            }
+        }
+    }
+}

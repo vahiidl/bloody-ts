@@ -1,0 +1,120 @@
+namespace sonora
+
+priv fn submenu(action: str) -> bool {action == "folders" || action == "manage" || action == "about" || action == "quiet" || action == "following" ||
+    action == "my_profile" || action == "server_sound" || action == "people_mail" || action == "person_contact"}
+
+priv fn offer_quiet(mut m: ContextMenu,a: App,pin: str) {
+    if m.kind == "own" || (m.kind == "person" && m.uid == a.chat.uid) {m.quiet_key = DND;m.quiet_label = "Do not disturb"}
+    else if pin.len() != 64 {return}
+    else if m.kind == "server" {m.quiet_key = pin.clone();m.quiet_label = "Server · ${m.title}"}
+    else if m.kind == "channel" {
+        m.quiet_key = "$pin/${m.room}"
+        m.quiet_label = "# ${m.title} · ${quiet_server(a)}"
+    } else {
+        m.quiet_key = "$pin/direct/${m.uid}"
+        m.quiet_label = "Chat · ${m.title} · ${quiet_server(a)}"
+    }
+    if paused(a.alerts.prefs,m.quiet_key) {offer(mut m,"quiet",if m.quiet_key == DND {"Do not disturb until 00:00"} else {"Quiet until turned off"},"bell-off");return}
+    let label = if m.kind == "own" || (m.kind == "person" && m.uid == a.chat.uid) {"Do not disturb"} else if m.kind == "server" {"Quiet server"}
+        else if m.kind == "channel" {"Quiet channel"} else {"Quiet private chat"}
+    offer(mut m,"quiet",label,"bell-off")
+}
+priv fn quiet_thread(mut m: ContextMenu,a: App,p: Plan,x: i32,y: i32) -> bool {
+    if !p.tree || a.chat.threads.is_empty() {return false}
+    let list = recent_threads(a)
+    for i in 0..list.len() {
+        if !thread_area(a,p,i).has(x,y) {continue}
+        let t: view Thread = a.chat.threads[list[i]]
+        m.kind = "thread"
+        m.uid = t.uid.clone()
+        m.title = thread_name(a,t)
+        m.scope = t.key.clone()
+        if a.d.people.lookup("1/${t.uid}") is .Some(k) {person_commands(mut m,a,a.d.entries[k])}
+        else {offer_quiet(mut m,a,a.chat.pin)}
+        offer(mut m,"close_thread","Close chat","close")
+        return true
+    }
+    false
+}
+priv fn quiet_options(mut m: ContextMenu) {
+    for i in 0..QUIET_CHOICES.len() {
+        m.options.push(MenuChoice {action:"duration",slot:i,text:QUIET_CHOICES[i].clone(),icon:"bell"})
+    }
+}
+
+priv fn quiet_summary(a: App) -> Area {
+    let b = alert_row(a,1)
+    let s = sizes(a)
+    let h = if a.height < SHORT {s.line} else {s.group}
+    let w = least(s.label,b.w-82)
+    area(b.x+b.w-w,b.y-h,w,h)
+}
+
+priv fn quiet_summary_button(mut c: Canvas,a: App) needs {Native,std.Unsafe} {
+    let b = quiet_summary(a)
+    let s = sizes(a)
+    let p: view AlertPrefs = a.alerts.prefs
+    if p.pauses.is_empty() {return}
+    let end = quiet_deadline(p)
+    let text = if end == 0 {phrase(c.lang,"Quiet now · {len}",["len",number_text(c.lang,p.pauses.len())])} else {phrase(c.lang,"{len} quiet · Next ends {stamp}",["len",number_text(c.lang,p.pauses.len()),"stamp","${local_digits(c.lang,stamp(end))}"])}
+    ui_row(mut c,b,c.theme.canvas,false,a.alerts.row == QUIET_LIST)
+    ui_text(mut c,area(b.x,b.y,b.w-s.icon-s.gap,b.h),text,s.small,true,c.theme.accent,true)
+    icon(mut c,"down",b.x+b.w-s.icon,b.y+(b.h-s.icon)/2,c.theme.accent)
+}
+
+priv fn quiet_list_row(mut c: Canvas,a: App,row: Area,v: QuietPeriod,selected: bool) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    let t = c.theme
+    ui_row(mut c,row,t.floating,selected,false)
+    let w = if row.w < 360 {75i32} else {138}
+    let end = if v.until == 0 {if w < 100 {tr(c.lang,"On")} else {tr(c.lang,"Until turned off")}} else if w < 100 {local_digits(c.lang,stamp(v.until))} else {phrase(c.lang,"Until {stamp}",["stamp","${local_digits(c.lang,stamp(v.until))}"])}
+    let x = row.x+row.w-s.icon-s.gap
+    let label = if a.privacy && v.key != DND {tr(c.lang,"Hidden")} else if v.key == DND {tr(c.lang,"Do not disturb")} else if v.label.is_empty() {legacy_quiet_name(a,v.key)} else {quiet_display(c.lang,v.label)}
+    ui_text(mut c,area(row.x+s.gap,row.y,x-w-row.x-2*s.gap,row.h),label,s.body,false,t.ink,false)
+    ui_text(mut c,area(x-w,row.y,w-s.gap,row.h),end,s.small,false,t.dim,true)
+    icon(mut c,"close",x,row.y+(row.h-s.icon)/2,t.dim)
+}
+
+// Older preferences stored only the server pin and the numeric room ID.
+// Keep the stored name language-independent, including older preferences.
+priv fn quiet_display(l:Language,label:str) -> str {
+    if label.starts_with("Server · ") {return phrase(l,"Server · {server}",["server",label["Server · ".len()..label.len()].clone()])}
+    if label.starts_with("Chat · ") {return phrase(l,"Chat · {target}",["target",label["Chat · ".len()..label.len()].clone()])}
+    label.clone()
+}
+priv fn legacy_quiet_name(a: App,key: str) -> str {
+    if key.len() < 64 || !std.bytes.is_ascii(key) || !std.enc.is_lower_hex(key[0..64]) {return "Unknown server"}
+    let pin = key[0..64].clone()
+    let server = pin[0..8].clone()
+    for v in a.chat.saved {if v.pin == pin {server = server_title(v);break}}
+    if key.len() == 64 {return phrase(a.lang,"Server · {server}",["server",server.clone()])}
+    let room = key[65..key.len()].clone()
+    if a.chat.pin == pin {
+        if a.d.rooms.lookup("1/$room") is .Some(i) {return "# ${a.d.entries[i].row.name} · $server"}
+    }
+    phrase(a.lang,"Channel {room} · {server}",["room",room.clone(),"server",server.clone()])
+}
+
+priv const QUIET_DURATION:i32 = 12
+priv fn quiet_close(a:App,i:i32) -> Area {
+    let b = option_control(a,i)
+    let w = least(b.h,sizes(a).icon_button)
+    area(b.x+b.w-w,b.y+(b.h-w)/2,w,w)
+}
+priv fn quiet_mark(mut c:Canvas,a:App,key:str,x:i32,y:i32) needs {Native} {
+    let b = area(x,y-8,16,16)
+    icon(mut c,"bell-off",b.x,b.y,c.theme.dim)
+    let hand = c.ui.hand
+    if hot(mut c,b,"") {
+        c.ui.tip = quiet_status(a.lang,a.alerts.prefs,key)
+        c.ui.anchor = b
+        c.ui.hand = hand
+    }
+}
+priv fn server_quiet_mark(mut c:Canvas,a:App,b:Area,pin:str) needs {Native} {
+    if a.alerts.prefs.pauses.is_empty() || pin.is_empty() || !paused(a.alerts.prefs,pin) {return}
+    let x = most(1,b.x-3)
+    let y = b.y+b.h-6
+    rounded(mut c,x-1,y-9,18,18,9,c.theme.canvas)
+    quiet_mark(mut c,a,pin,x,y)
+}

@@ -1,0 +1,2097 @@
+# English source, tab, translation. Keep every {placeholder}.
+@name	Български
+    Search	    Търсене
+  ·  TS3 default	  ·  По подразбиране за TS3
+ · Cancelling…	 · Отменя се…
+ · Checking…	 · Проверява се…
+ · Connecting	 · Свързване
+ · Listening	 · Слушаш
+ · Mic here	 · Микрофонът е тук
+ · Not listening	 · Не слушаш
+ · Offline	 · Офлайн
+ · Queued	 · На опашката
+ · Server muted	 · Сървърът е заглушен
+ · Text kept	 · Текстът е запазен
++ Add sound	+ Добави звук
++10 min · {time}	+10 мин · {time}
+1 day	1 ден
+1 for yes, 0 for no	1 = да, 0 = не
+1 hour	1 час
+1 hour later	1 час по-късно
+1 min	1 мин
+10 min	10 мин
+10 min later	10 мин по-късно
+15 minutes	15 минути
+18:00 has passed. Choose another time.	Вече минава 18:00. Избери друг час.
+3 to 30 characters	От 3 до 30 знака
+3D sound	3D звук
+8 hours	8 часа
+8 KiB limit	Лимит 8 KiB
+# Unread badge for more than 99 messages
+99+	99+
+<1 min	<1 мин
+<1 ms	<1 мс
+A privilege key can grant a group on this server. Most keys work once.	Ключът за права може да ти даде група на този сървър. Повечето ключове важат само веднъж.
+A server address is required	Въведи адрес на сървър
+A time alone sets the next occurrence.	Само час означава следващия път, когато настъпи.
+A transfer is in progress.	В момента се прехвърля файл.
+About	Относно
+Absolute path	Пълен път
+Accent	Акцент
+Accepted later	Прието по-късно
+Access	Достъп
+Across the entire server	В целия сървър
+Action accepted.	Сървърът прие действието.
+Action not confirmed.	Действието не е потвърдено.
+Action refused.	Сървърът отказа действието.
+Action unavailable	Действието не е налично
+Active	Активно
+Add	Добави
+Add bookmark	Добави отметка
+Add contact or note	Добави контакт или бележка
+Add emoji	Добави емоджи
+Add friend	Добави приятел
+Add list	Добави списък
+Add people from their menu on a server.	Добавяй хора от менюто им в сървъра.
+Add server	Добави сървър
+Add sound	Добави звук
+Add WAV…	Добави WAV…
+Add words	Добави думи
+Add {name} to {title}?	Да се добави ли {name} в {title}?
+Adjust speech volume automatically.	Регулирай силата на говора автоматично.
+After	След
+Alert output unavailable.	Няма изход за известията.
+Alert settings full. Reset another channel first.	Настройките за известия са пълни. Първо нулирай друг канал.
+alerts quiet keywords desktop channel do not disturb	известия сигнали тишина ключови думи работен плот канал не ме безпокойте
+All	Всички
+All channels	Всички канали
+All except blocked	Всички без блокираните
+All off	Без звук
+all servers	всички сървъри
+All shortcuts	Всички клавишни комбинации
+All {number} messages	Всички съобщения ({number})
+All {total} {ascii_lower_str}	Покажи всички: {ascii_lower_str} ({total})
+Allow	Разреши
+Allow in desktop dialog…	Разреши в прозореца на системата…
+Allow request…	Разреши заявката…
+Allow to talk…	Разреши говорене…
+Allow whispers	Разреши шепот
+Allow {name} to talk in {name2}.	Разреши говорене: {name}, канал {name2}.
+Already in Hyprland settings	Вече е в настройките на Hyprland
+Already in Transfers. Resume or remove it there.	Вече е в „Прехвърляния“. Продължи го или го премахни оттам.
+Also on	Също и в
+Always show pictures	Винаги показвай снимките
+An invitation includes the password. Share it only with your guests.	Поканата съдържа паролата. Споделяй я само с гостите си.
+Answer last whisper	Отговори на последния шепот
+App	Приложение
+Appearance	Външен вид
+Applause	Аплодисменти
+April	април
+as {name}	като {name}
+Ask a moderator for permission to talk in {name}.	Помоли модератор за разрешение да говориш в {name}.
+Ask first. Others can see you record.	Първо попитай. Другите виждат, че записваш.
+Ask to talk	Поискай думата
+Ask to talk?	Да се поиска ли думата?
+Assign	Задай
+Assign a key to Talk in your desktop shortcut settings.	Задай клавиш за „Говори“ в настройките за клавишни комбинации на системата.
+Assign {title} to {name} in {name2}?	Да се даде ли {title} на {name} в {name2}?
+At least 10 characters	Поне 10 знака
+At the top	Най-горе
+Attempt {number} · {reason}	Опит {number} · {reason}
+Audio error · F4	Грешка в звука · F4
+Audio unavailable	Звукът не е наличен
+August	август
+Automatic	Автоматично
+Automatic ({device})	Автоматично ({device})
+# Presence status
+Away	Отсъства
+Away message	Съобщение при отсъствие
+B	Б
+# Return to previous view
+Back	Назад
+Back to chat	Назад към чата
+Back to files	Назад към файловете
+Back to Inbox	Назад към „Входящи“
+Back to reply	Назад към отговора
+Back to results	Назад към резултатите
+Back to review	Назад към прегледа
+Back to servers	Назад към сървърите
+Back to Sounds	Назад към звуците
+Back to speakers  ‹	Назад към говорещите  ‹
+Background noise	Фонов шум
+Backup	Резервно копие
+Backup file	Файл с резервно копие
+Backup password	Парола за резервното копие
+Backup saved.	Резервното копие е запазено.
+Backups include bookmarks, folders, settings, profiles and contacts. Messages, saved passwords and media files stay on this computer.	Резервното копие съдържа отметки, папки, настройки, профили и контакти. Съобщенията, запазените пароли и медийните файлове остават на този компютър.
+Balance voices before per-person volume.	Изравнява гласовете преди силата за отделните хора.
+Ban	Бан
+Ban accepted.	Банът е наложен.
+Ban lifted.	Банът е вдигнат.
+Ban until removed	Бан до отмяна
+Ban {name}?	Бан за {name}?
+Banned from the server	Имаш бан в този сървър
+Banner image URL	URL на изображението за банера
+Banner link	Връзка на банера
+Banner unavailable	Банерът не е наличен
+Bans	Банове
+Bans and complaints	Банове и оплаквания
+Before	Преди
+Behind	Отзад
+Below	Отдолу
+Bind	Задай
+Bind {key} in Hyprland · {command}	Задай {key} в Hyprland · {command}
+# Local contact action
+Block	Блокирай
+Blocked	Блокирани
+Bloody TS and Blood use the MIT licence. The licences folder includes the Blood runtime notices, Unicode licence and tsdeclarations notice.	Bloody TS и Blood са с лиценз MIT. В папката с лицензи са бележките за средата Blood, лицензът на Unicode и бележката за tsdeclarations.
+Bloody TS needs a text font. Install Liberation Sans or Noto Sans and reopen the app.	Bloody TS има нужда от текстов шрифт. Инсталирай Liberation Sans или Noto Sans и отвори приложението отново.
+Bloody TS {release_version}	Bloody TS {release_version}
+Bloody TS · Channel message	Bloody TS · Съобщение в канал
+Bloody TS · Mention	Bloody TS · Споменаване
+Bloody TS · MIC LIVE	Bloody TS · МИКРОФОНЪТ Е ВКЛЮЧЕН
+Bloody TS · MIC LIVE · Under 10 s left	Bloody TS · МИКРОФОНЪТ Е ВКЛЮЧЕН · Остават под 10 с
+Bloody TS · Poke	Bloody TS · Сръчкване
+Bloody TS · Private message	Bloody TS · Лично съобщение
+Bloody TS · Reminder	Bloody TS · Напомняне
+Bloody TS · Server message	Bloody TS · Съобщение в сървъра
+Bloody TS · Voice	Bloody TS · Глас
+# A saved server
+Bookmark	Отметка
+Bookmarks	Отметки
+Bookmarks changed. Review them again.	Отметките са променени. Прегледай ги отново.
+Bookmarks without a matching imported identity use Bloody TS Default.	Отметките без съответна импортирана самоличност ползват тази по подразбиране в Bloody TS.
+Bright	Ярък
+Browse	Разгледай
+Browse public servers	Разгледай публични сървъри
+Bubbles	Балончета
+Busy. Wait for confirmation.	Заето. Изчакай потвърждение.
+Button image URL	URL на изображението за бутона
+Button link	Връзка на бутона
+Button tooltip	Подсказка на бутона
+# Administrator who set a ban
+By {name}	От {name}
+Cancel	Отказ
+Cancel and switch servers to review.	Откажи и смени сървъра, за да ги прегледаш.
+Cancel file	Откажи файла
+Cancel to keep uploading.	Натисни „Отказ“, за да продължи качването.
+Cancel · Esc	Отказ · Esc
+Cancelled	Отменено
+Cancelled. Original kept.	Отменено. Оригиналът е запазен.
+Cannot create Downloads. Choose a different folder.	Папката за изтегляния не може да се създаде. Избери друга папка.
+Cannot open the folder.	Папката не може да се отвори.
+Cannot paste picture. Choose a PNG or JPEG up to 16 MB.	Снимката не може да се постави. Избери PNG или JPEG до 16 МБ.
+Cannot read directory	Директорията не може да се прочете
+Cannot read partial file.	Частично изтегленият файл не може да се прочете.
+Cannot read this backup.	Това резервно копие не може да се прочете.
+Cannot read this file. Check its permissions.	Този файл не може да се прочете. Провери правата му.
+Cannot read this picture.	Тази снимка не може да се прочете.
+Cannot restore. Check the file, private keys option and folder permissions.	Възстановяването не е възможно. Провери файла, опцията за частни ключове и правата на папката.
+Cannot resume this file.	Този файл не може да се продължи.
+Cannot run the identity helper.	Помощната програма за самоличности не може да се стартира.
+Cannot show this picture. Use a PNG or JPEG up to 16 MB.	Тази снимка не може да се покаже. Използвай PNG или JPEG до 16 МБ.
+Cannot start bloody-ts-helper. Reinstall Bloody TS.	bloody-ts-helper не може да се стартира. Преинсталирай Bloody TS.
+Cannot start bloody-ts-transport.	bloody-ts-transport не може да се стартира.
+Cannot start the picture upload.	Качването на снимката не може да започне.
+Cannot start the transfer helper.	Помощната програма за прехвърляне не може да се стартира.
+Can’t access message storage. Check permissions and disk space.	Няма достъп до запазените съобщения. Провери правата и мястото на диска.
+Can’t read this sound. Choose a short WAV file.	Този звук не може да се прочете. Избери кратък WAV файл.
+Can’t save chat preferences.	Настройките на чата не могат да се запазят.
+Can’t stay on top here.	Прозорецът не може да стои най-отгоре тук.
+Can’t tell repeated messages apart.	Повтарящите се съобщения не могат да се различат.
+Change	Промени
+Change group	Смени групата
+Change nickname	Смени псевдонима
+Change reminder	Промени напомнянето
+Change the audio shortcut for {name} first.	Първо смени клавишната комбинация на звука {name}.
+Change time	Промени часа
+Change time or remove reminder	Промени часа или премахни напомнянето
+Changing channel or server stops recording.	Смяната на канал или сървър спира записа.
+Channel	Канал
+Channel #{id}	Канал #{id}
+Channel access denied	Достъпът до канала е отказан
+Channel alerts	Известия за канала
+Channel Commander	Channel Commander
+Channel Commander off.	Channel Commander е изключен.
+Channel Commander on.	Channel Commander е включен.
+Channel Commanders	Channel Commanders
+Channel created.	Каналът е създаден.
+Channel creator group	Група за създател на канал
+Channel deleted.	Каналът е изтрит.
+Channel details	Подробности за канала
+Channel family	Семейство канали
+Channel files	Файлове в канала
+Channel full	Каналът е пълен
+Channel group	Канална група
+Channel group changed.	Каналната група е сменена.
+Channel groups	Канални групи
+Channel join	Влизане в канал
+Channel kick accepted.	Изритването от канала е прието.
+Channel leave	Излизане от канал
+Channel moved.	Каналът е преместен.
+Channel name	Име на канала
+Channel password	Парола за канала
+Channel password required	Каналът иска парола
+Channel playback unavailable.	Не може да се пуска звук в канала.
+Channel saved.	Каналът е запазен.
+Channel unavailable	Каналът не е наличен
+Channel {related}	Канал {related}
+Channel {room} · {server}	Канал {room} · {server}
+Channel · {channel}	Канал · {channel}
+Channel · {name}	Канал · {name}
+Channels	Канали
+Channels changed. Refresh first.	Каналите са променени. Първо обнови.
+Channels {count}	Канали {count}
+Channels, people and servers	Канали, хора и сървъри
+Chat	Чат
+Chat and privacy	Чат и поверителност
+Chat drafts will stay.	Черновите в чата ще останат.
+Chat preferences changed for this run only.	Настройките на чата са променени само до затваряне на приложението.
+Chat {count_label}	Чат {count_label}
+Chat · {target}	Чат · {target}
+Check access and the input device.	Провери достъпа и входното устройство.
+Check audio devices	Провери звуковите устройства
+Check mic access and the selected device.	Провери достъпа до микрофона и избраното устройство.
+Check pending messages and local copies.	Провери чакащите съобщения и локалните копия.
+Check speakers	Провери колонките
+Check the channel password and try again.	Провери паролата за канала и опитай пак.
+Check the destination and draft before replying.	Провери получателя и черновата, преди да отговориш.
+Check the invitation link.	Провери връзката с поканата.
+Check the password and backup file. Decryption requires libsodium.	Провери паролата и файла с резервното копие. За дешифриране е нужен libsodium.
+Check the server address or invitation.	Провери адреса на сървъра или поканата.
+Check the server password and try again.	Провери паролата за сървъра и опитай пак.
+Check this group’s permissions. New members may gain or lose access.	Провери правата на тази група. Новите членове може да получат или загубят достъп.
+Check your destination and draft before adding emoji.	Провери получателя и черновата, преди да добавиш емоджи.
+Check your microphone	Провери микрофона си
+Check your name and note.	Провери името и бележката.
+Check your playback device.	Провери устройството за възпроизвеждане.
+Check your server address.	Провери адреса на сървъра.
+Check your settings and identities before exporting.	Провери настройките и самоличностите преди експортиране.
+Checking desktop shortcuts…	Проверяват се системните клавишни комбинации…
+Checking microphone	Проверява се микрофонът
+Checking upload…	Проверява се качването…
+Choose	Избери
+Choose a channel	Избери канал
+Choose a different name.	Избери друго име.
+Choose a duration or use × to end quiet mode.	Избери продължителност или спри тихия режим с ×.
+Choose a fixed channel in Shortcuts.	Избери постоянен канал в „Клавишни комбинации“.
+Choose a folder with WAV files or drop it here.	Избери папка с WAV файлове или я пусни тук.
+Choose a free function key or Ctrl or Alt shortcut.	Избери свободен функционален клавиш или комбинация с Ctrl или Alt.
+Choose a free shortcut.	Избери свободна клавишна комбинация.
+Choose a group	Избери група
+Choose a group for {room}	Избери група за {room}
+Choose a local file or enter its full path.	Избери локален файл или въведи пълния му път.
+Choose a local WAV file.	Избери локален WAV файл.
+Choose a name, key and recipients.	Избери име, клавиш и получатели.
+Choose a new file in a writable folder.	Избери нов файл в папка, в която можеш да записваш.
+Choose a new name in this folder.	Избери ново име в тази папка.
+Choose a person	Избери човек
+Choose a picture up to 8 MB.	Избери снимка до 8 МБ.
+Choose a PNG or JPEG within the size limits.	Избери PNG или JPEG в рамките на ограниченията за размер.
+Choose a recipient	Избери получател
+Choose a regular file.	Избери обикновен файл.
+Choose a server group	Избери сървърна група
+Choose a shortcut in your Server groups.	Избери клавишна комбинация в „Сървърни групи“.
+Choose a shortcut with Shift free to move back.	Избери комбинация без Shift, защото Shift служи за връщане назад.
+Choose a valid filename.	Избери валидно име на файл.
+Choose an available channel.	Избери наличен канал.
+Choose an available identity.	Избери налична самоличност.
+Choose an earlier After date or a later Before date.	Избери по-ранна дата за „След“ или по-късна за „Преди“.
+Choose another picture	Избери друга снимка
+Choose file	Избери файл
+Choose file to send	Избери файл за изпращане
+Choose how long {name} must stay off the server.	Избери колко време {name} да няма достъп до сървъра.
+Choose local files to share.	Избери локални файлове за споделяне.
+Choose location	Избери място
+Choose picture	Избери снимка
+Choose Remind me on a message.	Избери „Напомни ми“ на някое съобщение.
+Choose Save message in a message’s menu.	Избери „Запази съобщението“ от менюто на съобщение.
+Choose Save to keep the name or Esc to discard.	Избери „Запази“, за да остане името, или Esc, за да го отхвърлиш.
+Choose Send file to share a file here.	Избери „Изпрати файл“, за да споделиш файл тук.
+Choose Set to keep the time or Esc to discard.	Избери „Задай“, за да остане часът, или Esc, за да го отхвърлиш.
+Choose sound folder	Избери папка със звуци
+Choose sound · {clip}	Избери звук · {clip}
+Choose up to 16 recipients.	Избери до 16 получатели.
+Choose WAV sound	Избери WAV звук
+Choose what to import…	Избери какво да се импортира…
+Choose who hears you when you hold a list’s shortcut.	Избери кой те чува, докато държиш комбинацията на списъка.
+Choose who will hear you.	Избери кой ще те чува.
+Choose your current channel	Избери текущия си канал
+Classic	Класически
+Clean up my voice	Изчисти гласа ми
+Clear all	Изчисти всичко
+Clear all filters	Изчисти всички филтри
+Clear dates	Изчисти датите
+Clear search	Изчисти търсенето
+Clear selection	Изчисти избора
+Clear the new password before removing the old one.	Изчисти новата парола, преди да премахнеш старата.
+Clear voices	Ясни гласове
+Click a sound or press its key. Everyone here hears it, including you.	Щракни върху звук или натисни клавиша му. Чуват го всички тук, и ти също.
+Click the field.	Щракни върху полето.
+Click the map or use arrow keys to position this voice.	Щракни върху картата или използвай стрелките, за да разположиш този глас.
+Click to stop · {joined}	Щракни за спиране · {joined}
+Client identity	Самоличност на клиента
+clips pads	клипове звуци бутони
+Close	Затвори
+Close Bloody TS?	Да се затвори ли Bloody TS?
+Close chat	Затвори чата
+Close folder	Затвори папката
+Close search	Затвори търсенето
+Close settings	Затвори настройките
+Close · Esc	Затвори · Esc
+Closed	Затворено
+Closing stops the upload.	Затварянето спира качването.
+Closing stops uploads and discards unsent text.	Затварянето спира качванията и отхвърля неизпратения текст.
+Collapse	Свий
+Collapse channel	Свий канала
+Collecting	Събиране на данни
+Colour	Цвят
+Compact	Компактно
+Complaint removed.	Оплакването е премахнато.
+Complaint sent.	Оплакването е изпратено.
+Complaints	Оплаквания
+Confirm discard	Потвърди отхвърлянето
+Connect	Свържи се
+Connect and move voice to	Свържи се и премести гласа в
+Connect to a server to see its channels and people.	Свържи се със сървър, за да видиш каналите и хората в него.
+Connect to choose a channel.	Свържи се, за да избереш канал.
+Connect to test relay	Свържи се с тестовото реле
+Connect to use keys in other apps.	Свържи се, за да ползваш клавиши в други приложения.
+Connect when Bloody TS starts	Свързвай се при стартиране на Bloody TS
+Connected	Свързано
+Connected as {name}	Свързано като {name}
+Connected to test relay	Свързано с тестовото реле
+Connected · {name}	Свързано · {name}
+Connecting	Свързване
+Connecting to test relay…	Свързване с тестовото реле…
+Connecting to {address}…	Свързване с {address}…
+Connection cancelled.	Свързването е отменено.
+Connection lost	Връзката прекъсна
+Connection lost · Drafts kept	Връзката прекъсна · Черновите са запазени
+Connection lost · Drafts kept in Review	Връзката прекъсна · Черновите са в „Преглед“
+Connection quality	Качество на връзката
+Connection timed out.	Времето за свързване изтече.
+Connection timeout	Времето за свързване изтече
+Connection to the server lost	Връзката със сървъра прекъсна
+Contact	Контакт
+Contact actions	Действия за контакта
+Contact changed. Open it again.	Контактът е променен. Отвори го отново.
+Contact options	Опции за контакта
+Contacts	Контакти
+Contacts and notes stay on this computer.	Контактите и бележките остават на този компютър.
+Contacts for this identity	Контакти за тази самоличност
+Contacts updated.	Контактите са обновени.
+Context	Контекст
+Copied	Копирано
+Copied message.	Съобщението е копирано.
+Copied. No personal data included.	Копирано. Без лични данни.
+Copies the group permissions without adding members.	Копира правата на групата, без да добавя членове.
+Copy	Копирай
+Copy address	Копирай адреса
+Copy all	Копирай всичко
+Copy binding · Ctrl+C	Копирай зададеното · Ctrl+C
+Copy bottom message   Ctrl+C	Копирай най-долното съобщение   Ctrl+C
+Copy channel link	Копирай връзка към канала
+Copy current	Копирай текущата
+Copy details	Копирай подробностите
+Copy details for a bug report	Копирай подробности за доклад за грешка
+Copy failed	Копирането не успя
+Copy full ID	Копирай пълния ID
+Copy group	Копирай групата
+Copy invite link	Копирай връзката с поканата
+Copy kept in {chord_label} until you close.	Копието остава под {chord_label}, докато не затвориш.
+Copy key	Копирай ключа
+Copy link	Копирай връзката
+Copy text	Копирай текста
+Could not connect	Свързването не успя
+Could not copy. Refresh the list.	Копирането не успя. Обнови списъка.
+Could not disconnect. Try again.	Прекъсването на връзката не успя. Опитай пак.
+Could not load a PNG or JPEG up to 2 MB.	Не можа да се зареди PNG или JPEG до 2 МБ.
+Could not load contacts. Saved blocks are unavailable.	Контактите не можаха да се заредят. Запазените блокирания не са налични.
+Could not open link. Copy it instead.	Връзката не можа да се отвори. Вместо това я копирай.
+Could not open {folder}	Не можа да се отвори {folder}
+Could not prepare this picture.	Тази снимка не можа да се подготви.
+Could not read voice profiles.	Гласовите профили не можаха да се прочетат.
+Could not save alerts.	Известията не можаха да се запазят.
+Could not save appearance.	Външният вид не можа да се запази.
+Could not save contacts. Changes apply only until you quit.	Контактите не можаха да се запазят. Промените важат само до изход.
+Could not save reminders. Check local storage.	Напомнянията не можаха да се запазят. Провери локалното хранилище.
+Could not save servers or identities.	Сървърите или самоличностите не можаха да се запазят.
+Could not save shortcuts.	Клавишните комбинации не можаха да се запазят.
+Could not save the password privately.	Паролата не можа да се запази сигурно.
+Could not save voice profiles.	Гласовите профили не можаха да се запазят.
+Could not save voice settings.	Гласовите настройки не можаха да се запазят.
+Could not save your identity list.	Списъкът със самоличности не можа да се запази.
+Could not send the request.	Заявката не можа да се изпрати.
+Could not update Hyprland · Check your config	Hyprland не можа да се обнови · Провери конфигурацията си
+Couldn’t read messages on this computer	Съобщенията на този компютър не можаха да се прочетат
+Country	Държава
+Create	Създай
+Create a backup	Създай резервно копие
+Create a list	Създай списък
+Create a one-use key granting {name}?	Да се създаде ли еднократен ключ за {name}?
+Create a single-use key for a group	Създай еднократен ключ за група
+Create channel	Създай канал
+Create folder	Създай папка
+Create group	Създай група
+Create sub-channel…	Създай подканал…
+Creating	Създаване
+Ctrl+R   Reconnect	Ctrl+R   Свържи се пак
+current channel	текущия канал
+Current channel	Текущ канал
+Custom	По избор
+Cut	Изрежи
+Cyan	Циан
+Dark	Тъмна
+December	декември
+# Standard interface size
+Default	По подразбиране
+Default already has a bookmark for {name}.	Самоличността по подразбиране вече има отметка за {name}.
+Default groups	Групи по подразбиране
+Delete	Изтрий
+Delete a list before adding another.	Изтрий някой списък, преди да добавиш нов.
+Delete channel	Изтрий канала
+Delete channel?	Да се изтрие ли каналът?
+Delete everything	Изтрий всичко
+Delete everything kept	Изтрий всичко запазено
+Delete group	Изтрий групата
+Delete history older than 7 days?	Да се изтрие ли историята, по-стара от 7 дни?
+Delete history, saves and reminders?	Да се изтрият ли историята, запазените съобщения и напомнянията?
+Delete identity	Изтрий самоличността
+Delete {current}?	Да се изтрие ли {current}?
+Delete {name} from this channel?	Да се изтрие ли {name} от този канал?
+Delete {name}? The server will refuse if someone is still in the channel.	Да се изтрие ли {name}? Сървърът ще откаже, ако в канала още има някой.
+Delete “{title}” from this server?	Да се изтрие ли „{title}“ от този сървър?
+Deleted	Изтрито
+Deleting a group cannot be undone. You or other members may lose access to this server.	Изтриването на група не може да се отмени. Ти или други членове може да загубите достъп до този сървър.
+Delivery unconfirmed. Check the original message.	Доставката не е потвърдена. Провери първоначалното съобщение.
+Delivery unknown	Неизвестна доставка
+Delivery unknown. Check before retrying.	Неизвестна доставка. Провери, преди да опиташ пак.
+Denoise	Премахване на шума
+Describe what happened.	Опиши какво се случи.
+Description	Описание
+Desktop	Работен плот
+Desktop alerts	Системни известия
+Desktop alerts appear when the window is in the background.	Системните известия се показват, когато прозорецът е на заден план.
+Desktop did not assign this key	Системата не зададе този клавиш
+Desktop microphone live	Микрофонът е включен от системата
+Desktop permission refused	Системата отказа разрешение
+Desktop shortcut request failed	Заявката за системна клавишна комбинация не успя
+Desktop shortcut service unavailable	Услугата за системни клавишни комбинации не е налична
+Desktop shortcuts unsupported	Системните клавишни комбинации не се поддържат
+Destination unavailable.	Получателят не е наличен.
+Destination unavailable. Draft kept.	Получателят не е наличен. Черновата е запазена.
+Destination unknown · Copy to use this text	Неизвестен получател · Копирай, за да ползваш текста
+Destination · {name}	Получател · {name}
+Details include version, platform, interface size and protocol.	Подробностите включват версия, платформа, размер на интерфейса и протокол.
+Details requested.	Подробностите са поискани.
+Devices	Устройства
+Dialog and disconnect	Прозорец и прекъсване
+Direct	Лично
+Direct   /   {recipient}	Лично   /   {recipient}
+Direct unavailable	Личният чат не е наличен
+Discard	Отхвърли
+Discard all	Отхвърли всичко
+Discard all held text?	Да се отхвърли ли целият задържан текст?
+Discard and close	Отхвърли и затвори
+Discard changes?	Да се отхвърлят ли промените?
+Discard copy?	Да се отхвърли ли копието?
+Discard draft?	Да се отхвърли ли черновата?
+Discard everything and close?	Да се отхвърли ли всичко и да се затвори?
+Discard held text?	Да се отхвърли ли задържаният текст?
+Discard message?	Да се отхвърли ли съобщението?
+Discard text?	Да се отхвърли ли текстът?
+Disconnect	Прекъсни връзката
+Disconnect all servers and finish your drafts before restoring.	Прекъсни връзката с всички сървъри и довърши черновите си, преди да възстановиш.
+Disconnect before removing this server.	Прекъсни връзката, преди да премахнеш този сървър.
+Disconnect from {name} before switching bookmarks.	Прекъсни връзката с {name}, преди да смениш отметката.
+Disconnected	Няма връзка
+Disconnected · Drafts kept here	Няма връзка · Черновите остават тук
+Disconnected. Delivery unknown.	Връзката прекъсна. Неизвестна доставка.
+Disconnected. Draft kept.	Връзката прекъсна. Черновата е запазена.
+Disconnected. Drafts are in Review.	Връзката прекъсна. Черновите са в „Преглед“.
+Disconnecting	Прекъсване на връзката
+Dismiss	Затвори
+Dismiss all	Затвори всички
+Display name	Показвано име
+Do not disturb	Не ме безпокойте
+Do not disturb is on.	„Не ме безпокойте“ е включено.
+Do not disturb silences sounds and desktop alerts.	„Не ме безпокойте“ спира звуците и системните известия.
+Do not disturb until {stamp}	Не ме безпокойте до {stamp}
+Done	Готово
+# Group action result. The first number counts successes.
+Done · {done} of {total}	Готово · {done} от {total}
+Double knock	Двойно почукване
+Down	Надолу
+Download	Изтегли
+Downloading {name}	Изтегля се {name}
+Downloads resume where they stopped. Uploads restart.	Изтеглянията продължават, откъдето са спрели. Качванията започват отначало.
+Draft	Чернова
+Draft storage full	Няма място за още чернови
+Draft storage full. Edit rejected.	Няма място за още чернови. Промяната е отказана.
+Draft · {position} of {count} · {address}	Чернова · {position} от {count} · {address}
+Drafts and handled copies will be lost.	Черновите и обработените копия ще бъдат загубени.
+Drafts stay on this device.	Черновите остават на това устройство.
+Drag to move · Scroll to zoom	Влачи за местене · Превъртай за мащаб
+Drop a picture here or paste with Ctrl+V.	Пусни снимка тук или я постави с Ctrl+V.
+Due · {date}	Срок · {date}
+Each identity has its own contacts and messages. Keep exported keys private.	Всяка самоличност има свои контакти и съобщения. Пази експортираните ключове само за себе си.
+Each person receives a private message.	Всеки човек получава лично съобщение.
+Earlier chat. Esc opens Channels.	По-ранен чат. Esc отваря „Канали“.
+Earlier messages	По-ранни съобщения
+Earlier {origin}	По-рано {origin}
+Earlier {origin} #{number}	По-рано {origin} #{number}
+Earlier {origin} · Channel	По-рано {origin} · Канал
+Earlier {origin} · Server	По-рано {origin} · Сървър
+Edit	Редактирай
+Edit bookmark	Редактирай отметката
+Edit channel	Редактирай канала
+Edit contact and note	Редактирай контакта и бележката
+Edit contact…	Редактирай контакта…
+Edit direct rules	Редактирай индивидуалните права
+Edit filename	Редактирай името на файла
+Edit folder…	Редактирай папката…
+Edit message	Редактирай съобщението
+Edit refused. Maximum 8192 bytes.	Промяната е отказана. Най-много 8192 байта.
+Edit {server_title}	Редактирай {server_title}
+Emoji does not fit in the draft.	Емоджито не се побира в черновата.
+Emoji usage could not be saved.	Използването на емоджита не можа да се запази.
+Empty rooms	Празни канали
+Enable microphone	Включи микрофона
+Enable sound	Включи звука
+Ends {visit_time}, {stamp}	Край: {visit_time}, {stamp}
+Enter   Review original	Enter   Прегледай оригинала
+Enter   Send	Enter   Изпрати
+Enter   Send    Shift+Enter   New line	Enter   Изпрати    Shift+Enter   Нов ред
+Enter   Send    Shift+Enter   New line    Ctrl+U   Review	Enter   Изпрати    Shift+Enter   Нов ред    Ctrl+U   Преглед
+Enter a backup password of at least 10 characters.	Въведи парола за резервното копие с поне 10 знака.
+Enter a channel name up to 40 bytes.	Въведи име на канал до 40 байта.
+Enter a description up to 128 bytes.	Въведи описание до 128 байта.
+Enter a display name up to 64 bytes.	Въведи показвано име до 64 байта.
+Enter a file name without slashes.	Въведи име на файл без наклонени черти.
+Enter a folder name.	Въведи име на папка.
+Enter a full path	Въведи пълен път
+Enter a full path ending in .wav.	Въведи пълен път, който завършва на .wav.
+Enter a group name up to 30 bytes.	Въведи име на група до 30 байта.
+Enter a message.	Въведи съобщение.
+Enter a password up to 64 bytes.	Въведи парола до 64 байта.
+Enter a password.	Въведи парола.
+Enter a server address, such as ts.example.com or 192.0.2.1:9987.	Въведи адрес на сървър, например ts.example.com или 192.0.2.1:9987.
+Enter a server name up to 64 bytes.	Въведи име на сървър до 64 байта.
+Enter a server name.	Въведи име на сървър.
+Enter a short identity name.	Въведи кратко име на самоличност.
+Enter a short profile name.	Въведи кратко име на профил.
+Enter a subject up to 128 bytes and a message up to 1024 bytes.	Въведи тема до 128 байта и съобщение до 1024 байта.
+Enter a valid value.	Въведи валидна стойност.
+Enter a whole number from 1 to 65535.	Въведи цяло число от 1 до 65535.
+Enter a whole number from −2147483648 to 2147483647.	Въведи цяло число от −2147483648 до 2147483647.
+Enter a whole number.	Въведи цяло число.
+Enter again	Пак Enter
+Enter chats   Ctrl+Enter details	Enter: чат   Ctrl+Enter: подробности
+Enter opens   Ctrl+Enter joins	Enter: отвори   Ctrl+Enter: влез
+Enter opens conversation	Enter отваря разговора
+Enter opens message	Enter отваря съобщението
+Enter opens server	Enter отваря сървъра
+Enter searches messages	Enter търси в съобщенията
+Enter sends files	Enter изпраща файловете
+Enter shows person	Enter показва човека
+Enter the full path to a file.	Въведи пълния път до файл.
+Enter the full path, including a filename.	Въведи пълния път заедно с името на файла.
+Enter the original password	Въведи първоначалната парола
+Enter to change a shortcut	Enter сменя клавишна комбинация
+Enter valid text.	Въведи валиден текст.
+Entire server	Целият сървър
+Equaliser	Еквалайзер
+Esc to leave chat input · Hold {key} in this window	Esc за изход от полето за чат · Задръж {key} в този прозорец
+Esc to show again	Esc за повторно показване
+Esc to stop · Mic off	Esc за спиране · Микрофонът е изключен
+Esc to type	Esc за писане
+Even out loud and quiet	Изравни силното и тихото
+Even out voices	Изравни гласовете
+Everyone	Всички
+Everyone here can read your message.	Всички тук могат да прочетат съобщението ти.
+Everyone in this channel can read this	Всички в този канал могат да прочетат това
+Everyone on this server	Всички в този сървър
+Everyone on this server can read this	Всички в този сървър могат да прочетат това
+Everything	Всичко
+Expand	Разгъни
+Expand channel	Разгъни канала
+Experimental · Reduce speaker feedback.	Експериментално · Намалява микрофонията от колонките.
+Expiry unknown	Неизвестен срок
+Explore offline sample	Разгледай офлайн примера
+Explore rooms and write a local draft. Nothing is sent. Back or Esc returns here.	Разгледай каналите и напиши локална чернова. Нищо не се изпраща. „Назад“ или Esc те връща тук.
+Explore TeamSpeak test servers.	Разгледай тестовите сървъри на TeamSpeak.
+Export	Експортирай
+Export backup	Експортирай резервно копие
+Export identity	Експортирай самоличността
+export restore	експорт възстановяване резервно копие
+Exported. Keep the file private.	Експортирано. Не споделяй файла с никого.
+Extra text not held. {keys}	Излишният текст не е запазен. {keys}
+F1 on a person · Volume and mute	F1 върху човек · Сила и заглушаване
+Faces	Лица
+Failed	Неуспешно
+Family limit	Лимит с подканалите
+Favorites	Любими
+February	февруари
+Fewer options	По-малко опции
+File not found. Check the full path.	Файлът не е намерен. Провери пълния път.
+File picker unavailable. Type or paste a path.	Няма прозорец за избор на файл. Въведи или постави път.
+File picker unavailable. Use built-in sounds.	Няма прозорец за избор на файл. Използвай вградените звуци.
+File removed	Файлът е премахнат
+File transfers	Прехвърляне на файлове
+File unavailable.	Файлът не е наличен.
+Filename	Име на файла
+Files in {title}	Файлове в {title}
+Files removed	Файловете са премахнати
+Files unavailable	Файловете не са налични
+Fill in readable passwords at the next sign-in	Попълни четимите пароли при следващото влизане
+Filter by person	Филтрирай по човек
+Filter servers	Филтрирай сървърите
+Find	Намери
+Find a setting	Намери настройка
+Find an emoji	Намери емоджи
+Find by name or address	Търси по име или адрес
+Find by name or ID	Търси по име или ID
+Find in saved messages	Търси в запазените съобщения
+Find people and channels	Намери хора и канали
+Find someone	Намери някого
+Finish the current action and choose a bookmark again.	Довърши текущото действие и избери отметка отново.
+Finish typing first	Първо довърши писането
+Finish your drafts and disconnect before changing identity.	Довърши черновите си и прекъсни връзката, преди да смениш самоличността.
+Finish your drafts and disconnect first.	Първо довърши черновите си и прекъсни връзката.
+Finish your drafts before changing identity.	Довърши черновите си, преди да смениш самоличността.
+Flat	Равен
+Folder	Папка
+Folder created.	Папката е създадена.
+Folder name	Име на папката
+Follow	Следвай
+Food	Храна
+For	За срок
+For Arabic text, install Noto Sans Arabic and reopen the app.	За арабски текст инсталирай Noto Sans Arabic и отвори приложението отново.
+For example, Headset	Например „Слушалки“
+Forget	Забрави
+Forget contact…	Забрави контакта…
+Forget this contact? This also removes the local name, note and any block.	Да се забрави ли този контакт? Премахват се и локалното име, бележката и блокирането, ако има такова.
+Formatting exceeds 1024 bytes. Shorten to send.	Форматирането надхвърля 1024 байта. Съкрати, за да изпратиш.
+Found {bookmarks} and {identities}	Намерено: {bookmarks} и {identities}
+Found {count} items @one	Намерен е {count} елемент
+Found {count} items @other	Намерени са {count} елемента
+Found {items}	Намерено: {items}
+Friday rehearsal	Репетиция в петък
+Friend	Приятел
+Friends	Приятели
+Friends only	Само приятели
+From	От
+From a person	От човек
+From TeamSpeak 3	От TeamSpeak 3
+# Who filed a complaint
+From {name}	От {name}
+From {name} · {date}, {time}	От {name} · {date}, {time}
+From {sender_label}	От {sender_label}
+Front	Отпред
+Full path	Пълен път
+GB	ГБ
+Give a reason	Посочи причина
+Give permission to talk?	Да се даде ли разрешение за говорене?
+Global key	Глобален клавиш
+Go to message	Към съобщението
+Go to original message	Към първоначалното съобщение
+Go to servers	Към сървърите
+Good	Добра
+Group changed. Choose a group again.	Групата е променена. Избери отново.
+Group copied.	Групата е копирана.
+Group created.	Групата е създадена.
+Group deleted.	Групата е изтрита.
+Group name	Име на групата
+Group renamed.	Групата е преименувана.
+Group shortcut assigned	Комбинацията за групата е зададена
+Group shortcut removed	Комбинацията за групата е премахната
+Group whisper	Шепот до група
+Groups	Групи
+Groups and permissions	Групи и права
+Groups for {name}	Групи на {name}
+Guest password	Парола за гости
+Guest password created.	Паролата за гости е създадена.
+Guest password removed.	Паролата за гости е премахната.
+Guest passwords	Пароли за гости
+Guest passwords are no longer available.	Паролите за гости вече не са налични.
+Handle	Обработи
+Handle this to clear the warning.	Обработи това, за да изчезне предупреждението.
+Handle this to write again.	Обработи това, за да можеш пак да пишеш.
+Handled copies are deleted on close.	Обработените копия се изтриват при затваряне.
+Handled locally	Обработено локално
+Has	Има
+Has link	Има връзка
+Hear myself	Чувам себе си
+Hear · {server_title_for}	Слушай · {server_title_for}
+Held text	Задържан текст
+Held text full. Extra text not kept.	Няма място за още задържан текст. Излишният текст не е запазен.
+Held text full. Extra text not kept. {keys}	Няма място за още задържан текст. Излишният текст не е запазен. {keys}
+Held text {count}	Задържан текст {count}
+Held text · {keys}	Задържан текст · {keys}
+Held {keys}	Задържано {keys}
+Held · {held}	На пауза · {held}
+Held. Esc to continue.	Задържано. Esc за продължаване.
+HH:MM or YYYY-MM-DD HH:MM	HH:MM или YYYY-MM-DD HH:MM
+Hidden	Скрито
+Hide banner	Скрий банера
+Hide now	Скрий сега
+Hide private details	Скрий личните данни
+History is off. Only messages from this session are available.	Историята е изключена. Налични са само съобщенията от тази сесия.
+history messages typing reactions hide	история съобщения писане реакции скриване
+History unavailable. Install SQLite 3 and restart.	Историята не е налична. Инсталирай SQLite 3 и рестартирай.
+History · {history}    Saved · {saved}    Reminders · {reminders}	История · {history}    Запазени · {saved}    Напомняния · {reminders}
+Hold a key while you speak	Задръж клавиш, докато говориш
+Hold to mute	Задръж за заглушаване
+Hold {binding}	Задръж {binding}
+Hold {key} to talk from other windows.	Задръж {key}, за да говориш от други прозорци.
+Hold {key} to talk · All windows	Задръж {key} за говорене · Всички прозорци
+Hold {key} to talk · Focused window only	Задръж {key} за говорене · Само активният прозорец
+# Server list
+Home	Начало
+Host message	Съобщение от домакина
+How you talk	Как говориш
+ID · {id}	ID · {id}
+Identities	Самоличности
+# TeamSpeak identity
+Identity	Самоличност
+Identity list full.	Списъкът със самоличности е пълен.
+Identity name	Име на самоличността
+Identity operation timed out. Check the file before retrying.	Времето за действието със самоличността изтече. Провери файла, преди да опиташ пак.
+Identity options	Опции за самоличността
+Identity unavailable	Самоличността не е налична
+Identity unavailable. Edit this bookmark.	Самоличността не е налична. Редактирай тази отметка.
+Idle	Неактивност
+Import	Импортирай
+Import folder	Импортирай папка
+Import from TeamSpeak 3	Импортирай от TeamSpeak 3
+Import identity	Импортирай самоличност
+Import WAV folder	Импортирай WAV папка
+Imported {count} items from TeamSpeak 3. @one	Импортиран е {count} елемент от TeamSpeak 3.
+Imported {count} items from TeamSpeak 3. @other	Импортирани са {count} елемента от TeamSpeak 3.
+Imported · {done}    Skipped · {skipped} (duplicates or unavailable)	Импортирани · {done}    Пропуснати · {skipped} (повтарящи се или неналични)
+In	В
+In 1 hour	След 1 час
+In 10 minutes	След 10 минути
+In a conversation	В разговор
+In a dialog	В диалогов прозорец
+In chat, hold the list key to whisper.	В чата задръж клавиша на списъка, за да шепнеш.
+In other apps	В други приложения
+In server chat	В чата на сървъра
+In your channel	В твоя канал
+In {room}	В {room}
+in {room}	в {room}
+In-app alerts only	Известия само в приложението
+Inbox	Входящи
+Inbox · {due} due	Входящи · Чакащи: {due}
+Include my sent voice	Включи и моя изпратен глас
+Include private keys	Включи частните ключове
+Incorrect password. Try again or ask an administrator for the password.	Грешна парола. Опитай пак или поискай паролата от администратор.
+Input during focus change. Copy to use it.	Въведено при смяна на прозореца. Копирай, за да го ползваш.
+Input too large. Draft unchanged.	Текстът е твърде дълъг. Черновата не е променена.
+Inside	Вътре
+Install libsodium to protect private keys.	Инсталирай libsodium, за да защитиш частните ключове.
+Interface settings	Настройки на интерфейса
+Interface size	Размер на интерфейса
+Invalid backup.	Невалидно резервно копие.
+Invalid directory	Невалидна директория
+Invalid measurements	Невалидни измервания
+Invalid message	Невалидно съобщение
+Invalid or duplicate identity	Невалидна или повтаряща се самоличност
+Invalid or duplicate server	Невалиден или повтарящ се сървър
+Invalid page	Невалидна страница
+Invalid session	Невалидна сесия
+Invitation copied. Share it privately.	Поканата е копирана. Споделяй я само лично.
+Invitation queued · Waiting: {count}	Поканата е на опашката · Чакащи: {count}
+Invitation {invite_index} of {invite_total}	Покана {invite_index} от {invite_total}
+It may still have arrived.	Все пак може да е пристигнало.
+I’ll meet you in the lobby.	Ще се видим в лобито.
+January	януари
+# Enter a voice channel
+Join	Влез
+Join a channel to share files.	Влез в канал, за да споделяш файлове.
+Join a server to add friends from their menus.	Влез в сървър, за да добавиш приятели от менютата им.
+Join a server to make a whisper list.	Влез в сървър, за да направиш списък за шепот.
+Join a TeamSpeak 3 server.	Влез в сървър на TeamSpeak 3.
+Join a voice channel to play sounds.	Влез в гласов канал, за да пускаш звуци.
+Join before sending	Влез, преди да изпратиш
+Join channel	Влез в канала
+Join fixed channel	Влез в постоянния канал
+Join next channel	Влез в следващия канал
+Join not confirmed.	Влизането не е потвърдено.
+Join or leave chosen group	Влез в избраната група или я напусни
+Join previous channel	Влез в предишния канал
+Join the original channel first.	Първо влез в първоначалния канал.
+Join this channel first.	Първо влез в този канал.
+Join to send	Влез, за да изпратиш
+Join to send · To	Влез, за да изпратиш · До
+Join {channel_title} to read and write here	Влез в {channel_title}, за да четеш и пишеш тук
+Join {title}	Влез в {title}
+Is	Е
+Joined	В канала
+Joined the server	Влезе в сървъра
+Joined   {joined}	В канала   {joined}
+Joined room	Влизането в канала успя
+Joined room unavailable	Каналът, в който си, не е наличен
+Joining	Влизане
+Joins	Влизания
+July	юли
+June	юни
+KB	КБ
+Keep	Запази
+Keep 7 days	Пази 7 дни
+Keep current password	Запази текущата парола
+Keep editing	Продължи редактирането
+Keep hidden	Остави скрито
+Keep in bookmarks	Запази в отметките
+Keep leaves the original in Review.	„Запази“ оставя оригинала в „Преглед“.
+Keep listening here	Продължи да слушаш тук
+Keep messages after closing	Пази съобщенията след затваряне
+Keep running in the bar when closed	При затваряне остани в лентата
+Keep the mic open after release	Дръж микрофона отворен след отпускане
+Keep them for	Пази ги
+Keep your current choices for saving messages and how long to keep them.	Запази текущия си избор за съобщенията и колко време да се пазят.
+Keep your password safe. It can’t be recovered.	Пази паролата си. Тя не може да бъде възстановена.
+Kept in {origin}	Запазено в {origin}
+Kept on {title} until deleted.	Пази се в {title} до изтриване.
+# Keyboard binding
+Key	Клавиш
+Key already in use	Клавишът вече се използва
+Key copied. Share it privately.	Ключът е копиран. Споделяй го само лично.
+Key created.	Ключът е създаден.
+Key or side button…	Клавиш или страничен бутон…
+Key removed.	Ключът е премахнат.
+keyboard keys bindings hotkeys	клавиатура клавиши комбинации бързи клавиши
+Keys	Клавиши
+Keys work only in Bloody TS.	Клавишите работят само в Bloody TS.
+Keywords	Ключови думи
+Kick	Изритай
+Kick from channel…	Изритай от канала…
+Kick from server…	Изритай от сървъра…
+Kick selection ({count})	Изритай избраните ({count})
+Kick {name} from channel?	Да се изрита ли {name} от канала?
+Kick {name} from server?	Да се изрита ли {name} от сървъра?
+Kicked from channel	Изритване от канала
+Kicked from server	Изритване от сървъра
+Kicks	Изритвания
+Kind	Вид
+Language	Език
+language theme size text compact motion window font	език тема размер текст компактно анимации прозорец шрифт
+Last joined	Последно влизане
+Last messages	Последни съобщения
+Last minute	Последната минута
+Last visit	Последно посещение
+Last week	Последната седмица
+Late press ignored. Press Enter again.	Закъснялото натискане не се брои. Натисни Enter отново.
+Latest	Най-нови
+Latest   Ctrl+J	Най-нови   Ctrl+J
+Latest message	Най-ново съобщение
+Leave offline message	Остави офлайн съобщение
+Leave unchanged	Остави без промяна
+Leave {voice_host}	Напусни {voice_host}
+Leaves	Излизания
+Left	Отляво
+Left the server	Напусна сървъра
+Left {voice_host}	Връзката прекъсна: {voice_host}
+Less bass	По-малко бас
+Let others see when I’m typing	Другите да виждат, когато пиша
+Lift ban	Вдигни бана
+Lift the ban on {title}?	Да се вдигне ли банът на {title}?
+Light	Светла
+Limit	Лимит
+Limit 8192 bytes	Лимит 8192 байта
+Limit reached. Reset another person first.	Лимитът е достигнат. Първо нулирай друг човек.
+Lines {range}	Редове {range}
+Link	Връзка
+Links	Връзки
+Links must start with https:// or http://.	Връзките трябва да започват с https:// или http://.
+List changed. Choose the entry again.	Списъкът е променен. Избери елемента отново.
+List name	Име на списъка
+List name and shortcut	Име и комбинация на списъка
+List storage full. Clear a list first.	Няма място за още списъци. Първо изчисти някой списък.
+List {number}	Списък {number}
+Listen only · Moderated channel	Само слушане · Модериран канал
+Listen to {name}	Слушай {name}
+Listeners	Слушатели
+# Settings heading or page name. Use a noun, not an activity in progress.
+Listening (heading)	Слушане
+# Current listening status in the voice dock.
+Listening	Слушаш
+Listening to {name}	Слушаш {name}
+lists recipients	списъци получатели
+Loading	Зареждане
+Loading banner	Банерът се зарежда
+Loading files	Файловете се зареждат
+Loading picture	Снимката се зарежда
+Local chat	Локален чат
+Local draft	Локална чернова
+Local draft only	Само локална чернова
+Local draft only · Nothing sent	Само локална чернова · Нищо не е изпратено
+Local draft · {channel_title}	Локална чернова · {channel_title}
+Local only	Само локално
+Local relay	Локално реле
+Local test · Mic off	Локален тест · Микрофонът е изключен
+Local tests only.	Само локални тестове.
+Local time · {reminder_label}	Местно време · {reminder_label}
+Lock	Заключи
+Login nickname	Псевдоним за влизане
+Louder	По-силно
+Lowering the limit may prevent people from reconnecting.	По-нисък лимит може да попречи на хората да се свържат отново.
+Manage	Управление
+March	март
+Mark all read	Отбележи всичко като прочетено
+Mark as read	Отбележи като прочетено
+Mark handled	Отбележи като обработено
+Mark handled?	Да се отбележи ли като обработено?
+Mark mentions read	Отбележи споменаванията като прочетени
+Mark this conversation read	Отбележи този разговор като прочетен
+Mark unread from here	Отбележи като непрочетено оттук
+Marked as read.	Отбелязано като прочетено.
+Maximum people	Най-много хора
+May	май
+MB	МБ
+Measuring	Измерване
+Measuring voice…	Гласът се измерва…
+Mentions	Споменавания
+Mentions includes private messages and pokes.	Споменаванията включват лични съобщения и сръчквания.
+Menu	Меню
+Message	Съобщение
+Message actions	Действия за съобщението
+Message deleted.	Съобщението е изтрито.
+Message history	История на съобщенията
+Message history unavailable	Историята на съобщенията не е налична
+Message on {name}	Съобщение в {name}
+Message previews	Преглед на съобщенията
+Message privately	Пиши лично
+Message saved on this computer.	Съобщението е запазено на този компютър.
+Message selected…	Пиши на избраните…
+Message selection ({count})	Пиши на избраните ({count})
+Message spacing	Разстояние между съобщенията
+Message text · {size} px	Текст на съобщенията · {size} px
+Message unavailable.	Съобщението не е налично.
+Message {recipient_label}	Съобщение до {recipient_label}
+Message {recipient_label} privately	Лично съобщение до {recipient_label}
+Messages	Съобщения
+Mic	Микрофон
+Mic closed · Press again	Микрофонът е затворен · Натисни пак
+Mic closed. Press again to talk.	Микрофонът е затворен. Натисни пак, за да говориш.
+Mic closes in under 10 seconds. Release and press again.	Микрофонът ще се затвори след по-малко от 10 секунди. Отпусни и натисни пак.
+Mic live	Микрофонът е включен
+Mic live · Desktop	Микрофонът е включен · Система
+Mic live · Release to stop	Микрофонът е включен · Отпусни за край
+Mic live · Under 10 s	Микрофонът е включен · Под 10 с
+Mic live · Under 10 s left · Release and press again	Микрофонът е включен · Остават под 10 с · Отпусни и натисни пак
+Mic live · Voice activation stays on in the background	Микрофонът е включен · Гласовото активиране работи и на заден план
+Mic may resume · {chord_label} to mute	Микрофонът може да се включи пак · {chord_label} за заглушаване
+Mic off	Микр. изкл.
+Mic off · F2 mic  F3 sound  F4 settings	Микрофонът е изключен · F2 микрофон  F3 звук  F4 настройки
+Mic off · F2 microphone   F3 sound   F4 voice settings	Микрофонът е изключен · F2 микрофон   F3 звук   F4 гласови настройки
+Mic on	Микрофонът е включен
+Mic paused	Микр. на пауза
+Mic · {owner}	Микрофон · {owner}
+Microphone	Микрофон
+Microphone check paused	Проверката на микрофона е на пауза
+Microphone level	Ниво на микрофона
+microphone mic speakers device volume noise echo input output push to talk activation release key	микрофон колонки слушалки устройство сила шум ехо вход изход натисни и говори активиране отпускане клавиш
+Microphone unavailable	Микрофонът не е наличен
+More	Още
+More actions	Още действия
+More details	Още подробности
+More options	Още опции
+Move	Премести
+Move accepted.	Преместването е прието.
+Move between areas	Преминавай между частите на прозореца
+Move channel	Премести канала
+Move down	Премести надолу
+Move selected…	Премести избраните…
+Move selection ({count})	Премести избраните ({count})
+Move server down	Премести сървъра надолу
+Move server up	Премести сървъра нагоре
+Move the files from {name} or return there first.	Премести файловете от {name} или първо се върни там.
+Move to channel…	Премести в канал…
+Move to {name}	Премести в {name}
+Move up	Премести нагоре
+Move {count} files to {channel_title} @one	Премести {count} файл в {channel_title}
+Move {count} files to {channel_title} @other	Премести {count} файла в {channel_title}
+Move {name}	Премести {name}
+Moved from {name}	Преди в {name}
+Moves	Премествания
+Moves your voice	Премества гласа ти
+Moves your voice to {title}	Премества гласа ти в {title}
+Moving a band switches to Custom.	Преместването на лента превключва на „По избор“.
+Mute all servers	Заглуши всички сървъри
+Mute microphone	Заглуши микрофона
+Mute sound	Заглуши звука
+Mute this server	Заглуши този сървър
+Mute voice for me	Заглуши този глас за мен
+Muted while held · {held}	Заглушено, докато държиш · {held}
+My groups…	Моите групи…
+My picture	Моята снимка
+My profile	Моят профил
+# Display name
+Name	Име
+Name limit is 64 bytes.	Името може да е най-много 64 байта.
+Name shown here	Име, което се показва тук
+Names	Имена
+Names, addresses, IDs and chat are hidden.	Имената, адресите, ID и чатът са скрити.
+Nature	Природа
+# Permission flag
+Negate	Отрицание
+Neutral	Неутрално
+New	Ново
+New connection. Chat unverified.	Нова връзка. Чатът не е проверен.
+New folder	Нова папка
+New group	Нова група
+New guest password	Нова парола за гости
+New identity	Нова самоличност
+New mentions will appear here.	Новите споменавания ще се показват тук.
+New message	Ново съобщение
+New messages will appear here.	Новите съобщения ще се показват тук.
+New name	Ново име
+New password	Нова парола
+New profile name	Ново име на профила
+New server folder…	Нова папка със сървъри…
+Newer	По-нови
+Next	Напред
+Next day	Следващ ден
+Next page	Следваща страница
+Next results	Следващи резултати
+Next sounds	Следващи звуци
+Nickname	Псевдоним
+Nickname changed.	Псевдонимът е сменен.
+Nickname taken · Connected as {name}	Псевдонимът е зает · Свързано като {name}
+Night	Нощ
+No	Не
+No active guest passwords.	Няма активни пароли за гости.
+No activity yet	Още няма активност
+No alerts	Без известия
+No available targets.	Няма налични получатели.
+No channels found	Няма намерени канали
+No complaints.	Няма оплаквания.
+No days between these dates	Няма дни между тези дати
+No emoji found	Няма намерени емоджита
+No expiry	Безсрочно
+No files yet	Още няма файлове
+No groups available.	Няма налични групи.
+No incoming speech yet	Още никой не е говорил
+No key	Няма клавиш
+No longer connected	Вече няма връзка
+No matches	Няма съвпадения
+No matches this session	Няма съвпадения в тази сесия
+No matches this session. Message history is off.	Няма съвпадения в тази сесия. Историята на съобщенията е изключена.
+No matches. Try another name or address.	Няма съвпадения. Опитай с друго име или адрес.
+No matching activity	Няма съвпадаща активност
+No matching assignments. Turn off Set only to see all permissions.	Няма съвпадащи права. Изключи „Само зададените“, за да видиш всички права.
+No matching channels, people or servers	Няма съвпадащи канали, хора или сървъри
+No matching contacts.	Няма съвпадащи контакти.
+No matching permissions.	Няма съвпадащи права.
+No matching servers	Няма съвпадащи сървъри
+No matching settings	Няма съвпадащи настройки
+No messages found	Няма намерени съобщения
+No messages yet	Още няма съобщения
+No names or addresses	Без имена и адреси
+No offline messages.	Няма офлайн съобщения.
+No other channels available.	Няма други налични канали.
+No other people or saved contacts.	Няма други хора или запазени контакти.
+No people found	Няма намерени хора
+No readable passwords found. Encrypted passwords stay behind.	Няма намерени четими пароли. Шифрованите пароли не се пренасят.
+No recent speech	Никой не е говорил скоро
+No reminders	Няма напомняния
+No results	Няма резултати
+No saved messages	Няма запазени съобщения
+No saved servers	Няма запазени сървъри
+No server storage available.	Хранилището на сървъра не е налично.
+No supported items found. Close TeamSpeak 3 and try again.	Няма намерени поддържани елементи. Затвори TeamSpeak 3 и опитай пак.
+No topic	Без тема
+No transfers yet.	Още няма прехвърляния.
+No unread mentions	Няма непрочетени споменавания
+No unsent text remains.	Не остана неизпратен текст.
+No unused keys to show.	Няма неизползвани ключове за показване.
+No upload permission reported.	Сървърът не съобщава за право за качване.
+No visible rooms	Няма видими канали
+No whisper lists	Няма списъци за шепот
+Nobody	Никой
+Nobody is banned.	Никой няма бан.
+Nobody is in {name} now	В момента в {name} няма никого
+Nobody online · mic paused	Няма никого онлайн · микрофонът е на пауза
+None	Няма
+None found	Нищо не е намерено
+Not available	Не е налично
+Not confirmed	Не е потвърдено
+Not connected	Няма връзка
+Not followed	Не се следва
+Not followed · Follow channel	Не се следва · Следвай канала
+Not sent	Не е изпратено
+Not sent   ·   {failure_reason}	Не е изпратено   ·   {failure_reason}
+Not sent. Copy to use this text.	Не е изпратено. Копирай, за да ползваш този текст.
+Not testing	Няма тест в момента
+Not visible	Не се вижда
+Not visible · {title}	Не се вижда · {title}
+Note	Бележка
+Notifications	Известия
+November	ноември
+October	октомври
+Off	Изключено
+Off by default. Stored only on this computer.	Изключено по подразбиране. Пази се само на този компютър.
+Off · Keep Bloody TS in front to talk.	Изключено · Дръж Bloody TS на преден план, за да говориш.
+# Connection state
+Offline	Офлайн
+Offline directory	Офлайн директория
+Offline directory   ·   Local draft only	Офлайн директория   ·   Само локална чернова
+Offline draft	Офлайн чернова
+Offline draft · {name}	Офлайн чернова · {name}
+Offline message	Офлайн съобщение
+Offline message sent.	Офлайн съобщението е изпратено.
+Offline messages	Офлайн съобщения
+Offline messages fit 1024 bytes. Shorten this draft first.	Офлайн съобщенията побират 1024 байта. Първо съкрати тази чернова.
+Offline or not visible	Офлайн или не се вижда
+Offline sample	Офлайн пример
+Offline · {title}	Офлайн · {title}
+Older	По-стари
+Older messages. Join to see new ones.	По-стари съобщения. Влез, за да видиш новите.
+Omarchy bar	Лентата на Omarchy
+Omarchy bar unavailable	Лентата на Omarchy не е налична
+On	Включено
+On server	В сървъра
+On this server · {real}	В този сървър · {real}
+One file per person instead of one for all.	По един файл на човек вместо един за всички.
+One WAV per speaker in a .tracks folder.	По един WAV на говорещ в папка .tracks.
+Online	Онлайн
+Online elsewhere	Онлайн другаде
+Online on	Онлайн в
+Only Bloody TS users see reactions	Само потребителите на Bloody TS виждат реакциите
+Only Bloody TS users see reactions and channel typing.	Само потребителите на Bloody TS виждат реакциите и кой пише в канала.
+Only events seen while connected appear here.	Тук се показват само събития, видени, докато има връзка.
+Only followed channels show people	Само следваните канали показват хората
+Only one login per address. Saving turns off startup for {server} ({name}).	Само едно влизане на адрес. Ако запазиш, свързването при стартиране се изключва за {server} ({name}).
+Only when your microphone transmits.	Само когато микрофонът ти предава.
+Only you	Само ти
+Only you hear the test.	Само ти чуваш теста.
+Only you see this name and note. They follow this TeamSpeak ID.	Само ти виждаш това име и бележка. Те са свързани с този TeamSpeak ID.
+Only you see this.	Само ти виждаш това.
+Only you · {pad_label}	Само ти · {pad_label}
+# Switch to an already connected server or open an item
+Open	Отвори
+Open a private draft · Ctrl+Enter	Отвори лична чернова · Ctrl+Enter
+Open at	Праг на отваряне
+Open channel files	Отвори файловете на канала
+Open chat	Отвори чата
+Open Client identity to create your first key before including keys.	Отвори „Самоличност на клиента“ и създай първия си ключ, преди да включиш ключовете.
+Open draft	Отвори черновата
+Open folder	Отвори папката
+Open licences	Отвори лицензите
+Open link	Отвори връзката
+Open menu	Отвори менюто
+Open picture	Отвори снимката
+Open sample	Отвори примера
+Open server	Отвори сървъра
+Open someone’s menu and choose Add friend.	Отвори менюто на някого и избери „Добави приятел“.
+Open the original chat first.	Първо отвори първоначалния чат.
+Open this address?	Да се отвори ли този адрес?
+Open this identity first.	Първо отвори тази самоличност.
+Opened	Отворено
+Opened the licences folder.	Папката с лицензи е отворена.
+Opened · {date}	Отворено · {date}
+Opens when you speak	Отваря се, когато говориш
+Optional	По желание
+Or start here	Или започни оттук
+Or type a name, such as :joy:	Или въведи име, например :joy:
+Orange	Оранжево
+Organize servers	Подреди сървърите
+Original chat unavailable. Copy the draft to keep it.	Първоначалният чат не е наличен. Копирай черновата, за да я запазиш.
+Original message unavailable.	Първоначалното съобщение не е налично.
+Original unavailable. Showing the kept copy.	Оригиналът не е наличен. Показва се запазеното копие.
+Original unavailable. Showing the kept excerpt.	Оригиналът не е наличен. Показва се запазеният откъс.
+Other	Друго
+Other contacts	Други контакти
+Out	Изход
+Outgoing voice loss is not available.	Няма данни за загубите на изходящия глас.
+Outgoing voice loss not available. Incoming loss uses gaps in server voice packet IDs.	Няма данни за загубите на изходящия глас. Входящите загуби се смятат по пропуските в ID на гласовите пакети от сървъра.
+Over 1024 bytes. Shorten to send.	Над 1024 байта. Съкрати, за да изпратиш.
+Overdue	Просрочено
+Overdue · {date}	Просрочено · {date}
+Overview	Общ преглед
+P to preview · Enter to turn a sound on or off	P: прослушай · Enter: включи или изключи звук
+P to preview · Space to choose a sound	P: прослушай · Интервал: избери звук
+Parent channel	Родителски канал
+Parent folder	Родителска папка
+Participant {count}	Участник {count}
+Password	Парола
+Paste	Постави
+Paste exceeds 8192 bytes.	Поставеният текст надхвърля 8192 байта.
+Pause	Пауза
+Pause or resume recording	Пауза или продължаване на записа
+Paused	На пауза
+Paused while muted	На пауза, докато е заглушено
+Pending	Изчаква
+Pending server confirmation	Изчаква потвърждение от сървъра
+People	Хора
+People  {count}	Хора  {count}
+People and channels	Хора и канали
+People and mail	Хора и поща
+People in your channel can hear you.	Хората в твоя канал те чуват.
+People watching will see names and messages.	Хората, които гледат, ще виждат имена и съобщения.
+Permanent	Постоянен
+Permanent · Stays until deleted	Постоянен · Остава до изтриване
+Permission denied	Няма права
+Permission removed.	Правото е премахнато.
+Permission saved.	Правото е запазено.
+Permission to talk granted.	Говоренето е разрешено.
+Permissions	Права
+Permissions in this person’s channel at the time of lookup.	Правата в канала на този човек към момента на проверката.
+Person	Човек
+Person details	Подробности за човека
+Person no longer available.	Този човек вече не е наличен.
+Person volume	Сила за човека
+Picture file	Файл със снимка
+Picture preview	Предварителен преглед на снимката
+Picture removed.	Снимката е премахната.
+Picture updated.	Снимката е обновена.
+Picture was removed	Снимката беше премахната
+Ping	Пинг
+Ping good	Добър пинг
+Ping poor	Лош пинг
+Ping unavailable	Няма данни за пинга
+Ping unstable	Нестабилен пинг
+Ping variation	Колебание на пинга
+Ping {latency}	Пинг {latency}
+Pink	Розово
+Games and sports	Игри и спорт
+Play	Пусни
+Play to {room}	Пусни в {room}
+Play {name} to {room}	Пусни {name} в {room}
+Playing	Възпроизвеждане
+Playing {name}	Звучи {name}
+Playing {name} · You hear it too	Звучи {name} · Чуваш го и ти
+Playing · {name}	Звучи · {name}
+Please wait for the current transfer and try again.	Изчакай текущото прехвърляне и опитай пак.
+Please wait…	Изчакай…
+PNG or JPEG · Max 8 MB and 4096×4096	PNG или JPEG · Макс. 8 МБ и 4096×4096
+# Send an attention request
+Poke	Сръчкай
+Poke sent to {name}	Сръчкването е изпратено до {name}
+Poke {name}	Сръчкай {name}
+Poor	Лоша
+Preset	Шаблон
+Press a key	Натисни клавиш
+Press a key combination. Esc cancels.	Натисни клавишна комбинация. Esc отказва.
+Press a key. Backspace clears it.	Натисни клавиш. Backspace го изчиства.
+Press again	Натисни пак
+Press Enter again.	Натисни Enter отново.
+Press Enter to save or Esc to discard.	Enter запазва, Esc отхвърля.
+Press Enter to save the name.	Enter запазва името.
+Press keys	Натисни клавиши
+Preview	Предварителен преглед
+Preview hidden	Предварителният преглед е скрит
+Preview locally	Прослушай само за мен
+Preview sound	Прослушай звука
+Preview {name} · Only you	Проба: {name} · Само ти
+Preview · Only you	Проба · Само ти
+Preview · Only you hear {pad_label}	Проба · Само ти чуваш {pad_label}
+Preview · Voice in {name}	Предварителен преглед · Глас в {name}
+Previous chat	Предишен чат
+Previous page	Предишна страница
+Previous results	Предишни резултати
+Previous sounds	Предишни звуци
+Priority speaker for me	Приоритетен говорещ за мен
+Privacy	Поверителност
+Private	Лично
+Private details hidden	Личните данни са скрити
+Private draft · {name} · {address}	Лична чернова · {name} · {address}
+Private message	Лично съобщение
+Private messages	Лични съобщения
+Private test build	Частна тестова версия
+Private to	Лично до
+Private · Ctrl+Enter	Лично · Ctrl+Enter
+Private · Not visible	Лично · Не се вижда
+Private · Offline	Лично · Офлайн
+Private · Only the two of you can read this	Лично · Само вие двамата можете да четете това
+Privilege key	Ключ за права
+Privilege key accepted.	Ключът за права е приет.
+Privilege keys	Ключове за права
+# User profile
+Profile	Профил
+Programs you run can read these files.	Програмите, които стартираш, могат да четат тези файлове.
+Public servers	Публични сървъри
+Purple	Лилаво
+Push to talk	Натисни и говори
+Push to talk works in other apps. Click to change.	„Натисни и говори“ работи в други приложения. Щракни за промяна.
+Push to talk works only in Bloody TS. Click for settings.	„Натисни и говори“ работи само в Bloody TS. Щракни за настройки.
+Push to talk works only while Bloody TS is in front.	„Натисни и говори“ работи само докато Bloody TS е на преден план.
+Put back	Върни обратно
+Quality must be between 0 and 10.	Качеството трябва да е между 0 и 10.
+Quality {value}	Качество {value}
+Quality · 0 to 10	Качество · от 0 до 10
+Queued	На опашката
+Quiet channel	Тишина за канала
+Quiet now · {len}	Тихо сега · {len}
+Quiet private chat	Тишина за личния чат
+Quiet server	Тишина за сървъра
+Quiet stops alerts. Voice and unread counts stay on.	Тишината спира известията. Гласът и броячите за непрочетени остават.
+Quiet until turned off	Тишина до изключване
+# Mute notifications until a local time
+Quiet until {stamp}	Тишина до {stamp}
+Quit	Изход
+Quote does not fit in the draft.	Цитатът не се побира в черновата.
+# TeamSpeak identity security level and number of attempts
+Raising identity level · {level} of {goal} · Attempts {attempts}	Нивото на самоличността се повишава · {level} от {goal} · Опити: {attempts}
+React	Реагирай
+React with emoji	Реагирай с емоджи
+React · :{name}:	Реакция · :{name}:
+Reaction limit reached. Remove a reaction first.	Лимитът за реакции е достигнат. Първо премахни някоя.
+Reactions	Реакции
+Reactions and typing	Реакции и писане
+Read mentions	Прочети споменаванията
+Read only. Esc opens Channels.	Само за четене. Esc отваря „Канали“.
+Ready for another round?	Още една игра?
+Reason	Причина
+Reason (optional)	Причина (по желание)
+Reason · {len} / 80 bytes	Причина · {len} / 80 байта
+Reassign & delete	Прехвърли и изтрий
+Reassign {count} to {name} before deleting this identity.	Прехвърли {count} към {name}, преди да изтриеш тази самоличност.
+Recent	Скорошни
+Recent activity	Скорошна активност
+Recent activity · {server}	Скорошна активност · {server}
+Recent and suggested	Скорошни и предложени
+Recipient ID · {uid}	ID на получателя · {uid}
+Reconnect	Свържи се пак
+Reconnect stopped.	Повторното свързване е спряно.
+Reconnect stopped. Drafts kept.	Повторното свързване е спряно. Черновите са запазени.
+Reconnect to continue browsing files.	Свържи се пак, за да продължиш да разглеждаш файловете.
+Reconnect to open this inbox.	Свържи се пак, за да отвориш тези входящи.
+Reconnect to the original server or copy the draft.	Свържи се пак с първоначалния сървър или копирай черновата.
+Reconnect to {voice_host}	Свържи се пак с {voice_host}
+Reconnected	Връзката е възстановена
+Reconnected · Microphone off	Връзката е възстановена · Микрофонът е изключен
+Reconnected. Previous channel unavailable.	Връзката е възстановена. Предишният канал не е наличен.
+Reconnecting in {seconds} s	Ново свързване след {seconds} с
+Reconnecting · Attempt {number}	Повторно свързване · Опит {number}
+Record conversation…	Запиши разговора…
+Record · {recording_server}	Записвай · {recording_server}
+# Settings heading or page name. Use a noun, not an activity in progress.
+Recording (heading)	Запис
+# Live status on a person who is recording.
+Recording	Записва
+Recording controls · {recording_server}	Управление на записа · {recording_server}
+Recording · Stop	Запис · Спри
+Recording · {state}	Запис · {state}
+Recovered draft · {name}	Възстановена чернова · {name}
+Redo	Върни отмененото
+Reduce background noise	Намали фоновия шум
+Reduce echo	Намали ехото
+Reduce motion	Намали анимациите
+Refresh	Обнови
+Refresh the list to copy this key.	Обнови списъка, за да копираш този ключ.
+Registering with Hyprland…	Регистриране в Hyprland…
+Rejected	Отхвърлено
+# Time the microphone stays on after key-up
+Release delay	Забавяне след отпускане
+Release the talk key first.	Първо отпусни клавиша за говорене.
+Release to return to your usual talk mode.	Отпусни, за да се върнеш към обичайния режим на говорене.
+Release to stop	Пусни клавиша
+Release {chord_label}	Отпусни {chord_label}
+Release {chord_label} to stop	Отпусни {chord_label} за край
+Reload settings	Презареди настройките
+Remember on this computer	Запомни на този компютър
+Remind me	Напомни ми
+Reminder cleared	Напомнянето е премахнато
+Reminder set · Inbox	Напомнянето е зададено · Входящи
+Reminder · {author} · {place}	Напомняне · {author} · {place}
+Reminders	Напомняния
+Remove	Премахни
+Remove #{name}. Channel no longer exists.	Премахни #{name}. Каналът вече не съществува.
+Remove #{name}. Channel renamed.	Премахни #{name}. Каналът е преименуван.
+Remove a contact first. Limit 256.	Първо премахни някой контакт. Лимитът е 256.
+Remove a shortcut or sound first.	Първо премахни клавишна комбинация или звук.
+Remove an older handled copy first.	Първо премахни по-старо обработено копие.
+Remove finished transfers first.	Първо премахни завършените прехвърляния.
+Remove friend	Премахни от приятели
+Remove from folder	Премахни от папката
+Remove from list	Премахни от списъка
+Remove from saved	Премахни от запазените
+Remove guest password?	Да се премахне ли паролата за гости?
+Remove my priority	Премахни моя приоритет
+Remove password	Премахни паролата
+Remove permission	Премахни правото
+Remove picture	Премахни снимката
+Remove quote	Премахни цитата
+Remove server?	Да се премахне ли сървърът?
+Remove server…	Премахни сървъра…
+Remove these people from this server?	Да се изритат ли тези хора от този сървър?
+Remove this key for {name}?	Да се премахне ли този ключ за {name}?
+Remove {actor}’s complaint about {title}?	Да се премахне ли оплакването срещу {title}? (от {actor})
+Remove {label}	Премахни {label}
+Remove {name} from {name2}.	Премахване на {name} от {name2}.
+Remove {name} from {title}?	Да се премахне ли {name} от {title}?
+Rename	Преименувай
+Rename group	Преименувай групата
+Rename identity	Преименувай самоличността
+Rename server	Преименувай сървъра
+Rename sound · Enter to save	Преименувай звука · Enter запазва
+Rename {name}	Преименувай {name}
+Renamed	Преименувано
+Repair the contacts file before editing contacts.	Поправи файла с контакти, преди да ги редактираш.
+Replace	Замени
+Replace the existing local file?	Да се замени ли съществуващият локален файл?
+Reply	Отговори
+Replying to {colon}	Отговор до {colon}
+Report {name}	Докладвай {name}
+Request	Заявка
+Request limit reached.	Лимитът за заявки е достигнат.
+Request rejected.	Заявката е отхвърлена.
+Request sent.	Заявката е изпратена.
+Requested	Поискано
+Required	Задължително
+Resend is off.	Повторното изпращане е изключено.
+Resend original	Изпрати оригинала пак
+Resending may create a duplicate.	Повторното изпращане може да създаде дубликат.
+Reserved key. Press another key or Esc.	Запазен клавиш. Натисни друг клавиш или Esc.
+Reset	Нулирай
+Resolve delivery before editing.	Изясни доставката, преди да редактираш.
+Resolve this chat’s previous message first.	Първо изясни предишното съобщение в този чат.
+Restore	Възстанови
+Restore and close	Възстанови и затвори
+Restore backup	Възстанови резервно копие
+Restore defaults	Възстанови по подразбиране
+Restore private keys	Възстанови частните ключове
+Restore the identities file before editing identities.	Възстанови файла със самоличности, преди да ги редактираш.
+Restored	Възстановено
+Restored the key for {name}.	Ключът за {name} е възстановен.
+Restoring replaces settings and closes Bloody TS. Only open a file you trust.	Възстановяването заменя настройките и затваря Bloody TS. Отваряй само файл, на който имаш доверие.
+Results	Резултати
+Resume	Продължи
+Resume offline sample	Продължи офлайн примера
+Resume sample	Продължи примера
+Resume the sample and clear its drafts before connecting.	Продължи примера и изчисти черновите му, преди да се свържеш.
+Retry	Опитай пак
+Retry audio	Опитай звука пак
+Retry picture	Опитай снимката пак
+Retry · Space	Опитай пак · Интервал
+Return from away	Край на отсъствието
+Returning to channel…	Връщане в канала…
+Review	Преглед
+Review invitation	Прегледай поканата
+Review messages to free space.	Прегледай съобщенията, за да освободиш място.
+Review resend	Прегледай повторното изпращане
+Review unsent messages	Прегледай неизпратените съобщения
+Review · {delivery_title}	Преглед · {delivery_title}
+Right	Отдясно
+Roster unavailable	Списъкът с хора не е наличен
+Same as system	Като в системата
+# Keep changes
+Save	Запази
+Save a bookmark in Bloody TS to connect here.	Запази отметка в Bloody TS, за да се свързваш оттук.
+Save as	Запази като
+Save bookmark	Запази отметката
+Save keywords	Запази ключовите думи
+Save message	Запази съобщението
+Save permission	Запази правото
+Save recording	Запази записа
+Save to	Запази в
+Saved	Запазено
+Saved messages	Запазени съобщения
+Saved messages do not expire.	Запазените съобщения нямат срок.
+Saved to {path}	Запазено в {path}
+Saved until you remove them	Пазят се, докато не ги премахнеш
+Saved · {amount}	Запазено · {amount}
+Saved · {label}	Запазено · {label}
+Scroll  ·  Line {start1} of {len}	Превъртане  ·  Ред {start1} от {len}
+Scroll · {start1} of {len}	Превъртане · {start1} от {len}
+Search	Търси
+Search channels, people, messages and servers	Търси канали, хора, съобщения и сървъри
+Search limit is 64 characters.	Търсенето е ограничено до 64 знака.
+Search people and channels	Търси хора и канали
+Search permissions	Търси права
+Search · {chord_label}	Търси · {chord_label}
+Searching	Търсене
+Searching messages	Търсене в съобщенията
+See the licences folder beside the app.	Виж папката с лицензи до приложението.
+Select	Избери
+Select all	Избери всичко
+Select another person.	Избери друг човек.
+Selected channels	Избрани канали
+Selected · {name}	Избрано · {name}
+Selecting a channel here only changes its alerts.	Изборът на канал тук променя само известията му.
+Selection changed. Choose the target again.	Изборът е променен. Избери получателя отново.
+Selection changed. Open the menu again.	Изборът е променен. Отвори менюто отново.
+Selection no longer available.	Изборът вече не е наличен.
+Semi-perm.	Полупост.
+Semi-permanent	Полупостоянен
+Semi-permanent · Until server restart	Полупостоянен · До рестарт на сървъра
+Send	Изпрати
+Send a complaint to the server administrators.	Изпрати оплакване до администраторите на сървъра.
+Send a private message below.	Изпрати лично съобщение по-долу.
+Send complaint	Изпрати оплакване
+Send file	Изпрати файл
+Send file to {channel_title}	Изпрати файл в {channel_title}
+Send file to {title} · {path}	Изпрати файл в {title} · {path}
+Send files · Enter	Изпрати файловете · Enter
+Send message	Изпрати съобщение
+Send or cancel files before adding more.	Изпрати или откажи файловете, преди да добавиш още.
+Send text only	Изпрати само текста
+Sending as {name} · {voice_host}	Изпращаш като {name} · {voice_host}
+Sending {name}	Изпраща се {name}
+Sent messages cannot be recalled.	Изпратените съобщения не могат да се върнат.
+Sent {file}.	Изпратено: {file}.
+Separate tracks	Отделни записи
+Separate with commas · Enter saves · Esc cancels	Раздели със запетаи · Enter запазва · Esc отказва
+September	септември
+Server	Сървър
+Server  Draft	Сървър  Чернова
+Server  {count_label}	Сървър  {count_label}
+Server accepted	Сървърът прие
+Server address	Адрес на сървъра
+Server address not found	Адресът на сървъра не е намерен
+Server address or invite link	Адрес на сървър или връзка с покана
+Server alerts	Известия за сървъра
+Server changed. Open the bookmark again.	Сървърът е променен. Отвори отметката отново.
+Server chat	Чат на сървъра
+Server default	По подразбиране за сървъра
+Server details	Подробности за сървъра
+Server folder	Папка със сървъри
+Server group	Сървърна група
+Server group added.	Сървърната група е добавена.
+Server group changed.	Сървърната група е променена.
+Server group removed.	Сървърната група е премахната.
+Server groups	Сървърни групи
+Server invitation	Покана за сървър
+Server kick accepted.	Изритването от сървъра е прието.
+Server list full. Remove a server first.	Списъкът със сървъри е пълен. Първо премахни някой сървър.
+Server name	Име на сървъра
+Server not found. Check the address and spelling.	Сървърът не е намерен. Провери дали адресът е написан правилно.
+Server options	Опции за сървъра
+Server password	Парола за сървъра
+Server removed · Ctrl+Z to undo	Сървърът е премахнат · Ctrl+Z за отмяна
+Server settings	Настройки на сървъра
+Server settings saved.	Настройките на сървъра са запазени.
+Server stopped	Сървърът е спрян
+Server volume	Сила на сървъра
+Server volume · Double-click to reset	Сила на сървъра · Двойно щракване нулира
+Server welcome	Приветствие на сървъра
+Server · {server}	Сървър · {server}
+Servers	Сървъри
+Servers {number}	Сървъри {number}
+Session	Сесия
+Session limit reached.	Лимитът за сесии е достигнат.
+Session timed out	Сесията изтече
+# Apply the value
+Set	Задай
+Set away	Включи отсъствие
+Set away message	Задай съобщение при отсъствие
+Set key	Задай клавиш
+Set only	Само зададените
+Set talk power above 0 to moderate.	Задай Talk Power над 0, за да модерираш.
+Settings	Настройки
+Settings could not be saved	Настройките не можаха да се запазят
+Settings folder unavailable.	Папката с настройки не е налична.
+Shift+Up/Down	Shift+нагоре/надолу
+Shift+↑ ↓	Shift+↑ ↓
+Shortcut already in use.	Комбинацията вече се използва.
+Shortcut changed · Left your config alone	Комбинацията е сменена · Конфигурацията ти не е пипана
+Shortcut was edited · Check Hyprland settings	Комбинацията е редактирана · Провери настройките на Hyprland
+Shortcuts	Клавишни комбинации
+Shorten the message to 1024 bytes.	Съкрати съобщението до 1024 байта.
+Shorten the reason to 80 bytes.	Съкрати причината до 80 байта.
+Shorten the topic or description.	Съкрати темата или описанието.
+Show details	Покажи подробности
+Show host message	Покажи съобщението от домакина
+Show less	Покажи по-малко
+Show more	Покажи още
+Show on click only	Показвай само при щракване
+Show once	Покажи веднъж
+Show picture	Покажи снимката
+Show preview	Покажи прегледа
+Show private details?	Да се покажат ли личните данни?
+Show server banner	Показвай банера на сървъра
+Show typing notices	Показвай кой пише
+Side buttons are available for Push to talk.	Страничните бутони могат да се ползват за „Натисни и говори“.
+Signs	Знаци
+# Permission flag
+Skip	Пропусни
+Skip interface animations.	Пропуска анимациите в интерфейса.
+Skip · Negate	Пропускане · Отрицание
+Small voice window	Малък гласов прозорец
+Small voice window off	Малкият гласов прозорец е изключен
+Small voice window on when you switch apps	Малък гласов прозорец при смяна на приложението
+Snooze 1 hour	Отложи с 1 час
+Snooze 10 min	Отложи с 10 мин
+Snooze or mark done	Отложи или отбележи като готово
+So your last word is not cut off.	За да не се отрязва последната ти дума.
+Soft	Мек
+Soften fans, keyboards and street noise.	Смекчава вентилатори, клавиатури и шум от улицата.
+Softer	По-тихо
+Some data couldn’t be read	Някои данни не можаха да се прочетат
+Some emoji are missing. Install Noto Color Emoji and reopen the app.	Липсват някои емоджита. Инсталирай Noto Color Emoji и отвори приложението отново.
+Some may already have arrived.	Някои може вече да са пристигнали.
+Some TeamSpeak 3 data couldn’t be read. Close TeamSpeak 3 and try again. Locked or unsupported items stay behind.	Някои данни от TeamSpeak 3 не можаха да се прочетат. Затвори TeamSpeak 3 и опитай пак. Заключените или неподдържаните елементи не се пренасят.
+# Playback
+Sound	Звук
+Sound is off · {chord_label} to enable	Звукът е изключен · {chord_label} за включване
+Sound louder	По-силен звук
+Sound name	Име на звука
+Sound off	Звукът е изключен
+Sound options	Опции за звука
+Sound removed · Ctrl+Z to undo	Звукът е премахнат · Ctrl+Z за отмяна
+Sound restored.	Звукът е възстановен.
+Sound set	Набор звуци
+sound set cues background noise comfort volume	набор звуци сигнали фонов шум комфорт сила
+Sound softer	По-тих звук
+Sound unavailable · Using the built-in cue	Звукът не е наличен · Използва се вграденият сигнал
+Sound · {level}%	Звук · {level}%
+# Audio clips
+Soundboard	Саундборд
+Soundboard settings	Настройки на саундборда
+Soundboard · Open {listener_title} to play	Саундборд · Отвори {listener_title}, за да пускаш
+Sounds	Звуци
+Sounds · {count} · Choose a sound to preview it.	Звуци · {count} · Избери звук, за да го прослушаш.
+Space to retry · Enter to change key	Интервал: опитай пак · Enter: смени клавиша
+Space to use this channel · Enter to change key	Интервал: ползвай този канал · Enter: смени клавиша
+Speak above this level to open the mic.	Говори над това ниво, за да се отвори микрофонът.
+Speak to check your level.	Говори, за да провериш нивото си.
+Speak to check your level. Only you see this meter.	Говори, за да провериш нивото си. Само ти виждаш този индикатор.
+Speakers	Колонки
+Speaking	Говорещи
+Start Bloody TS	Стартирай Bloody TS
+Start channel	Начален канал
+Start in	Започни в
+Start recording	Започни запис
+Starting recording…	Записът започва…
+Stop	Спри
+Stop channel playback before previewing.	Спри пускането в канала, преди да прослушваш.
+Stop listening to {name}	Спри да слушаш {name}
+Stop preview	Спри пробата
+Stop reconnecting	Спри повторното свързване
+Stop recording	Спри записа
+Stop test	Спри теста
+Stopping recording…	Записът спира…
+Subchannels	Подканали
+Subject	Тема
+Switch talk mode	Смени режима на говорене
+Switch voice	Превключи гласа
+Switch voice from {source}?	Да се превключи ли гласът от {source}?
+System	Система
+Tab   Message	Tab   Съобщение
+Tab changes the filter	Tab сменя филтъра
+# Voice action
+Talk	Говори
+Talk here · {name}	Говори тук · {name}
+Talk here · {server_title_for}	Говори тук · {server_title_for}
+Talk power	Talk Power
+Talk power must be between 0 and 75.	Talk Power трябва да е между 0 и 75.
+Talk power · 0 to 75	Talk Power · от 0 до 75
+Talk with friends on any TeamSpeak 3 server.	Говори с приятели на всеки сървър на TeamSpeak 3.
+# Settings heading or page name. Use a noun, not an activity in progress.
+Talking (heading)	Говорене
+# Active speaker status in the dock, Find and the desktop bar.
+Talking	Говори
+Talking in {channel}	Говорене в {channel}
+Talking with you	Говори с теб
+Target unavailable or busy.	Получателят не е наличен или е зает.
+Teal	Синьо-зелено
+TeamSpeak can’t send pictures in private chats. Send one in a channel.	TeamSpeak не може да изпраща снимки в лични чатове. Изпрати я в канал.
+TeamSpeak connections are unavailable in this build.	Връзките с TeamSpeak не са налични в тази версия.
+TeamSpeak error {code}	Грешка на TeamSpeak {code}
+TeamSpeak identity	Самоличност в TeamSpeak
+TeamSpeak identity file	Файл със самоличност от TeamSpeak
+TeamSpeak is unavailable. Local tests only. Voice is off.	TeamSpeak не е наличен. Само локални тестове. Гласът е изключен.
+TeamSpeak only shows messages sent while you’re here.	TeamSpeak показва само съобщенията, изпратени, докато си тук.
+TeamSpeak sends no earlier messages.	TeamSpeak не изпраща по-ранни съобщения.
+TeamSpeak test servers	Тестови сървъри на TeamSpeak
+TeamSpeak unavailable.	TeamSpeak не е наличен.
+TeamSpeak’s short name service is not answering. Try again in a few minutes, or use the full server address.	Услугата за кратки имена на TeamSpeak не отговаря. Опитай пак след няколко минути или използвай пълния адрес на сървъра.
+Tell them why	Кажи защо
+Temporary	Временен
+Temporary · Disappears when empty	Временен · Изчезва, когато е празен
+Test	Тествай
+Test relay	Тестово реле
+Test relay   ·   Local messages only	Тестово реле   ·   Само локални съобщения
+Test relay   ·   Only clients on this computer receive messages.	Тестово реле   ·   Съобщенията стигат само до клиенти на този компютър.
+Test relay   ·   Voice off	Тестово реле   ·   Гласът е изключен
+Test relay  {address}	Тестово реле  {address}
+Test sound	Тествай звука
+Test your audio locally.	Тествай звука си локално.
+Testing locally	Локален тест
+Testing locally · Mic off on server	Локален тест · Микрофонът е изключен в сървъра
+Text and copies here will be lost.	Текстът и копията тук ще бъдат загубени.
+Text kept here will be lost.	Текстът, запазен тук, ще бъде загубен.
+Text on other servers will be lost.	Текстът в другите сървъри ще бъде загубен.
+Text size	Размер на текста
+That address is too long.	Този адрес е твърде дълъг.
+That file does not exist.	Този файл не съществува.
+That nickname is in use. Choose another nickname.	Този псевдоним вече се използва. Избери друг.
+The channel list changed. Open the menu again.	Списъкът с канали е променен. Отвори менюто отново.
+The connection changed. Cancel and try again.	Връзката е променена. Откажи и опитай пак.
+The connection changed. Reopen this page from the server.	Връзката е променена. Отвори тази страница отново от сървъра.
+The destination or draft changed. Emoji not inserted.	Получателят или черновата са променени. Емоджито не е вмъкнато.
+The file changed. Download it again.	Файлът е променен. Изтегли го отново.
+The file size changed. Download it again.	Размерът на файла е променен. Изтегли го отново.
+The file transfer stopped unexpectedly.	Прехвърлянето на файла спря неочаквано.
+The invitation will stop working.	Поканата ще спре да работи.
+The newer draft stays unchanged.	По-новата чернова остава непроменена.
+The server cannot find that path.	Сървърът не намира този път.
+The server controls who can read and send files.	Сървърът определя кой може да чете и изпраща файлове.
+The server did not answer. Check the address and port, then try again.	Сървърът не отговори. Провери адреса и порта и опитай пак.
+The server does not allow this file operation.	Сървърът не позволява това действие с файлове.
+The server has not confirmed the upload. Refresh to check.	Сървърът не е потвърдил качването. Обнови, за да провериш.
+The server is full. Try again when someone leaves.	Сървърът е пълен. Опитай пак, когато някой излезе.
+The server refused that nickname. Choose another nickname.	Сървърът отказа този псевдоним. Избери друг.
+The server refused the connection. Ask its administrator about the error below.	Сървърът отказа връзката. Попитай администратора му за грешката по-долу.
+The server refused this request.	Сървърът отказа тази заявка.
+The server refused your picture change. {reason}	Сървърът отказа смяната на снимката ти. {reason}
+The server rejected this identity	Сървърът отхвърли тази самоличност
+The server returned an invalid name.	Сървърът върна невалидно име.
+Theme	Тема
+There are no changes to save.	Няма промени за запазване.
+Things	Предмети
+This affects every server. You cannot undo it.	Това засяга всички сървъри. Не може да се отмени.
+This can change your own access. Make sure another administrator can restore it.	Това може да промени собствения ти достъп. Увери се, че друг администратор може да го възстанови.
+This can turn message history on or off and change how long messages are kept.	Това може да включи или изключи историята на съобщенията и да промени колко време се пазят.
+This can’t be undone.	Това не може да се отмени.
+This changes their permissions on the server.	Това променя правата на този човек в сървъра.
+This changes who can connect. Check the password before saving.	Това променя кой може да се свързва. Провери паролата, преди да запазиш.
+This changes your permissions on the server.	Това променя правата ти в сървъра.
+This channel	Този канал
+This channel changed. Cancel and select it again.	Този канал е променен. Откажи и го избери отново.
+This channel doesn’t allow uploads.	Този канал не позволява качване.
+This channel is full.	Този канал е пълен.
+This channel may not allow uploads.	Този канал може да не позволява качване.
+This chat	Този чат
+this chat	този чат
+This connection only    Tab  Filter	Само тази връзка    Tab  Филтър
+This destination is offline.	Този получател е офлайн.
+This evening · 18:00	Тази вечер · 18:00
+This forgets the bookmark, visit history and saved identity for this address.	Ще се забравят отметката, историята на посещенията и запазената самоличност за този адрес.
+This identity is already in your list.	Тази самоличност вече е в списъка ти.
+This is {channel_title}	Това е {channel_title}
+this list	този списък
+This may already have arrived.	Това може вече да е пристигнало.
+This mode disconnects people after showing the host message.	Този режим прекъсва връзката, след като покаже съобщението от домакина.
+This name is in use.	Това име вече се използва.
+This only clears the warning here.	Това само маха предупреждението тук.
+This permanently deletes the private key. Without a backup you will lose access to your server groups, permissions and local conversations.	Това изтрива частния ключ завинаги. Без резервно копие ще загубиш достъп до сървърните си групи, правата и локалните разговори.
+This person is no longer available on that server.	Този човек вече не е наличен в този сървър.
+This person moved.	Този човек се премести.
+This server	Този сървър
+this server	този сървър
+This server sent something Bloody TS does not understand yet, so the connection was closed.	Този сървър изпрати нещо, което Bloody TS още не разбира, затова връзката беше затворена.
+This server’s identity has changed. It may have been reinstalled, or someone may be intercepting the connection.	Самоличността на този сървър е променена. Може да е преинсталиран или някой да прихваща връзката.
+This session   Tab  Filter   Enter  Person   Ctrl+Enter  Channel	Тази сесия   Tab  Филтър   Enter  Човек   Ctrl+Enter  Канал
+This session and up to {days} days back	Тази сесия и до {days} дни назад
+This session only	Само тази сесия
+This site will see your IP address.	Този сайт ще види IP адреса ти.
+This text will be deleted.	Този текст ще бъде изтрит.
+Time unknown	Неизвестен час
+To	До
+To keep your server permissions on another computer, include your private keys and protect the backup with a password.	За да запазиш правата си в сървърите на друг компютър, включи частните си ключове и защити резервното копие с парола.
+To {name}	До {name}
+Today	Днес
+Today {stamp}	Днес {stamp}
+Tomorrow	Утре
+Tomorrow · 09:00	Утре · 09:00
+Too many messages	Твърде много съобщения
+Top matches	Най-добри съвпадения
+Topic	Тема
+tracks wav	записи wav
+Traffic in	Входящ трафик
+Traffic out	Изходящ трафик
+Transfers	Прехвърляния
+Transfers · {len}	Прехвърляния · {len}
+Trust new identity and connect	Довери се на новата самоличност и се свържи
+Try again	Опитай пак
+Try another name or a shorter search.	Опитай с друго име или по-кратко търсене.
+Try another name or filter.	Опитай с друго име или филтър.
+Try another word or fewer filters.	Опитай с друга дума или по-малко филтри.
+Try searching after a few messages.	Опитай да търсиш след няколко съобщения.
+ts.example.com or ts3server://…	ts.example.com или ts3server://…
+TS3 default	По подразбиране за TS3
+Turn off	Изключи
+Turn off Channel Commander	Изключи Channel Commander
+Turn off history and delete it?	Да се изключи ли историята и да се изтрие?
+Turn off in other apps · Space	Изключи в други приложения · Интервал
+Turn off voice activation first.	Първо изключи гласовото активиране.
+Turn on	Включи
+Turn on ({chord_label})	Включи ({chord_label})
+Turn on sound first.	Първо включи звука.
+Turn on sound to listen.	Включи звука, за да слушаш.
+Turn on sound to preview.	Включи звука, за да прослушаш.
+Turn on the mic to play to the channel.	Включи микрофона, за да пускаш в канала.
+Turn sound on to hear yourself.	Включи звука, за да чуеш себе си.
+Turn your mic on to play to the channel. Previews work without it.	Включи микрофона, за да пускаш в канала. Прослушването работи и без него.
+Turn your sound on to use the soundboard.	Включи звука, за да ползваш саундборда.
+Type a message first.	Първо напиши съобщение.
+Type a name and press Enter.	Въведи име и натисни Enter.
+Type a new password	Въведи нова парола
+Type a reply first.	Първо напиши отговор.
+Type or click the field.	Пиши или щракни върху полето.
+Type or paste a WAV path	Въведи или постави път до WAV
+Typing is held. Press Esc to continue.	Писането е задържано. Натисни Esc, за да продължиш.
+Unassigned	Не е зададено
+Unassigned input	Текст без получател
+Unassigned keys work only in Bloody TS.	Незададените клавиши работят само в Bloody TS.
+Unavailable	Не е налично
+Unavailable · in-app alerts only	Не е налично · известия само в приложението
+Unbind	Премахни клавиша
+Unblock	Отблокирай
+Unblock this person before sending a message.	Отблокирай този човек, преди да му пишеш.
+Uncommitted input	Непотвърден текст
+Unconfirmed. Copy lost on close.	Не е потвърдено. Копието се губи при затваряне.
+Undo	Отмени
+Undo old key · {binding}	Отмени стария клавиш · {binding}
+Unexpected file response.	Неочакван отговор за файла.
+Unfollow	Спри да следваш
+Unfollowed channels hide names and counts.	Каналите, които не следваш, скриват имената и броя на хората.
+Ungroup servers	Разгрупирай сървърите
+Unknown	Неизвестно
+Unknown date · Type YYYY-MM-DD or {yesterday}	Неизвестна дата · Въведи YYYY-MM-DD или {yesterday}
+Unknown person	Неизвестен човек
+Unknown sender	Неизвестен подател
+Unknown server	Неизвестен сървър
+Unlimited	Без ограничение
+Unlock	Отключи
+Unmute voice for me	Пусни този глас за мен
+Unmute {server_title_for}	Включи звука на {server_title_for}
+Unofficial   ·   Voice off	Неофициално   ·   Гласът е изключен
+Unofficial client for TeamSpeak servers	Неофициален клиент за TeamSpeak сървъри
+Unofficial Linux client for TeamSpeak 3. No affiliation with TeamSpeak.	Неофициален Linux клиент за TeamSpeak 3. Няма връзка с TeamSpeak.
+Unread	Непрочетени
+Unsent	Неизпратено
+Unsent draft	Неизпратена чернова
+Unsent text and copies will be lost.	Неизпратеният текст и копията ще бъдат загубени.
+Unsent text will be lost.	Неизпратеният текст ще бъде загубен.
+Unsent text, including offline mail, will be lost.	Неизпратеният текст, включително офлайн съобщенията, ще бъде загубен.
+Unset	Не е зададено
+Unstable	Нестабилна
+Unsupported operation	Неподдържано действие
+Until I turn it off	Докато не го изключа
+Until removed	До премахване
+Until tomorrow	До утре
+Until turned off	До изключване
+Until {stamp}	До {stamp}
+Up Down	Нагоре Надолу
+Updating your picture	Снимката ти се обновява
+Upload first, then send	Първо качи, после изпрати
+Upload first, then send · Enter	Първо качи, после изпрати · Enter
+Upload in progress	Тече качване
+Upload unconfirmed.	Качването не е потвърдено.
+Use a function key or a free Ctrl or Alt shortcut.	Използвай функционален клавиш или свободна комбинация с Ctrl или Alt.
+Use a nickname of 3 to 30 characters.	Използвай псевдоним от 3 до 30 знака.
+Use a shorter server name.	Използвай по-кратко име на сървър.
+Use a shorter value without extra lines.	Използвай по-кратка стойност без допълнителни редове.
+Use a single file or folder name.	Използвай само едно име на файл или папка.
+Use a single line up to 128 bytes.	Използвай един ред до 128 байта.
+Use a single line.	Използвай един ред.
+Use a whole number or leave the limit empty.	Въведи цяло число или остави лимита празен.
+Use backup’s history settings	Използвай настройките за историята от копието
+Use bloody-ts control status, watch, show, hide, mic, sound, volume, ptt, away, dnd, join, connect, disconnect or quit.	Използвай bloody-ts control със status, watch, show, hide, mic, sound, volume, ptt, away, dnd, join, connect, disconnect или quit.
+Use bloody-ts omarchy install or remove.	Използвай bloody-ts omarchy install или remove.
+Use current	Използвай текущия
+Use HH:MM or a future YYYY-MM-DD HH:MM.	Използвай HH:MM или бъдещо YYYY-MM-DD HH:MM.
+Use in games and other apps	Ползвай в игри и други приложения
+Use in offline message	Използвай в офлайн съобщение
+Use in other apps	Ползвай в други приложения
+Use in other apps · Space	Ползвай в други приложения · Интервал
+Use key	Използвай ключа
+Use one line up to {count} characters.	Използвай един ред до {count} знака.
+Use picture	Използвай снимката
+Use privilege key	Използвай ключ за права
+Use server setting	Използвай настройката на сървъра
+Use {key} in games and other apps too?	Да се ползва ли {key} и в игри и други приложения?
+Use {key} in other apps?	Да се ползва ли {key} в други приложения?
+Used by a whisper list or sound.	Използва се от списък за шепот или звук.
+Used by sound · {name}	Използва се от звук · {name}
+Used by the desktop talk shortcut.	Използва се от системната комбинация за говорене.
+Used by whisper · {name}	Използва се от шепот · {name}
+# A shortcut is already in use
+Used by {name}.	Използва се от {name}.
+Used often	Често използвани
+Valid for	Валидност
+Value	Стойност
+version licences	версия лицензи
+View chat	Покажи чата
+View poke	Покажи сръчкването
+View reminders	Покажи напомнянията
+Viewing {name}	Гледаш {name}
+# Settings page for microphone and playback
+Voice	Глас
+Voice activation	Гласово активиране
+Voice activation stays on in other windows.	Гласовото активиране работи и в други прозорци.
+Voice in {name}	Глас в {name}
+Voice in {owner}	Глас в {owner}
+Voice loss · in	Загуба на глас · входящ
+Voice lost	Гласът прекъсна
+Voice off	Гласът е изключен
+Voice profile	Гласов профил
+Voice settings	Гласови настройки
+Volume	Сила на звука
+Volume for you	Сила на звука за теб
+Wait	Изчакай
+Wait a moment before reacting again.	Изчакай малко, преди да реагираш пак.
+Wait before speaking…	Изчакай, преди да говориш…
+Wait for confirmation.	Изчакай потвърждение.
+Wait for the current transfer.	Изчакай текущото прехвърляне.
+Wait for the previous request, then refresh.	Изчакай предишната заявка и после обнови.
+Wait for the previous selection to finish.	Изчакай предишният избор да завърши.
+Wait for the server and try again.	Изчакай сървъра и опитай пак.
+Wait for the server.	Изчакай сървъра.
+Waiting for desktop approval…	Изчаква се одобрение от системата…
+Waiting for the server…	Изчаква се сървърът…
+Waiting for your last session to end…	Изчаква се краят на последната ти сесия…
+# Previous nickname
+Was {name}	Преди: {name}
+Welcome message	Приветствено съобщение
+Welcome to Bloody TS	Добре дошли в Bloody TS
+What happened?	Какво се случи?
+When voice moves here, switch devices, levels, talk mode, shortcuts and sounds.	Когато гласът дойде тук, смени устройствата, нивата, режима на говорене, комбинациите и звуците.
+When you switch away · {chord_label}	Когато превключиш другаде · {chord_label}
+# Settings heading or page name. Use a noun, not an activity in progress.
+Whisper (heading)	Шепот
+# Badge when a person is whispering to you.
+Whisper	Шепне
+Whisper from {recipient_name}	Шепот от {recipient_name}
+Whisper keys · known servers only	Клавиши за шепот · само познати сървъри
+Whisper · {sending}	Шепот · {sending}
+Whispering	Шепот
+Whispering to {name}	Шепнеш на {name}
+Whispering to {name} · {detail}	Шепнеш на {name} · {detail}
+Who may whisper to you	Кой може да ти шепне
+Whole number	Цяло число
+# Shortcut group for app windows.
+Windows	Прозорци
+Without keys, your server permissions won’t move.	Без ключовете правата ти в сървърите няма да се пренесат.
+Word	Дума
+Working	Изпълнява се
+Working on {name}	Изпълнява се: {name}
+Working · {done} of {total}	Изпълнява се · {done} от {total}
+Write a local draft	Напиши локална чернова
+Write a message	Напиши съобщение
+Yes	Да
+Yesterday	Вчера
+# Label next to your name
+You	Ти
+You are already connected to this server with this identity.	Вече имаш връзка с този сървър с тази самоличност.
+You are away.	Отсъствието е включено.
+You are back.	Отсъствието е изключено.
+You are banned from this server. Contact its administrator.	Имаш бан в този сървър. Свържи се с администратора му.
+You are in	Намираш се в
+You are in {room} on {host}.	Намираш се в {room} на {host}.
+You are muted.	Гласът ти е заглушен.
+You can review and remember each password at sign-in.	Можеш да провериш и запомниш всяка парола при влизане.
+You can write again in this chat.	Можеш пак да пишеш в този чат.
+You don’t have permission to do this.	Нямаш право да направиш това.
+You don’t have permission to make this change.	Нямаш право на тази промяна.
+You don’t have permission to read offline messages.	Нямаш право да четеш офлайн съобщения.
+You don’t have permission to send offline messages.	Нямаш право да изпращаш офлайн съобщения.
+You don’t have permission to view this list.	Нямаш право да виждаш този списък.
+You have reminders waiting.	Чакат те напомняния.
+You listen here	Слушаш тук
+You may need another administrator to restore your access.	Може да ти трябва друг администратор, за да възстанови достъпа ти.
+You talk in	Говориш в
+You talk in {room}	Говориш в {room}
+You talk in {room} on {host}.	Говориш в {room} на {host}.
+You were moved	Някой те премести
+You whisper to	Шепнеш на
+Your account cannot change settings on this server.	Акаунтът ти не може да променя настройки в този сървър.
+your channel	твоя канал
+Your contacts	Твоите контакти
+Your data	Твоите данни
+Your desktop reduces motion.	Системата ти намалява анимациите.
+Your effective permissions here and where they come from.	Действащите ти права тук и откъде идват.
+Your identity level is too low. Retry to raise it or ask the server administrator for help.	Нивото на самоличността ти е твърде ниско. Опитай пак, за да го повишиш, или помоли администратора на сървъра за помощ.
+Your local draft is kept until you close the app. Nothing is sent. Back or Esc returns here.	Локалната ти чернова се пази, докато не затвориш приложението. Нищо не се изпраща. „Назад“ или Esc те връща тук.
+Your microphone is off.	Микрофонът ти е изключен.
+Your microphone works	Микрофонът ти работи
+Your name for them	Твоето име за този човек
+Your previous keys stay in the profile folder.	Предишните ти ключове остават в папката на профила.
+Your saved messages will stay on this computer.	Запазените ти съобщения ще останат на този компютър.
+Your servers	Твоите сървъри
+Your whisper lists	Твоите списъци за шепот
+You’re all caught up	Всичко е прочетено
+You’re here with {count} other people. Say hello. @one	Тук си с още {count} човек. Поздрави.
+You’re here with {count} other people. Say hello. @other	Тук си с още {count} души. Поздрави.
+You’re here with {first} and {second}. Say hello.	Тук си с {first} и {second}. Поздрави.
+You’re here with {name}. Say hello.	Тук си с {name}. Поздрави.
+You’re in this channel.	Намираш се в този канал.
+You’re the first one here. Invite a friend.	Засега тук си само ти. Покани приятел.
+Zoom	Мащаб
+{caption} · {config} · {hint} · Ctrl+C to copy	{caption} · {config} · {hint} · Ctrl+C копира
+{channel_title} visible again · {stamp}	{channel_title} отново се вижда · {stamp}
+{codec}, quality {value}	{codec}, качество {value}
+{count_label} new   Ctrl+J	Нови: {count_label}   Ctrl+J
+{count} bookmarks @one	{count} отметка
+{count} bookmarks @other	{count} отметки
+{count} days @one	{count} ден
+{count} days @other	{count} дни
+{count} drafts @one	{count} чернова
+{count} drafts @other	{count} чернови
+{count} found	Намерени: {count}
+{count} held items @one	{count} задържан елемент
+{count} held items @other	{count} задържани елемента
+{count} identities @one	{count} самоличност
+{count} identities @other	{count} самоличности
+{count} messages @one	{count} съобщение
+{count} messages @other	{count} съобщения
+{count} new	Нови: {count}
+{count} of 16 selected	Избрани {count} от 16
+{count} people @one	{count} човек
+{count} people @other	{count} души
+{count} results @one	{count} резултат
+{count} results @other	{count} резултата
+{count} selected	Избрани: {count}
+{count} selected · Right-click for actions	Избрани: {count} · Десен бутон за действия
+{count} servers @one	{count} сървър
+{count} servers @other	{count} сървъра
+{count} unread messages @one	{count} непрочетено съобщение
+{count} unread messages @other	{count} непрочетени съобщения
+{day} {month}	{day} {month}
+{done} of {total}	{done} от {total}
+{error} · Only in Bloody TS	{error} · Само в Bloody TS
+{filter} · Choose a date or type YYYY-MM-DD	{filter} · Избери дата или въведи YYYY-MM-DD
+{flag} · Draft	{flag} · Чернова
+{found} · All servers · {coverage}	{found} · Всички сървъри · {coverage}
+{group} in subchannels will hear you.	Ще те чуват: {group} в подканалите.
+{group} in the parent channel will hear you.	Ще те чуват: {group} в родителския канал.
+{group} in this channel family will hear you.	Ще те чуват: {group} в това семейство канали.
+{group} in this channel will hear you.	Ще те чуват: {group} в този канал.
+{group} on this server will hear you.	Ще те чуват: {group} в този сървър.
+{hours} h {minutes} min	{hours} ч {minutes} мин
+{key} works in Bloody TS only.	{key} работи само в Bloody TS.
+{label} · By name	{label} · По име
+{label} · Private	{label} · Лично
+{lead} {room}. You also hear {hear}.	{lead} {room}. Чуваш и {hear}.
+{len} more  ·  Next ›	Още {len}  ·  Напред ›
+{len} quiet · Next ends {stamp}	Тихо: {len} · Следващото свършва {stamp}
+{link_host} will see your IP	{link_host} ще види IP адреса ти
+{mark} Draft	{mark} Чернова
+{name} (channel group)	{name} (канална група)
+{name} (server group)	{name} (сървърна група)
+{name} (you)	{name} (ти)
+{name} can come back unless you ban them.	{name} може да се върне, освен ако не получи бан.
+{name} is typing…	{name} пише…
+{name} is typing…  ·  Bloody TS	{name} пише…  ·  Bloody TS
+{name} poked you	{name} те сръчка
+{name} will be disconnected and cannot return until someone removes the ban.	{name} ще загуби връзката и няма да може да се върне, докато някой не вдигне бана.
+{name} will see your message at once.	{name} ще види съобщението ти веднага.
+{name} · {count} online	{name} · {count} онлайн
+{n} B/s	{n} Б/с
+{n} dB	{n} дБ
+{n} kB/s	{n} кБ/с
+{n} min	{n} мин
+{n} ms	{n} мс
+{n} px	{n} px
+{n} s collected	Събрани {n} с
+{n}%	{n}%
+{people}  ·  Bloody TS	{people}  ·  Bloody TS
+{place} on {server}	{place} в {server}
+{prefix}Files to {channel_title}	{prefix}Файлове към {channel_title}
+{reason} · Stayed in {name}	{reason} · Оставаш в {name}
+{state} · {done} of {total}	{state} · {done} от {total}
+{summary}. TS3 files stay unchanged.	{summary}. Файловете на TS3 остават непроменени.
+{tip}  ·  Only Bloody TS users see reactions	{tip}  ·  Само потребителите на Bloody TS виждат реакциите
+{title} · Assigned	{title} · Зададено
+{title} · Unavailable	{title} · Не е налично
+{title} · You	{title} · Ти
+{verb} {chord_label} to join or leave	{verb} {chord_label} за влизане или излизане
+← → Tabs   ↑ ↓ Move   Enter Open   Tab Actions	← → Раздели   ↑ ↓ Движение   Enter Отвори   Tab Действия
+↑ ↓  Choose    Enter  Apply    Esc  Cancel	↑ ↓  Избери    Enter  Приложи    Esc  Отказ
+↑ ↓  Select     Enter  Open message	↑ ↓  Избери     Enter  Отвори съобщението
+✓ Remove password	✓ Премахни паролата

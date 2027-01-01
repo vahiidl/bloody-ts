@@ -1,0 +1,101 @@
+namespace sonora
+
+test "forty channel releases resolve the chosen room through joins, moves and departures" {
+    provide {Unicode,Native} {
+        let a = find_fixture()?
+        for turn in 0..40 {
+            a.list_offset = 0
+            let room = if turn%2 == 0 {2u64} else {1u64}
+            let i = a.d.rooms.get("1/$room")?
+            let pos = 0u64
+            while a.d.roster_rows[pos] != i {pos += 1}
+            let b = chat_row(a,pos)
+            context_at(mut a,b.x+64,b.y+1)
+            assert a.guard.menu.room == room
+            let n = 0u64
+            while a.guard.menu.options[n].action != "view" {n += 1}
+            let row = command_row(a,n.to_i32())
+            let c = Canvas {}
+            c.ui.layer = menu_box(a)
+            c.ui.items.push(row)
+            let g = Gesture {}
+            let ev = center_event(row)
+            assert press_action(mut g,a,c,ev)
+            let update = server_welcome(a,TEST_PIN)
+            update.event = "roster"
+            if turn%3 != 0 {update.rooms[turn%2].people.push(Person {uid:"Kai",name:"Kai",ticket:4})}
+            assert receive(mut a.chat,mut a.d,update)?
+            let _ = close_stale_menu(mut a)
+            a.list_offset = turn%2
+            assert fixed_down(a,c.ui,ev,true)
+            ev[0] = 0x402
+            assert release_matches(g,a,c.ui,ev)
+            menu_click(mut a,row.x+2,row.y+2)
+            assert a.chat.target == "$room" && a.guard.mode.is_empty()
+        }
+        a.list_offset = 0
+        let row = chat_row(a,0)
+        context_at(mut a,row.x+72,row.y+2)
+        assert current_menu(a,a.guard.menu)
+        a.chat.room_epochs.insert("1",900)
+        assert !current_menu(a,a.guard.menu)
+    }
+}
+
+test "an incoming private thread waits for the pointer to leave the roster" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        let before = tree_top(a)
+        let _ = hold_threads(mut a,rail_width(a)+22,before+10)
+        a.chat.threads.push(Thread {uid:"Kai",owner:a.chat.uid.clone(),key:"one",name:"Kai"})
+        assert recent_threads(a).is_empty() && tree_top(a) == before
+        assert hold_threads(mut a,a.width-1,before)
+        assert tree_top(a) > before
+        a.published_rows = visible_rows(a)
+        let _ = hold_threads(mut a,rail_width(a)+22,tree_top(a))
+        a.chat.threads.push(Thread {uid:"Mae",owner:a.chat.uid.clone(),key:"two",name:"Mae"})
+        assert recent_threads(a).len() == 1 && recent_threads(a)[0] == 0
+        assert hold_threads(mut a,-1,-1) && recent_threads(a)[0] == 1
+    }
+}
+
+test "a published join from Find keeps typing on that room until the helper confirms" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        input_frame(mut a.input,a.chat.session,1000000)
+        find_query(mut a,"games")
+        a.finder.focus_time = 2000000
+        find_accept(mut a,0,true,3000000)
+        assert a.chat.pending.kind == "join" && bind_editor(mut a)
+        a.editor.active = true
+        a.editor.shown_since = 4000000
+        for word in ["h","e","l","l","o"] {deliver_text(mut a,word,false,false,9000000,10000000)}
+        assert current_text(a) == "hello" && a.input.held.is_empty() && !eligible(a)
+        assert a.chat.target == "2" && a.chat.joined == 1
+        assert receive(mut a.chat,mut a.d,Notice {event:"roster",session:a.chat.session,id:a.chat.pending.id,joined:2,rooms:server_welcome(a,TEST_PIN).rooms})?
+        assert current_text(a) == "hello" && a.chat.outbound.is_empty()
+    }
+}
+
+test "queued right click matches the published room epoch or person ticket" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        let p = UnderPointer {}
+        for pos in 0..live_rows(a) {
+            let b = chat_row(a,pos)
+            let ev = center_event(b)
+            ev[3] += 2
+            let u = Ui {x:b.x+b.w/2,y:b.y+b.h/2}
+            u.items.push(b)
+            remember_pointer(mut p,a,u,1)
+            let i = a.d.roster_rows[pos]
+            if !a.d.entries[i].row.uid.is_empty() && a.d.entries[i].ticket == 0 {continue}
+            a.chat.roster += 1
+            assert context_down(a,p,ev)
+            if a.d.entries[i].row.uid.is_empty() {
+                a.chat.room_epochs.insert("${a.d.entries[i].rid}",900)
+            } else {a.d.entries[i].ticket += 1}
+            assert !context_down(a,p,ev)
+        }
+    }
+}

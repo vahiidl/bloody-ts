@@ -1,0 +1,137 @@
+namespace ts3session
+@derive(std.Json) priv struct ChannelSpec {
+    version: u64 = 0, parent: u64 = 0, after: u64 = 0,
+    name: str = "", topic: str = "", description: str = "", pass: str = "", clear: bool = false,
+    limit: str = "", quality: str = "", power: str = "", lifetime: str = "Temporary"
+}
+
+priv fn bounded(value: str,max: u64) -> bool {
+    let n = std.num.parse_u64(value) ?? {return false}
+    n <= max && "$n" == value
+}
+priv fn location(a: Active,id: u64,d: ChannelSpec) -> bool {
+    let parent = d.parent
+    for _ in 0..a.rooms.len()+1 {
+        if parent == 0 {break}
+        if parent == id {return false}
+        let p = room_index(a,parent)
+        if p >= a.rooms.len() {return false}
+        parent = a.rooms[p].parent
+    }
+    if parent != 0 {return false}
+    if d.after == 0 {return true}
+    let i = room_index(a,d.after)
+    d.after != id && i < a.rooms.len() && a.rooms[i].parent == d.parent
+}
+priv fn channel_changes(c: Channel,d: ChannelSpec,create: bool) -> str {
+    let old = channel_details(c)
+    let out = ""
+    if !label(d.name) || d.name.len() > 40 || d.topic.len() > 255 || (!d.topic.is_empty() && !label(d.topic)) ||
+       (!d.description.is_empty() && !text_ok(d.description,8192)) || (!d.pass.is_empty() && (!digest_ok(d.pass) || d.clear)) {return ""}
+    if create || c.name != d.name {out.push(" channel_name=${escape(d.name)}")}
+    if d.topic != old.topic {out.push(" channel_topic=${escape(d.topic)}")}
+    if d.description != old.description {out.push(" channel_description=${escape(d.description)}")}
+    if !d.pass.is_empty() {out.push(" channel_password=${escape(d.pass)}")}
+    else if d.clear && !create && c.locked {out.push(" channel_password=")}
+    let lifetime = if old.lifetime == 2 {"Permanent"} else if old.lifetime == 1 {"Semi-permanent"} else {"Temporary"}
+    if create || lifetime != d.lifetime {
+        if d.lifetime != "Permanent" && d.lifetime != "Semi-permanent" && d.lifetime != "Temporary" {return ""}
+        out.push(if d.lifetime == "Permanent" {" channel_flag_permanent=1"} else {" channel_flag_permanent=0"})
+        out.push(if d.lifetime == "Semi-permanent" {" channel_flag_semi_permanent=1"} else {" channel_flag_semi_permanent=0"})
+    }
+    if create {out.push(" channel_codec=4")}
+    if d.quality != old.quality {
+        if !bounded(d.quality,10) {return ""}
+        out.push(" channel_codec_quality=${d.quality}")
+    }
+    if d.power != old.power {
+        if !bounded(d.power,75) {return ""}
+        out.push(" channel_needed_talk_power=${d.power}")
+    }
+    if d.limit != old.limit && !(old.limit == "Unlimited" && d.limit.is_empty()) {
+        if d.limit.is_empty() {out.push(" channel_flag_maxclients_unlimited=1 channel_maxclients=-1")}
+        else {
+            if !bounded(d.limit,2147483647) {return ""}
+            out.push(" channel_flag_maxclients_unlimited=0 channel_maxclients=${d.limit}")
+        }
+    }
+    out
+}
+priv fn channel_command(a: Active,q: Request,d: ChannelSpec) -> str {
+    if q.kind != "give_talk" && (!q.target.is_empty() || q.ticket != 0) {return ""}
+    if d.version == 0 || a.channel_version != d.version {return ""}
+    if q.kind == "create_channel" {
+        if q.room != 0 || !location(a,0,d) {return ""}
+        let changes = channel_changes(Channel {id:0,name:""},d,true)
+        if changes.is_empty() {return ""}
+        // An explicit order (even zero) requires the sort-order grant.
+        let order = if d.after == 0 && !policy_right(a.policy,"b_channel_create_with_sortorder") {""} else {" channel_order=${d.after}"}
+        return "channelcreate cpid=${d.parent}$order$changes"
+    }
+    let i = room_index(a,q.room)
+    if i >= a.rooms.len() {return ""}
+    let c: view Channel = a.rooms[i]
+    if q.kind == "edit_channel" {
+        let changes = channel_changes(c,d,false)
+        if changes.is_empty() {return ""}
+        return "channeledit cid=${c.id}$changes"
+    }
+    if q.kind == "ask_talk" && a.joined == c.id {return "clientupdate client_talk_request=1"}
+    if q.kind == "give_talk" {
+        let peer = recipient(a,q) ?? {return ""}
+        if a.peers[peer_index(a,peer)].room != c.id {return ""}
+        return "clientedit clid=$peer client_is_talker=1"
+    }
+    if c.info.default_room {return ""}
+    if q.kind == "position_channel" && location(a,c.id,d) {
+        if d.parent == c.parent {return "channeledit cid=${c.id} channel_order=${d.after}"}
+        return "channelmove cid=${c.id} cpid=${d.parent} order=${d.after}"
+    }
+    if q.kind == "delete_channel" && d.name == c.name {
+        for child in a.rooms {if child.parent == c.id {return ""}}
+        return "channeldelete cid=${c.id} force=0"
+    }
+    ""
+}
+priv fn channel_request(mut s: Session,q: Request) {
+    let d = std.json.decode<ChannelSpec>(q.body) ?? {rejected(mut s,q.session,q.id,"Invalid channel details.");return}
+    let cmd = channel_command(s.active,q,d)
+    if cmd.is_empty() {rejected(mut s,q.session,q.id,"Check the channel and its settings, then try again.");return}
+    let grant = if q.kind == "give_talk" {recipient(s.active,q) ?? 0} else {0u16}
+    s.active.pending = Pending {id:q.id,action:true,version:d.version,grant,ticket:q.ticket}
+    queue(mut s,"$cmd return_code=${q.id}")
+}
+
+// A subscription can precede the pending operation. The operation itself
+// is always the last queued command. Recheck even on transport retries.
+pub fn channel_current(mut s: Session,g: u64) -> bool {
+    if s.active.signals.held != 0 {return current(s,g) && s.active.held && signal_current(mut s)}
+    let p = s.active.pending
+    if p.admin && policy_write(s.active.admin.kind) {
+        if !current(s,g) || !s.active.held {return false}
+        if !s.active.outbox.is_empty() || (s.active.policy.revision == s.active.admin.revision && policy_target(s.active,s.active.admin)) {return true}
+        s.active.held = false
+        admin_done(mut s,"The selection changed. Refresh and try again.")
+        return false
+    }
+    if p.admin && s.active.admin.group_key != 0 {
+        if !current(s,g) || !s.active.held {return false}
+        if !s.active.outbox.is_empty() || group_current(s.active) {return true}
+        s.active.held = false
+        admin_done(mut s,"Group membership changed. Refresh the list.")
+        return false
+    }
+    if p.version == 0 {return true}
+    if !current(s,g) || !s.active.held {return false}
+    if !s.active.outbox.is_empty() {return true}
+    let fresh = p.version == s.active.channel_version
+    if p.grant != 0 {
+        let i = peer_index(s.active,p.grant)
+        fresh = fresh && i < s.active.peers.len() && s.active.peers[i].ticket == p.ticket
+    }
+    if fresh {return true}
+    s.active.held = false
+    s.active.pending = Pending {}
+    rejected(mut s,g,p.id,"The channel or person changed. Open the menu again.")
+    false
+}

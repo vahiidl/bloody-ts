@@ -1,0 +1,21 @@
+namespace sonora
+test "a marked Arabic grapheme must have two distinct pointer endpoints" {
+    provide { Native,std.Unsafe } {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {library:lib}
+        defer close_fonts(c)
+        assert acquire_type(mut c,"Liberation Sans","",Type {body:64,title:96,line:66},1152,740)
+        let b = Area {x:300,y:640,w:786,h:66}
+        let value = "جِّ"
+        composer_text(mut c,b,Editor {},value,true,"","")
+        let begin = c.caret_x
+        composer_text(mut c,b,Editor {anchor:value.len(),caret:value.len()},value,true,"","")
+        let end = c.caret_x
+        assert c.missing == 0 && c.hits.len() >= 2
+        assert nearest(c.hits,begin,c.caret_y+8) == 0
+        assert nearest(c.hits,end,c.caret_y+8) == value.len()
+        assert begin != end
+    }
+}

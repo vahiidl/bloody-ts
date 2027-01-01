@@ -1,0 +1,103 @@
+namespace ts3session
+
+priv fn load_options(mut s: Session) {
+    online(mut s,1)
+    dispatch(mut s,Request {op:"admin",session:1,id:18,kind:"catalog"})
+    assert transmit(mut s,1) == "permissionlist return_code=18"
+    receive(mut s,1,"notifypermissionlist group_id_end=1|permname=b_virtualserver_modify_name permdesc=Name",100)
+    receive(mut s,1,OK,100)
+    assert next_event(mut s).contains("b_virtualserver_modify_name")
+    receive(mut s,1,"notifyclientneededpermissions permid=1 permvalue=1",100)
+    dispatch(mut s,Request {op:"admin",session:1,id:19,kind:"settings"})
+    assert transmit(mut s,1) == "servergetvariables return_code=19"
+    receive(mut s,1,"notifyserverupdated virtualserver_name=Sample\\sServer virtualserver_maxclients=24 virtualserver_password=private",100)
+}
+test "settings expose only granted fields and submit only changed values" {
+    let s = new()
+    load_options(mut s)
+    receive(mut s,1,"error id=0 return_code=19",100)
+    let e = std.json.decode<AdminReply>(next_event(mut s))?
+    assert e.records.len() == 1 && e.records[0].note == "Sample Server"
+    let patch = ServerPatch {values:Vec.filled<str>(14,""),clear:false}
+    patch.values[0] = "New | Name"
+    patch.values[4] = "88"
+    dispatch(mut s,Request {op:"admin",session:1,id:20,kind:"save_settings",snapshot:19,body:std.json.encode(patch)})
+    assert transmit(mut s,1) == "serveredit virtualserver_name=New\\s\\p\\sName return_code=20"
+    receive(mut s,1,"error id=2568 return_code=20",100)
+    assert next_event(mut s).contains("permission")
+}
+test "settings reject replies superseded before acknowledgement" {
+    let s = new()
+    load_options(mut s)
+    receive(mut s,1,"notifyserveredited virtualserver_name=Changed",100)
+    assert next_event(mut s).contains("Changed")
+    receive(mut s,1,"error id=0 return_code=19",100)
+    assert next_event(mut s).contains("Refresh") && s.active.admin.snapshot == 0
+    receive(mut s,1,"notifyclientneededpermissions permid=3 permvalue=1",100)
+    assert !policy_right(s.active.policy,"b_virtualserver_modify_name")
+}
+priv fn load_rules(mut s: Session) {
+    online(mut s,1)
+    s.active.policy.server.push(AdminItem {key:9,title:"Example"})
+    dispatch(mut s,Request {op:"admin",session:1,id:18,kind:"server_rules",item:9})
+    assert transmit(mut s,1) == "servergrouppermlist sgid=9 return_code=18"
+}
+test "only matching native target prefixes can supply untagged permission assignments" {
+    for line in ["notifyservergrouppermlist permid=2 permvalue=0","notifyservergrouppermlist sgid=8 permid=2 permvalue=0"] {
+        let s = new()
+        load_rules(mut s)
+        receive(mut s,1,line,100)
+        receive(mut s,1,OK,100)
+        let e = std.json.decode<AdminReply>(next_event(mut s))?
+        assert !e.error.is_empty() && s.active.admin.snapshot == 0
+    }
+}
+test "native permission rows preserve zero, negative values and both server group flags" {
+    let s = new()
+    load_rules(mut s)
+    receive(mut s,1,"notifyservergrouppermlist sgid=9 sgid=9 permid=2 permvalue=-4 permskip=1 permnegated=1|permid=3 permvalue=0",100)
+    receive(mut s,1,OK,100)
+    let e = std.json.decode<AdminReply>(next_event(mut s))?
+    assert e.records.len() == 2 && e.records[0].selected && e.records[0].disabled
+    assert e.records[0].note == "-4" && e.records[1].note == "0"
+    let q = Request {op:"admin",session:1,id:19,kind:"rule_set",snapshot:18,item:3,
+        body:std.json.encode(RuleChange {value:"-8",skip:true,negate:false})}
+    dispatch(mut s,q)
+    assert transmit(mut s,1) == "servergroupaddperm sgid=9 permid=3 permvalue=-8 permnegated=0 permskip=1 return_code=19"
+    receive(mut s,1,"error id=0 return_code=19",100)
+    let _ = next_event(mut s)
+    q.id = 20
+    dispatch(mut s,q)
+    assert take_command(mut s) is .None && next_event(mut s).contains("refresh")
+}
+test "group management never forces a deletion or accepts an unlisted target" {
+    let s = new()
+    online(mut s,1)
+    s.active.admin = AdminState {scope:"channel_roles",snapshot:17,records:[AdminItem {key:10,title:"Example"}]}
+    let q = Request {op:"admin",session:1,id:18,kind:"role_delete",snapshot:17,item:10}
+    assert role_command(s.active,q) == "channelgroupdel cgid=10 force=0"
+    q.kind = "role_copy"
+    q.body = "New group"
+    assert role_command(s.active,q) == "channelgroupcopy scgid=10 tcgid=0 type=1 name=New\\sgroup"
+    q.item = 11
+    assert role_command(s.active,q).is_empty()
+}
+test "channel overview resolves repeated group assignments and client overrides in native replies" {
+    let s = new()
+    online(mut s,1)
+    for i in 0..s.active.peers.len() {if s.active.peers[i].id == 42 {s.active.peers[i].database = 21}}
+    s.active.policy.server.push(AdminItem {key:9,title:"Guest"})
+    dispatch(mut s,Request {op:"admin",session:1,id:18,kind:"room_overview",item:7})
+    assert transmit(mut s,1) == "permoverview cid=7 cldbid=21 permid=0 return_code=18"
+    receive(mut s,1,"notifypermoverview cldbid=21 cid=7 t=0 id1=6 id2=0 p=5 v=60 n=0 s=0|t=0 id1=9 p=5 v=10 n=1 s=1|t=2 id1=7 p=5 v=50|t=1 id1=21 p=7 v=1|t=4 id1=7 id2=21 p=7 v=0",100)
+    receive(mut s,1,OK,100)
+    let reply = std.json.decode<AdminReply>(next_event(mut s))?
+    assert reply.error.is_empty() && reply.records.len() == 2
+    assert reply.records[0].actor.contains("Guest") && reply.records[0].note == "10"
+    assert reply.records[1].related == 4 && reply.records[1].note == "0"
+}
+test "large native overviews can repeat a permission for many groups" {
+    let line = "notifypermoverview cldbid=21 cid=7 t=0 id1=9 p=1 v=1"
+    line.push("|t=0 id1=4 p=1 v=1".repeat(512))
+    assert parse(line)?.rows.len() == 513
+}

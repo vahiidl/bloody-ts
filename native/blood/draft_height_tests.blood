@@ -1,0 +1,161 @@
+namespace sonora
+test "bottom pinned composer and controls ignore edits and preedit" {
+    provide { Native,std.Unsafe,Unicode } {
+        let a = parked_edit()?
+        for w in [320i32,719,720,1152,1440] {
+            a.width = w
+            a.height = if w == 320 {400} else if w < 1440 {740} else {1440}
+            a.metrics = if w == 320 {Type {body:32,line:39}} else if w < 1440 {Type {body:64,line:76}} else {Type {body:128,line:150}}
+            let p = plan(a)
+            let bottom = a.height-if w < 720 {94} else {34}
+            assert p.compose.h == (if w == 320 {66} else if w < 1440 {101} else {197})
+            assert p.compose.y+p.compose.h == bottom && p.submit.y == bottom-53
+            assert p.submit.h == 40 && p.submit.w == 36 && p.submit.x == p.compose.x+p.compose.w-44
+            assert p.retry.y == p.compose.y-37
+            a.chat.preedit = "أَلْعَرَبِيَّةُ"
+            hold_input(mut a,"held")
+            assert plan(a).compose.y == p.compose.y && plan(a).submit.y == p.submit.y
+            a.chat.preedit = ""
+            assert plan(a).compose.y == p.compose.y && !paused_input(a)
+            a.input = Ingress {}
+        }
+    }
+}
+
+test "partial history never consumes Latest, hidden wheel or incoming reads" {
+    provide { Native,std.Unsafe,Unicode } {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {}
+        defer close_fonts(c)
+        assert fonts(mut c,lib)
+        let a = parked_edit()?
+        a.width = 320; a.height = 389
+        a.metrics = Type {body:32,line:39}
+        let scope = chat_scope(a.chat)
+        hold_input(mut a,"held")
+        for i in 0..101 {post(mut a.chat,Post {scope:scope.clone(),body:"tail",author:"Bob",at:0})}
+        assert plan(a).chat.h == 40
+        a.scroll = 1
+        let first = suspend_display(mut c)
+        desktop(mut c,a)
+        assert c.read_char == HEADER_ANCHOR
+        assert !accept_display(mut a,c,first,true)
+        assert a.scroll_byte == 101 && a.anchor_char == HEADER_ANCHOR
+        chat_wheel(mut a,100,145,0.75,false)
+        assert a.wheel_delta == -0.75
+        let denied = suspend_display(mut c)
+        a.height = 388
+        desktop(mut c,a)
+        assert !c.anchored
+        rollback_display(mut a,mut c,move denied)
+        assert a.wheel_delta == -0.75 && a.scroll == 1 && a.scroll_byte == 101
+        for height in [388i32,360] {
+            a.width = 320; a.height = height
+            let prior = suspend_display(mut c)
+            desktop(mut c,a)
+            assert plan(a).chat.h == height-349 && !c.anchored
+            assert !accept_display(mut a,c,prior,true)
+            assert a.wheel_delta == 0.0 && a.copy_post == 0
+            chat_wheel(mut a,100,145,0.75,false)
+            chat_wheel(mut a,100,145,2.0,false)
+            chat_key(mut a,"Latest",false,0)
+            chat_click(mut a,190,67,false,0)
+            assert a.scroll_byte == 101 && a.scroll == 1 && a.anchor_char == HEADER_ANCHOR && a.wheel_delta == 0.0
+            assert count_label(unread_total(a.chat)) == "99+"
+        }
+        post(mut a.chat,Post {scope:scope.clone(),body:"incoming",author:"Bob",at:0})
+        a.height = 389
+        let restored = suspend_display(mut c)
+        desktop(mut c,a)
+        assert !accept_display(mut a,c,restored,true)
+        assert a.scroll == 3 && a.scroll_byte == 101 && a.anchor_char == HEADER_ANCHOR
+        chat_wheel(mut a,100,145,0.5,false)
+        assert a.scroll == 3 && a.wheel_delta == -0.5
+        chat_key(mut a,"Latest",false,0)
+        let rejected = suspend_display(mut c)
+        desktop(mut c,a)
+        assert c.shown == 102 && unread_total(a.chat) == 102
+        rollback_display(mut a,mut c,move rejected)
+        a.width = 320; a.height = 389
+        let last = suspend_display(mut c)
+        desktop(mut c,a)
+        assert accept_display(mut a,c,last,true)
+        assert unread_total(a.chat) == 0 && current_text(a) == "  saved  x" && a.chat.outbound.is_empty()
+        destination(mut a.chat,"direct","b")
+        chat_wheel(mut a,100,145,0.75,false)
+        assert a.scroll == 0 && a.wheel_delta == -0.75
+    }
+}
+test "after recovery queued Latest and wheel expire before fresh gestures" {
+    provide { Native,Changes } {
+        assert Native.init(0x4000)
+        defer Native.quit()
+        let ev = Vec.filled<u64>(16,0)
+        for k in [0x300u64,0x401,0x403] {
+            ev[0] = k
+            assert Changes.post_event(mut ev.items.slice_mut(0,16))
+        }
+        let g = Gate {skipped:true}
+        barrier(mut g,false)
+        for k in [0x300u64,0x401,0x403] {
+            assert blocked_press(mut g,k,"Latest",false)
+            assert !blocked_press(mut g,k,"Latest",false)
+        }
+    }
+}
+test "one natural row reserves exactly one rule and scales only actual overflow" {
+    let a = App {d:Directory {},width:420,height:459,metrics:Type {body:42,line:51}}
+    assert composer(a).h == 66
+    a.width = 520; a.height = 558; a.metrics = Type {body:52,line:62}
+    assert composer(a).h == 67
+    let s = RowShape {up:47,down:15,gap:2,ink:-47,extent:62,reserve:true}
+    for size in [66i32,67,68] {
+        let row = place_row(s,2,size-4,false,0)
+        s.composing = true
+        let composing = place_row(s,2,size-4,false,0)
+        assert row.top == composing.top && row.height == composing.height && row.baseline == composing.baseline
+        assert row.height == least(62,size-5) && row.top+row.height <= size-3
+        s.composing = false
+    }
+    let short = RowShape {up:58,down:14,gap:3,ink:-44,extent:57,reserve:true}
+    let row = place_row(short,2,62,false,0)
+    assert row.height >= short.extent && row.baseline+short.ink >= row.top
+    assert row.baseline+short.ink+short.extent <= row.top+row.height
+    assert scaled_edge(-131,62,76) == -107 && scaled_edge(131,62,76) == 107
+}
+
+test "a zero-row delivery restores an exact body byte and rejects a different scope" {
+    provide { Native,std.Unsafe,Unicode } {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {library:lib}
+        defer close_fonts(c)
+        assert fonts(mut c,lib)
+        let a = parked_edit()?
+        a.width = 320; a.height = 400; a.metrics = Type {body:32,line:39}
+        let scope = chat_scope(a.chat)
+        hold_input(mut a,"held")
+        post(mut a.chat,Post {scope:scope.clone(),body:"é\ntwo\nthree",author:"Bob",at:0})
+        a.scroll = 1; a.scroll_byte = 1; a.anchor_char = 3
+        let hidden = suspend_display(mut c)
+        desktop(mut c,a)
+        assert !accept_display(mut a,c,hidden,true)
+        assert unread_total(a.chat) == 1 && a.scroll_byte == 1 && a.anchor_char == 3
+        post(mut a.chat,Post {scope:scope.clone(),body:"fresh",author:"Bob",at:0})
+        a.height = 429
+        let shown = suspend_display(mut c)
+        desktop(mut c,a)
+        assert !accept_display(mut a,c,shown,true)
+        assert a.scroll == 3 && c.read_index == 1 && c.read_char == 3 && c.shown == 0
+        assert a.scroll_byte == 1 && a.anchor_char == 3 && unread_total(a.chat) == 2
+        chat_click(mut a,190,67,false,0)
+        assert a.scroll == 0 && a.scroll_byte == 0
+        desktop(mut c,a)
+        assert c.shown == 2 && c.shown_scope == scope
+        destination(mut a.chat,"direct","b")
+        assert !record_present(mut a.chat,c) && unread_total(a.chat) == 2
+    }
+}

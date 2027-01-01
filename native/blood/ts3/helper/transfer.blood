@@ -1,0 +1,50 @@
+namespace ts3helper
+
+// The GUI starts a disposable process for a negotiated transfer. The
+// transfer key travels over a private pipe, never in the argument list.
+@derive(std.Json) priv struct Transfer {
+    partial: str = "", seek: u64 = 0,
+    picture: str = "",
+    address: str, port: u64, key: str, local: str, size: u64, put: bool, replace: bool
+}
+@derive(std.Json) priv struct Progress {done: bool, bytes: u64, error: str}
+priv fn progress(bytes: u64,done: bool,error: str) -> bool needs {std.os.Libc} {
+    let line = std.json.encode(Progress {bytes,done,error:error.clone()})
+    pipe_line(line)
+}
+priv fn cancelled() -> bool needs {std.os.Libc,std.sys.Clock} {
+    let buf = [0u8;1]
+    let n = stop_read(mut buf)
+    // An explicit stop pauses the stream until the parent acknowledges
+    // ftstop by closing stdin. Closing TCP first can leave a partial upload.
+    if n == 1 && buf[0] == 33 {
+        // Allow the ten-second request deadline plus parent scheduling.
+        for _ in 0..1100 {
+            let count = stop_read(mut buf)
+            if count == 0 {break}
+            std.sys.Clock.sleep(std.time.millis(10))
+        }
+    }
+    n >= 0
+}
+priv fn transfer_main() -> u8 needs {std.os.Libc,std.sys.Clock,wire.Native} {
+    let line = std.bytes.Bytes.new()
+    let buf = [0u8;4096]
+    while line.len() < 49152 {
+        let n = pipe_read(mut buf)
+        if n <= 0 {return 2}
+        line.push_bytes(buf[..n.to_u64()])
+        if buf[n.to_u64()-1] != 10 {continue}
+        let t = std.json.decode_bytes<Transfer>(line) ?? {return 2}
+        if !async_pipes(false) {return 4}
+        if t.local.is_empty() {
+            if t.put || t.size == 0 || t.size > 524288 || t.port == 0 || t.port > 65535 || t.key.is_empty() {return 2}
+            if !transfer(t).is_empty() {return 4}
+            return 0
+        }
+        let error = transfer(t)
+        if progress(if error.is_empty() {t.size} else {0u64},true,error) {return 0}
+        return 4
+    }
+    2
+}

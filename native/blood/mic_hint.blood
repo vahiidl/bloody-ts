@@ -1,0 +1,140 @@
+namespace sonora
+
+// This belongs to VoicePanel, so changing owner, channel or session
+// retires the button together with the old microphone.
+struct MicHint {
+    requested: bool = false, intro: bool = false, until: u64 = 0,
+    shown: u64 = 0, target: Area = area(0,0,0,0)
+}
+
+priv fn first_voice(h: Chat) -> bool {
+    for s in h.saved {if s.visited != 0 {return false}}
+    true
+}
+
+priv fn hint_tick(mut v: VoicePanel,t: u64) -> bool {
+    if !v.hint.requested && v.hint.until == 0 {return false}
+    if v.want_mic || v.mic || v.testing || (v.hint.until != 0 && t >= v.hint.until) {
+        v.hint = MicHint {}
+        return true
+    }
+    if !v.hint.requested {return false}
+    v.hint.requested = false
+    v.hint.until = t+4000000000
+    true
+}
+
+priv fn mic_card(a: App) -> Area {
+    if a.audio.hint.until == 0 || !voice_live(a) || a.audio.want_mic || a.audio.mic ||
+       a.audio.testing || a.privacy || !a.guard.mode.is_empty() || has_poke(a) ||
+       !a.home.page.is_empty() || !a.extra.menu.owner.is_empty() {return area(0,0,0,0)}
+    let s = sizes(a)
+    let p = plan(a)
+    let field = if at_start(a) || (p.stacked && p.tree) {area(0,a.height-dock_self(a),a.width,0)} else {p.compose}
+    if at_start(a) {
+        field.x = side_width(a)
+        field.w = a.width-field.x
+        if field.x == 0 {field.y = rail_bottom(a)}
+    } else if p.stacked && p.tree {field.y = rail_bottom(a)}
+    if !at_start(a) && a.chat.arrival.hold != 0 {field.y -= draft_band(a)}
+    let h = s.button+2*s.tight
+    let w = least(432,field.w-2*s.tight)
+    area(field.x+(field.w-w)/2,field.y-h-s.gap,w,h)
+}
+
+priv fn mic_action(a:App,b:Area) -> str {
+    if b.w < 350 {tr(a.lang,"Turn on")} else {phrase(a.lang,"Turn on ({chord_label})",["chord_label",chord_label(binding(a,1))])}
+}
+priv fn mic_enable(a: App,b: Area) -> Area {
+    let gap = sizes(a).tight
+    let w = least(b.w/2,most(if b.w >= 350 {120i32} else {84i32},a.columns.unmute+2*sizes(a).btn_pad))
+    area(b.x+b.w-w-gap,b.y+gap,w,b.h-2*gap)
+}
+
+priv fn draw_mic_card(mut c: Canvas,a: App) needs {Native,std.Unsafe} {
+    let b = mic_card(a)
+    if b.w <= 0 {return}
+    let s = sizes(a)
+    let t = c.theme
+    let button = mic_enable(a,b)
+    let message = if a.audio.hint.intro {tr(c.lang,"You are muted.")} else if b.w < 350 {tr(c.lang,"Mic off")} else {tr(c.lang,"Your microphone is off.")}
+    fill(mut c,b,s.radius,t.line)
+    fill(mut c,area(b.x+1,b.y+1,b.w-2,b.h-2),s.radius,t.raised)
+    ui_text(mut c,area(b.x+s.pad,b.y,button.x-b.x-s.pad-s.tight,b.h),message,s.body,true,t.ink,false)
+    let title = mic_action(a,b)
+    ui_button(mut c,button,title,"primary",false)
+    c.shm.patch = area(0,0,0,0)
+}
+
+priv fn publish_mic_card(mut a: App,ticks: u64) {
+    if a.audio.hint.until == 0 {return}
+    let b = mic_card(a)
+    if b.w <= 0 {a.audio.hint.shown = 0;return}
+    let target = mic_enable(a,b)
+    if a.audio.hint.shown == 0 || target != a.audio.hint.target {
+        a.audio.hint.target = target
+        a.audio.hint.shown = ticks
+    }
+}
+
+priv fn mic_card_press(mut a: App,ev: [u64]) -> bool needs {Native} {
+    let b = mic_card(a)
+    let x = coord((ev[3] >> 32).to_u32())
+    let y = coord((ev[4] & 0xffffffff).to_u32())
+    if b.w <= 0 || !b.has(x,y) {return false}
+    let target = mic_enable(a,b)
+    if (ev[3] & 255) == 1 && ((ev[3] >> 16) & 255) == 1 && a.focused && a.audio.hint.shown != 0 && ev[1] > a.audio.hint.shown &&
+       now() < a.audio.hint.until && target == a.audio.hint.target && target.has(x,y) {
+        a.audio.hint = MicHint {}
+        voice_toggle(mut a.audio,0)
+    }
+    true
+}
+
+priv fn desktop_offer(a:App) -> Area {
+    if !a.audio.offer_desktop || !voice_controls(a) || !a.guard.mode.is_empty() || a.privacy || has_poke(a) || !a.home.page.is_empty() {return area(0,0,0,0)}
+    let s = sizes(a)
+    let p = plan(a)
+    let b = if at_start(a) || (p.stacked && p.tree) {area(0,rail_bottom(a),a.width,0)} else {p.compose}
+    let w = least(b.w,520)
+    let h = s.button+2*s.tight
+    // Keep the choices stationary when the four-second mic hint expires.
+    area(b.x+(b.w-w)/2,b.y-2*(h+s.gap),w,h)
+}
+priv fn offer_choice(a:App,b:Area,yes:bool) -> Area {
+    let gap = sizes(a).tight
+    let w = if b.w > 400 {64i32} else {46}
+    area(b.x+b.w-(w+gap)*if yes {1} else {2},b.y+gap,w,b.h-2*gap)
+}
+priv fn draw_desktop_offer(mut c:Canvas,a:App) needs {Native,std.Unsafe} {
+    let b = desktop_offer(a)
+    if b.w == 0 {return}
+    let s = sizes(a)
+    let no = offer_choice(a,b,false)
+    fill(mut c,b,s.radius,c.theme.line)
+    fill(mut c,inset(b,1),s.radius,c.theme.floating)
+    let key = talk_trigger(a.audio.prefs)
+    ui_text(mut c,area(b.x+s.gap,b.y,no.x-b.x-2*s.gap,b.h),if a.audio.retry_desktop {phrase(c.lang,"{key} works in Bloody TS only.",["key","$key"])} else if b.w >= 440 {phrase(c.lang,"Use {key} in games and other apps too?",["key","$key"])} else {phrase(c.lang,"Use {key} in other apps?",["key","$key"])},s.body,true,c.theme.ink,false)
+    for yes in [false,true] {
+        let button = offer_choice(a,b,yes)
+        if yes == a.audio.desktop_yes {ui_focus(mut c,button)}
+        ui_button(mut c,button,if a.audio.retry_desktop {if yes {tr(c.lang,"Retry")} else {tr(c.lang,"Close")}} else if yes {tr(c.lang,"Yes")} else {tr(c.lang,"No")},"",false)
+    }
+}
+priv fn answer_desktop(mut a:App,yes:bool) {
+    a.audio.offer_desktop = false
+    a.audio.retry_desktop = yes
+    if !yes {return}
+    a.audio.desktop.error[0] = ""
+    a.audio.prefs.global_ptt = true
+    a.audio.save = true
+    a.audio.portal_note = "Waiting for desktop approval…"
+    a.audio.reconnect = true
+}
+priv fn offer_key(mut a:App,key:str) -> bool {
+    if !a.focused || desktop_offer(a).w == 0 {return false}
+    if key == "Left" || key == "Right" || key == "Tab" {a.audio.desktop_yes = !a.audio.desktop_yes}
+    else if key == "Return" || key == "Escape" {answer_desktop(mut a,key == "Return" && a.audio.desktop_yes)}
+    else {return false}
+    true
+}

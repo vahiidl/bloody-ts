@@ -1,0 +1,131 @@
+namespace sonora
+
+// Use the normal identity importer and its key-pair checks. The command
+// line carries a path only. Never replace the active key or profile.
+priv fn ts_identity(mut a:App,path:str,r:TransferRow) -> Option<str> needs {Child,Native,std.sys.Fs,std.os.Libc} {
+    let dir = std.path.parent(a.start.store) ?? {return .None}
+    if a.deck.profiles_damaged || a.deck.profiles.len() >= 128 {return .None}
+    std.sys.Fs.make_dir_all(dir) ?? {return .None}
+    let id = std.enc.hex_str(std.crypto.sha256("${now()}/${a.deck.profiles.len()}"))[0..32].clone()
+    let temp = "$dir/.ts3-import-$id"
+    if !write_private(temp,r.value,false) {return .None}
+    defer remove_file(temp)
+    let parts = std.text.split(identity_command(path,"import",temp,id)," · ")
+    if parts.len() != 3 || !parts[2].starts_with("UID ") || parts[2].len() != 32 {return .None}
+    let uid = parts[2][4..32].clone()
+    for profile in a.deck.profiles {
+        if profile.uid == uid {
+            if !profile.id.is_empty() {let _ = attach_profile(a,id,profile.id)}
+            let _ = identity_command(path,"delete","",id)
+            return .Some(profile.id.clone())
+        }
+    }
+    let name = r.name.clone()
+    for profile in a.deck.profiles {
+        if profile.name == name {name.push(" · ${uid[0..6]}");break}
+    }
+    a.deck.profiles.push(ClientProfile {id:id.clone(),name,uid,nickname:r.nickname.clone(),ts_default:r.primary,level:parts[1].clone()})
+    if !save_profiles(a) {
+        let _ = a.deck.profiles.try_remove(a.deck.profiles.len()-1)
+        let _ = identity_command(path,"delete","",id)
+        return .None
+    }
+    .Some(id)
+}
+priv fn ts_whisper(mut a:App,r:TransferRow) -> bool {
+    let pin = known_pin(a.chat,r.owner)
+    if pin.len() != 64 || a.audio.prefs.lists.len() >= 24 {return false}
+    let key = std.text.ascii_lower_str(r.nickname)
+    let suffix = if key.starts_with("f") {key[1..key.len()].clone()} else {return false}
+    let n = std.num.parse_u64(suffix) ?? {return false}
+    if n < 1 || n > 12 {return false}
+    let ch = Chord {mods:0,code:0x40000039+n.to_u32()}
+    if assigned(a,ch) < COMMANDS.len() || audio_reserved(a.audio.prefs,ch) || !suitable_key(ch.code,0) ||
+        std.text.ascii_lower_str(a.audio.binding) == key {return false}
+    for i in 0..8 {
+        let used = for l in a.audio.prefs.lists {if l.pin == pin && l.slot == i {break true}} else {false}
+        if used {continue}
+        let target = WhisperTarget {name:r.name.clone(),uid:"$pin:${r.value}"}
+        a.audio.prefs.lists.push(WhisperList {pin,slot:i,name:r.name.clone(),key:ch,targets:[target]})
+        a.audio.save = true
+        return true
+    }
+    false
+}
+priv fn ts_bookmark(mut h:Chat,r:TransferRow,profile:str) -> bool {
+    if h.saved.len() >= SERVER_LIMIT {return false}
+    let address = preferred_address(h,r.value)
+    let folder = RailFolder {}
+    for old in h.saved {
+        if old.alias == r.name && old.folder.name == r.folder && old.name == r.nickname && endpoint_key(old.address) == endpoint_key(address) && old.profile == profile {return false}
+        if !r.folder.is_empty() && old.folder.name == r.folder {folder = old.folder.clone()}
+    }
+    if !r.folder.is_empty() && folder.id == 0 {folder = new_folder(Language {},h);folder.name = r.folder.clone()}
+    let shortcut = next_shortcut(h,address)
+    h.saved.push(Saved {address,shortcut,alias:r.name.clone(),name:r.nickname.clone(),bookmark:true,folder,profile:profile.clone()})
+    true
+}
+priv fn ts_apply(mut a:App,path:str) needs {Native,Child,std.sys.Fs,std.os.Libc} {
+    let rows = std.mem.take(mut a.migration.rows)
+    let ids = Map.new<str,str>()
+    let names = Map.new<str,str>()
+    let nicks = Map.new<str,str>()
+    let total = 0u64
+    let done = 0u64
+    let existing = read_contacts(contacts_path(a))
+    let writable = existing is .Some(_)
+    let contacts = existing ?? []
+    let before = contacts.len()
+    let servers = a.chat.saved.len()
+    let passwords = Map.new<str,str>()
+    for r in rows {
+        if !r.selected {continue}
+        total += 1
+        if r.kind == "Identity" {
+            let id = ts_identity(mut a,path,r) ?? "-"
+            if !r.ref.is_empty() {ids.insert("${r.source}/${r.ref}",id.clone())}
+            let label = "${r.source}/${r.name}"
+            if id != "-" {
+                done += 1
+                nicks.insert("${r.source}/$id",r.nickname.clone())
+            }
+            if (names.get(label) ?? id.clone()) != id {names.insert(label,"-")} else {names.insert(label,id)}
+        }
+    }
+    for r in rows {
+        if !r.selected {continue}
+        if r.kind == "Bookmark" {
+            let key = "${r.source}/${r.owner}"
+            let id = names.get(key) ?? (ids.get(key) ?? "")
+            if id == "-" {continue}
+            let bookmark = r.clone()
+            if bookmark.nickname.is_empty() && !r.owner.is_empty() {
+                bookmark.nickname = nicks.get("${r.source}/$id") ?? ""
+            }
+            if ts_bookmark(mut a.chat,bookmark,id) && a.migration.passwords && !r.password.is_empty() {
+                let s = a.chat.saved[a.chat.saved.len()-1]
+                passwords.insert("${s.profile}/${rail_key(s)}",r.password.clone())
+            }
+        } else if r.kind == "Contact" && writable && !a.chat.contacts_damaged && contacts.len() < 256 {
+            let duplicate = for p in contacts {if p.uid == r.value {break true}} else {false}
+            let contact = Contact {name:r.name.clone(),uid:r.value.clone(),state:r.owner.clone()}
+            if !duplicate && valid_contact(contact) {contacts.push(contact)}
+        } else if r.kind == "Whisper" && ts_whisper(mut a,r) {done += 1}
+    }
+    if contacts.len() != before && save_contacts(contacts_path(a),contacts) {
+        done += contacts.len()-before
+        a.chat.contacts = move contacts
+    }
+    if a.chat.saved.len() > servers {
+        if write_servers(mut a) {
+            done += a.chat.saved.len()-servers
+            a.migration.pending = move passwords
+        } else {
+            while a.chat.saved.len() > servers {let _ = a.chat.saved.try_remove(a.chat.saved.len()-1)}
+        }
+    }
+    show_home(mut a)
+    a.migration.summary = ""
+    a.migration.note = if done == total {counted(a.lang,done,"Imported {count} item from TeamSpeak 3.","Imported {count} items from TeamSpeak 3.")}
+        else {phrase(a.lang,"Imported · {done}    Skipped · {skipped} (duplicates or unavailable)",["done",number_text(a.lang,done),"skipped",number_text(a.lang,total-done)])}
+}

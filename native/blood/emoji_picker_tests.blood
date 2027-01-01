@@ -1,0 +1,88 @@
+namespace sonora
+test "picker searches aliases and replaces only the selected draft text" {
+    provide {Unicode} {
+        let a = message_fixture()?
+        a.tree = false
+        a.draft_focus = true
+        let _ = bind_editor(mut a)
+        replace_text(mut a,"1hello2")
+        a.editor.caret = 1
+        a.editor.anchor = 6
+        show_picker(mut a)
+        assert a.guard.mode == "chat_emoji"
+        let _ = bind_editor(mut a)
+        picker_text(mut a,"ROCK")
+        assert a.picker.matches.len() == 1 && a.picker.matches[0] == "rocket"
+        picker_key(mut a,"Return",false)
+        let _ = bind_editor(mut a)
+        assert current_text(a) == "1🚀2" && a.editor.caret == 5 && a.chat.outbound.is_empty()
+        assert a.picker.often[0].name == "rocket"
+        find_emoji(mut a.picker)
+        assert face_for("😂").is_empty()
+    }
+}
+test "picker rejects a stale draft and avoids leaking the query into chat" {
+    provide {Unicode} {
+        let a = message_fixture()?
+        a.tree = false
+        show_picker(mut a)
+        let _ = bind_editor(mut a)
+        picker_text(mut a,"joy")
+        save_edit(mut a.chat,chat_scope(a.chat),"new")
+        pick_face(mut a,0)
+        assert a.chat.drafts.get(chat_scope(a.chat))? == "new" && a.chat.outbound.is_empty()
+        assert a.picker.often.is_empty()
+    }
+}
+test "picker and colon completion share usage counts without rewriting URLs" {
+    provide {Unicode} {
+        let a = message_fixture()?
+        a.tree = false
+        a.draft_focus = true
+        let _ = bind_editor(mut a)
+        for word in [":joy",":rocket",":joy","https://a.test/:joy"," :unknown"] {
+            replace_text(mut a,word)
+            replace_text(mut a,":")
+        }
+        assert current_text(a) == "😂 🚀 😂 https://a.test/:joy: :unknown:"
+        assert a.picker.often[0].count == 2 && a.picker.often[0].name == "joy"
+        find_emoji(mut a.picker)
+        assert a.picker.matches.len() > 100 && a.picker.matches[0] == "joy"
+    }
+}
+test "picker quarantines compositions and refuses an obsolete caret" {
+    provide {Unicode} {
+        let a = message_fixture()?
+        a.tree = false
+        a.draft_focus = true
+        let _ = bind_editor(mut a)
+        a.editor.caret = 20
+        a.editor.anchor = 20
+        assert !complete_emoji(mut a)
+        let _ = bind_editor(mut a)
+        show_picker(mut a)
+        let _ = bind_editor(mut a)
+        picker_input(mut a,"preedit",true,false)
+        pick_face(mut a,0)
+        assert paused_input(a) && a.chat.drafts.is_empty()
+    }
+}
+test "large emoji, grouped scrolling, exact search and content height" {
+    provide {Unicode} {
+        let a = message_fixture()?
+        a.tree = false
+        show_picker(mut a)
+        let _ = bind_editor(mut a)
+        let h = picker_box(a).h
+        picker_wheel(mut a,-1.0,false)
+        assert a.picker.offset == 1 && picker_index(a.picker,8) == 16
+        picker_key(mut a,"Up",false)
+        assert a.guard.focus == 8 && a.picker.offset == 0
+        group_step(mut a,true)
+        assert a.picker.group == 1 && a.picker.offset == 0
+        picker_text(mut a,"rocket")
+        assert a.picker.matches.len() == 1 && h > picker_box(a).h && a.picker.glyphs[0] == "🚀"
+        assert big_emoji("😂 ❤️ 👋🏾") && !big_emoji("🚀🚀🚀🚀") && !big_emoji("Go 🚀")
+        assert rich_fixture("🚀").emoji_px == 32 && rich_fixture("Go 🚀").emoji_px == 18
+    }
+}

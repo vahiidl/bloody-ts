@@ -1,0 +1,80 @@
+namespace voice
+
+test "noise filtering adds 240 samples, preserves a transient and clears the overlap on mute" {
+    provide {Audio} {
+        let v = Session {}
+        let pcm = [0i16;960]
+        pcm[700] = 10000
+        process_input(mut v,mut pcm)
+        assert pcm[700] == 10000
+        processing(mut v,Processing {noise:true,automatic_gain:false})
+        pcm[900] = 14000
+        process_input(mut v,mut pcm)
+        assert pcm[940] > 8200 && pcm[700] == 0
+        mute_mic(mut v,true)
+        pcm = [0i16;960]
+        process_input(mut v,mut pcm)
+        for sample in pcm {assert sample == 0}
+        drop_session(move v)
+    }
+}
+
+test "steady noise falls, and a new voice above it opens the gate" {
+    let f = Filter {}
+    let pcm = [0i16;960]
+    for _ in 0..70 {
+        for j in 0..960 {pcm[j] = if j%48 < 24 {900} else {-900}}
+        reduce(mut f,mut pcm)
+    }
+    assert level(pcm) < 11
+    for _ in 0..2 {
+        pcm = signal()
+        reduce(mut f,mut pcm)
+    }
+    assert level(pcm) >= 45
+}
+
+test "automatic level preserves silence, lifts quiet speech and caps peaks" {
+    let l = Leveler {}
+    let pcm = [0i16;960]
+    for _ in 0..20 {normalize(mut l,mut pcm,100)}
+    assert level(pcm) == 0
+    for _ in 0..40 {
+        pcm = [400i16;960]
+        normalize(mut l,mut pcm,100)
+        assert level(pcm) < 13
+    }
+    for _ in 0..45 {
+        pcm = [800i16;960]
+        normalize(mut l,mut pcm,100)
+    }
+    assert pcm[959] > 2000
+    pcm[0] = -32768
+    normalize(mut l,mut pcm,100)
+    assert pcm[0] >= -32000
+}
+
+test "meter and gate follow manual volume independently of automatic gain" {
+    let v = Session {automatic_gain:true,leveler:Leveler {gain:3.0}}
+    let pcm = [400i16;960]
+    process_input(mut v,mut pcm)
+    assert v.level < 13 && level(pcm) > 13
+    v.input_gain = 200
+    pcm = [400i16;960]
+    process_input(mut v,mut pcm)
+    assert v.level >= 13
+    pcm = [30000i16;960]
+    process_input(mut v,mut pcm)
+    assert pcm[0] <= 32000 && pcm[959] <= 32000
+    drop_session(move v)
+}
+
+test "the noise estimate recovers from a silent device start within half a second" {
+    let f = Filter {}
+    let _ = attenuation(mut f,0,0.0)
+    f.ready = true
+    let gain = 1.0f64
+    for _ in 0..100 {gain = attenuation(mut f,0,5000000.0)}
+    assert gain < 0.55
+    assert attenuation(mut f,0,500000000.0) > 0.66
+}

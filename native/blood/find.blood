@@ -1,0 +1,341 @@
+namespace sonora
+// Directory entries include people and collapsed channels. A roster version
+// owns all their indices. A saved-server hit also carries its original address.
+const FIND_POST:u64 = 1000000
+const FIND_THREAD: u64 = 60000
+const FIND_SERVER: u64 = 50000
+struct FindServer { pin:str = "", shortcut:u64 = 0, address: str, title: str, name: str, host: str, original: str }
+struct Finder {
+    preview_height:i32 = 0, spare:Vec<u64> = [], preview:u64 = 0, tab:u64 = 0, tag_focus:bool = false, counted:str = "", counts:[u64;5] = [0u64;5],
+    restore_cursor:Option<u64> = .None,
+    kind_filter: u64 = 0, recent_anchor: u64 = NO_SLOT,
+    focus_time: u64 = 0, first: i32 = 0,
+    threads: Vec<Thread> = [], thread_revision: u64 = 0,
+    messages: MessageSearch = MessageSearch {},
+    query: str = "", session: u64 = 0, roster: u64 = 0, connected: bool = false,
+    revision: u64 = 0, shown: u64 = 0, pending: bool = true, indexed: bool = false,
+    servers: Vec<FindServer> = [], results: Vec<u64> = [], selected: u64 = 0,
+    confirm: str = ""
+}
+priv fn find_open(mut a: App) {
+    if !a.manager || !a.chat.teamspeak || a.chat.connecting || a.home.switching ||
+       !a.home.page.is_empty() || !a.guard.mode.is_empty() || !a.chat.preedit.is_empty() ||
+       !a.focused || a.chat.retry.room != 0 {return}
+    release_ptt(mut a.audio)
+    seal_input(mut a.input)
+    disarm(mut a)
+    a.finder = Finder {session:a.chat.session,connected:a.chat.connected,revision:a.finder.revision+1}
+    if a.chat.connected && !at_start(a) {
+        a.finder.messages.owner = a.chat.uid.clone()
+        a.finder.messages.chat = conversation_id(a.chat,chat_scope(a.chat))
+    }
+    a.guard.mode = "find"
+}
+priv fn find_close(mut a: App) {
+    a.finder = Finder {revision:a.finder.revision+1}
+    a.chat.preedit = ""
+    resume_editing(mut a)
+}
+priv fn find_rank(name: str,term: Term) -> u64 {
+    if name.starts_with(term.text) {return if name.len() == term.text.len() {0} else {1}}
+    if name.len() > term.text.len() && name.contains(term.text) {return 2}
+    if fuzzy(name,term) {return 3}
+    4
+}
+// For a single word, a space separates independent fuzzy comparisons.
+// Reuse the leading word of related rooms or names, including a miss.
+// A match in a later word ranks as a substring, never a name prefix.
+struct RankedWord {prefix:str = "", rank:u64 = 4}
+priv fn word_rank(mut last:RankedWord,name:str,t:Term) -> u64 {
+    if last.prefix.is_empty() || !name.starts_with(last.prefix) {
+        let end = name.find(" ") ?? {return find_rank(name,t)}
+        last.prefix = name[0..end+1].clone()
+        last.rank = std.num.max(1u64,find_rank(name[0..end],t))
+    }
+    let start = last.prefix.len()
+    if last.rank <= 2 || name.len()-start+1 < t.chars.len() {return last.rank}
+    // With just enough bytes for a one-letter omission the suffix must
+    // start with the first or second character of the query.
+    if name.len()-start+1 == t.chars.len() && (last.rank == 3 ||
+       (t.text.len() == t.chars.len() && name.byte(start) != t.text.byte(0) && name.byte(start) != t.text.byte(1))) {return last.rank}
+    let rest = name[start..name.len()]
+    if rest.contains(t.text) {return 2}
+    if last.rank == 3 || fuzzy(rest,t) {3} else {4}
+}
+priv fn find_refresh(mut a: App) needs {Unicode} {
+    if a.guard.mode != "find" {return}
+    if a.finder.session != a.chat.session || a.finder.connected != a.chat.connected ||
+       a.chat.connecting || !a.home.page.is_empty() {find_close(mut a); return}
+    let messages = a.finder.messages.page == "search"
+    if !messages && !a.finder.messages.page.is_empty() {
+        if a.finder.messages.page == "recent" {recent_refresh(mut a)}
+        a.finder.roster = a.chat.roster
+        return
+    }
+    let height = if previewing(a) {a.height} else {0}
+    if a.finder.preview_height == height && !a.finder.pending && a.finder.indexed && a.finder.counted == a.finder.query && a.finder.roster == a.chat.roster && a.finder.thread_revision == a.chat.thread_revision {return}
+    if !a.finder.confirm.is_empty() {find_cancel_switch(mut a)}
+    if !a.finder.indexed {
+        for s in a.chat.saved {
+            let title = server_title(s)
+            a.finder.servers.push(FindServer {pin:s.pin.clone(),shortcut:s.shortcut,address:s.address.clone(),name:fold(title),host:fold(s.address),original:fold(s.server),title})
+        }
+        a.finder.indexed = true
+    }
+    a.finder.preview_height = height
+    a.finder.counted = a.finder.query.clone()
+    a.finder.counts = [0u64;5]
+    let tab = find_tab(a)
+    let raw = a.finder.query.trim()
+    let q = fold(raw)
+    let literal = q.is_empty() && !raw.is_empty()
+    if literal {q = words_lower(raw)}
+    let term = Term {chars:chars(q),text:q}
+    let buckets = Vec.filled<Vec<u64>>(4,[])
+    // Count every hit. For Everything only keep the ranked prefix and
+    // enough spare names to fill the window if there are no message hits.
+    let preview = tab == 0 && !raw.is_empty()
+    let taken = [0u64;8]
+    let cap = if preview {(search_box(a).h/result_height(a)).to_u64()} else {NO_SLOT}
+    a.finder.thread_revision = a.chat.thread_revision
+    a.finder.threads.clear()
+    if a.chat.connected {
+        for t in a.chat.threads {
+            if !thread_visible(a,t) || a.d.people.contains("1/${t.uid}") {continue}
+            let rank = find_rank(if literal {words_lower(thread_name(a,t))} else {fold(thread_name(a,t))},term)
+            if rank < 4 {
+                a.finder.counts[2] += 1
+                if tab == 0 || tab == 2 {buckets[rank].push(FIND_THREAD+a.finder.threads.len())}
+                a.finder.threads.push(t.clone())
+            }
+        }
+        let people = RankedWord {}
+        let rooms = RankedWord {}
+        let single = term.chars.len() >= 4 && !term.text.contains(" ")
+        for i in 0..a.d.entries.len() {
+            let e: view Entry = a.d.entries[i]
+            let room = e.row.uid.is_empty()
+            if room && room_spacer(e) is .Some(_) {continue}
+            if tab == 0 && raw.is_empty() && a.chat.search_recent.is_empty() && buckets[1].len() >= 7 {break}
+            let rank = if literal {find_rank(words_lower(e.row.name),term)}
+                else if !single {find_rank(e.index,term)}
+                else if room {word_rank(mut rooms,e.index,term)}
+                else {word_rank(mut people,e.index,term)}
+            if !e.nickname.is_empty() {rank = std.num.min(rank,find_rank(e.nickname,term))}
+            if rank < 4 {
+                let kind = if room {1u64} else {2u64}
+                a.finder.counts[kind] += 1
+                if tab == 0 || tab == kind {
+                    let slot = if room {rank} else {rank+4}
+                    if taken[slot] < cap {
+                        buckets[rank].push(i)
+                        taken[slot] += 1
+                    }
+                }
+            }
+        }
+    }
+    let name_matches = 0u64
+    for i in 0..a.finder.servers.len() {
+        let s: view FindServer = a.finder.servers[i]
+        let rank = if literal {find_rank(words_lower(s.title),term)} else {std.num.min(find_rank(s.name,term),find_rank(s.original,term))}
+        if rank < 4 {
+            a.finder.counts[4] += 1
+            name_matches += 1
+            if tab == 0 || tab == 4 {buckets[rank].push(FIND_SERVER+i)}
+        } else if find_rank(s.host,term) < 4 {
+            a.finder.counts[4] += 1
+            if tab == 4 {buckets[3].push(FIND_SERVER+i)}
+        }
+    }
+    a.finder.counts[0] = a.finder.counts[1]+a.finder.counts[2]+name_matches
+    a.finder.roster = a.chat.roster
+    if messages {return}
+    a.finder.results.clear()
+    a.finder.spare.clear()
+    let limit = if preview {preview_rows(a)} else {NO_SLOT}
+    if tab == 0 && !raw.is_empty() && a.finder.counts[0] > limit {
+        top_matches(mut a,buckets,limit,name_matches)
+    } else {for i in 0..buckets.len() {
+        if a.finder.results.len() == limit {break}
+        if a.finder.results.is_empty() && buckets[i].len() <= limit {a.finder.results = std.mem.take(mut buckets[i])}
+        else {for hit in buckets[i] {
+            if a.finder.results.len() == limit {break}
+            a.finder.results.push(hit)
+        }}
+    }}
+    a.finder.first = 0; a.finder.selected = 0
+    a.finder.preview = a.finder.results.len()
+    if tab == 0 {
+        if term.text.is_empty() {rank_recent(mut a)}
+        else {append_previews(mut a)}
+    }
+    a.finder.pending = false
+    a.finder.revision += 1
+}
+priv fn find_matches(a:App) -> u64 {a.finder.counts[0]}
+priv fn find_ready(a: App) -> bool {
+    a.guard.mode == "find" && a.focused && a.chat.preedit.is_empty() && !a.finder.pending &&
+    a.finder.revision == a.finder.shown && a.finder.session == a.chat.session &&
+    a.finder.connected == a.chat.connected && a.finder.roster == a.chat.roster &&
+    !a.chat.connecting && !a.home.switching && a.home.page.is_empty()
+}
+// Selecting a conversation in a published Find list explicitly focuses that
+// chat. The new editor still requires its own presentation and fresh input.
+priv fn find_chat_intent(mut a: App,key: str,published: bool) {
+    if published && !paused_input(a) &&
+       a.input.remaining == 0 && (a.chat.kind == "direct" || a.chat.kind == "room") && chat_scope(a.chat) == key &&
+       a.input.session == a.chat.session && draft_visit(a) {
+        a.input.foreign_key = false
+    }
+}
+priv fn find_accept(mut a: App,pos: u64,join: bool,time: u64) {
+    if !find_ready(a) || !a.finder.messages.page.is_empty() {return}
+    let hit = a.finder.results.get(pos) ?? {return}
+    if hit >= FIND_POST {return}
+    let published = a.editor.owner == "find" && a.finder.focus_time != 0
+    if hit >= FIND_THREAD {
+        let t = a.finder.threads.get(hit-FIND_THREAD) ?? {return}
+        remember_search(mut a,hit)
+        find_close(mut a)
+        if at_start(a) {return_chat(mut a)}
+        if join && a.d.people.contains("1/${t.uid}") {inspect_person(mut a,t.uid)}
+        else {open_thread(mut a,t);find_chat_intent(mut a,t.key,published)}
+        return
+    }
+    if hit >= FIND_SERVER {
+        let i = hit-FIND_SERVER
+        if i >= a.chat.saved.len() || i >= a.finder.servers.len() || join {return}
+        let address = a.finder.servers[i].address.clone()
+        if a.chat.saved[i].address != address || a.chat.saved[i].shortcut != a.finder.servers[i].shortcut {find_close(mut a);return}
+        if a.chat.connected && a.chat.address != address && !background_open(a,address) {
+            if a.finder.confirm.is_empty() {
+                a.finder.selected = pos
+                a.finder.confirm = address
+                a.guard.focus = 0
+                a.finder.revision += 1
+                return
+            }
+            if a.finder.confirm != address || a.guard.focus != 1 {return}
+        }
+        remember_search(mut a,hit)
+        find_close(mut a)
+        choose_server(mut a,i,time)
+        return
+    }
+    if !a.chat.connected || hit >= a.d.entries.len() || !a.finder.confirm.is_empty() {return}
+    remember_search(mut a,hit)
+    let uid = a.d.entries[hit].row.uid.clone()
+    find_close(mut a)
+    a.nav = ""
+    if at_start(a) {return_chat(mut a)}
+    if !uid.is_empty() {
+        if !join && uid != a.chat.uid {
+            let key = scope_key(a.chat,"direct",uid)
+            if open_scope(mut a,key) {find_chat_intent(mut a,key,published);return}
+        }
+        inspect_person(mut a,uid)
+        if a.guard.mode.is_empty() && visible_person(a) {
+            a.tree = false
+            a.draft_focus = false
+            a.nav_shown = ""
+            a.nav = if uid == a.chat.uid {"more"} else {"message"}
+        }
+        return
+    }
+    let rid = a.d.entries[hit].rid
+    // A hit in a collapsed subtree must become visible before choose().
+    let parent = a.d.entries[hit].parent
+    let changed = false
+    while parent != 0 {
+        let i = a.d.rooms.get("1/$parent") ?? {return}
+        if a.d.entries[i].collapsed {a.d.entries[i].collapsed = false; changed = true}
+        parent = a.d.entries[i].parent
+    }
+    if changed {refresh(mut a.d,0)}
+    for i in 0..live_rows(a) {
+        if a.d.roster_rows[i] != hit {continue}
+        choose(mut a,i)
+        let key = scope_key(a.chat,"room","$rid")
+        find_chat_intent(mut a,key,published)
+        if join && can_join(a) && a.d.current == hit {request_join(mut a.chat,rid,time)}
+        return
+    }
+}
+priv fn find_move(mut a: App,step: i32) {
+    if a.finder.messages.detail {
+        let pos = std.num.clamp(a.finder.messages.offset.to_i32()+step,0,a.finder.messages.view.limit)
+        a.finder.messages.offset = pos.to_u64()
+        a.finder.revision += 1
+        return
+    }
+    let n = a.finder.results.len().to_i32()
+    if n == 0 || !a.finder.confirm.is_empty() {return}
+    let next = std.num.clamp(a.finder.selected.to_i32()+step,0,n-1).to_u64()
+    let rows = most(1,find_count(a))
+    let first = if previewing(a) {
+        std.num.clamp(a.finder.first,preview_first(a,next.to_i32()+1),least(next.to_i32(),preview_first(a,n)))
+    } else {std.num.clamp(a.finder.first,most(0,next.to_i32()+1-rows),least(next.to_i32(),most(0,n-rows)))}
+    if next != a.finder.selected || first != a.finder.first {
+        a.finder.first = first
+        a.finder.selected = next
+        a.finder.revision += 1
+    }
+}
+priv fn find_cancel_switch(mut a: App) {
+    a.guard.focus = 0
+    a.finder.confirm = ""
+    a.finder.revision += 1
+}
+priv fn find_key(mut a: App,key: str,shift: bool,repeat: bool,time: u64) needs {Native,std.Unsafe,Unicode} {
+    if !a.chat.preedit.is_empty() {
+        if key == "Escape" {a.editor.reset = true}
+        return
+    }
+    if key == "SearchMessages" || key == "Ctrl+K" {
+        if !repeat {
+            if search_window(a) {find_close(mut a)}
+            else {find_close(mut a);find_open(mut a)}
+        }
+        return
+    }
+    if search_window(a) && search_navigation(mut a,key,shift,repeat) {return}
+    if inbox_active(a) {inbox_key(mut a,key,shift,repeat);return}
+    if (key == "Return" || key == "JoinFound") && a.finder.messages.menu.prompt.is_empty() && a.finder.messages.focus < 0 && !a.finder.messages.detail && a.finder.confirm.is_empty() && !a.finder.results.is_empty() {
+        let i = a.finder.selected.to_i32()
+        if i < a.finder.first || i >= a.finder.first+find_count(a) {find_move(mut a,0);return}
+    }
+    if !a.finder.messages.page.is_empty() && library_key(mut a,key,shift,repeat) {return}
+    if !a.finder.confirm.is_empty() {
+        if repeat {return}
+        if key == "Escape" || (key == "Return" && a.guard.focus == 0) {find_cancel_switch(mut a)}
+        else if key == "Left" || key == "Right" || key == "Tab" {a.guard.focus = 1-a.guard.focus; a.finder.revision += 1}
+        else if key == "Return" {find_accept(mut a,a.finder.selected,false,time)}
+        return
+    }
+    if key == "Escape" {if !repeat {find_close(mut a)};return}
+    if key == "Return" || key == "JoinFound" {
+        if !repeat && !shift {search_activate(mut a,a.finder.selected,key == "JoinFound",time)}
+        return
+    }
+    if key == "Down" || key == "Up" || key == "Tab" {
+        find_move(mut a,if key == "Up" || (key == "Tab" && shift) {-1} else {1})
+    } else if key == "PageUp" || key == "PageDown" {
+        let n = find_count(a)
+        if previewing(a) {
+            let l = find_layout(a)
+            let first = if key == "PageUp" {preview_first(a,l.start.to_i32()+1)}
+                else {least(l.limit,l.start.to_i32()+most(1,l.count-1))}
+            a.finder.first = first
+            let last = first+most(0,find_layout(a).count-1)
+            a.finder.selected = std.num.clamp(a.finder.selected.to_i32()+page_delta(key,n),first,last).to_u64()
+            a.finder.revision += 1
+        } else if a.finder.messages.detail {find_move(mut a,page_delta(key,n))}
+        else {
+            let page = list_page(key,a.finder.first,a.finder.selected.to_i32(),n,a.finder.results.len().to_i32())
+            a.finder.first = page.first
+            a.finder.selected = page.selected.to_u64()
+            a.finder.revision += 1
+        }
+    } else if a.editor.owner == "find" {let _ = edit_key(mut a,key,shift)}
+}

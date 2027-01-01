@@ -1,0 +1,137 @@
+namespace sonora
+test "earlier messages page backwards without receipts, alerts, duplicate live posts or draft changes" {
+    provide {LocalDB,std.os.Libc,std.sys.Host,Native,std.Unsafe,Unicode} {
+        let tmp = std.r#test.TempDir.new()?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let a = find_fixture()?
+        a.start.store = "${tmp.path()}/bloody-ts/servers.json"
+        a.library.action = "enable"
+        let _ = service_library(mut a)
+        for i in 0..53 {
+            a.library.writes.push(Kept {owner:a.chat.uid.clone(),sender:"Kai",chat:"room/1",body:"Record $i",author:"Kai",at:17})
+        }
+        let _ = service_library(mut a)
+        assert a.chat.earlier.rows.is_empty()
+        let b = find_fixture()?
+        b.start.store = a.start.store.clone()
+        let scope = chat_scope(b.chat)
+        save_edit(mut b.chat,scope,"mine")
+        let _ = service_library(mut b)
+        assert b.chat.earlier.rows.len() == 24 && b.chat.posts.is_empty()
+        assert displayed_post(b.chat,0).body == "Record 29" && displayed_post(b.chat,23).body == "Record 52"
+        assert b.chat.latest.is_empty() && unread_total(b.chat) == 0 && b.alerts.queue.is_empty()
+        let anchor = displayed_post(b.chat,0).number
+        b.chat.earlier.pending = true
+        let _ = service_library(mut b)
+        assert b.chat.earlier.rows.len() == 48 && displayed_post(b.chat,24).number == anchor
+        b.chat.earlier.pending = true
+        let _ = service_library(mut b)
+        assert b.chat.earlier.rows.len() == 53 && b.chat.earlier.cursor == 0
+        assert (b.chat.drafts.get(scope) ?? "") == "mine" && b.chat.pending.id == 0
+        let e = Notice {event:"message",session:1,kind:"room",target:"1",uid:"Kai",author:"Kai",body:"new",at:17}
+        assert receive(mut b.chat,mut b.d,e)?
+        retain_accepted(mut b,e)
+        let _ = service_library(mut b)
+        assert unread_total(b.chat) == 1
+        b.messages = MessageUI {session:b.chat.session,scope:scope.clone(),moved:true,
+            start:MessagePoint {number:displayed_post(b.chat,52).number},end:MessagePoint {number:b.chat.posts[0].number,at:3}}
+        assert selected_text(b) == "Record 52\nnew"
+        b.chat.kind = "server"; b.chat.target = ""
+        let _ = service_library(mut b)
+        assert b.chat.earlier.rows.is_empty() && viewed_post(b,anchor) is .None
+        b.chat.kind = "room"; b.chat.target = "1"
+        let _ = service_library(mut b)
+        assert b.chat.earlier.rows.len() == 24 && displayed_post(b.chat,23).body == "Record 52"
+        b.library.action = "off"
+        let _ = service_library(mut b)
+        assert b.chat.earlier.rows.is_empty() && b.chat.posts.len() == 1
+    }
+}
+test "earlier and saved messages respect current aliases, blocking and the privacy cover" {
+    provide {LocalDB,std.os.Libc,std.sys.Host,Native,std.Unsafe,Unicode} {
+        let tmp = std.r#test.TempDir.new()?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let a = find_fixture()?
+        a.start.store = "${tmp.path()}/bloody-ts/servers.json"
+        a.library.action = "enable"
+        let _ = service_library(mut a)
+        let raw = "BBBBBBBBBBBBBBBBBBBBBBBBBBA="
+        let sender = "$TEST_PIN:$raw"
+        let row = Kept {owner:a.chat.uid.clone(),sender:sender.clone(),chat:"room/1",body:"hello",author:"Kai",at:17}
+        a.library.writes.push(row.clone())
+        a.library.item = row
+        a.library.action = "save"
+        let _ = service_library(mut a)
+        let b = find_fixture()?
+        b.start.store = a.start.store.clone()
+        b.chat.contacts.push(Contact {uid:raw,name:"Kai",state:"friend",alias:"Rook"})
+        open_library(mut b,"saved")
+        b.finder.query = "rook"
+        let _ = service_library(mut b)
+        b.finder.messages.resume = 0
+        let _ = service_library(mut b)
+        assert b.finder.messages.hits.len() == 1 && b.finder.messages.hits[0].author == "Kai"
+        assert b.chat.earlier.rows.len() == 1 && local_name(b.chat,sender,post_name(displayed_post(b.chat,0))) == "Rook"
+        b.chat.contacts[0].state = "blocked"
+        filter_history(mut b.chat)
+        b.finder.pending = true
+        let _ = service_library(mut b)
+        assert b.finder.messages.hits.is_empty() && b.chat.earlier.rows.is_empty()
+        hide_private(mut b)
+        open_room_files(mut b,1)
+        assert b.files.outbound.is_empty() && b.finder.messages.page.is_empty() && owner(b).is_empty()
+    }
+}
+
+test "parked servers isolate file replies, icons and chat history even for equal channel ids" {
+    provide {LocalDB,std.os.Libc,std.sys.Host,Native,std.Unsafe,Unicode} {
+        let tmp = std.r#test.TempDir.new()?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let a = find_fixture()?
+        a.start.store = "${tmp.path()}/servers.json"
+        a.library.action = "enable"
+        let others: Vec<Background> = []
+        let _ = service_libraries(mut a,mut others)
+        let first = a.chat.address.clone()
+        let id = a.chat.session
+        let helper = Helper {process:1}
+        let ready = SendReadiness {}
+        a.pictures.session = id
+        a.pictures.loaded.push("old")
+        a.files = Files {session:id,room:1,pending:"list",id:9}
+        open_connection(mut a,"second.invalid","Morgan")
+        assert connection_switch(mut a,mut helper,mut ready,mut others,2)
+        let welcome = server_welcome(a,"b".repeat(64))
+        assert receive(mut a.chat,mut a.d,welcome)?
+        joined_server(mut a)
+        a.start.home = false
+        assert a.chat.session != id && a.pictures.loaded.is_empty()
+        assert others[0].state.files.pending.is_empty() && others[0].state.pictures.loaded.is_empty()
+        a.d.entries[0].info.icon = "123"
+        assert portrait_name(id,a.d.entries[0]) != portrait_name(a.chat.session,a.d.entries[0])
+        let old = FileReply {session:id,id:9,room:1,kind:"list",entries:[],error:"wrong server",address:"",key:"",size:0,port:0,remote:0}
+        a.files = Files {session:a.chat.session,room:1,pending:"list",id:9}
+        file_result(mut a.files,old)
+        assert a.files.error.is_empty() && a.files.pending == "list"
+        let uid = others[0].state.chat.uid.clone()
+        others[0].state.library.writes.push(Kept {owner:uid,chat:"room/1",sender:"Kai",author:"Kai",body:"Parked"})
+        let _ = service_libraries(mut a,mut others)
+        let bound = others[0].state.library.bound
+        a.library.action = "days"
+        let _ = service_libraries(mut a,mut others)
+        assert others[0].state.library.days == 90 && others[0].state.library.bound == bound
+        assert others[0].state.library.session == id
+        open_library(mut a,"search")
+        let _ = service_libraries(mut a,mut others)
+        assert a.finder.messages.hits.is_empty() && a.chat.earlier.rows.is_empty()
+        find_close(mut a)
+        open_connection(mut a,first,"")
+        assert connection_switch(mut a,mut helper,mut ready,mut others,3)
+        open_library(mut a,"search")
+        let _ = service_libraries(mut a,mut others)
+        assert a.finder.messages.hits.len() == 1 && a.finder.messages.hits[0].body == "Parked"
+        a.library.action = "off"
+        let _ = service_libraries(mut a,mut others)
+        assert others[0].state.library.days == 0 && others[0].state.chat.earlier.rows.is_empty()
+    }
+}

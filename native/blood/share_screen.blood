@@ -1,0 +1,297 @@
+namespace sonora
+
+priv const ONLY_TEXT:i32 = 103
+priv fn offer_text(a:App) -> bool {
+    a.shares.active == 0 && upload_failed(a) && send_visible(a.chat) && !paused_input(a)
+}
+priv fn only_box(a:App,b:Area) -> Area {
+    let clear = clear_box(a,b)
+    let end = if can_clear_batch(a) {clear.x} else {undo_box(a,b).x}
+    let w = least(148,end-b.x-2*sizes(a).gap)
+    area(end-w-sizes(a).gap,clear.y,w,clear.h)
+}
+priv fn submit_attachment(mut a:App,n:i32,time:u64) {
+    if n != ONLY_TEXT {share_action(mut a,n);return}
+    if !same_share(a) || !offer_text(a) || !displayed_draft(a) {return}
+    cancel_caption(mut a.shares)
+    a.shares.focus = -1
+    send_chat(mut a.chat,time,false)
+}
+priv fn share_panel(a:App) -> bool {!a.shares.items.is_empty() || !a.shares.removed.is_empty()}
+priv fn share_capacity(a:App) -> i32 {if a.height < 550 {1} else {3}}
+priv fn share_rows(a:App) -> i32 {
+    least(a.shares.items.len().to_i32()-share_first(a),share_capacity(a))
+}
+priv fn warning_height(a:App) -> i32 {
+    if a.shares.items.is_empty() || a.shares.warning.is_empty() {0} else {sizes(a).line}
+}
+priv fn share_height(a:App) -> i32 {
+    if !share_panel(a) {return 0}
+    let s = sizes(a)
+    if !same_share(a) {return s.gap*3+s.line+s.tight+s.small_button}
+    warning_height(a)+s.gap*3+s.small_button+least(share_capacity(a),a.shares.items.len().to_i32())*(s.opt+s.gap)
+}
+priv fn share_first(a:App) -> i32 {
+    let n = share_capacity(a)
+    std.num.clamp(a.shares.page,0,most(0,a.shares.items.len().to_i32()-1))/n*n
+}
+priv fn share_box(a:App,p:Plan) -> Area {
+    area(p.compose.x,p.chat.y+p.chat.h+sender_height(a)+sizes(a).gap,p.compose.w,share_height(a)-sizes(a).gap)
+}
+// The header contains the destination and optional page controls. Each row
+// has three slots for rename, retry and remove.
+priv fn share_slot(a:App,b:Area,n:i32) -> Area {
+    let s = sizes(a)
+    let right = b.x+b.w-s.gap
+    let y = b.y+s.gap
+    if n < 3 {return area(right-(3-n)*s.icon_button,y,s.icon_button,s.small_button)}
+    let i = (n-3)/3
+    let top = y+warning_height(a)+s.small_button+i*(s.opt+s.gap)+s.gap
+    let row = top+(s.opt-s.small_button)/2
+    if n%3 == 2 {return area(right-s.icon_button,row,s.icon_button,s.small_button)}
+    if n%3 == 1 {return area(right-s.icon_button-s.col_action-s.gap,row,s.col_action,s.small_button)}
+    let left = b.x+s.opt+2*s.gap
+    let v:view Share = a.shares.items[(share_first(a)+i).to_u64()]
+    let retry = !v.refused && !v.error.is_empty()
+    area(left,top,right-left-s.icon_button-if retry {s.col_action+2*s.gap} else {s.gap},s.opt)
+}
+priv fn share_enabled(a:App,n:i32) -> bool {
+    if n == 0 {
+        for v in a.shares.items {if !v.cancelled && !v.ready && v.error.is_empty() {return true}}
+        return false
+    }
+    if n == 1 {return share_first(a) > 0}
+    if n == 2 {return share_first(a)+share_rows(a) < a.shares.items.len().to_i32()}
+    let i = share_first(a)+(n-3)/3
+    if i < 0 || i >= a.shares.items.len().to_i32() {return false}
+    let v:view Share = a.shares.items[i.to_u64()]
+    if v.cancelled || v.refused && n%3 != 2 {return false}
+    if n%3 == 0 {return (!v.ready || !v.error.is_empty()) && v.link.is_empty()}
+    if n%3 == 1 {return !v.refused && !v.error.is_empty()}
+    true
+}
+priv fn share_at(a:App,b:Area,x:i32,y:i32) -> i32 {
+    if !b.has(x,y) {return -1}
+    if !same_share(a) {return if move_box(a,b).has(x,y) {MOVE_BATCH} else {-1}}
+    if offer_text(a) && only_box(a,b).has(x,y) {return ONLY_TEXT}
+    if can_clear_batch(a) && clear_box(a,b).has(x,y) {return CLEAR_BATCH}
+    if !a.shares.removed.is_empty() && undo_box(a,b).has(x,y) {return 100}
+    for i in 1i32..3+share_rows(a)*3 {if share_enabled(a,i) && share_slot(a,b,i).has(x,y) {return i}}
+    -1
+}
+priv fn share_action(mut a:App,n:i32) {
+    if n == MOVE_BATCH {move_batch(mut a);return}
+    if n == CLEAR_BATCH {clear_batch(mut a);return}
+    if n == 100 {let _ = undo_share(mut a);return}
+    if n < 0 || !same_share(a) || !share_enabled(a,n) {return}
+    a.shares.focus = -1
+    if n == 0 {
+        for i in 0..a.shares.items.len() {if a.shares.items[i].error.is_empty() {a.shares.items[i].ready = true}}
+        return
+    }
+    if n < 3 {a.shares.page = share_first(a)+if n == 1 {-share_capacity(a)} else {share_capacity(a)};return}
+    let i = (share_first(a)+(n-3)/3).to_u64()
+    if n%3 == 0 {
+        a.shares.edit = a.shares.items[i].id
+        a.shares.value = a.shares.items[i].name.clone()
+        message_modal(mut a,"chat_filename")
+        a.guard.focus = 0
+        short_bind(mut a,"attachment",a.shares.value.clone())
+        a.extra.short.anchor = 0
+        a.extra.selected = true
+    } else if n%3 == 1 {
+        a.shares.items[i].error = ""
+        a.shares.items[i].ready = true
+        a.shares.items[i].checked = false
+    } else {
+        a.shares.items[i].undoable = !a.shares.items[i].ready && a.shares.items[i].link.is_empty() && a.shares.active != a.shares.items[i].id
+        if a.shares.items[i].undoable {a.shares.undo_until = 0;a.shares.undo_version = draft_version(a)}
+        a.shares.items[i].cancelled = true
+        if a.shares.active == a.shares.items[i].id {a.files.stopped = true}
+    }
+}
+priv fn share_keys(mut a:App,key:str,shift:bool,repeat:bool) -> bool needs {Native} {
+    if !a.guard.mode.is_empty() || !share_panel(a) || !batch_visible(a) || !a.draft_focus || !a.chat.preedit.is_empty() {return false}
+    if key == "Escape" {a.shares.focus = -1;return true}
+    if key == "Tab" {
+        let order:Vec<i32> = [-1]
+        if !same_share(a) {order.push(MOVE_BATCH)}
+        else {
+            for n in 1i32..3+share_rows(a)*3 {if share_enabled(a,n) {order.push(n)}}
+            if offer_text(a) {order.push(ONLY_TEXT)}
+            if can_clear_batch(a) {order.push(CLEAR_BATCH)}
+            if !a.shares.removed.is_empty() {order.push(100)}
+        }
+        let i = for j in 0..order.len() {if order[j] == a.shares.focus {break j}} else {0u64}
+        a.shares.focus = order[(i+if shift {order.len()-1} else {1})%order.len()]
+        if a.shares.focus == MOVE_BATCH {a.shares.moving_to = chat_scope(a.chat)}
+        return true
+    }
+    if key == "Return" && a.shares.focus >= 0 {
+        let i = a.shares.focus
+        if !repeat && (i != MOVE_BATCH || a.shares.moving_to == chat_scope(a.chat)) {submit_attachment(mut a,i,now())}
+        return true
+    }
+    a.shares.focus = -1
+    false
+}
+priv fn undo_box(a:App,b:Area) -> Area {
+    let s = sizes(a)
+    let arrows = if a.shares.items.len().to_i32() > share_rows(a) {2*s.icon_button} else {0}
+    area(b.x+b.w-s.gap-arrows-s.col_action,b.y+s.gap,s.col_action,s.small_button)
+}
+priv fn share_screen(mut c:Canvas,a:App,p:Plan) needs {Native,std.Unsafe} {
+    let b = share_box(a,p)
+    let s = sizes(a)
+    let t = c.theme
+    let f = a.shares.focus
+    fill(mut c,b,s.radius,t.raised)
+    if !same_share(a) {
+        let move_to = move_box(a,b)
+        let count = a.shares.items.len()
+        ui_button(mut c,move_to,counted_fields(c.lang,count,"Move {count} file to {channel_title}","Move {count} files to {channel_title}",["channel_title",channel_title(a)]),"neutral",f == MOVE_BATCH)
+        ui_text(mut c,area(b.x+s.gap,b.y+s.gap,b.w-2*s.gap,s.line),phrase(c.lang,"Kept in {origin}",["origin","${a.shares.origin}"]),s.body,true,t.ink,false)
+        return
+    }
+    let end = b.x+b.w-s.gap
+    if a.shares.items.len().to_i32() > share_rows(a) {
+        for j in 1i32..3 {
+            let arrow = share_slot(a,b,j)
+            end = least(end,arrow.x)
+            ui_icon(mut c,arrow,if j == 1 {"left"} else {"right"},if j == 1 {tr(c.lang,"Previous page")} else {tr(c.lang,"Next page")},if share_enabled(a,j) {""} else {"disabled"},f == j)
+        }
+    }
+    let left = b.x+s.gap
+    let count = a.shares.items.len().to_i32()
+    let prefix = if count > share_rows(a) {
+        let span = if share_rows(a) == 1 {"${share_first(a)+1}"} else {"${share_first(a)+1}–${share_first(a)+share_rows(a)}"}
+        let range = phrase(c.lang,"{done} of {total}",["done",local_digits(c.lang,span),"total",local_digits(c.lang,"$count")])
+        "$range · "
+    } else {""}
+    if !a.shares.removed.is_empty() {
+        let undo = undo_box(a,b)
+        end = undo.x
+        ui_button(mut c,undo,tr(c.lang,"Undo"),if count >= 32 {"disabled"} else {""},f == 100)
+    }
+    if can_clear_batch(a) {
+        let clear = clear_box(a,b)
+        end = clear.x
+        ui_button(mut c,clear,if count == 1 && picture_name(a.shares.items[0].name) {tr(c.lang,"Remove picture")} else {tr(c.lang,"Clear all")},"neutral",f == CLEAR_BATCH)
+    }
+    if offer_text(a) {
+        let only = only_box(a,b)
+        end = only.x
+        ui_button(mut c,only,tr(c.lang,"Send text only"),"neutral",f == ONLY_TEXT)
+    }
+    let title = if count == 0 {if a.shares.removed.len() > 1 {tr(c.lang,"Files removed")} else {tr(c.lang,"File removed")}} else {phrase(c.lang,"{prefix}Files to {channel_title}",["prefix","${prefix}","channel_title","${channel_title(a)}"])}
+    let note = if composer_words(a.chat).trim().is_empty() {tr(c.lang,"Enter sends files")} else {tr(c.lang,"Upload first, then send")}
+    let rest = column_width(mut c,note,s.small,false)+s.gap
+    if share_enabled(a,0) && column_width(mut c,title,s.body,true)+rest+s.gap < end-left {
+        end -= rest
+        ui_text(mut c,area(end,b.y+s.gap,rest,s.small_button),note,s.small,false,t.dim,false)
+    }
+    ui_text(mut c,area(left,b.y+s.gap,end-left-s.gap,s.small_button),title,s.body,true,t.ink,false)
+    if warning_height(a) > 0 {
+        ui_text(mut c,area(left,b.y+s.gap+s.small_button,b.w-2*s.gap,s.line),tr(c.lang,a.shares.warning),s.small,false,t.alert,false)
+    }
+    for i in 0i32..share_rows(a) {
+        let v:view Share = a.shares.items[(share_first(a)+i).to_u64()]
+        let slot = 3+3*i
+        let name = share_slot(a,b,slot)
+        let thumb = area(left,name.y,s.opt,s.opt)
+        let key = share_key(v.id)
+        if c.images.contains(key) {let _ = fit_photo(mut c,thumb,key,true,a.shares)}
+        else {icon(mut c,"file",left+(s.opt-s.icon)/2,name.y+(s.opt-s.icon)/2,t.dim)}
+        let editable = share_enabled(a,slot)
+        let over = editable && hot(mut c,name,tr(c.lang,"Edit filename"))
+        if over {fill(mut c,name,s.radius,if c.ui.down {t.chosen} else {t.hover})}
+        if f == slot && c.ui.keyboard {ui_focus(mut c,name)}
+        let w = name.w-s.gap-if editable {s.icon+s.gap} else {0}
+        ui_text(mut c,area(name.x+s.tight,name.y,w,s.opt/2),v.name,s.body,true,t.ink,false)
+        if editable {icon(mut c,"edit",name.x+name.w-s.icon-s.tight,name.y+(s.opt-s.icon)/2,t.dim)}
+        let detail = local_size(c.lang,v.size)
+        if !v.error.is_empty() && !v.refused {
+            detail = tr(c.lang,v.error)
+            ui_button(mut c,share_slot(a,b,slot+1),tr(c.lang,"Retry"),"",f == slot+1)
+        } else if a.shares.active == v.id {
+            let done = std.num.min(v.size,a.files.bytes)
+            let progress = (done*100/std.num.max(1u64,v.size)).to_i32()
+            detail.push(if v.cancelled {tr(c.lang," · Cancelling…")} else if a.files.verifying {tr(c.lang," · Checking…")} else {" · ${unit_value(c.lang,"{n}%","$progress")}"})
+            fill(mut c,area(name.x,name.y+name.h-2,name.w*progress/100,2),1,t.accent)
+        } else if v.ready {detail.push(tr(c.lang," · Queued"))}
+        ui_text(mut c,area(name.x+s.tight,name.y+s.opt/2,w,s.opt/2),detail,s.small,false,if v.error.is_empty() || v.refused {t.dim} else {t.alert},false)
+        ui_icon(mut c,share_slot(a,b,slot+2),"close",tr(c.lang,"Cancel file"),"",f == slot+2)
+    }
+}
+priv fn share_dialog(a:App) -> Area {
+    let s = sizes(a)
+    let w = least(s.dialog,a.width-2*s.gutter)
+    let h = 2*s.dialog_pad+s.heading+s.field+s.button+2*s.block
+    if a.guard.mode == "chat_picture" {w = a.width-2*s.gutter;h = a.height-2*s.gutter}
+    area((a.width-w)/2,(a.height-h)/2,w,h)
+}
+priv fn share_control(a:App,n:i32) -> Area {
+    let s = sizes(a)
+    let b = inset(share_dialog(a),s.dialog_pad)
+    if n == 0 {return area(b.x,b.y+s.heading+s.block,b.w,s.field)}
+    if a.guard.mode != "chat_picture" {return sheet_action(s,b,n == 1)}
+    let w = least(s.primary,b.w/3)
+    let x = if n == 1 {b.x+b.w-w} else {b.x}
+    area(x,b.y+b.h-s.button,if n == 2 {least(270,b.w-w-s.gap)} else {w},s.button)
+}
+priv fn share_overlay(mut c:Canvas,a:App) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    let b = share_dialog(a)
+    ui_veil(mut c)
+    ui_dialog(mut c,b)
+    let inner = inset(b,s.dialog_pad)
+    let f = a.guard.focus
+    if a.guard.mode == "chat_picture" {
+        c.ui.close = sheet_close(s,b)
+        ui_icon(mut c,c.ui.close,"close",tr(c.lang,"Close · Esc"),"",false)
+        c.photo_box = fit_photo(mut c,area(inner.x,inner.y,inner.w,inner.h-s.button-s.block),a.shares.picture,true,a.shares)
+        ui_button(mut c,share_control(a,1),tr(c.lang,"Close"),"",f == 0)
+        ui_button(mut c,share_control(a,2),if a.shares.always {tr(c.lang,"Show on click only")} else {tr(c.lang,"Always show pictures")},"",f == 1)
+    } else {
+        let field = share_control(a,0)
+        let ok = safe_leaf(a.shares.value)
+        ui_icon(mut c,sheet_close(s,b),"close",tr(c.lang,"Cancel · Esc"),"",false)
+        ui_text(mut c,area(inner.x,inner.y,inner.w,s.heading),tr(c.lang,"Edit filename"),s.title,true,c.theme.ink,false)
+        ui_field(mut c,field,f == 0,!ok,true)
+        short_field(mut c,a,field,"attachment",a.shares.value,tr(c.lang,"Filename"))
+        ui_button(mut c,share_control(a,1),tr(c.lang,"Save"),if ok {"primary"} else {"disabled"},f == 1)
+        ui_button(mut c,share_control(a,2),tr(c.lang,"Cancel"),"",f == 2)
+    }
+}
+priv fn share_confirm(mut a:App,n:i32) {
+    if a.guard.mode == "chat_picture" {
+        if n == 2 {a.shares.always = !a.shares.always;a.save_size = true}
+    } else if n != 2 {
+        if !safe_leaf(a.shares.value) {return}
+        if share_index(a.shares,a.shares.edit) is .Some(i) {
+            a.shares.items[i].name = a.shares.value.clone()
+            a.shares.items[i].checked = false
+            a.shares.items[i].ready = false
+        }
+    }
+    close_message(mut a)
+}
+priv fn share_dialog_key(mut a:App,key:str,ev:[u64]) needs {Native,std.Unsafe} {
+    let repeat = ((ev[4] >> 40)&255) != 0
+    let picture = a.guard.mode == "chat_picture"
+    let n = if picture {2} else {3}
+    if key == "Escape" {close_message(mut a)}
+    else if key == "Tab" {
+        // Filename controls are numbered field, save, cancel.
+        let step = if ev[4]&3 != 0 || picture {1} else {n-1}
+        a.guard.focus = (a.guard.focus+step)%n
+    }
+    else if key == "Return" && !repeat {
+        let i = a.guard.focus+if picture {1} else {0}
+        share_confirm(mut a,i)
+    } else if !picture && a.guard.focus == 0 {
+        let value = std.mem.replace(mut a.shares.value,"")
+        short_edit(mut a,mut value,"attachment",ev[3],ev[4]&65535,repeat,key,255)
+        a.shares.value = move value
+    }
+}

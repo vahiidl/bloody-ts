@@ -1,0 +1,2111 @@
+# English source, tab, translation. Keep every {placeholder}.
+@name	Slovenčina
+    Search	    Hľadať
+  ·  TS3 default	  ·  Predvolené TS3
+ · Cancelling…	 · Ruší sa…
+ · Checking…	 · Kontroluje sa…
+ · Connecting	 · Pripája sa
+ · Listening	 · Počúvaš
+ · Mic here	 · Mikrofón je tu
+ · Not listening	 · Nepočúvaš
+ · Offline	 · Offline
+ · Queued	 · V poradí
+ · Server muted	 · Server stlmený
+ · Text kept	 · Text zachovaný
++ Add sound	+ Pridať zvuk
++10 min · {time}	+10 min · {time}
+1 day	1 deň
+1 for yes, 0 for no	1 = áno, 0 = nie
+1 hour	1 hodina
+1 hour later	O 1 hodinu neskôr
+1 min	1 min
+10 min	10 min
+10 min later	O 10 min neskôr
+15 minutes	15 minút
+18:00 has passed. Choose another time.	Už je po 18:00. Vyber iný čas.
+3 to 30 characters	3 až 30 znakov
+3D sound	3D zvuk
+8 hours	8 hodín
+8 KiB limit	Limit 8 KiB
+# Unread badge for more than 99 messages
+99+	99+
+<1 min	<1 min
+<1 ms	<1 ms
+A privilege key can grant a group on this server. Most keys work once.	Kľúč oprávnení môže prideliť skupinu na tomto serveri. Väčšina kľúčov funguje len raz.
+A server address is required	Zadaj adresu servera
+A time alone sets the next occurrence.	Samotný čas znamená najbližší ďalší termín.
+A transfer is in progress.	Prebieha prenos.
+About	O aplikácii
+Absolute path	Úplná cesta
+Accent	Zvýraznenie
+Accepted later	Prijaté neskôr
+Access	Prístup
+Across the entire server	Na celom serveri
+Action accepted.	Server akciu prijal.
+Action not confirmed.	Akcia nebola potvrdená.
+Action refused.	Server akciu odmietol.
+Action unavailable	Akcia nie je dostupná
+Active	Aktívne
+Add	Pridať
+Add bookmark	Pridať záložku
+Add contact or note	Pridať kontakt alebo poznámku
+Add emoji	Pridať emoji
+Add friend	Pridať priateľa
+Add list	Pridať zoznam
+Add people from their menu on a server.	Ľudí pridáš z ich ponuky na serveri.
+Add server	Pridať server
+Add sound	Pridať zvuk
+Add WAV…	Pridať WAV…
+Add words	Pridať slová
+Add {name} to {title}?	Pridať {name} do {title}?
+Adjust speech volume automatically.	Automaticky upravovať hlasitosť reči.
+After	Po
+Alert output unavailable.	Výstup pre upozornenia nie je dostupný.
+Alert settings full. Reset another channel first.	Nastavenia upozornení sú plné. Najprv resetuj iný kanál.
+alerts quiet keywords desktop channel do not disturb	upozornenia oznámenia ticho kľúčové slová plocha kanál nerušiť
+All	Všetko
+All channels	Všetky kanály
+All except blocked	Všetci okrem blokovaných
+All off	Všetko vypnuté
+all servers	všetky servery
+All shortcuts	Všetky skratky
+All {number} messages	Všetky správy ({number})
+All {total} {ascii_lower_str}	Zobraziť všetko: {ascii_lower_str} ({total})
+Allow	Povoliť
+Allow in desktop dialog…	Povoliť v dialógu systému…
+Allow request…	Povoliť žiadosť…
+Allow to talk…	Povoliť hovoriť…
+Allow whispers	Povoliť šepkanie
+Allow {name} to talk in {name2}.	Povoliť hovoriť: {name}, kanál {name2}.
+Already in Hyprland settings	Už je v nastaveniach Hyprland
+Already in Transfers. Resume or remove it there.	Už je v Prenosoch. Pokračuj v ňom alebo ho odober tam.
+Also on	Aj na
+Always show pictures	Vždy zobrazovať obrázky
+An invitation includes the password. Share it only with your guests.	Pozvánka obsahuje heslo. Zdieľaj ju len so svojimi hosťami.
+Answer last whisper	Odpovedať na posledný šepot
+App	Aplikácia
+Appearance	Vzhľad
+Applause	Potlesk
+April	apríla
+as {name}	ako {name}
+Ask a moderator for permission to talk in {name}.	Požiadaj moderátora o povolenie hovoriť v kanáli {name}.
+Ask first. Others can see you record.	Najprv sa opýtaj. Ostatní vidia, že robíš záznam.
+Ask to talk	Požiadať o slovo
+Ask to talk?	Požiadať o slovo?
+Assign	Priradiť
+Assign a key to Talk in your desktop shortcut settings.	Priraď kláves akcii Hovoriť v nastaveniach skratiek plochy.
+Assign {title} to {name} in {name2}?	Priradiť {title} pre {name} na {name2}?
+At least 10 characters	Aspoň 10 znakov
+At the top	Úplne hore
+Attempt {number} · {reason}	Pokus {number} · {reason}
+Audio error · F4	Chyba zvuku · F4
+Audio unavailable	Zvuk nie je dostupný
+August	augusta
+Automatic	Automaticky
+Automatic ({device})	Automaticky ({device})
+# Presence status
+Away	Preč
+Away message	Správa pre stav Preč
+B	B
+# Return to previous view
+Back	Späť
+Back to chat	Späť na čet
+Back to files	Späť na súbory
+Back to Inbox	Späť do Schránky
+Back to reply	Späť na odpoveď
+Back to results	Späť na výsledky
+Back to review	Späť na kontrolu
+Back to servers	Späť na servery
+Back to Sounds	Späť na zvuky
+Back to speakers  ‹	Späť na hovoriacich  ‹
+Background noise	Hluk v pozadí
+Backup	Záloha
+Backup file	Súbor zálohy
+Backup password	Heslo zálohy
+Backup saved.	Záloha uložená.
+Backups include bookmarks, folders, settings, profiles and contacts. Messages, saved passwords and media files stay on this computer.	Záloha obsahuje záložky, priečinky, nastavenia, profily a kontakty. Správy, uložené heslá a mediálne súbory zostávajú v tomto počítači.
+Balance voices before per-person volume.	Vyrovnať hlasy pred hlasitosťou jednotlivých ľudí.
+Ban	Zabanovať
+Ban accepted.	Ban udelený.
+Ban lifted.	Ban zrušený.
+Ban until removed	Ban do odvolania
+Ban {name}?	Zabanovať {name}?
+Banned from the server	Na tomto serveri máš ban
+Banner image URL	URL obrázka bannera
+Banner link	Odkaz bannera
+Banner unavailable	Banner nie je dostupný
+Bans	Bany
+Bans and complaints	Bany a sťažnosti
+Before	Pred
+Behind	Vzadu
+Below	Pod
+Bind	Priradiť
+Bind {key} in Hyprland · {command}	Priradiť {key} v Hyprland · {command}
+# Local contact action
+Block	Blokovať
+Blocked	Blokovaní
+Bloody TS and Blood use the MIT licence. The licences folder includes the Blood runtime notices, Unicode licence and tsdeclarations notice.	Bloody TS a Blood používajú licenciu MIT. Priečinok s licenciami obsahuje informácie o behovom prostredí Blood, licenciu Unicode a informáciu o tsdeclarations.
+Bloody TS needs a text font. Install Liberation Sans or Noto Sans and reopen the app.	Bloody TS potrebuje textové písmo. Nainštaluj Liberation Sans alebo Noto Sans a spusti aplikáciu znova.
+Bloody TS {release_version}	Bloody TS {release_version}
+Bloody TS · Channel message	Bloody TS · Správa v kanáli
+Bloody TS · Mention	Bloody TS · Zmienka
+Bloody TS · MIC LIVE	Bloody TS · MIKROFÓN ZAPNUTÝ
+Bloody TS · MIC LIVE · Under 10 s left	Bloody TS · MIKROFÓN ZAPNUTÝ · Zostáva menej ako 10 s
+Bloody TS · Poke	Bloody TS · Štuchnutie
+Bloody TS · Private message	Bloody TS · Súkromná správa
+Bloody TS · Reminder	Bloody TS · Pripomienka
+Bloody TS · Server message	Bloody TS · Správa na serveri
+Bloody TS · Voice	Bloody TS · Hlas
+# A saved server
+Bookmark	Záložka
+Bookmarks	Záložky
+Bookmarks changed. Review them again.	Záložky sa zmenili. Skontroluj ich znova.
+Bookmarks without a matching imported identity use Bloody TS Default.	Záložky bez zodpovedajúcej importovanej identity použijú predvolenú identitu Bloody TS.
+Bright	Jasný
+Browse	Prehľadávať
+Browse public servers	Prehľadávať verejné servery
+Bubbles	Bublinky
+Busy. Wait for confirmation.	Zaneprázdnené. Počkaj na potvrdenie.
+Button image URL	URL obrázka tlačidla
+Button link	Odkaz tlačidla
+Button tooltip	Popis tlačidla
+# Administrator who set a ban
+By {name}	Od: {name}
+Cancel	Zrušiť
+Cancel and switch servers to review.	Zruš to a prepni server, aby sa dali správy skontrolovať.
+Cancel file	Zrušiť súbor
+Cancel to keep uploading.	Zruš to a nahrávanie bude pokračovať.
+Cancel · Esc	Zrušiť · Esc
+Cancelled	Zrušené
+Cancelled. Original kept.	Zrušené. Originál zachovaný.
+Cannot create Downloads. Choose a different folder.	Priečinok Stiahnuté sa nedá vytvoriť. Vyber iný priečinok.
+Cannot open the folder.	Priečinok sa nedá otvoriť.
+Cannot paste picture. Choose a PNG or JPEG up to 16 MB.	Obrázok sa nedá prilepiť. Vyber PNG alebo JPEG do 16 MB.
+Cannot read directory	Adresár sa nedá prečítať
+Cannot read partial file.	Čiastočne stiahnutý súbor sa nedá prečítať.
+Cannot read this backup.	Táto záloha sa nedá prečítať.
+Cannot read this file. Check its permissions.	Tento súbor sa nedá prečítať. Skontroluj jeho oprávnenia.
+Cannot read this picture.	Tento obrázok sa nedá prečítať.
+Cannot restore. Check the file, private keys option and folder permissions.	Nedá sa obnoviť. Skontroluj súbor, voľbu súkromných kľúčov a oprávnenia priečinka.
+Cannot resume this file.	V tomto súbore sa nedá pokračovať.
+Cannot run the identity helper.	Pomocný program pre identity sa nedá spustiť.
+Cannot show this picture. Use a PNG or JPEG up to 16 MB.	Tento obrázok sa nedá zobraziť. Použi PNG alebo JPEG do 16 MB.
+Cannot start bloody-ts-helper. Reinstall Bloody TS.	Nedá sa spustiť bloody-ts-helper. Preinštaluj Bloody TS.
+Cannot start bloody-ts-transport.	Nedá sa spustiť bloody-ts-transport.
+Cannot start the picture upload.	Nahrávanie obrázka sa nedá spustiť.
+Cannot start the transfer helper.	Pomocný program pre prenosy sa nedá spustiť.
+Can’t access message storage. Check permissions and disk space.	K uloženým správam nie je prístup. Skontroluj oprávnenia a miesto na disku.
+Can’t read this sound. Choose a short WAV file.	Tento zvuk sa nedá prečítať. Vyber krátky súbor WAV.
+Can’t save chat preferences.	Nastavenia četu sa nedajú uložiť.
+Can’t stay on top here.	Okno tu nemôže zostať navrchu.
+Can’t tell repeated messages apart.	Opakované správy sa nedajú od seba rozlíšiť.
+Change	Zmeniť
+Change group	Zmeniť skupinu
+Change nickname	Zmeniť prezývku
+Change reminder	Zmeniť pripomienku
+Change the audio shortcut for {name} first.	Najprv zmeň skratku zvuku {name}.
+Change time	Zmeniť čas
+Change time or remove reminder	Zmeniť čas alebo odobrať pripomienku
+Changing channel or server stops recording.	Zmena kanála alebo servera zastaví záznam.
+Channel	Kanál
+Channel #{id}	Kanál #{id}
+Channel access denied	Prístup do kanála zamietnutý
+Channel alerts	Upozornenia kanála
+Channel Commander	Channel Commander
+Channel Commander off.	Channel Commander vypnutý.
+Channel Commander on.	Channel Commander zapnutý.
+Channel Commanders	Channel Commanders
+Channel created.	Kanál vytvorený.
+Channel creator group	Skupina tvorcu kanála
+Channel deleted.	Kanál odstránený.
+Channel details	Podrobnosti kanála
+Channel family	Rodina kanálov
+Channel files	Súbory kanála
+Channel full	Kanál je plný
+Channel group	Skupina kanála
+Channel group changed.	Skupina kanála zmenená.
+Channel groups	Skupiny kanála
+Channel join	Vstup do kanála
+Channel kick accepted.	Vyhodené z kanála.
+Channel leave	Odchod z kanála
+Channel moved.	Kanál presunutý.
+Channel name	Názov kanála
+Channel password	Heslo kanála
+Channel password required	Kanál vyžaduje heslo
+Channel playback unavailable.	Prehrávanie do kanála nie je dostupné.
+Channel saved.	Kanál uložený.
+Channel unavailable	Kanál nie je dostupný
+Channel {related}	Kanál {related}
+Channel {room} · {server}	Kanál {room} · {server}
+Channel · {channel}	Kanál · {channel}
+Channel · {name}	Kanál · {name}
+Channels	Kanály
+Channels changed. Refresh first.	Kanály sa zmenili. Najprv ich načítaj znova.
+Channels {count}	Kanály {count}
+Channels, people and servers	Kanály, ľudia a servery
+Chat	Čet
+Chat and privacy	Čet a súkromie
+Chat drafts will stay.	Koncepty četu zostanú.
+Chat preferences changed for this run only.	Nastavenia četu sa zmenili len do zatvorenia aplikácie.
+Chat {count_label}	Čet {count_label}
+Chat · {target}	Čet · {target}
+Check access and the input device.	Skontroluj prístup a vstupné zariadenie.
+Check audio devices	Skontrolovať zvukové zariadenia
+Check mic access and the selected device.	Skontroluj prístup k mikrofónu a vybrané zariadenie.
+Check pending messages and local copies.	Skontroluj čakajúce správy a miestne kópie.
+Check speakers	Skontrolovať reproduktory
+Check the channel password and try again.	Skontroluj heslo kanála a skús to znova.
+Check the destination and draft before replying.	Pred odpoveďou skontroluj príjemcu a koncept.
+Check the invitation link.	Skontroluj odkaz pozvánky.
+Check the password and backup file. Decryption requires libsodium.	Skontroluj heslo a súbor zálohy. Na dešifrovanie treba libsodium.
+Check the server address or invitation.	Skontroluj adresu servera alebo pozvánku.
+Check the server password and try again.	Skontroluj heslo servera a skús to znova.
+Check this group’s permissions. New members may gain or lose access.	Skontroluj oprávnenia tejto skupiny. Noví členovia môžu prístup získať aj stratiť.
+Check your destination and draft before adding emoji.	Pred pridaním emoji skontroluj príjemcu a koncept.
+Check your microphone	Skontrolovať mikrofón
+Check your name and note.	Skontroluj meno a poznámku.
+Check your playback device.	Skontroluj zariadenie na prehrávanie.
+Check your server address.	Skontroluj adresu servera.
+Check your settings and identities before exporting.	Pred exportom skontroluj nastavenia a identity.
+Checking desktop shortcuts…	Kontrolujú sa skratky plochy…
+Checking microphone	Kontroluje sa mikrofón
+Checking upload…	Kontroluje sa nahrávanie…
+Choose	Vybrať
+Choose a channel	Vybrať kanál
+Choose a different name.	Vyber iný názov.
+Choose a duration or use × to end quiet mode.	Vyber dĺžku alebo tichý režim ukonči cez ×.
+Choose a fixed channel in Shortcuts.	Vyber pevný kanál v Skratkách.
+Choose a folder with WAV files or drop it here.	Vyber priečinok so súbormi WAV alebo ho sem presuň.
+Choose a free function key or Ctrl or Alt shortcut.	Vyber voľný funkčný kláves alebo skratku s Ctrl či Alt.
+Choose a free shortcut.	Vyber voľnú skratku.
+Choose a group	Vybrať skupinu
+Choose a group for {room}	Vybrať skupinu pre {room}
+Choose a local file or enter its full path.	Vyber miestny súbor alebo zadaj úplnú cestu.
+Choose a local WAV file.	Vyber miestny súbor WAV.
+Choose a name, key and recipients.	Vyber názov, kláves a príjemcov.
+Choose a new file in a writable folder.	Vyber nový súbor v priečinku, do ktorého sa dá zapisovať.
+Choose a new name in this folder.	Vyber v tomto priečinku nový názov.
+Choose a person	Vybrať človeka
+Choose a picture up to 8 MB.	Vyber obrázok do 8 MB.
+Choose a PNG or JPEG within the size limits.	Vyber PNG alebo JPEG v rámci limitov veľkosti.
+Choose a recipient	Vybrať príjemcu
+Choose a regular file.	Vyber bežný súbor.
+Choose a server group	Vybrať skupinu servera
+Choose a shortcut in your Server groups.	Vyber skratku vo svojich skupinách servera.
+Choose a shortcut with Shift free to move back.	Vyber skratku bez klávesu Shift, ten slúži na pohyb späť.
+Choose a valid filename.	Vyber platný názov súboru.
+Choose an available channel.	Vyber dostupný kanál.
+Choose an available identity.	Vyber dostupnú identitu.
+Choose an earlier After date or a later Before date.	Vyber skorší dátum „Po“ alebo neskorší dátum „Pred“.
+Choose another picture	Vybrať iný obrázok
+Choose file	Vybrať súbor
+Choose file to send	Vybrať súbor na odoslanie
+Choose how long {name} must stay off the server.	Vyber, na ako dlho {name} stratí prístup na server.
+Choose local files to share.	Vyber miestne súbory na zdieľanie.
+Choose location	Vybrať umiestnenie
+Choose picture	Vybrať obrázok
+Choose Remind me on a message.	Pri správe vyber „Pripomenúť“.
+Choose Save message in a message’s menu.	V ponuke správy vyber „Uložiť správu“.
+Choose Save to keep the name or Esc to discard.	Názov zachováš cez Uložiť, klávesom Esc ho zahodíš.
+Choose Send file to share a file here.	Súbor tu zdieľaš cez „Odoslať súbor“.
+Choose Set to keep the time or Esc to discard.	Čas zachováš cez Nastaviť, klávesom Esc ho zahodíš.
+Choose sound folder	Vybrať priečinok so zvukmi
+Choose sound · {clip}	Vybrať zvuk · {clip}
+Choose up to 16 recipients.	Vyber najviac 16 príjemcov.
+Choose WAV sound	Vybrať zvuk WAV
+Choose what to import…	Vybrať, čo importovať…
+Choose who hears you when you hold a list’s shortcut.	Vyber, kto ťa bude počuť, keď podržíš skratku zoznamu.
+Choose who will hear you.	Vyber, kto ťa bude počuť.
+Choose your current channel	Vyber svoj súčasný kanál
+Classic	Klasický
+Clean up my voice	Vyčistiť môj hlas
+Clear all	Vymazať všetko
+Clear all filters	Vymazať všetky filtre
+Clear dates	Vymazať dátumy
+Clear search	Vymazať hľadanie
+Clear selection	Zrušiť výber
+Clear the new password before removing the old one.	Skôr než odoberieš staré heslo, vymaž to nové.
+Clear voices	Zreteľné hlasy
+Click a sound or press its key. Everyone here hears it, including you.	Klikni na zvuk alebo stlač jeho kláves. Budú ho počuť všetci tu vrátane teba.
+Click the field.	Klikni do poľa.
+Click the map or use arrow keys to position this voice.	Klikni do mapy alebo hlas umiestni šípkami.
+Click to stop · {joined}	Kliknutím zastavíš · {joined}
+Client identity	Identita klienta
+clips pads	klipy zvuky tlačidlá
+Close	Zavrieť
+Close Bloody TS?	Zavrieť Bloody TS?
+Close chat	Zavrieť čet
+Close folder	Zavrieť priečinok
+Close search	Zavrieť hľadanie
+Close settings	Zavrieť nastavenia
+Close · Esc	Zavrieť · Esc
+Closed	Zatvorené
+Closing stops the upload.	Zatvorením sa nahrávanie zastaví.
+Closing stops uploads and discards unsent text.	Zatvorením sa nahrávanie zastaví a neodoslaný text sa zahodí.
+Collapse	Zbaliť
+Collapse channel	Zbaliť kanál
+Collecting	Zbierajú sa údaje
+Colour	Farba
+Compact	Kompaktný
+Complaint removed.	Sťažnosť odobraná.
+Complaint sent.	Sťažnosť odoslaná.
+Complaints	Sťažnosti
+Confirm discard	Potvrdiť zahodenie
+Connect	Pripojiť
+Connect and move voice to	Pripojiť a presunúť hlas na
+Connect to a server to see its channels and people.	Pripoj sa k serveru a uvidíš jeho kanály a ľudí.
+Connect to choose a channel.	Kanál vyberieš po pripojení.
+Connect to test relay	Pripojiť k testovaciemu relé
+Connect to use keys in other apps.	Pripoj sa, aby klávesy fungovali aj v iných aplikáciách.
+Connect when Bloody TS starts	Pripojiť pri spustení Bloody TS
+Connected	Pripojené
+Connected as {name}	Pripojené ako {name}
+Connected to test relay	Pripojené k testovaciemu relé
+Connected · {name}	Pripojené · {name}
+Connecting	Pripája sa
+Connecting to test relay…	Pripája sa k testovaciemu relé…
+Connecting to {address}…	Pripája sa k {address}…
+Connection cancelled.	Pripojenie zrušené.
+Connection lost	Spojenie stratené
+Connection lost · Drafts kept	Spojenie stratené · Koncepty zachované
+Connection lost · Drafts kept in Review	Spojenie stratené · Koncepty sú v Kontrole
+Connection quality	Kvalita pripojenia
+Connection timed out.	Čas na pripojenie vypršal.
+Connection timeout	Čas na pripojenie vypršal
+Connection to the server lost	Spojenie so serverom stratené
+Contact	Kontakt
+Contact actions	Akcie kontaktu
+Contact changed. Open it again.	Kontakt sa zmenil. Otvor ho znova.
+Contact options	Možnosti kontaktu
+Contacts	Kontakty
+Contacts and notes stay on this computer.	Kontakty a poznámky zostávajú v tomto počítači.
+Contacts for this identity	Kontakty pre túto identitu
+Contacts updated.	Kontakty aktualizované.
+Context	Kontext
+Copied	Skopírované
+Copied message.	Správa skopírovaná.
+Copied. No personal data included.	Skopírované. Bez osobných údajov.
+Copies the group permissions without adding members.	Skopíruje oprávnenia skupiny bez pridania členov.
+Copy	Kopírovať
+Copy address	Kopírovať adresu
+Copy all	Kopírovať všetko
+Copy binding · Ctrl+C	Kopírovať priradenie · Ctrl+C
+Copy bottom message   Ctrl+C	Kopírovať spodnú správu   Ctrl+C
+Copy channel link	Kopírovať odkaz na kanál
+Copy current	Kopírovať súčasné
+Copy details	Kopírovať podrobnosti
+Copy details for a bug report	Kopírovať podrobnosti na nahlásenie chyby
+Copy failed	Kopírovanie zlyhalo
+Copy full ID	Kopírovať celé ID
+Copy group	Kopírovať skupinu
+Copy invite link	Kopírovať odkaz pozvánky
+Copy kept in {chord_label} until you close.	Kópia zostane pod {chord_label} do zatvorenia aplikácie.
+Copy key	Kopírovať kľúč
+Copy link	Kopírovať odkaz
+Copy text	Kopírovať text
+Could not connect	Pripojenie zlyhalo
+Could not copy. Refresh the list.	Kopírovanie zlyhalo. Načítaj zoznam znova.
+Could not disconnect. Try again.	Odpojenie zlyhalo. Skús to znova.
+Could not load a PNG or JPEG up to 2 MB.	PNG alebo JPEG do 2 MB sa nepodarilo načítať.
+Could not load contacts. Saved blocks are unavailable.	Kontakty sa nepodarilo načítať. Uložené blokovania nie sú dostupné.
+Could not open link. Copy it instead.	Odkaz sa nepodarilo otvoriť. Skopíruj ho.
+Could not open {folder}	Nepodarilo sa otvoriť {folder}
+Could not prepare this picture.	Tento obrázok sa nepodarilo pripraviť.
+Could not read voice profiles.	Hlasové profily sa nepodarilo prečítať.
+Could not save alerts.	Upozornenia sa nepodarilo uložiť.
+Could not save appearance.	Vzhľad sa nepodarilo uložiť.
+Could not save contacts. Changes apply only until you quit.	Kontakty sa nepodarilo uložiť. Zmeny platia len do zatvorenia aplikácie.
+Could not save reminders. Check local storage.	Pripomienky sa nepodarilo uložiť. Skontroluj miestne úložisko.
+Could not save servers or identities.	Servery alebo identity sa nepodarilo uložiť.
+Could not save shortcuts.	Skratky sa nepodarilo uložiť.
+Could not save the password privately.	Heslo sa nepodarilo bezpečne uložiť.
+Could not save voice profiles.	Hlasové profily sa nepodarilo uložiť.
+Could not save voice settings.	Nastavenia hlasu sa nepodarilo uložiť.
+Could not save your identity list.	Zoznam identít sa nepodarilo uložiť.
+Could not send the request.	Žiadosť sa nepodarilo odoslať.
+Could not update Hyprland · Check your config	Hyprland sa nepodarilo aktualizovať · Skontroluj konfiguráciu
+Couldn’t read messages on this computer	Správy v tomto počítači sa nepodarilo prečítať
+Country	Krajina
+Create	Vytvoriť
+Create a backup	Vytvoriť zálohu
+Create a list	Vytvoriť zoznam
+Create a one-use key granting {name}?	Vytvoriť jednorazový kľúč k skupine {name}?
+Create a single-use key for a group	Vytvoriť jednorazový kľúč k skupine
+Create channel	Vytvoriť kanál
+Create folder	Vytvoriť priečinok
+Create group	Vytvoriť skupinu
+Create sub-channel…	Vytvoriť podkanál…
+Creating	Vytvára sa
+Ctrl+R   Reconnect	Ctrl+R   Znova pripojiť
+current channel	súčasný kanál
+Current channel	Súčasný kanál
+Custom	Vlastné
+Cut	Vystrihnúť
+Cyan	Azúrová
+Dark	Tmavý
+December	decembra
+# Standard interface size
+Default	Predvolené
+Default already has a bookmark for {name}.	Predvolená identita už má záložku pre {name}.
+Default groups	Predvolené skupiny
+Delete	Odstrániť
+Delete a list before adding another.	Skôr než pridáš ďalší zoznam, nejaký odstráň.
+Delete channel	Odstrániť kanál
+Delete channel?	Odstrániť kanál?
+Delete everything	Odstrániť všetko
+Delete everything kept	Odstrániť všetko uložené
+Delete group	Odstrániť skupinu
+Delete history older than 7 days?	Odstrániť históriu staršiu ako 7 dní?
+Delete history, saves and reminders?	Odstrániť históriu, uložené správy a pripomienky?
+Delete identity	Odstrániť identitu
+Delete {current}?	Odstrániť {current}?
+Delete {name} from this channel?	Odstrániť {name} z tohto kanála?
+Delete {name}? The server will refuse if someone is still in the channel.	Odstrániť {name}? Ak v kanáli ešte niekto je, server to odmietne.
+Delete “{title}” from this server?	Odstrániť „{title}“ z tohto servera?
+Deleted	Odstránené
+Deleting a group cannot be undone. You or other members may lose access to this server.	Odstránenie skupiny sa nedá vrátiť. Ty alebo ďalší členovia môžete stratiť prístup na tento server.
+Delivery unconfirmed. Check the original message.	Doručenie nepotvrdené. Skontroluj pôvodnú správu.
+Delivery unknown	Doručenie nie je isté
+Delivery unknown. Check before retrying.	Doručenie nie je isté. Skôr než to skúsiš znova, skontroluj to.
+Denoise	Odšumenie
+Describe what happened.	Opíš, čo sa stalo.
+Description	Opis
+Desktop	Plocha
+Desktop alerts	Upozornenia na ploche
+Desktop alerts appear when the window is in the background.	Upozornenia na ploche sa zobrazujú, keď je okno v pozadí.
+Desktop did not assign this key	Plocha tento kláves nepriradila
+Desktop microphone live	Mikrofón zapnutý cez plochu
+Desktop permission refused	Plocha odmietla povolenie
+Desktop shortcut request failed	Žiadosť o skratku plochy zlyhala
+Desktop shortcut service unavailable	Služba skratiek plochy nie je dostupná
+Desktop shortcuts unsupported	Skratky plochy nie sú podporované
+Destination unavailable.	Príjemca nie je dostupný.
+Destination unavailable. Draft kept.	Príjemca nie je dostupný. Koncept zachovaný.
+Destination unknown · Copy to use this text	Neznámy príjemca · Text použiješ po skopírovaní
+Destination · {name}	Príjemca · {name}
+Details include version, platform, interface size and protocol.	Podrobnosti obsahujú verziu, platformu, veľkosť rozhrania a protokol.
+Details requested.	Podrobnosti vyžiadané.
+Devices	Zariadenia
+Dialog and disconnect	Dialóg a odpojenie
+Direct	Súkromne
+Direct   /   {recipient}	Súkromne   /   {recipient}
+Direct unavailable	Súkromný čet nie je dostupný
+Discard	Zahodiť
+Discard all	Zahodiť všetko
+Discard all held text?	Zahodiť všetok pozdržaný text?
+Discard and close	Zahodiť a zavrieť
+Discard changes?	Zahodiť zmeny?
+Discard copy?	Zahodiť kópiu?
+Discard draft?	Zahodiť koncept?
+Discard everything and close?	Zahodiť všetko a zavrieť?
+Discard held text?	Zahodiť pozdržaný text?
+Discard message?	Zahodiť správu?
+Discard text?	Zahodiť text?
+Disconnect	Odpojiť
+Disconnect all servers and finish your drafts before restoring.	Pred obnovením odpoj všetky servery a dokonči koncepty.
+Disconnect before removing this server.	Skôr než tento server odoberieš, odpoj sa.
+Disconnect from {name} before switching bookmarks.	Pred prepnutím záložky sa odpoj od {name}.
+Disconnected	Odpojené
+Disconnected · Drafts kept here	Odpojené · Koncepty zostali tu
+Disconnected. Delivery unknown.	Odpojené. Doručenie nie je isté.
+Disconnected. Draft kept.	Odpojené. Koncept zachovaný.
+Disconnected. Drafts are in Review.	Odpojené. Koncepty nájdeš v Kontrole.
+Disconnecting	Odpája sa
+Dismiss	Zavrieť
+Dismiss all	Zavrieť všetko
+Display name	Zobrazované meno
+Do not disturb	Nerušiť
+Do not disturb is on.	Režim Nerušiť je zapnutý.
+Do not disturb silences sounds and desktop alerts.	Režim Nerušiť stlmí zvuky a upozornenia na ploche.
+Do not disturb until {stamp}	Nerušiť do {stamp}
+Done	Hotovo
+# Group action result. The first number counts successes.
+Done · {done} of {total}	Hotovo · {done} z {total}
+Double knock	Dvojité zaklopanie
+Down	Dole
+Download	Stiahnuť
+Downloading {name}	Sťahuje sa {name}
+Downloads resume where they stopped. Uploads restart.	Sťahovanie pokračuje tam, kde skončilo. Nahrávanie sa začína odznova.
+Draft	Koncept
+Draft storage full	Úložisko konceptov je plné
+Draft storage full. Edit rejected.	Úložisko konceptov je plné. Úprava odmietnutá.
+Draft · {position} of {count} · {address}	Koncept · {position} z {count} · {address}
+Drafts and handled copies will be lost.	Koncepty a vybavené kópie sa stratia.
+Drafts stay on this device.	Koncepty zostávajú v tomto zariadení.
+Drag to move · Scroll to zoom	Posun potiahnutím · Zväčšenie kolieskom
+Drop a picture here or paste with Ctrl+V.	Presuň sem obrázok alebo ho prilep cez Ctrl+V.
+Due · {date}	Termín · {date}
+Each identity has its own contacts and messages. Keep exported keys private.	Každá identita má vlastné kontakty a správy. Exportované kľúče nikomu nedávaj.
+Each person receives a private message.	Každý dostane súkromnú správu.
+Earlier chat. Esc opens Channels.	Skorší čet. Esc otvorí Kanály.
+Earlier messages	Skoršie správy
+Earlier {origin}	Predtým {origin}
+Earlier {origin} #{number}	Predtým {origin} #{number}
+Earlier {origin} · Channel	Predtým {origin} · Kanál
+Earlier {origin} · Server	Predtým {origin} · Server
+Edit	Upraviť
+Edit bookmark	Upraviť záložku
+Edit channel	Upraviť kanál
+Edit contact and note	Upraviť kontakt a poznámku
+Edit contact…	Upraviť kontakt…
+Edit direct rules	Upraviť individuálne oprávnenia
+Edit filename	Upraviť názov súboru
+Edit folder…	Upraviť priečinok…
+Edit message	Upraviť správu
+Edit refused. Maximum 8192 bytes.	Úprava odmietnutá. Maximum je 8192 bajtov.
+Edit {server_title}	Upraviť {server_title}
+Emoji does not fit in the draft.	Emoji sa do konceptu nezmestí.
+Emoji usage could not be saved.	Použitie emoji sa nepodarilo uložiť.
+Empty rooms	Prázdne kanály
+Enable microphone	Zapnúť mikrofón
+Enable sound	Zapnúť zvuk
+Ends {visit_time}, {stamp}	Koniec: {visit_time}, {stamp}
+Enter   Review original	Enter   Skontrolovať originál
+Enter   Send	Enter   Odoslať
+Enter   Send    Shift+Enter   New line	Enter   Odoslať    Shift+Enter   Nový riadok
+Enter   Send    Shift+Enter   New line    Ctrl+U   Review	Enter   Odoslať    Shift+Enter   Nový riadok    Ctrl+U   Skontrolovať
+Enter a backup password of at least 10 characters.	Zadaj heslo zálohy, aspoň 10 znakov.
+Enter a channel name up to 40 bytes.	Zadaj názov kanála, najviac 40 bajtov.
+Enter a description up to 128 bytes.	Zadaj opis, najviac 128 bajtov.
+Enter a display name up to 64 bytes.	Zadaj zobrazované meno, najviac 64 bajtov.
+Enter a file name without slashes.	Zadaj názov súboru bez lomiek.
+Enter a folder name.	Zadaj názov priečinka.
+Enter a full path	Zadaj úplnú cestu
+Enter a full path ending in .wav.	Zadaj úplnú cestu, ktorá sa končí na .wav.
+Enter a group name up to 30 bytes.	Zadaj názov skupiny, najviac 30 bajtov.
+Enter a message.	Napíš správu.
+Enter a password up to 64 bytes.	Zadaj heslo, najviac 64 bajtov.
+Enter a password.	Zadaj heslo.
+Enter a server address, such as ts.example.com or 192.0.2.1:9987.	Zadaj adresu servera, napríklad ts.example.com alebo 192.0.2.1:9987.
+Enter a server name up to 64 bytes.	Zadaj názov servera, najviac 64 bajtov.
+Enter a server name.	Zadaj názov servera.
+Enter a short identity name.	Zadaj krátky názov identity.
+Enter a short profile name.	Zadaj krátky názov profilu.
+Enter a subject up to 128 bytes and a message up to 1024 bytes.	Zadaj predmet do 128 bajtov a správu do 1024 bajtov.
+Enter a valid value.	Zadaj platnú hodnotu.
+Enter a whole number from 1 to 65535.	Zadaj celé číslo od 1 do 65535.
+Enter a whole number from −2147483648 to 2147483647.	Zadaj celé číslo od −2147483648 do 2147483647.
+Enter a whole number.	Zadaj celé číslo.
+Enter again	Znova Enter
+Enter chats   Ctrl+Enter details	Enter: čet   Ctrl+Enter: podrobnosti
+Enter opens   Ctrl+Enter joins	Enter: otvoriť   Ctrl+Enter: vstúpiť
+Enter opens conversation	Enter otvorí konverzáciu
+Enter opens message	Enter otvorí správu
+Enter opens server	Enter otvorí server
+Enter searches messages	Enter prehľadá správy
+Enter sends files	Enter odošle súbory
+Enter shows person	Enter zobrazí človeka
+Enter the full path to a file.	Zadaj úplnú cestu k súboru.
+Enter the full path, including a filename.	Zadaj úplnú cestu vrátane názvu súboru.
+Enter the original password	Zadaj pôvodné heslo
+Enter to change a shortcut	Enter zmení skratku
+Enter valid text.	Zadaj platný text.
+Entire server	Celý server
+Equaliser	Ekvalizér
+Esc to leave chat input · Hold {key} in this window	Esc opustí pole četu · Podrž {key} v tomto okne
+Esc to show again	Esc znova zobrazí
+Esc to stop · Mic off	Esc zastaví · Mikrofón vypnutý
+Esc to type	Esc na písanie
+Even out loud and quiet	Vyrovnať hlasné a tiché pasáže
+Even out voices	Vyrovnať hlasy
+Everyone	Všetci
+Everyone here can read your message.	Tvoju správu si môžu prečítať všetci tu.
+Everyone in this channel can read this	Prečítajú si to všetci v tomto kanáli
+Everyone on this server	Všetci na tomto serveri
+Everyone on this server can read this	Prečítajú si to všetci na tomto serveri
+Everything	Všetko
+Expand	Rozbaliť
+Expand channel	Rozbaliť kanál
+Experimental · Reduce speaker feedback.	Experimentálne · Obmedzuje spätnú väzbu z reproduktorov.
+Expiry unknown	Koniec platnosti nie je známy
+Explore offline sample	Pozrieť offline ukážku
+Explore rooms and write a local draft. Nothing is sent. Back or Esc returns here.	Prezri si kanály a napíš miestny koncept. Nič sa neodošle. Späť alebo Esc ťa vráti sem.
+Explore TeamSpeak test servers.	Preskúmaj testovacie servery TeamSpeak.
+Export	Exportovať
+Export backup	Exportovať zálohu
+Export identity	Exportovať identitu
+export restore	export obnovenie záloha
+Exported. Keep the file private.	Exportované. Súbor nikomu nedávaj.
+Extra text not held. {keys}	Text navyše nebol zachovaný. {keys}
+F1 on a person · Volume and mute	F1 na človeku · Hlasitosť a stlmenie
+Faces	Smajlíky
+Failed	Zlyhalo
+Family limit	Limit s podkanálmi
+Favorites	Obľúbené
+February	februára
+Fewer options	Menej možností
+File not found. Check the full path.	Súbor sa nenašiel. Skontroluj úplnú cestu.
+File picker unavailable. Type or paste a path.	Výber súborov nie je dostupný. Napíš alebo prilep cestu.
+File picker unavailable. Use built-in sounds.	Výber súborov nie je dostupný. Použi vstavané zvuky.
+File removed	Súbor odobraný
+File transfers	Prenosy súborov
+File unavailable.	Súbor nie je dostupný.
+Filename	Názov súboru
+Files in {title}	Súbory v {title}
+Files removed	Súbory odobrané
+Files unavailable	Súbory nie sú dostupné
+Fill in readable passwords at the next sign-in	Doplniť čitateľné heslá pri najbližšom prihlásení
+Filter by person	Filtrovať podľa človeka
+Filter servers	Filtrovať servery
+Find	Nájsť
+Find a setting	Nájsť nastavenie
+Find an emoji	Nájsť emoji
+Find by name or address	Hľadať podľa názvu alebo adresy
+Find by name or ID	Hľadať podľa mena alebo ID
+Find in saved messages	Hľadať v uložených správach
+Find people and channels	Hľadať ľudí a kanály
+Find someone	Nájsť niekoho
+Finish the current action and choose a bookmark again.	Dokonči súčasnú akciu a vyber záložku znova.
+Finish typing first	Najprv dopíš
+Finish your drafts and disconnect before changing identity.	Pred zmenou identity dokonči koncepty a odpoj sa.
+Finish your drafts and disconnect first.	Najprv dokonči koncepty a odpoj sa.
+Finish your drafts before changing identity.	Pred zmenou identity dokonči koncepty.
+Flat	Rovný
+Folder	Priečinok
+Folder created.	Priečinok vytvorený.
+Folder name	Názov priečinka
+Follow	Sledovať
+Food	Jedlo
+For	Na ako dlho
+For Arabic text, install Noto Sans Arabic and reopen the app.	Pre arabský text nainštaluj Noto Sans Arabic a spusti aplikáciu znova.
+For example, Headset	Napríklad: Slúchadlá
+Forget	Zabudnúť
+Forget contact…	Zabudnúť kontakt…
+Forget this contact? This also removes the local name, note and any block.	Zabudnúť tento kontakt? Odoberie sa aj miestne meno, poznámka a prípadné blokovanie.
+Formatting exceeds 1024 bytes. Shorten to send.	Formátovanie presahuje 1024 bajtov. Na odoslanie skráť text.
+Found {bookmarks} and {identities}	Nájdené: {bookmarks} a {identities}
+Found {count} items @one	Nájdená {count} položka
+Found {count} items @few	Nájdené {count} položky
+Found {count} items @other	Nájdených {count} položiek
+Found {items}	Nájdené: {items}
+Friday rehearsal	Piatková skúška
+Friend	Priateľ
+Friends	Priatelia
+Friends only	Len priatelia
+From	Od
+From a person	Od človeka
+From TeamSpeak 3	Z TeamSpeak 3
+# Who filed a complaint
+From {name}	Od: {name}
+From {name} · {date}, {time}	Od: {name} · {date}, {time}
+From {sender_label}	Od: {sender_label}
+Front	Vpredu
+Full path	Úplná cesta
+GB	GB
+Give a reason	Uveď dôvod
+Give permission to talk?	Povoliť hovoriť?
+Global key	Globálny kláves
+Go to message	Prejsť na správu
+Go to original message	Prejsť na pôvodnú správu
+Go to servers	Prejsť na servery
+Good	Dobrá
+Group changed. Choose a group again.	Skupina sa zmenila. Vyber ju znova.
+Group copied.	Skupina skopírovaná.
+Group created.	Skupina vytvorená.
+Group deleted.	Skupina odstránená.
+Group name	Názov skupiny
+Group renamed.	Skupina premenovaná.
+Group shortcut assigned	Skratka skupiny priradená
+Group shortcut removed	Skratka skupiny odobraná
+Group whisper	Šepkať skupine
+Groups	Skupiny
+Groups and permissions	Skupiny a oprávnenia
+Groups for {name}	Skupiny: {name}
+Guest password	Heslo pre hostí
+Guest password created.	Heslo pre hostí vytvorené.
+Guest password removed.	Heslo pre hostí odobrané.
+Guest passwords	Heslá pre hostí
+Guest passwords are no longer available.	Heslá pre hostí už nie sú dostupné.
+Handle	Vybaviť
+Handle this to clear the warning.	Vybav to a varovanie zmizne.
+Handle this to write again.	Vybav to a budeš môcť znova písať.
+Handled copies are deleted on close.	Vybavené kópie sa pri zatvorení odstránia.
+Handled locally	Vybavené miestne
+Has	Obsahuje
+Has link	S odkazom
+Hear myself	Počuť sa
+Hear · {server_title_for}	Počúvať · {server_title_for}
+Held text	Pozdržaný text
+Held text full. Extra text not kept.	Pozdržaný text je plný. Text navyše nebol zachovaný.
+Held text full. Extra text not kept. {keys}	Pozdržaný text je plný. Text navyše nebol zachovaný. {keys}
+Held text {count}	Pozdržaný text {count}
+Held text · {keys}	Pozdržaný text · {keys}
+Held {keys}	Pozdržané {keys}
+Held · {held}	Pauza · {held}
+Held. Esc to continue.	Pozdržané. Pokračuj klávesom Esc.
+HH:MM or YYYY-MM-DD HH:MM	HH:MM alebo YYYY-MM-DD HH:MM
+Hidden	Skryté
+Hide banner	Skryť banner
+Hide now	Skryť teraz
+Hide private details	Skryť súkromné údaje
+History is off. Only messages from this session are available.	História je vypnutá. Dostupné sú len správy z tejto relácie.
+history messages typing reactions hide	história správy písanie reakcie skryť
+History unavailable. Install SQLite 3 and restart.	História nie je dostupná. Nainštaluj SQLite 3 a spusti aplikáciu znova.
+History · {history}    Saved · {saved}    Reminders · {reminders}	História · {history}    Uložené · {saved}    Pripomienky · {reminders}
+Hold a key while you speak	Keď hovoríš, drž kláves
+Hold to mute	Podržaním stlmiť
+Hold {binding}	Podrž {binding}
+Hold {key} to talk from other windows.	Podrž {key} a hovor aj z iných okien.
+Hold {key} to talk · All windows	Podrž {key} a hovor · Všetky okná
+Hold {key} to talk · Focused window only	Podrž {key} a hovor · Len aktívne okno
+# Server list
+Home	Domov
+Host message	Správa hostiteľa
+How you talk	Ako hovoríš
+ID · {id}	ID · {id}
+Identities	Identity
+# TeamSpeak identity
+Identity	Identita
+Identity list full.	Zoznam identít je plný.
+Identity name	Názov identity
+Identity operation timed out. Check the file before retrying.	Čas operácie s identitou vypršal. Skôr než to skúsiš znova, skontroluj súbor.
+Identity options	Možnosti identity
+Identity unavailable	Identita nie je dostupná
+Identity unavailable. Edit this bookmark.	Identita nie je dostupná. Uprav túto záložku.
+Idle	Nečinnosť
+Import	Importovať
+Import folder	Importovať priečinok
+Import from TeamSpeak 3	Importovať z TeamSpeak 3
+Import identity	Importovať identitu
+Import WAV folder	Importovať priečinok WAV
+Imported {count} items from TeamSpeak 3. @one	Importovaná {count} položka z TeamSpeak 3.
+Imported {count} items from TeamSpeak 3. @few	Importované {count} položky z TeamSpeak 3.
+Imported {count} items from TeamSpeak 3. @other	Importovaných {count} položiek z TeamSpeak 3.
+Imported · {done}    Skipped · {skipped} (duplicates or unavailable)	Importované · {done}    Preskočené · {skipped} (duplicitné alebo nedostupné)
+In	V
+In 1 hour	O 1 hodinu
+In 10 minutes	O 10 minút
+In a conversation	V konverzácii
+In a dialog	V dialógu
+In chat, hold the list key to whisper.	Keď v čete podržíš kláves zoznamu, budeš šepkať.
+In other apps	V iných aplikáciách
+In server chat	V čete servera
+In your channel	V tvojom kanáli
+In {room}	V kanáli {room}
+in {room}	v kanáli {room}
+In-app alerts only	Len upozornenia v aplikácii
+Inbox	Schránka
+Inbox · {due} due	Schránka · Čaká: {due}
+Include my sent voice	Zahrnúť môj odosielaný hlas
+Include private keys	Zahrnúť súkromné kľúče
+Incorrect password. Try again or ask an administrator for the password.	Nesprávne heslo. Skús to znova alebo si heslo vypýtaj od správcu.
+Input during focus change. Copy to use it.	Text písaný pri zmene okna. Použiješ ho po skopírovaní.
+Input too large. Draft unchanged.	Text je príliš dlhý. Koncept sa nezmenil.
+Inside	Vnútri
+Install libsodium to protect private keys.	Na ochranu súkromných kľúčov nainštaluj libsodium.
+Interface settings	Nastavenia rozhrania
+Interface size	Veľkosť rozhrania
+Invalid backup.	Neplatná záloha.
+Invalid directory	Neplatný adresár
+Invalid measurements	Neplatné merania
+Invalid message	Neplatná správa
+Invalid or duplicate identity	Neplatná alebo duplicitná identita
+Invalid or duplicate server	Neplatný alebo duplicitný server
+Invalid page	Neplatná stránka
+Invalid session	Neplatná relácia
+Invitation copied. Share it privately.	Pozvánka skopírovaná. Zdieľaj ju súkromne.
+Invitation queued · Waiting: {count}	Pozvánka v poradí · Čaká: {count}
+Invitation {invite_index} of {invite_total}	Pozvánka {invite_index} z {invite_total}
+It may still have arrived.	Aj tak mohla doraziť.
+I’ll meet you in the lobby.	Stretneme sa v lobby.
+January	januára
+# Enter a voice channel
+Join	Vstúpiť
+Join a channel to share files.	Súbory môžeš zdieľať po vstupe do kanála.
+Join a server to add friends from their menus.	Priateľov pridáš z ich ponuky po vstupe na server.
+Join a server to make a whisper list.	Zoznam šepkania vytvoríš po vstupe na server.
+Join a TeamSpeak 3 server.	Pripoj sa k serveru TeamSpeak 3.
+Join a voice channel to play sounds.	Zvuky môžeš prehrávať po vstupe do hlasového kanála.
+Join before sending	Pred odoslaním vstúp
+Join channel	Vstúpiť do kanála
+Join fixed channel	Vstúpiť do pevného kanála
+Join next channel	Vstúpiť do ďalšieho kanála
+Join not confirmed.	Vstup nebol potvrdený.
+Join or leave chosen group	Vstúpiť do vybranej skupiny alebo ju opustiť
+Join previous channel	Vstúpiť do predchádzajúceho kanála
+Join the original channel first.	Najprv vstúp do pôvodného kanála.
+Join this channel first.	Najprv vstúp do tohto kanála.
+Join to send	Na odoslanie vstúp
+Join to send · To	Na odoslanie vstúp · Komu
+Join {channel_title} to read and write here	Vstúp do {channel_title} a môžeš tu čítať aj písať
+Join {title}	Vstúpiť do {title}
+Is	Je
+Joined	V kanáli
+Joined the server	Pripojenie k serveru
+Joined   {joined}	V kanáli   {joined}
+Joined room	Vstup do kanála prebehol
+Joined room unavailable	Kanál, v ktorom si, nie je dostupný
+Joining	Vstupuje sa
+Joins	Príchody
+July	júla
+June	júna
+KB	KB
+Keep	Ponechať
+Keep 7 days	Ponechať 7 dní
+Keep current password	Ponechať súčasné heslo
+Keep editing	Pokračovať v úpravách
+Keep hidden	Nechať skryté
+Keep in bookmarks	Nechať v záložkách
+Keep leaves the original in Review.	Voľba Ponechať nechá originál v Kontrole.
+Keep listening here	Ďalej počúvať tu
+Keep messages after closing	Uchovávať správy po zatvorení
+Keep running in the bar when closed	Po zatvorení ďalej bežať na lište
+Keep the mic open after release	Nechať mikrofón po pustení otvorený
+Keep them for	Uchovávať počas
+Keep your current choices for saving messages and how long to keep them.	Ponechať súčasné nastavenia ukladania správ a času ich uchovávania.
+Keep your password safe. It can’t be recovered.	Heslo si dobre ulož. Nedá sa obnoviť.
+Kept in {origin}	Ponechané v {origin}
+Kept on {title} until deleted.	Na {title} zostane, kým sa neodstráni.
+# Keyboard binding
+Key	Kláves
+Key already in use	Kláves sa už používa
+Key copied. Share it privately.	Kľúč skopírovaný. Zdieľaj ho súkromne.
+Key created.	Kľúč vytvorený.
+Key or side button…	Kláves alebo bočné tlačidlo…
+Key removed.	Kľúč odobraný.
+keyboard keys bindings hotkeys	klávesnica klávesy skratky priradenia
+Keys	Klávesy
+Keys work only in Bloody TS.	Klávesy fungujú len v Bloody TS.
+Keywords	Kľúčové slová
+Kick	Vyhodiť
+Kick from channel…	Vyhodiť z kanála…
+Kick from server…	Vyhodiť zo servera…
+Kick selection ({count})	Vyhodiť vybraných ({count})
+Kick {name} from channel?	Vyhodiť {name} z kanála?
+Kick {name} from server?	Vyhodiť {name} zo servera?
+Kicked from channel	Vyhodenie z kanála
+Kicked from server	Vyhodenie zo servera
+Kicks	Vyhodenia
+Kind	Typ
+Language	Jazyk
+language theme size text compact motion window font	jazyk motív veľkosť text kompaktný animácie okno písmo
+Last joined	Posledný vstup
+Last messages	Posledné správy
+Last minute	Posledná minúta
+Last visit	Posledná návšteva
+Last week	Posledný týždeň
+Late press ignored. Press Enter again.	Neskoré stlačenie sa nepočítalo. Stlač Enter znova.
+Latest	Najnovšie
+Latest   Ctrl+J	Najnovšie   Ctrl+J
+Latest message	Najnovšia správa
+Leave offline message	Nechať offline správu
+Leave unchanged	Bez zmeny
+Leave {voice_host}	Odísť z {voice_host}
+Leaves	Odchody
+Left	Vľavo
+Left the server	Odchod zo servera
+Left {voice_host}	Odpojené od {voice_host}
+Less bass	Menej basov
+Let others see when I’m typing	Ukazovať ostatným, že píšem
+Lift ban	Zrušiť ban
+Lift the ban on {title}?	Zrušiť ban pre {title}?
+Light	Svetlý
+Limit	Limit
+Limit 8192 bytes	Limit je 8192 bajtov
+Limit reached. Reset another person first.	Limit dosiahnutý. Najprv resetuj niekoho iného.
+Lines {range}	Riadky {range}
+Link	Odkaz
+Links	Odkazy
+Links must start with https:// or http://.	Odkazy sa musia začínať na https:// alebo http://.
+List changed. Choose the entry again.	Zoznam sa zmenil. Vyber položku znova.
+List name	Názov zoznamu
+List name and shortcut	Názov zoznamu a skratka
+List storage full. Clear a list first.	Úložisko zoznamov je plné. Najprv nejaký vymaž.
+List {number}	Zoznam {number}
+Listen only · Moderated channel	Len počúvanie · Moderovaný kanál
+Listen to {name}	Počúvať {name}
+Listeners	Poslucháči
+# Settings heading or page name. Use a noun, not an activity in progress.
+Listening (heading)	Počúvanie
+# Current listening status in the voice dock.
+Listening	Počúvaš
+Listening to {name}	Počúvaš {name}
+lists recipients	zoznamy príjemcovia
+Loading	Načítava sa
+Loading banner	Načítava sa banner
+Loading files	Načítavajú sa súbory
+Loading picture	Načítava sa obrázok
+Local chat	Miestny čet
+Local draft	Miestny koncept
+Local draft only	Len miestny koncept
+Local draft only · Nothing sent	Len miestny koncept · Nič sa neodoslalo
+Local draft · {channel_title}	Miestny koncept · {channel_title}
+Local only	Len miestne
+Local relay	Miestne relé
+Local test · Mic off	Miestny test · Mikrofón vypnutý
+Local tests only.	Len miestne testy.
+Local time · {reminder_label}	Miestny čas · {reminder_label}
+Lock	Zamknúť
+Login nickname	Prihlasovacia prezývka
+Louder	Hlasnejšie
+Lowering the limit may prevent people from reconnecting.	Nižší limit môže ľuďom zabrániť v opätovnom pripojení.
+Manage	Spravovať
+March	marca
+Mark all read	Označiť všetko ako prečítané
+Mark as read	Označiť ako prečítané
+Mark handled	Označiť ako vybavené
+Mark handled?	Označiť ako vybavené?
+Mark mentions read	Označiť zmienky ako prečítané
+Mark this conversation read	Označiť túto konverzáciu ako prečítanú
+Mark unread from here	Odtiaľto označiť ako neprečítané
+Marked as read.	Označené ako prečítané.
+Maximum people	Max. počet ľudí
+May	mája
+MB	MB
+Measuring	Meria sa
+Measuring voice…	Meria sa hlas…
+Mentions	Zmienky
+Mentions includes private messages and pokes.	Zmienky zahŕňajú aj súkromné správy a štuchnutia.
+Menu	Ponuka
+Message	Správa
+Message actions	Akcie správy
+Message deleted.	Správa odstránená.
+Message history	História správ
+Message history unavailable	História správ nie je dostupná
+Message on {name}	Správa na {name}
+Message previews	Náhľady správ
+Message privately	Napísať súkromne
+Message saved on this computer.	Správa uložená v tomto počítači.
+Message selected…	Napísať vybraným…
+Message selection ({count})	Napísať vybraným ({count})
+Message spacing	Medzery medzi správami
+Message text · {size} px	Text správ · {size} px
+Message unavailable.	Správa nie je dostupná.
+Message {recipient_label}	Správa pre {recipient_label}
+Message {recipient_label} privately	Súkromná správa pre {recipient_label}
+Messages	Správy
+Mic	Mikrofón
+Mic closed · Press again	Mikrofón zatvorený · Stlač znova
+Mic closed. Press again to talk.	Mikrofón zatvorený. Hovoriť budeš po ďalšom stlačení.
+Mic closes in under 10 seconds. Release and press again.	Mikrofón sa zatvorí o menej ako 10 sekúnd. Pusti kláves a stlač ho znova.
+Mic live	Mikrofón zapnutý
+Mic live · Desktop	Mikrofón zapnutý · Plocha
+Mic live · Release to stop	Mikrofón zapnutý · Pustením skončíš
+Mic live · Under 10 s	Mikrofón zapnutý · Menej ako 10 s
+Mic live · Under 10 s left · Release and press again	Mikrofón zapnutý · Zostáva menej ako 10 s · Pusti a stlač znova
+Mic live · Voice activation stays on in the background	Mikrofón zapnutý · Aktivácia hlasom beží aj v pozadí
+Mic may resume · {chord_label} to mute	Mikrofón sa môže zapnúť · {chord_label} stlmí
+Mic off	Mikrofón vyp.
+Mic off · F2 mic  F3 sound  F4 settings	Mikrofón vypnutý · F2 mikrofón  F3 zvuk  F4 nastavenia
+Mic off · F2 microphone   F3 sound   F4 voice settings	Mikrofón vypnutý · F2 mikrofón   F3 zvuk   F4 nastavenia hlasu
+Mic on	Mikrofón zapnutý
+Mic paused	Mikr. pozast.
+Mic · {owner}	Mikrofón · {owner}
+Microphone	Mikrofón
+Microphone check paused	Kontrola mikrofónu pozastavená
+Microphone level	Úroveň mikrofónu
+microphone mic speakers device volume noise echo input output push to talk activation release key	mikrofón mic reproduktory zariadenie hlasitosť šum ozvena vstup výstup push to talk aktivácia pustenie kláves
+Microphone unavailable	Mikrofón nie je dostupný
+More	Viac
+More actions	Ďalšie akcie
+More details	Viac podrobností
+More options	Viac možností
+Move	Presunúť
+Move accepted.	Presunuté.
+Move between areas	Prechádzať medzi oblasťami
+Move channel	Presunúť kanál
+Move down	Posunúť nižšie
+Move selected…	Presunúť vybraných…
+Move selection ({count})	Presunúť vybraných ({count})
+Move server down	Posunúť server nižšie
+Move server up	Posunúť server vyššie
+Move the files from {name} or return there first.	Presuň súbory z {name} alebo sa tam najprv vráť.
+Move to channel…	Presunúť do kanála…
+Move to {name}	Presunúť do {name}
+Move up	Posunúť vyššie
+Move {count} files to {channel_title} @one	Presunúť {count} súbor do {channel_title}
+Move {count} files to {channel_title} @few	Presunúť {count} súbory do {channel_title}
+Move {count} files to {channel_title} @other	Presunúť {count} súborov do {channel_title}
+Move {name}	Presunúť {name}
+Moved from {name}	Predtým: {name}
+Moves	Presuny
+Moves your voice	Presunie tvoj hlas
+Moves your voice to {title}	Presunie tvoj hlas na {title}
+Moving a band switches to Custom.	Posunutím pásma sa prepne na Vlastné.
+Mute all servers	Stlmiť všetky servery
+Mute microphone	Stlmiť mikrofón
+Mute sound	Stlmiť zvuk
+Mute this server	Stlmiť tento server
+Mute voice for me	Stlmiť tento hlas u mňa
+Muted while held · {held}	Stlmené počas držania · {held}
+My groups…	Moje skupiny…
+My picture	Môj obrázok
+My profile	Môj profil
+# Display name
+Name	Meno
+Name limit is 64 bytes.	Limit názvu je 64 bajtov.
+Name shown here	Meno zobrazené tu
+Names	Mená
+Names, addresses, IDs and chat are hidden.	Mená, adresy, ID a čet sú skryté.
+Nature	Príroda
+# Permission flag
+Negate	Negovať
+Neutral	Neutrálne
+New	Nové
+New connection. Chat unverified.	Nové pripojenie. Čet nie je overený.
+New folder	Nový priečinok
+New group	Nová skupina
+New guest password	Nové heslo pre hostí
+New identity	Nová identita
+New mentions will appear here.	Nové zmienky sa objavia tu.
+New message	Nová správa
+New messages will appear here.	Nové správy sa objavia tu.
+New name	Nový názov
+New password	Nové heslo
+New profile name	Nový názov profilu
+New server folder…	Nový priečinok serverov…
+Newer	Novšie
+Next	Ďalej
+Next day	Ďalší deň
+Next page	Ďalšia strana
+Next results	Ďalšie výsledky
+Next sounds	Ďalšie zvuky
+Nickname	Prezývka
+Nickname changed.	Prezývka zmenená.
+Nickname taken · Connected as {name}	Prezývka je obsadená · Pripojené ako {name}
+Night	Noc
+No	Nie
+No active guest passwords.	Žiadne aktívne heslá pre hostí.
+No activity yet	Zatiaľ žiadna aktivita
+No alerts	Žiadne upozornenia
+No available targets.	Žiadni dostupní príjemcovia.
+No channels found	Nenašli sa žiadne kanály
+No complaints.	Žiadne sťažnosti.
+No days between these dates	Medzi týmito dátumami nie sú žiadne dni
+No emoji found	Nenašli sa žiadne emoji
+No expiry	Bez konca platnosti
+No files yet	Zatiaľ žiadne súbory
+No groups available.	Žiadne dostupné skupiny.
+No incoming speech yet	Zatiaľ nikto nehovoril
+No key	Žiadny kláves
+No longer connected	Spojenie sa už skončilo
+No matches	Nič sa nenašlo
+No matches this session	V tejto relácii sa nič nenašlo
+No matches this session. Message history is off.	V tejto relácii sa nič nenašlo. História správ je vypnutá.
+No matches. Try another name or address.	Nič sa nenašlo. Skús iný názov alebo adresu.
+No matching activity	Žiadna zodpovedajúca aktivita
+No matching assignments. Turn off Set only to see all permissions.	Žiadne zodpovedajúce nastavenia. Vypni „Len nastavené“ a uvidíš všetky oprávnenia.
+No matching channels, people or servers	Žiadne zodpovedajúce kanály, ľudia ani servery
+No matching contacts.	Žiadne zodpovedajúce kontakty.
+No matching permissions.	Žiadne zodpovedajúce oprávnenia.
+No matching servers	Žiadne zodpovedajúce servery
+No matching settings	Žiadne zodpovedajúce nastavenia
+No messages found	Nenašli sa žiadne správy
+No messages yet	Zatiaľ žiadne správy
+No names or addresses	Bez mien a adries
+No offline messages.	Žiadne offline správy.
+No other channels available.	Nie sú dostupné žiadne ďalšie kanály.
+No other people or saved contacts.	Žiadni ďalší ľudia ani uložené kontakty.
+No people found	Nikto sa nenašiel
+No readable passwords found. Encrypted passwords stay behind.	Nenašli sa žiadne čitateľné heslá. Šifrované heslá sa neprenesú.
+No recent speech	Nikto nedávno nehovoril
+No reminders	Žiadne pripomienky
+No results	Žiadne výsledky
+No saved messages	Žiadne uložené správy
+No saved servers	Žiadne uložené servery
+No server storage available.	Na serveri nie je dostupné úložisko.
+No supported items found. Close TeamSpeak 3 and try again.	Nenašli sa žiadne podporované položky. Zavri TeamSpeak 3 a skús to znova.
+No topic	Bez témy
+No transfers yet.	Zatiaľ žiadne prenosy.
+No unread mentions	Žiadne neprečítané zmienky
+No unsent text remains.	Nezostáva žiadny neodoslaný text.
+No unused keys to show.	Žiadne nepoužité kľúče na zobrazenie.
+No upload permission reported.	Server nehlási oprávnenie na nahrávanie.
+No visible rooms	Žiadne viditeľné kanály
+No whisper lists	Žiadne zoznamy šepkania
+Nobody	Nikto
+Nobody is banned.	Nikto nemá ban.
+Nobody is in {name} now	V kanáli {name} teraz nikto nie je
+Nobody online · mic paused	Nikto online · mikrofón pozastavený
+None	Žiadne
+None found	Nič sa nenašlo
+Not available	Nedostupné
+Not confirmed	Nepotvrdené
+Not connected	Nepripojené
+Not followed	Nesledované
+Not followed · Follow channel	Nesledované · Sledovať kanál
+Not sent	Neodoslané
+Not sent   ·   {failure_reason}	Neodoslané   ·   {failure_reason}
+Not sent. Copy to use this text.	Neodoslané. Text použiješ po skopírovaní.
+Not testing	Test nebeží
+Not visible	Nevidno
+Not visible · {title}	Nevidno · {title}
+Note	Poznámka
+Notifications	Oznámenia
+November	novembra
+October	októbra
+Off	Vypnuté
+Off by default. Stored only on this computer.	Predvolene vypnuté. Ukladá sa len v tomto počítači.
+Off · Keep Bloody TS in front to talk.	Vypnuté · Ak chceš hovoriť, maj Bloody TS navrchu.
+# Connection state
+Offline	Offline
+Offline directory	Offline adresár
+Offline directory   ·   Local draft only	Offline adresár   ·   Len miestny koncept
+Offline draft	Offline koncept
+Offline draft · {name}	Offline koncept · {name}
+Offline message	Offline správa
+Offline message sent.	Offline správa odoslaná.
+Offline messages	Offline správy
+Offline messages fit 1024 bytes. Shorten this draft first.	Do offline správy sa zmestí 1024 bajtov. Najprv tento koncept skráť.
+Offline or not visible	Offline alebo mimo dohľadu
+Offline sample	Offline ukážka
+Offline · {title}	Offline · {title}
+Older	Staršie
+Older messages. Join to see new ones.	Staršie správy. Nové uvidíš po vstupe.
+Omarchy bar	Lišta Omarchy
+Omarchy bar unavailable	Lišta Omarchy nie je dostupná
+On	Zapnuté
+On server	Na serveri
+On this server · {real}	Na tomto serveri · {real}
+One file per person instead of one for all.	Jeden súbor na človeka namiesto spoločného.
+One WAV per speaker in a .tracks folder.	Jeden WAV na hovoriaceho v priečinku .tracks.
+Online	Online
+Online elsewhere	Online inde
+Online on	Online na
+Only Bloody TS users see reactions	Reakcie vidia len používatelia Bloody TS
+Only Bloody TS users see reactions and channel typing.	Reakcie a písanie v kanáli vidia len používatelia Bloody TS.
+Only events seen while connected appear here.	Zobrazujú sa tu len udalosti z času pripojenia.
+Only followed channels show people	Ľudí ukazujú len sledované kanály
+Only one login per address. Saving turns off startup for {server} ({name}).	Len jedno prihlásenie na adresu. Uložením sa vypne automatické pripojenie k {server} ({name}).
+Only when your microphone transmits.	Len keď tvoj mikrofón vysiela.
+Only you	Len ty
+Only you hear the test.	Test počuješ len ty.
+Only you see this name and note. They follow this TeamSpeak ID.	Toto meno a poznámku vidíš len ty. Patria k tomuto TeamSpeak ID.
+Only you see this.	Vidíš to len ty.
+Only you · {pad_label}	Len ty · {pad_label}
+# Switch to an already connected server or open an item
+Open	Otvoriť
+Open a private draft · Ctrl+Enter	Otvoriť súkromný koncept · Ctrl+Enter
+Open at	Prah otvorenia
+Open channel files	Otvoriť súbory kanála
+Open chat	Otvoriť čet
+Open Client identity to create your first key before including keys.	Skôr než zahrnieš kľúče, vytvor si prvý v časti Identita klienta.
+Open draft	Otvoriť koncept
+Open folder	Otvoriť priečinok
+Open licences	Otvoriť licencie
+Open link	Otvoriť odkaz
+Open menu	Otvoriť ponuku
+Open picture	Otvoriť obrázok
+Open sample	Otvoriť ukážku
+Open server	Otvoriť server
+Open someone’s menu and choose Add friend.	Otvor niečiu ponuku a vyber „Pridať priateľa“.
+Open the original chat first.	Najprv otvor pôvodný čet.
+Open this address?	Otvoriť túto adresu?
+Open this identity first.	Najprv otvor túto identitu.
+Opened	Otvorené
+Opened the licences folder.	Priečinok s licenciami je otvorený.
+Opened · {date}	Otvorené · {date}
+Opens when you speak	Otvorí sa, keď hovoríš
+Optional	Nepovinné
+Or start here	Alebo začni tu
+Or type a name, such as :joy:	Alebo napíš názov, napríklad :joy:
+Orange	Oranžová
+Organize servers	Usporiadať servery
+Original chat unavailable. Copy the draft to keep it.	Pôvodný čet nie je dostupný. Ak si chceš koncept nechať, skopíruj ho.
+Original message unavailable.	Pôvodná správa nie je dostupná.
+Original unavailable. Showing the kept copy.	Originál nie je dostupný. Zobrazuje sa uchovaná kópia.
+Original unavailable. Showing the kept excerpt.	Originál nie je dostupný. Zobrazuje sa uchovaný úryvok.
+Other	Iné
+Other contacts	Ďalšie kontakty
+Out	Výstup
+Outgoing voice loss is not available.	Strata odosielaného hlasu nie je známa.
+Outgoing voice loss not available. Incoming loss uses gaps in server voice packet IDs.	Strata odosielaného hlasu nie je známa. Prichádzajúca strata vychádza z medzier v ID hlasových paketov servera.
+Over 1024 bytes. Shorten to send.	Viac ako 1024 bajtov. Na odoslanie text skráť.
+Overdue	Po termíne
+Overdue · {date}	Po termíne · {date}
+Overview	Prehľad
+P to preview · Enter to turn a sound on or off	P: prehrať ukážku · Enter: zapnúť alebo vypnúť zvuk
+P to preview · Space to choose a sound	P: prehrať ukážku · Medzerník: vybrať zvuk
+Parent channel	Nadradený kanál
+Parent folder	Nadradený priečinok
+Participant {count}	Účastník {count}
+Password	Heslo
+Paste	Prilepiť
+Paste exceeds 8192 bytes.	Vkladaný text presahuje 8192 bajtov.
+Pause	Pozastaviť
+Pause or resume recording	Pozastaviť alebo obnoviť záznam
+Paused	Pozastavené
+Paused while muted	Pozastavené pre stlmenie
+Pending	Čaká
+Pending server confirmation	Čaká na potvrdenie servera
+People	Ľudia
+People  {count}	Ľudia  {count}
+People and channels	Ľudia a kanály
+People and mail	Ľudia a pošta
+People in your channel can hear you.	Ľudia v tvojom kanáli ťa počujú.
+People watching will see names and messages.	Kto sa pozerá, uvidí mená a správy.
+Permanent	Trvalý
+Permanent · Stays until deleted	Trvalý · Zostane, kým sa neodstráni
+Permission denied	Chýba oprávnenie
+Permission removed.	Oprávnenie odobrané.
+Permission saved.	Oprávnenie uložené.
+Permission to talk granted.	Hovorenie povolené.
+Permissions	Oprávnenia
+Permissions in this person’s channel at the time of lookup.	Oprávnenia v kanáli tohto človeka v čase zistenia.
+Person	Človek
+Person details	Podrobnosti o človeku
+Person no longer available.	Tento človek už nie je dostupný.
+Person volume	Hlasitosť človeka
+Picture file	Súbor obrázka
+Picture preview	Náhľad obrázka
+Picture removed.	Obrázok odobraný.
+Picture updated.	Obrázok aktualizovaný.
+Picture was removed	Obrázok bol odobraný
+Ping	Ping
+Ping good	Dobrý ping
+Ping poor	Zlý ping
+Ping unavailable	Ping nie je dostupný
+Ping unstable	Nestabilný ping
+Ping variation	Kolísanie pingu
+Ping {latency}	Ping {latency}
+Pink	Ružová
+Games and sports	Hry a šport
+Play	Prehrať
+Play to {room}	Prehrať do {room}
+Play {name} to {room}	Prehrať {name} do {room}
+Playing	Prehráva sa
+Playing {name}	Prehráva sa {name}
+Playing {name} · You hear it too	Prehráva sa {name} · Počuješ to aj ty
+Playing · {name}	Prehráva sa · {name}
+Please wait for the current transfer and try again.	Počkaj na koniec súčasného prenosu a skús to znova.
+Please wait…	Chvíľu strpenia…
+PNG or JPEG · Max 8 MB and 4096×4096	PNG alebo JPEG · Max. 8 MB a 4096×4096
+# Send an attention request
+Poke	Štuchnúť
+Poke sent to {name}	Štuchnutie odoslané: {name}
+Poke {name}	Štuchnúť: {name}
+Poor	Zlá
+Preset	Predvoľba
+Press a key	Stlač kláves
+Press a key combination. Esc cancels.	Stlač kombináciu klávesov. Esc ruší.
+Press a key. Backspace clears it.	Stlač kláves. Backspace ho vymaže.
+Press again	Stlač znova
+Press Enter again.	Stlač Enter znova.
+Press Enter to save or Esc to discard.	Enter uloží, Esc zahodí.
+Press Enter to save the name.	Enter uloží názov.
+Press keys	Stlač klávesy
+Preview	Náhľad
+Preview hidden	Náhľad skrytý
+Preview locally	Prehrať len u mňa
+Preview sound	Prehrať ukážku zvuku
+Preview {name} · Only you	Ukážka {name} · Len ty
+Preview · Only you	Ukážka · Len ty
+Preview · Only you hear {pad_label}	Ukážka · {pad_label} počuješ len ty
+Preview · Voice in {name}	Náhľad · Hlas v {name}
+Previous chat	Predchádzajúci čet
+Previous page	Predchádzajúca strana
+Previous results	Predchádzajúce výsledky
+Previous sounds	Predchádzajúce zvuky
+Priority speaker for me	Prioritný rečník u mňa
+Privacy	Súkromie
+Private	Súkromné
+Private details hidden	Súkromné údaje skryté
+Private draft · {name} · {address}	Súkromný koncept · {name} · {address}
+Private message	Súkromná správa
+Private messages	Súkromné správy
+Private test build	Neverejné testovacie zostavenie
+Private to	Súkromne pre
+Private · Ctrl+Enter	Súkromne · Ctrl+Enter
+Private · Not visible	Súkromne · Nevidno
+Private · Offline	Súkromne · Offline
+Private · Only the two of you can read this	Súkromne · Prečítate si to len vy dvaja
+Privilege key	Kľúč oprávnení
+Privilege key accepted.	Kľúč oprávnení prijatý.
+Privilege keys	Kľúče oprávnení
+# User profile
+Profile	Profil
+Programs you run can read these files.	Programy, ktoré spúšťaš, môžu tieto súbory čítať.
+Public servers	Verejné servery
+Purple	Fialová
+Push to talk	Push to talk
+Push to talk works in other apps. Click to change.	Push to talk funguje aj v iných aplikáciách. Kliknutím ho zmeníš.
+Push to talk works only in Bloody TS. Click for settings.	Push to talk funguje len v Bloody TS. Kliknutím otvoríš nastavenia.
+Push to talk works only while Bloody TS is in front.	Push to talk funguje, len keď je Bloody TS navrchu.
+Put back	Vrátiť späť
+Quality must be between 0 and 10.	Kvalita musí byť medzi 0 a 10.
+Quality {value}	Kvalita {value}
+Quality · 0 to 10	Kvalita · 0 až 10
+Queued	V poradí
+Quiet channel	Stíšiť kanál
+Quiet now · {len}	Práve stíšené · {len}
+Quiet private chat	Stíšiť súkromný čet
+Quiet server	Stíšiť server
+Quiet stops alerts. Voice and unread counts stay on.	Stíšenie zastaví upozornenia. Hlas a počty neprečítaných bežia ďalej.
+Quiet until turned off	Stíšené do vypnutia
+# Mute notifications until a local time
+Quiet until {stamp}	Stíšené do {stamp}
+Quit	Ukončiť
+Quote does not fit in the draft.	Citát sa do konceptu nezmestí.
+# TeamSpeak identity security level and number of attempts
+Raising identity level · {level} of {goal} · Attempts {attempts}	Zvyšuje sa úroveň identity · {level} z {goal} · Pokusy: {attempts}
+React	Reagovať
+React with emoji	Reagovať emoji
+React · :{name}:	Reakcia · :{name}:
+Reaction limit reached. Remove a reaction first.	Limit reakcií dosiahnutý. Najprv nejakú odober.
+Reactions	Reakcie
+Reactions and typing	Reakcie a písanie
+Read mentions	Prečítať zmienky
+Read only. Esc opens Channels.	Len na čítanie. Esc otvorí Kanály.
+Ready for another round?	Dáme ďalšie kolo?
+Reason	Dôvod
+Reason (optional)	Dôvod (nepovinný)
+Reason · {len} / 80 bytes	Dôvod · {len} / 80 bajtov
+Reassign & delete	Previesť a odstrániť
+Reassign {count} to {name} before deleting this identity.	Skôr než túto identitu odstrániš, preveď {count} na {name}.
+Recent	Nedávne
+Recent activity	Nedávna aktivita
+Recent activity · {server}	Nedávna aktivita · {server}
+Recent and suggested	Nedávne a odporúčané
+Recipient ID · {uid}	ID príjemcu · {uid}
+Reconnect	Znova pripojiť
+Reconnect stopped.	Opätovné pripájanie zastavené.
+Reconnect stopped. Drafts kept.	Opätovné pripájanie zastavené. Koncepty zachované.
+Reconnect to continue browsing files.	Súbory môžeš ďalej prezerať po opätovnom pripojení.
+Reconnect to open this inbox.	Túto schránku otvoríš po opätovnom pripojení.
+Reconnect to the original server or copy the draft.	Pripoj sa znova k pôvodnému serveru alebo koncept skopíruj.
+Reconnect to {voice_host}	Znova pripojiť k {voice_host}
+Reconnected	Znova pripojené
+Reconnected · Microphone off	Znova pripojené · Mikrofón vypnutý
+Reconnected. Previous channel unavailable.	Znova pripojené. Predchádzajúci kanál nie je dostupný.
+Reconnecting in {seconds} s	Nové pripojenie o {seconds} s
+Reconnecting · Attempt {number}	Opätovné pripájanie · Pokus {number}
+Record conversation…	Urobiť záznam konverzácie…
+Record · {recording_server}	Spustiť záznam · {recording_server}
+# Settings heading or page name. Use a noun, not an activity in progress.
+Recording (heading)	Nahrávanie
+# Live status on a person who is recording.
+Recording	Nahráva
+Recording controls · {recording_server}	Ovládanie záznamu · {recording_server}
+Recording · Stop	Záznam · Zastaviť
+Recording · {state}	Záznam · {state}
+Recovered draft · {name}	Obnovený koncept · {name}
+Redo	Znova
+Reduce background noise	Obmedziť hluk v pozadí
+Reduce echo	Obmedziť ozvenu
+Reduce motion	Obmedziť animácie
+Refresh	Načítať znova
+Refresh the list to copy this key.	Kľúč skopíruješ po novom načítaní zoznamu.
+Registering with Hyprland…	Registruje sa v Hyprland…
+Rejected	Odmietnuté
+# Time the microphone stays on after key-up
+Release delay	Oneskorenie po pustení
+Release the talk key first.	Najprv pusti kláves na hovorenie.
+Release to return to your usual talk mode.	Po pustení sa vráti zvyčajný režim hovorenia.
+Release to stop	Pusť kláves
+Release {chord_label}	Pusti {chord_label}
+Release {chord_label} to stop	Skončíš pustením {chord_label}
+Reload settings	Znova načítať nastavenia
+Remember on this computer	Zapamätať v tomto počítači
+Remind me	Pripomenúť
+Reminder cleared	Pripomienka zrušená
+Reminder set · Inbox	Pripomienka nastavená · Schránka
+Reminder · {author} · {place}	Pripomienka · {author} · {place}
+Reminders	Pripomienky
+Remove	Odobrať
+Remove #{name}. Channel no longer exists.	Odober #{name}. Kanál už neexistuje.
+Remove #{name}. Channel renamed.	Odober #{name}. Kanál bol premenovaný.
+Remove a contact first. Limit 256.	Najprv nejaký kontakt odober. Limit je 256.
+Remove a shortcut or sound first.	Najprv odober nejakú skratku alebo zvuk.
+Remove an older handled copy first.	Najprv odober staršiu vybavenú kópiu.
+Remove finished transfers first.	Najprv odober dokončené prenosy.
+Remove friend	Odobrať z priateľov
+Remove from folder	Odobrať z priečinka
+Remove from list	Odobrať zo zoznamu
+Remove from saved	Odobrať z uložených
+Remove guest password?	Odobrať heslo pre hostí?
+Remove my priority	Odobrať moju prioritu
+Remove password	Odobrať heslo
+Remove permission	Odobrať oprávnenie
+Remove picture	Odobrať obrázok
+Remove quote	Odobrať citát
+Remove server?	Odobrať server?
+Remove server…	Odobrať server…
+Remove these people from this server?	Vyhodiť týchto ľudí z tohto servera?
+Remove this key for {name}?	Odobrať tento kľúč pre {name}?
+Remove {actor}’s complaint about {title}?	Odobrať sťažnosť na {title}? (autor: {actor})
+Remove {label}	Odobrať {label}
+Remove {name} from {name2}.	{name} zmizne z kanála {name2}.
+Remove {name} from {title}?	Odobrať {name} z {title}?
+Rename	Premenovať
+Rename group	Premenovať skupinu
+Rename identity	Premenovať identitu
+Rename server	Premenovať server
+Rename sound · Enter to save	Premenovať zvuk · Enter uloží
+Rename {name}	Premenovať {name}
+Renamed	Premenované
+Repair the contacts file before editing contacts.	Skôr než začneš upravovať kontakty, oprav ich súbor.
+Replace	Nahradiť
+Replace the existing local file?	Nahradiť existujúci miestny súbor?
+Reply	Odpovedať
+Replying to {colon}	Odpoveď pre {colon}
+Report {name}	Nahlásiť {name}
+Request	Žiadosť
+Request limit reached.	Limit žiadostí dosiahnutý.
+Request rejected.	Žiadosť odmietnutá.
+Request sent.	Žiadosť odoslaná.
+Requested	Žiadosť odoslaná
+Required	Povinné
+Resend is off.	Opätovné odosielanie je vypnuté.
+Resend original	Znova odoslať originál
+Resending may create a duplicate.	Novým odoslaním môže vzniknúť duplicitná správa.
+Reserved key. Press another key or Esc.	Vyhradený kláves. Stlač iný alebo Esc.
+Reset	Resetovať
+Resolve delivery before editing.	Pred úpravou zisti, či správa dorazila.
+Resolve this chat’s previous message first.	Najprv vybav predchádzajúcu správu v tomto čete.
+Restore	Obnoviť
+Restore and close	Obnoviť a zavrieť
+Restore backup	Obnoviť zálohu
+Restore defaults	Obnoviť predvolené
+Restore private keys	Obnoviť súkromné kľúče
+Restore the identities file before editing identities.	Skôr než začneš upravovať identity, obnov ich súbor.
+Restored	Obnovené
+Restored the key for {name}.	Kľúč pre {name} obnovený.
+Restoring replaces settings and closes Bloody TS. Only open a file you trust.	Obnovenie prepíše nastavenia a zavrie Bloody TS. Otváraj len súbor, ktorému dôveruješ.
+Results	Výsledky
+Resume	Pokračovať
+Resume offline sample	Pokračovať v offline ukážke
+Resume sample	Pokračovať v ukážke
+Resume the sample and clear its drafts before connecting.	Pred pripojením sa vráť do ukážky a vymaž jej koncepty.
+Retry	Opakovať
+Retry audio	Skúsiť zvuk znova
+Retry picture	Skúsiť obrázok znova
+Retry · Space	Opakovať · Medzerník
+Return from away	Ukončiť stav Preč
+Returning to channel…	Návrat do kanála…
+Review	Kontrola
+Review invitation	Skontrolovať pozvánku
+Review messages to free space.	Prejdi správy a uvoľni miesto.
+Review resend	Skontrolovať nové odoslanie
+Review unsent messages	Skontrolovať neodoslané správy
+Review · {delivery_title}	Kontrola · {delivery_title}
+Right	Vpravo
+Roster unavailable	Zoznam ľudí nie je dostupný
+Same as system	Podľa systému
+# Keep changes
+Save	Uložiť
+Save a bookmark in Bloody TS to connect here.	Ulož si v Bloody TS záložku a pripojíš sa odtiaľto.
+Save as	Uložiť ako
+Save bookmark	Uložiť záložku
+Save keywords	Uložiť kľúčové slová
+Save message	Uložiť správu
+Save permission	Uložiť oprávnenie
+Save recording	Uložiť záznam
+Save to	Uložiť do
+Saved	Uložené
+Saved messages	Uložené správy
+Saved messages do not expire.	Platnosť uložených správ sa nekončí.
+Saved to {path}	Uložené do {path}
+Saved until you remove them	Uložené, kým ich neodoberieš
+Saved · {amount}	Uložené · {amount}
+Saved · {label}	Uložené · {label}
+Scroll  ·  Line {start1} of {len}	Posun  ·  Riadok {start1} z {len}
+Scroll · {start1} of {len}	Posun · {start1} z {len}
+Search	Hľadať
+Search channels, people, messages and servers	Hľadať kanály, ľudí, správy a servery
+Search limit is 64 characters.	Hľadaný text môže mať najviac 64 znakov.
+Search people and channels	Hľadať ľudí a kanály
+Search permissions	Hľadať oprávnenia
+Search · {chord_label}	Hľadať · {chord_label}
+Searching	Hľadá sa
+Searching messages	Prehľadávajú sa správy
+See the licences folder beside the app.	Pozri si priečinok s licenciami vedľa aplikácie.
+Select	Vybrať
+Select all	Vybrať všetko
+Select another person.	Vyber iného človeka.
+Selected channels	Vybrané kanály
+Selected · {name}	Vybrané · {name}
+Selecting a channel here only changes its alerts.	Výber kanála tu mení len jeho upozornenia.
+Selection changed. Choose the target again.	Výber sa zmenil. Vyber príjemcu znova.
+Selection changed. Open the menu again.	Výber sa zmenil. Otvor ponuku znova.
+Selection no longer available.	Výber už nie je dostupný.
+Semi-perm.	Polotrvalý
+Semi-permanent	Polotrvalý
+Semi-permanent · Until server restart	Polotrvalý · Do reštartu servera
+Send	Odoslať
+Send a complaint to the server administrators.	Odoslať sťažnosť správcom servera.
+Send a private message below.	Nižšie pošli súkromnú správu.
+Send complaint	Odoslať sťažnosť
+Send file	Odoslať súbor
+Send file to {channel_title}	Odoslať súbor do {channel_title}
+Send file to {title} · {path}	Odoslať súbor do {title} · {path}
+Send files · Enter	Odoslať súbory · Enter
+Send message	Odoslať správu
+Send or cancel files before adding more.	Skôr než pridáš ďalšie súbory, odošli alebo zruš tieto.
+Send text only	Odoslať len text
+Sending as {name} · {voice_host}	Odosielaš ako {name} · {voice_host}
+Sending {name}	Odosiela sa {name}
+Sent messages cannot be recalled.	Odoslané správy sa nedajú vziať späť.
+Sent {file}.	Odoslané: {file}.
+Separate tracks	Oddelené stopy
+Separate with commas · Enter saves · Esc cancels	Oddeľuj čiarkami · Enter uloží · Esc zruší
+September	septembra
+Server	Server
+Server  Draft	Server  Koncept
+Server  {count_label}	Server  {count_label}
+Server accepted	Server prijal
+Server address	Adresa servera
+Server address not found	Adresa servera sa nenašla
+Server address or invite link	Adresa servera alebo odkaz pozvánky
+Server alerts	Upozornenia servera
+Server changed. Open the bookmark again.	Server sa zmenil. Otvor záložku znova.
+Server chat	Čet servera
+Server default	Predvolené servera
+Server details	Podrobnosti servera
+Server folder	Priečinok serverov
+Server group	Skupina servera
+Server group added.	Skupina servera pridaná.
+Server group changed.	Skupina servera zmenená.
+Server group removed.	Skupina servera odobraná.
+Server groups	Skupiny servera
+Server invitation	Pozvánka na server
+Server kick accepted.	Vyhodené zo servera.
+Server list full. Remove a server first.	Zoznam serverov je plný. Najprv nejaký odober.
+Server name	Názov servera
+Server not found. Check the address and spelling.	Server sa nenašiel. Skontroluj adresu a preklepy.
+Server options	Možnosti servera
+Server password	Heslo servera
+Server removed · Ctrl+Z to undo	Server odobraný · Ctrl+Z vráti späť
+Server settings	Nastavenia servera
+Server settings saved.	Nastavenia servera uložené.
+Server stopped	Server zastavený
+Server volume	Hlasitosť servera
+Server volume · Double-click to reset	Hlasitosť servera · Dvojklikom resetuješ
+Server welcome	Uvítanie servera
+Server · {server}	Server · {server}
+Servers	Servery
+Servers {number}	Servery {number}
+Session	Relácia
+Session limit reached.	Limit relácií dosiahnutý.
+Session timed out	Relácia vypršala
+# Apply the value
+Set	Nastaviť
+Set away	Nastaviť stav Preč
+Set away message	Nastaviť správu pre stav Preč
+Set key	Nastaviť kláves
+Set only	Len nastavené
+Set talk power above 0 to moderate.	Na moderovanie nastav Talk Power nad 0.
+Settings	Nastavenia
+Settings could not be saved	Nastavenia sa nepodarilo uložiť
+Settings folder unavailable.	Priečinok nastavení nie je dostupný.
+Shift+Up/Down	Shift+hore/dole
+Shift+↑ ↓	Shift+↑ ↓
+Shortcut already in use.	Skratka sa už používa.
+Shortcut changed · Left your config alone	Skratka sa zmenila · Tvoja konfigurácia zostala bez zmeny
+Shortcut was edited · Check Hyprland settings	Skratka bola upravená · Skontroluj nastavenia Hyprland
+Shortcuts	Skratky
+Shorten the message to 1024 bytes.	Skráť správu na 1024 bajtov.
+Shorten the reason to 80 bytes.	Skráť dôvod na 80 bajtov.
+Shorten the topic or description.	Skráť tému alebo opis.
+Show details	Zobraziť podrobnosti
+Show host message	Zobraziť správu hostiteľa
+Show less	Zobraziť menej
+Show more	Zobraziť viac
+Show on click only	Zobrazovať len po kliknutí
+Show once	Zobraziť raz
+Show picture	Zobraziť obrázok
+Show preview	Zobraziť náhľad
+Show private details?	Zobraziť súkromné údaje?
+Show server banner	Zobrazovať banner servera
+Show typing notices	Ukazovať, kto píše
+Side buttons are available for Push to talk.	Bočné tlačidlá sa dajú použiť na Push to talk.
+Signs	Symboly
+# Permission flag
+Skip	Preskočiť
+Skip interface animations.	Preskakovať animácie rozhrania.
+Skip · Negate	Preskočiť · Negovať
+Small voice window	Malé hlasové okno
+Small voice window off	Malé hlasové okno vypnuté
+Small voice window on when you switch apps	Malé hlasové okno pri prepnutí do inej aplikácie
+Snooze 1 hour	Odložiť o 1 hodinu
+Snooze 10 min	Odložiť o 10 min
+Snooze or mark done	Odlož alebo označ ako hotové
+So your last word is not cut off.	Aby sa neodseklo posledné slovo.
+Soft	Jemný
+Soften fans, keyboards and street noise.	Tlmí ventilátory, klávesnicu a hluk z ulice.
+Softer	Tichšie
+Some data couldn’t be read	Niektoré údaje sa nepodarilo prečítať
+Some emoji are missing. Install Noto Color Emoji and reopen the app.	Niektoré emoji chýbajú. Nainštaluj Noto Color Emoji a spusti aplikáciu znova.
+Some may already have arrived.	Niektoré už mohli doraziť.
+Some TeamSpeak 3 data couldn’t be read. Close TeamSpeak 3 and try again. Locked or unsupported items stay behind.	Niektoré údaje TeamSpeak 3 sa nepodarilo prečítať. Zavri TeamSpeak 3 a skús to znova. Zamknuté alebo nepodporované položky sa neprenesú.
+# Playback
+Sound	Zvuk
+Sound is off · {chord_label} to enable	Zvuk je vypnutý · {chord_label} zapne
+Sound louder	Zvuk hlasnejšie
+Sound name	Názov zvuku
+Sound off	Zvuk vypnutý
+Sound options	Možnosti zvuku
+Sound removed · Ctrl+Z to undo	Zvuk odobraný · Ctrl+Z vráti späť
+Sound restored.	Zvuk obnovený.
+Sound set	Sada zvukov
+sound set cues background noise comfort volume	sada zvukov signály hluk v pozadí komfortná hlasitosť
+Sound softer	Zvuk tichšie
+Sound unavailable · Using the built-in cue	Zvuk nie je dostupný · Použitý vstavaný
+Sound · {level}%	Zvuk · {level} %
+# Audio clips
+Soundboard	Soundboard
+Soundboard settings	Nastavenia soundboardu
+Soundboard · Open {listener_title} to play	Soundboard · Na prehrávanie otvor {listener_title}
+Sounds	Zvuky
+Sounds · {count} · Choose a sound to preview it.	Zvuky · {count} · Vyber zvuk a vypočuj si ukážku.
+Space to retry · Enter to change key	Medzerník: znova · Enter: zmeniť kláves
+Space to use this channel · Enter to change key	Medzerník: použiť tento kanál · Enter: zmeniť kláves
+Speak above this level to open the mic.	Mikrofón sa otvorí, keď hovoríš nad touto úrovňou.
+Speak to check your level.	Niečo povedz a skontroluj úroveň.
+Speak to check your level. Only you see this meter.	Niečo povedz a skontroluj úroveň. Tento ukazovateľ vidíš len ty.
+Speakers	Reproduktory
+Speaking	Hovoria
+Start Bloody TS	Spustiť Bloody TS
+Start channel	Začiatočný kanál
+Start in	Začať v
+Start recording	Spustiť záznam
+Starting recording…	Spúšťa sa záznam…
+Stop	Zastaviť
+Stop channel playback before previewing.	Pred ukážkou zastav prehrávanie do kanála.
+Stop listening to {name}	Prestať počúvať {name}
+Stop preview	Zastaviť ukážku
+Stop reconnecting	Zastaviť opätovné pripájanie
+Stop recording	Zastaviť záznam
+Stop test	Ukončiť test
+Stopping recording…	Zastavuje sa záznam…
+Subchannels	Podkanály
+Subject	Predmet
+Switch talk mode	Prepnúť režim hovorenia
+Switch voice	Prepnúť hlas
+Switch voice from {source}?	Prepnúť hlas z {source}?
+System	Systém
+Tab   Message	Tab   Správa
+Tab changes the filter	Tab mení filter
+# Voice action
+Talk	Hovoriť
+Talk here · {name}	Hovoriť tu · {name}
+Talk here · {server_title_for}	Hovoriť tu · {server_title_for}
+Talk power	Talk Power
+Talk power must be between 0 and 75.	Talk Power musí byť medzi 0 a 75.
+Talk power · 0 to 75	Talk Power · 0 až 75
+Talk with friends on any TeamSpeak 3 server.	Rozprávaj sa s priateľmi na ľubovoľnom serveri TeamSpeak 3.
+# Settings heading or page name. Use a noun, not an activity in progress.
+Talking (heading)	Hovorenie
+# Active speaker status in the dock, Find and the desktop bar.
+Talking	Hovorí
+Talking in {channel}	Hovorí v {channel}
+Talking with you	Hovorí s tebou
+Target unavailable or busy.	Cieľ nie je dostupný alebo je zaneprázdnený.
+Teal	Modrozelená
+TeamSpeak can’t send pictures in private chats. Send one in a channel.	TeamSpeak nevie posielať obrázky v súkromných četoch. Pošli ho v kanáli.
+TeamSpeak connections are unavailable in this build.	V tomto zostavení nie sú pripojenia k TeamSpeak dostupné.
+TeamSpeak error {code}	Chyba TeamSpeak {code}
+TeamSpeak identity	Identita TeamSpeak
+TeamSpeak identity file	Súbor identity TeamSpeak
+TeamSpeak is unavailable. Local tests only. Voice is off.	TeamSpeak nie je dostupný. Len miestne testy. Hlas je vypnutý.
+TeamSpeak only shows messages sent while you’re here.	TeamSpeak ukazuje len správy odoslané, kým si tu.
+TeamSpeak sends no earlier messages.	TeamSpeak skoršie správy neposiela.
+TeamSpeak test servers	Testovacie servery TeamSpeak
+TeamSpeak unavailable.	TeamSpeak nie je dostupný.
+TeamSpeak’s short name service is not answering. Try again in a few minutes, or use the full server address.	Služba krátkych názvov TeamSpeak neodpovedá. Skús to o pár minút alebo použi úplnú adresu servera.
+Tell them why	Napíš im prečo
+Temporary	Dočasný
+Temporary · Disappears when empty	Dočasný · Zmizne, keď je prázdny
+Test	Otestovať
+Test relay	Testovacie relé
+Test relay   ·   Local messages only	Testovacie relé   ·   Len miestne správy
+Test relay   ·   Only clients on this computer receive messages.	Testovacie relé   ·   Správy dostávajú len klienti v tomto počítači.
+Test relay   ·   Voice off	Testovacie relé   ·   Hlas vypnutý
+Test relay  {address}	Testovacie relé  {address}
+Test sound	Otestovať zvuk
+Test your audio locally.	Otestuj si zvuk miestne.
+Testing locally	Miestny test
+Testing locally · Mic off on server	Miestny test · Mikrofón na serveri vypnutý
+Text and copies here will be lost.	Text a kópie odtiaľto sa stratia.
+Text kept here will be lost.	Text uložený tu sa stratí.
+Text on other servers will be lost.	Text na iných serveroch sa stratí.
+Text size	Veľkosť textu
+That address is too long.	Táto adresa je príliš dlhá.
+That file does not exist.	Tento súbor neexistuje.
+That nickname is in use. Choose another nickname.	Táto prezývka je obsadená. Vyber inú.
+The channel list changed. Open the menu again.	Zoznam kanálov sa zmenil. Otvor ponuku znova.
+The connection changed. Cancel and try again.	Pripojenie sa zmenilo. Zruš to a skús to znova.
+The connection changed. Reopen this page from the server.	Pripojenie sa zmenilo. Otvor túto stránku znova zo servera.
+The destination or draft changed. Emoji not inserted.	Príjemca alebo koncept sa zmenil. Emoji nebolo vložené.
+The file changed. Download it again.	Súbor sa zmenil. Stiahni ho znova.
+The file size changed. Download it again.	Veľkosť súboru sa zmenila. Stiahni ho znova.
+The file transfer stopped unexpectedly.	Prenos súboru sa nečakane zastavil.
+The invitation will stop working.	Pozvánka prestane fungovať.
+The newer draft stays unchanged.	Novší koncept zostane bez zmeny.
+The server cannot find that path.	Server túto cestu nenašiel.
+The server controls who can read and send files.	O tom, kto môže čítať a posielať súbory, rozhoduje server.
+The server did not answer. Check the address and port, then try again.	Server neodpovedal. Skontroluj adresu a port a skús to znova.
+The server does not allow this file operation.	Server túto operáciu so súborom nepovoľuje.
+The server has not confirmed the upload. Refresh to check.	Server nahratie nepotvrdil. Načítaj zoznam znova a skontroluj to.
+The server is full. Try again when someone leaves.	Server je plný. Skús to znova, keď niekto odíde.
+The server refused that nickname. Choose another nickname.	Server túto prezývku odmietol. Vyber inú.
+The server refused the connection. Ask its administrator about the error below.	Server odmietol pripojenie. Opýtaj sa jeho správcu na chybu nižšie.
+The server refused this request.	Server túto žiadosť odmietol.
+The server refused your picture change. {reason}	Server zmenu obrázka odmietol. {reason}
+The server rejected this identity	Server túto identitu odmietol
+The server returned an invalid name.	Server vrátil neplatný názov.
+Theme	Motív
+There are no changes to save.	Nie je čo uložiť.
+Things	Predmety
+This affects every server. You cannot undo it.	Týka sa to všetkých serverov. Nedá sa to vrátiť.
+This can change your own access. Make sure another administrator can restore it.	Môže to zmeniť aj tvoj prístup. Uisti sa, že ho iný správca vie obnoviť.
+This can turn message history on or off and change how long messages are kept.	Môže to zapnúť alebo vypnúť históriu správ a zmeniť čas ich uchovávania.
+This can’t be undone.	Toto sa nedá vrátiť.
+This changes their permissions on the server.	Zmení to oprávnenia tohto človeka na serveri.
+This changes who can connect. Check the password before saving.	Zmení to, kto sa môže pripojiť. Pred uložením skontroluj heslo.
+This changes your permissions on the server.	Zmení to tvoje oprávnenia na serveri.
+This channel	Tento kanál
+This channel changed. Cancel and select it again.	Tento kanál sa zmenil. Zruš to a vyber ho znova.
+This channel doesn’t allow uploads.	Tento kanál nahrávanie nepovoľuje.
+This channel is full.	Tento kanál je plný.
+This channel may not allow uploads.	Tento kanál možno nahrávanie nepovoľuje.
+This chat	Tento čet
+this chat	tento čet
+This connection only    Tab  Filter	Len toto pripojenie    Tab  Filter
+This destination is offline.	Tento príjemca je offline.
+This evening · 18:00	Dnes večer · 18:00
+This forgets the bookmark, visit history and saved identity for this address.	Zabudne sa záložka, história návštev aj uložená identita pre túto adresu.
+This identity is already in your list.	Táto identita už v zozname je.
+This is {channel_title}	Toto je {channel_title}
+this list	tento zoznam
+This may already have arrived.	Mohlo to už doraziť.
+This mode disconnects people after showing the host message.	V tomto režime sa ľudia po zobrazení správy hostiteľa odpoja.
+This name is in use.	Tento názov sa už používa.
+This only clears the warning here.	Varovanie zmizne len tu.
+This permanently deletes the private key. Without a backup you will lose access to your server groups, permissions and local conversations.	Súkromný kľúč sa natrvalo odstráni. Bez zálohy stratíš prístup k svojim skupinám servera, oprávneniam a miestnym konverzáciám.
+This person is no longer available on that server.	Tento človek už na tom serveri nie je dostupný.
+This person moved.	Tento človek prešiel inam.
+This server	Tento server
+this server	tento server
+This server sent something Bloody TS does not understand yet, so the connection was closed.	Tento server poslal niečo, čomu Bloody TS zatiaľ nerozumie, preto sa spojenie ukončilo.
+This server’s identity has changed. It may have been reinstalled, or someone may be intercepting the connection.	Identita tohto servera sa zmenila. Možno ho niekto preinštaloval alebo niekto odpočúva spojenie.
+This session   Tab  Filter   Enter  Person   Ctrl+Enter  Channel	Táto relácia   Tab  Filter   Enter  Človek   Ctrl+Enter  Kanál
+This session and up to {days} days back	Táto relácia a najviac {days} dní dozadu
+This session only	Len táto relácia
+This site will see your IP address.	Tento web uvidí tvoju IP adresu.
+This text will be deleted.	Tento text sa odstráni.
+Time unknown	Neznámy čas
+To	Komu
+To keep your server permissions on another computer, include your private keys and protect the backup with a password.	Ak chceš mať oprávnenia na serveroch aj v inom počítači, zahrň súkromné kľúče a zálohu chráň heslom.
+To {name}	Komu: {name}
+Today	Dnes
+Today {stamp}	Dnes {stamp}
+Tomorrow	Zajtra
+Tomorrow · 09:00	Zajtra · 09:00
+Too many messages	Príliš veľa správ
+Top matches	Najlepšie výsledky
+Topic	Téma
+tracks wav	stopy wav
+Traffic in	Prichádzajúce dáta
+Traffic out	Odchádzajúce dáta
+Transfers	Prenosy
+Transfers · {len}	Prenosy · {len}
+Trust new identity and connect	Dôverovať novej identite a pripojiť
+Try again	Skúsiť znova
+Try another name or a shorter search.	Skús iný názov alebo kratšie hľadanie.
+Try another name or filter.	Skús iný názov alebo filter.
+Try another word or fewer filters.	Skús iné slovo alebo menej filtrov.
+Try searching after a few messages.	Skús hľadať, keď tu bude pár správ.
+ts.example.com or ts3server://…	ts.example.com alebo ts3server://…
+TS3 default	Predvolené TS3
+Turn off	Vypnúť
+Turn off Channel Commander	Vypnúť Channel Commander
+Turn off history and delete it?	Vypnúť históriu a odstrániť ju?
+Turn off in other apps · Space	Vypnúť v iných aplikáciách · Medzerník
+Turn off voice activation first.	Najprv vypni aktiváciu hlasom.
+Turn on	Zapnúť
+Turn on ({chord_label})	Zapnúť ({chord_label})
+Turn on sound first.	Najprv zapni zvuk.
+Turn on sound to listen.	Na počúvanie zapni zvuk.
+Turn on sound to preview.	Na ukážku zapni zvuk.
+Turn on the mic to play to the channel.	Na prehrávanie do kanála zapni mikrofón.
+Turn sound on to hear yourself.	Zapni zvuk a budeš sa počuť.
+Turn your mic on to play to the channel. Previews work without it.	Na prehrávanie do kanála zapni mikrofón. Ukážky fungujú aj bez neho.
+Turn your sound on to use the soundboard.	Na používanie soundboardu zapni zvuk.
+Type a message first.	Najprv napíš správu.
+Type a name and press Enter.	Napíš názov a stlač Enter.
+Type a new password	Napíš nové heslo
+Type a reply first.	Najprv napíš odpoveď.
+Type or click the field.	Píš alebo klikni do poľa.
+Type or paste a WAV path	Napíš alebo prilep cestu k WAV
+Typing is held. Press Esc to continue.	Písanie je pozdržané. Pokračuj klávesom Esc.
+Unassigned	Nepriradené
+Unassigned input	Nepriradený text
+Unassigned keys work only in Bloody TS.	Nepriradené klávesy fungujú len v Bloody TS.
+Unavailable	Nedostupné
+Unavailable · in-app alerts only	Nedostupné · len upozornenia v aplikácii
+Unbind	Zrušiť priradenie
+Unblock	Odblokovať
+Unblock this person before sending a message.	Pred odoslaním správy tohto človeka odblokuj.
+Uncommitted input	Nepotvrdený text
+Unconfirmed. Copy lost on close.	Nepotvrdené. Kópia sa po zatvorení stratí.
+Undo	Späť
+Undo old key · {binding}	Zrušiť starý kláves · {binding}
+Unexpected file response.	Nečakaná odpoveď k súboru.
+Unfollow	Prestať sledovať
+Unfollowed channels hide names and counts.	Nesledované kanály skrývajú mená a počty.
+Ungroup servers	Zrušiť priečinok serverov
+Unknown	Neznáme
+Unknown date · Type YYYY-MM-DD or {yesterday}	Neznámy dátum · Napíš YYYY-MM-DD alebo {yesterday}
+Unknown person	Neznámy človek
+Unknown sender	Neznámy odosielateľ
+Unknown server	Neznámy server
+Unlimited	Bez limitu
+Unlock	Odomknúť
+Unmute voice for me	Zrušiť stlmenie hlasu u mňa
+Unmute {server_title_for}	Zrušiť stlmenie: {server_title_for}
+Unofficial   ·   Voice off	Neoficiálne   ·   Hlas vypnutý
+Unofficial client for TeamSpeak servers	Neoficiálny klient pre servery TeamSpeak
+Unofficial Linux client for TeamSpeak 3. No affiliation with TeamSpeak.	Neoficiálny linuxový klient pre TeamSpeak 3. Bez väzby na spoločnosť TeamSpeak.
+Unread	Neprečítané
+Unsent	Neodoslané
+Unsent draft	Neodoslaný koncept
+Unsent text and copies will be lost.	Neodoslaný text a kópie sa stratia.
+Unsent text will be lost.	Neodoslaný text sa stratí.
+Unsent text, including offline mail, will be lost.	Neodoslaný text vrátane offline správ sa stratí.
+Unset	Nenastavené
+Unstable	Nestabilné
+Unsupported operation	Nepodporovaná operácia
+Until I turn it off	Kým to nevypnem
+Until removed	Do odobratia
+Until tomorrow	Do zajtra
+Until turned off	Do vypnutia
+Until {stamp}	Do {stamp}
+Up Down	Hore Dole
+Updating your picture	Aktualizuje sa obrázok
+Upload first, then send	Najprv nahraj, potom odošli
+Upload first, then send · Enter	Najprv nahraj, potom odošli · Enter
+Upload in progress	Prebieha nahrávanie
+Upload unconfirmed.	Nahratie nepotvrdené.
+Use a function key or a free Ctrl or Alt shortcut.	Použi funkčný kláves alebo voľnú skratku s Ctrl či Alt.
+Use a nickname of 3 to 30 characters.	Použi prezývku s 3 až 30 znakmi.
+Use a shorter server name.	Použi kratší názov servera.
+Use a shorter value without extra lines.	Použi kratšiu hodnotu bez ďalších riadkov.
+Use a single file or folder name.	Použi jeden názov súboru alebo priečinka.
+Use a single line up to 128 bytes.	Použi jeden riadok do 128 bajtov.
+Use a single line.	Použi jeden riadok.
+Use a whole number or leave the limit empty.	Zadaj celé číslo alebo nechaj limit prázdny.
+Use backup’s history settings	Použiť nastavenia histórie zo zálohy
+Use bloody-ts control status, watch, show, hide, mic, sound, volume, ptt, away, dnd, join, connect, disconnect or quit.	Použi bloody-ts control a k tomu status, watch, show, hide, mic, sound, volume, ptt, away, dnd, join, connect, disconnect alebo quit.
+Use bloody-ts omarchy install or remove.	Použi bloody-ts omarchy install alebo remove.
+Use current	Použiť súčasný
+Use HH:MM or a future YYYY-MM-DD HH:MM.	Použi HH:MM alebo budúci YYYY-MM-DD HH:MM.
+Use in games and other apps	Použiť v hrách a iných aplikáciách
+Use in offline message	Použiť v offline správe
+Use in other apps	Použiť v iných aplikáciách
+Use in other apps · Space	Použiť v iných aplikáciách · Medzerník
+Use key	Použiť kľúč
+Use one line up to {count} characters.	Použi jeden riadok, max. počet znakov: {count}.
+Use picture	Použiť obrázok
+Use privilege key	Použiť kľúč oprávnení
+Use server setting	Použiť nastavenie servera
+Use {key} in games and other apps too?	Použiť {key} aj v hrách a iných aplikáciách?
+Use {key} in other apps?	Použiť {key} v iných aplikáciách?
+Used by a whisper list or sound.	Používa to zoznam šepkania alebo zvuk.
+Used by sound · {name}	Používa to zvuk · {name}
+Used by the desktop talk shortcut.	Používa to skratka plochy na hovorenie.
+Used by whisper · {name}	Používa to šepot · {name}
+# A shortcut is already in use
+Used by {name}.	Už slúži na: {name}.
+Used often	Často používané
+Valid for	Platnosť
+Value	Hodnota
+version licences	verzia licencie
+View chat	Zobraziť čet
+View poke	Zobraziť štuchnutie
+View reminders	Zobraziť pripomienky
+Viewing {name}	Prezeráš si {name}
+# Settings page for microphone and playback
+Voice	Hlas
+Voice activation	Aktivácia hlasom
+Voice activation stays on in other windows.	Aktivácia hlasom beží aj v iných oknách.
+Voice in {name}	Hlas na {name}
+Voice in {owner}	Hlas na {owner}
+Voice loss · in	Strata hlasu · príjem
+Voice lost	Hlas vypadol
+Voice off	Hlas vypnutý
+Voice profile	Hlasový profil
+Voice settings	Nastavenia hlasu
+Volume	Hlasitosť
+Volume for you	Hlasitosť u teba
+Wait	Počkaj
+Wait a moment before reacting again.	Pred ďalšou reakciou chvíľu počkaj.
+Wait before speaking…	Počkaj, kým začneš hovoriť…
+Wait for confirmation.	Počkaj na potvrdenie.
+Wait for the current transfer.	Počkaj na súčasný prenos.
+Wait for the previous request, then refresh.	Počkaj na predchádzajúcu žiadosť a potom zoznam načítaj znova.
+Wait for the previous selection to finish.	Počkaj, kým sa dokončí predchádzajúci výber.
+Wait for the server and try again.	Počkaj na server a skús to znova.
+Wait for the server.	Počkaj na server.
+Waiting for desktop approval…	Čaká sa na povolenie plochy…
+Waiting for the server…	Čaká sa na server…
+Waiting for your last session to end…	Čaká sa na koniec poslednej relácie…
+# Previous nickname
+Was {name}	Predtým: {name}
+Welcome message	Uvítacia správa
+Welcome to Bloody TS	Vitaj v Bloody TS
+What happened?	Čo sa stalo?
+When voice moves here, switch devices, levels, talk mode, shortcuts and sounds.	Keď sa hlas presunie sem, prepni zariadenia, úrovne, režim hovorenia, skratky a zvuky.
+When you switch away · {chord_label}	Pri prepnutí inam · {chord_label}
+# Settings heading or page name. Use a noun, not an activity in progress.
+Whisper (heading)	Šepot
+# Badge when a person is whispering to you.
+Whisper	Šepká
+Whisper from {recipient_name}	Šepot od: {recipient_name}
+Whisper keys · known servers only	Klávesy na šepkanie · len známe servery
+Whisper · {sending}	Šepot · {sending}
+Whispering	Šepkanie
+Whispering to {name}	Šepkáš: {name}
+Whispering to {name} · {detail}	Šepkáš: {name} · {detail}
+Who may whisper to you	Kto ti smie šepkať
+Whole number	Celé číslo
+# Shortcut group for app windows.
+Windows	Okná
+Without keys, your server permissions won’t move.	Bez kľúčov sa tvoje oprávnenia na serveroch neprenesú.
+Word	Slovo
+Working	Prebieha
+Working on {name}	Prebieha: {name}
+Working · {done} of {total}	Prebieha · {done} z {total}
+Write a local draft	Napísať miestny koncept
+Write a message	Napíš správu
+Yes	Áno
+Yesterday	Včera
+# Label next to your name
+You	Ty
+You are already connected to this server with this identity.	S touto identitou už pripojenie k tomuto serveru máš.
+You are away.	Máš stav Preč.
+You are back.	Stav Preč je zrušený.
+You are banned from this server. Contact its administrator.	Na tomto serveri máš ban. Obráť sa na jeho správcu.
+You are in	Si v
+You are in {room} on {host}.	Si v {room} na {host}.
+You are muted.	Tvoj hlas je stlmený.
+You can review and remember each password at sign-in.	Každé heslo môžeš pri prihlásení skontrolovať a uložiť.
+You can write again in this chat.	V tomto čete môžeš znova písať.
+You don’t have permission to do this.	Na toto nemáš oprávnenie.
+You don’t have permission to make this change.	Na túto zmenu nemáš oprávnenie.
+You don’t have permission to read offline messages.	Nemáš oprávnenie čítať offline správy.
+You don’t have permission to send offline messages.	Nemáš oprávnenie posielať offline správy.
+You don’t have permission to view this list.	Nemáš oprávnenie zobraziť tento zoznam.
+You have reminders waiting.	Čakajú na teba pripomienky.
+You listen here	Počúvaš tu
+You may need another administrator to restore your access.	Prístup ti možno bude musieť vrátiť iný správca.
+You talk in	Hovoríš v
+You talk in {room}	Hovoríš v {room}
+You talk in {room} on {host}.	Hovoríš v {room} na {host}.
+You were moved	Niekto ťa presunul
+You whisper to	Šepkáš
+Your account cannot change settings on this server.	Tvoj účet nemôže meniť nastavenia na tomto serveri.
+your channel	tvoj kanál
+Your contacts	Tvoje kontakty
+Your data	Tvoje údaje
+Your desktop reduces motion.	Tvoja plocha obmedzuje animácie.
+Your effective permissions here and where they come from.	Tvoje skutočné oprávnenia tu a odkiaľ pochádzajú.
+Your identity level is too low. Retry to raise it or ask the server administrator for help.	Úroveň tvojej identity je príliš nízka. Skús to znova, aby sa zvýšila, alebo požiadaj o pomoc správcu servera.
+Your local draft is kept until you close the app. Nothing is sent. Back or Esc returns here.	Miestny koncept zostane do zatvorenia aplikácie. Nič sa neodošle. Späť alebo Esc ťa vráti sem.
+Your microphone is off.	Tvoj mikrofón je vypnutý.
+Your microphone works	Tvoj mikrofón funguje
+Your name for them	Tvoje meno pre tohto človeka
+Your previous keys stay in the profile folder.	Predchádzajúce kľúče zostávajú v priečinku profilu.
+Your saved messages will stay on this computer.	Uložené správy zostanú v tomto počítači.
+Your servers	Tvoje servery
+Your whisper lists	Tvoje zoznamy šepkania
+You’re all caught up	Všetko máš prečítané
+You’re here with {count} other people. Say hello. @one	Je tu s tebou {count} ďalší človek. Pozdrav.
+You’re here with {count} other people. Say hello. @few	Sú tu s tebou {count} ďalší ľudia. Pozdrav.
+You’re here with {count} other people. Say hello. @other	Je tu s tebou {count} ďalších ľudí. Pozdrav.
+You’re here with {first} and {second}. Say hello.	Sú tu s tebou {first} a {second}. Pozdrav.
+You’re here with {name}. Say hello.	Je tu s tebou {name}. Pozdrav.
+You’re in this channel.	Si v tomto kanáli.
+You’re the first one here. Invite a friend.	Zatiaľ si tu len ty. Pozvi niekoho.
+Zoom	Priblíženie
+{caption} · {config} · {hint} · Ctrl+C to copy	{caption} · {config} · {hint} · Ctrl+C skopíruje
+{channel_title} visible again · {stamp}	{channel_title} je znova vidno · {stamp}
+{codec}, quality {value}	{codec}, kvalita {value}
+{count_label} new   Ctrl+J	Nové: {count_label}   Ctrl+J
+{count} bookmarks @one	{count} záložka
+{count} bookmarks @few	{count} záložky
+{count} bookmarks @other	{count} záložiek
+{count} days @one	{count} deň
+{count} days @few	{count} dni
+{count} days @other	{count} dní
+{count} drafts @one	{count} koncept
+{count} drafts @few	{count} koncepty
+{count} drafts @other	{count} konceptov
+{count} found	Nájdené: {count}
+{count} held items @one	{count} pozdržaná položka
+{count} held items @few	{count} pozdržané položky
+{count} held items @other	{count} pozdržaných položiek
+{count} identities @one	{count} identita
+{count} identities @few	{count} identity
+{count} identities @other	{count} identít
+{count} messages @one	{count} správa
+{count} messages @few	{count} správy
+{count} messages @other	{count} správ
+{count} new	Nové: {count}
+{count} of 16 selected	Vybrané {count} zo 16
+{count} people @one	{count} človek
+{count} people @few	{count} ľudia
+{count} people @other	{count} ľudí
+{count} results @one	{count} výsledok
+{count} results @few	{count} výsledky
+{count} results @other	{count} výsledkov
+{count} selected	Vybrané: {count}
+{count} selected · Right-click for actions	Vybrané: {count} · Akcie nájdeš pod pravým tlačidlom
+{count} servers @one	{count} server
+{count} servers @few	{count} servery
+{count} servers @other	{count} serverov
+{count} unread messages @one	{count} neprečítaná správa
+{count} unread messages @few	{count} neprečítané správy
+{count} unread messages @other	{count} neprečítaných správ
+{day} {month}	{day}. {month}
+{done} of {total}	{done} z {total}
+{error} · Only in Bloody TS	{error} · Len v Bloody TS
+{filter} · Choose a date or type YYYY-MM-DD	{filter} · Vyber dátum alebo napíš YYYY-MM-DD
+{flag} · Draft	{flag} · Koncept
+{found} · All servers · {coverage}	{found} · Všetky servery · {coverage}
+{group} in subchannels will hear you.	Budú ťa počuť: {group} v podkanáloch.
+{group} in the parent channel will hear you.	Budú ťa počuť: {group} v nadradenom kanáli.
+{group} in this channel family will hear you.	Budú ťa počuť: {group} v tejto rodine kanálov.
+{group} in this channel will hear you.	Budú ťa počuť: {group} v tomto kanáli.
+{group} on this server will hear you.	Budú ťa počuť: {group} na tomto serveri.
+{hours} h {minutes} min	{hours} h {minutes} min
+{key} works in Bloody TS only.	{key} funguje len v Bloody TS.
+{label} · By name	{label} · Podľa mena
+{label} · Private	{label} · Súkromne
+{lead} {room}. You also hear {hear}.	{lead} {room}. Počuješ aj: {hear}.
+{len} more  ·  Next ›	Ešte {len}  ·  Ďalej ›
+{len} quiet · Next ends {stamp}	Stíšené: {len} · Najbližší koniec {stamp}
+{link_host} will see your IP	{link_host} uvidí tvoju IP adresu
+{mark} Draft	{mark} Koncept
+{name} (channel group)	{name} (skupina kanála)
+{name} (server group)	{name} (skupina servera)
+{name} (you)	{name} (ty)
+{name} can come back unless you ban them.	{name} sa môže vrátiť, ak nedostane ban.
+{name} is typing…	{name} píše…
+{name} is typing…  ·  Bloody TS	{name} píše…  ·  Bloody TS
+{name} poked you	{name} do teba štuchá
+{name} will be disconnected and cannot return until someone removes the ban.	{name} sa odpojí a nevráti sa, kým niekto ban nezruší.
+{name} will see your message at once.	{name} tvoju správu hneď uvidí.
+{name} · {count} online	{name} · {count} online
+{n} B/s	{n} B/s
+{n} dB	{n} dB
+{n} kB/s	{n} kB/s
+{n} min	{n} min
+{n} ms	{n} ms
+{n} px	{n} px
+{n} s collected	Zozbierané {n} s
+{n}%	{n} %
+{people}  ·  Bloody TS	{people}  ·  Bloody TS
+{place} on {server}	{place} na {server}
+{prefix}Files to {channel_title}	{prefix}Súbory do {channel_title}
+{reason} · Stayed in {name}	{reason} · Zostávaš v {name}
+{state} · {done} of {total}	{state} · {done} z {total}
+{summary}. TS3 files stay unchanged.	{summary}. Súbory TS3 zostanú bez zmeny.
+{tip}  ·  Only Bloody TS users see reactions	{tip}  ·  Reakcie vidia len používatelia Bloody TS
+{title} · Assigned	{title} · Priradené
+{title} · Unavailable	{title} · Nedostupné
+{title} · You	{title} · Ty
+{verb} {chord_label} to join or leave	{verb} {chord_label} na vstup alebo odchod
+← → Tabs   ↑ ↓ Move   Enter Open   Tab Actions	← → Karty   ↑ ↓ Pohyb   Enter Otvoriť   Tab Akcie
+↑ ↓  Choose    Enter  Apply    Esc  Cancel	↑ ↓  Vybrať    Enter  Použiť    Esc  Zrušiť
+↑ ↓  Select     Enter  Open message	↑ ↓  Vybrať     Enter  Otvoriť správu
+✓ Remove password	✓ Odobrať heslo

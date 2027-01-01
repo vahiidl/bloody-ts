@@ -1,0 +1,112 @@
+namespace sonora
+test "wide composer click selects chat while preserving the original field hit" {
+    provide { Native,std.Unsafe,Unicode } {
+        let a = ingress_window()?
+        a.width = 720; a.height = 740
+        open_rooms(mut a)
+        let _ = bind_editor(mut a)
+        let before = target(a)
+        let b = composer(a)
+        let c = Canvas {width:720,bounds:Area {x:b.x,y:b.y,w:b.w-46,h:b.h}}
+        let x = b.x+16
+        let y = b.y+20
+        chat_click(mut a,x,y,false,0)
+        let _ = bind_editor(mut a)
+        assert !a.tree && a.draft_focus && a.highlight.is_empty()
+        assert same_point_target(before,a,c,x,y,false)
+        assert !same_point_target(before,a,c,x,y,true)
+        assert !same_point_target(before,a,c,b.x+b.w-20,y,false)
+        before.session += 1
+        assert !same_point_target(before,a,c,x,y,false)
+        before.session -= 1
+        before.dest = "different"
+        assert !same_point_target(before,a,c,x,y,false)
+        a.width = 719
+        assert !plan(a).tree && owner(a) == a.editor.owner
+    }
+}
+test "a contradictory compact roster has no draft authority" {
+    provide { Native,std.Unsafe,Unicode } {
+        let a = ingress_window()?
+        text_event(mut a,"saved",false)
+        let revision = a.chat.serial
+        a.width = 719; a.tree = true
+        assert owner(a).is_empty()
+        a.editor.anchor = 0
+        assert !edit_key(mut a,"Copy",false)
+        text_event(mut a,"extra",false)
+        key_event(mut a,"Backspace",false,false,true,1)
+        key_event(mut a,"Return",false,false,true,2)
+        assert a.chat.serial == revision && a.chat.outbound.is_empty() && current_text(a) == "saved"
+        key_event(mut a,"Return",false,false,false,3)
+        assert !a.enter_down
+    }
+}
+
+test "draft visit starts at the first focused caret and survives only same-visit reflow" {
+    provide { Native,std.Unsafe,Unicode } {
+        let a = ingress_window()?
+        a.editor.active = true
+        let c = Canvas {bounds:Area {x:20,y:80,w:180,h:50},caret_x:30,caret_y:90,caret_h:20}
+        assert !publish_draft(mut a,c,false,100)
+        c.caret_x = -1
+        assert !publish_draft(mut a,c,true,200)
+        c.caret_x = 30
+        assert !current_visit(a,3000000,4000000)
+        assert publish_draft(mut a,c,true,3000000)
+        assert !current_visit(a,4000000,4000001)
+        assert current_visit(a,4000001,4000001)
+        let d = suspend_display(mut c)
+        c.caret_x = -1
+        rollback_display(mut a,mut c,move d)
+        assert current_visit(a,5000000,5000000)
+        assert !publish_draft(mut a,c,true,6000000)
+        assert current_visit(a,5000000,6000000)
+        let session = a.chat.session
+        a.chat.session += 1
+        assert !current_visit(a,6100000,6200000)
+        a.chat.session = session
+        open_rooms(mut a)
+        assert bind_editor(mut a)
+        chat_key(mut a,"Tab",false,6300000)
+        assert bind_editor(mut a)
+        assert !current_visit(a,6500000,6600000)
+        assert publish_draft(mut a,c,true,7000000)
+        assert !publish_draft(mut a,c,false,8000000)
+        assert !current_visit(a,10000000,11000000)
+    }
+}
+test "pending editor quarantines text and delayed composition until fresh intent" {
+    provide { Native,std.Unsafe,Unicode } {
+        let a = ingress_window()?
+        a.editor.active = true
+        input_frame(mut a.input,a.chat.session,1000000)
+        a.input.foreign_key = false
+        for key in ["Backspace","Delete","Select","Copy","Cut","Paste","Return","Home","Left"] {
+            assert draft_key_blocked(mut a,key,3000000,4000000)
+        }
+        assert !draft_key_blocked(mut a,"Tab",3000000,4000000)
+        a.input.printable = 106
+        deliver_text(mut a,"j",false,false,3000000,4000000)
+        deliver_text(mut a,"draft",true,false,4000000,5000000)
+        assert current_text(a).is_empty() && a.chat.preedit.is_empty()
+        assert a.input.held.len() == 1 && a.input.held[0].body == "j"
+        let c = Canvas {bounds:Area {x:0,y:0,w:200,h:50},caret_x:30,caret_y:10,caret_h:20}
+        assert publish_draft(mut a,c,true,6000000)
+        deliver_text(mut a,"",true,false,8000000,8100000)
+        assert publish_draft(mut a,c,true,8200000)
+        deliver_text(mut a,"أَلْ",false,false,9000000,9100000)
+        assert a.input.held.len() == 2 && a.input.held[1].body == "أَلْ"
+        a.input.remaining = 1
+        assert draft_key_blocked(mut a,"",9300000,9400000)
+        a.input.remaining = 0
+        assert !draft_key_blocked(mut a,"",9400000,9500000)
+        resume_input(mut a,[0x300u64,9400000,0,(122u64 << 32) | 29,0],9500000)
+        admitted_edit(mut a,[0x300u64,9400000,0,(122u64 << 32) | 29,0])
+        deliver_text(mut a,"z",false,false,9600000,9700000)
+        assert current_text(a) == "z" && a.input.held.len() == 2
+        depart_draft(mut a)
+        for i in 0..127 {deliver_text(mut a,"x",false,false,9800000,9900000)}
+        assert a.input.overflow && a.input.held.len() == 128 && current_text(a) == "z"
+    }
+}

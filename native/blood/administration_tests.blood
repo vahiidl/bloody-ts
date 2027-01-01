@@ -1,0 +1,60 @@
+namespace sonora
+
+test "administration waits for the matching list and confirms a single row without touching chat" {
+    provide {Unicode} {
+        let a = tools_fixture()?
+        let scope = chat_scope(a.chat)
+        a.chat.drafts.insert(scope.clone(),"still here")
+        open_tools(mut a,"server","")
+        tools_activate(mut a,ADMIN_BANS,2)
+        let q = std.json.decode<AdminRequest>(a.chat.outbound)?
+        assert q.kind == "bans" && q.ticket == 0 && q.target.is_empty()
+        let e = Notice {event:"admin",session:q.session,kind:q.kind.clone(),id:q.id,records:[AdminItem {key:345,title:"Robin"}]}
+        assert !receive(mut a.chat,mut a.d,Notice {event:"action",session:q.session,id:q.id})?
+        assert !receive(mut a.chat,mut a.d,Notice {event:"admin",session:q.session,kind:"complaints",id:q.id})?
+        assert receive(mut a.chat,mut a.d,e)?
+        tools_activate(mut a,ADMIN_ITEM,3)
+        assert a.home.tools.selection == 1 && a.chat.outbound.is_empty() && a.start.slot == BACK_HOME
+        tools_activate(mut a,SLOT_CONNECT,4)
+        let edit = std.json.decode<AdminRequest>(a.chat.outbound)?
+        assert edit.kind == "unban" && edit.snapshot == q.id && edit.item == 1
+        assert !receive(mut a.chat,mut a.d,e)?
+        assert receive(mut a.chat,mut a.d,Notice {event:"admin",session:edit.session,kind:edit.kind.clone(),id:edit.id})?
+        assert a.chat.status == "Ban lifted." && a.chat.admin.records.is_empty()
+        assert chat_scope(a.chat) == scope && a.chat.drafts.get(scope)? == "still here"
+    }
+}
+test "group changes cannot follow a person to a different room" {
+    provide {Unicode} {
+        let a = tools_fixture()?
+        tools_activate(mut a,ADMIN_GROUPS,2)
+        let q = std.json.decode<AdminRequest>(a.chat.outbound)?
+        assert q.kind == "server_groups" && q.ticket == 4 && q.room == 1
+        let e = Notice {event:"admin",session:q.session,kind:q.kind.clone(),id:q.id,records:[
+            AdminItem {key:1,title:"Template",disabled:true},AdminItem {key:2,title:"Member",selected:true}]}
+        assert receive(mut a.chat,mut a.d,e)?
+        tools_activate(mut a,ADMIN_ITEM,3)
+        assert a.home.tools.selection == 0
+        tools_activate(mut a,ADMIN_ITEM+1,4)
+        let i = a.d.people.get("1/${q.target}")?
+        a.d.entries[i].rid = 2
+        tools_activate(mut a,SLOT_CONNECT,5)
+        assert a.home.error.contains("changed") && a.chat.outbound.is_empty()
+    }
+}
+test "complaints never become chat drafts or retries and show permission refusals" {
+    provide {Unicode} {
+        let a = tools_fixture()?
+        tools_activate(mut a,COMPLAIN,2)
+        tools_activate(mut a,SLOT_CONNECT,3)
+        assert a.chat.outbound.is_empty() && !a.home.error.is_empty()
+        a.home.tools.value = "Test reason"
+        tools_activate(mut a,SLOT_CONNECT,4)
+        let q = std.json.decode<AdminRequest>(a.chat.outbound)?
+        assert q.kind == "complain" && q.ticket == 4 && q.body == "Test reason" && a.chat.pending.body.is_empty()
+        assert receive(mut a.chat,mut a.d,Notice {event:"admin",session:q.session,id:q.id,kind:q.kind.clone(),error:"No permission"})?
+        assert a.chat.admin.error == "No permission" && a.chat.failures.is_empty() && a.chat.drafts.is_empty()
+        tools_activate(mut a,SLOT_CONNECT,5)
+        assert a.chat.outbound.is_empty()
+    }
+}

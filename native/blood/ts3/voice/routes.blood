@@ -1,0 +1,109 @@
+namespace voice
+
+@derive(std.Json) pub struct Target {
+    pub group: str = "", pub scope: u8 = 1, pub group_id: u64 = 0,
+    pub uid: str = "", pub ticket: u64 = 0, pub room: u64 = 0, pub name: str = ""
+}
+priv struct Route {
+    targets: Vec<Target> = [], peers: Vec<u16> = [], rooms: Vec<u64> = []
+}
+priv struct Permissions {
+    policy: u8 = 2, friends: Vec<str> = [], blocked: Vec<str> = []
+}
+
+priv fn group_code(t: Target) -> u8 {
+    match t.group {"server" => 0,"channel" => 1,"commanders" => 2,"everyone" => 3,_ => 255}
+}
+priv fn valid_group(s: ts3session.Session,t: Target) -> bool {
+    if !t.uid.is_empty() || t.room != 0 || t.scope > 6 || t.scope == 3 || t.scope == 5 {return false}
+    let code = group_code(t)
+    if code < 2 {return ts3session.whisper_group(s,code == 0,t.group_id,t.name)}
+    code < 4 && t.group_id == 0
+}
+
+priv fn resolve(s: ts3session.Session,targets: Vec<Target>) -> Option<Route> {
+    if targets.is_empty() || targets.len() > 16 {return .None}
+    let r = Route {targets:targets.clone()}
+    for t in targets {
+        if !t.group.is_empty() {
+            if targets.len() != 1 || !valid_group(s,t) {return .None}
+        } else if t.room != 0 {
+            if !t.uid.is_empty() || !ts3session.whisper_channel(s,t.room,t.name) || r.rooms.contains(t.room) {return .None}
+            r.rooms.push(t.room)
+        } else {
+            let id = ts3session.whisper_peer(s,t.uid,t.ticket)?
+            if r.peers.contains(id) {return .None}
+            r.peers.push(id)
+        }
+    }
+    .Some(move r)
+}
+priv fn still_valid(s: ts3session.Session,r: Route) -> bool {
+    let n = 0u64
+    for t in r.targets {
+        if !t.group.is_empty() {return valid_group(s,t)}
+        if t.room != 0 {
+            if !ts3session.whisper_channel(s,t.room,t.name) {return false}
+        } else {
+            if (ts3session.whisper_peer(s,t.uid,t.ticket) ?? 0) != r.peers[n] {return false}
+            n += 1
+        }
+    }
+    true
+}
+
+pub fn begin_whisper(mut v: Session,mut c: wire.Connection,s: ts3session.Session,targets: Vec<Target>) -> bool
+    needs {Audio,Opus,wire.Native,std.os.Libc} {
+    let allowed = microphone(v) && !v.testing && v.focused && current(v,s)
+    silence(mut v)
+    end_burst(mut v.call,mut c)
+    v.interrupted = false
+    v.held = false
+    v.whisper_wait = true
+    if !allowed {return false}
+    let r = resolve(s,targets) ?? {return false}
+    if !open_stream(mut v.mic,v.input,true) {mute_mic(mut v,true);return false}
+    v.call.route = move r
+    v.whisper_wait = false
+    v.held = true
+    true
+}
+// End the private burst and discard its input. Activation cannot start a
+// public burst until the matching release, even if nobody was listening.
+pub fn empty_whisper(mut v: Session) -> bool needs {Audio} {
+    if !v.held || v.interrupted || v.call.route.targets.is_empty() || v.whisper_wait {return false}
+    silence(mut v)
+    v.whisper_wait = true
+    v.held = false
+    true
+}
+pub fn finish_whisper(mut v: Session) needs {Audio} {
+    let _ = ptt(mut v,.Release)
+    v.whisper_wait = false
+}
+priv fn permits(p: Permissions,uid: str) -> bool {
+    !uid.is_empty() && !p.blocked.contains(uid) && (p.policy == 0 || (p.policy == 1 && p.friends.contains(uid)))
+}
+pub fn permissions(mut v: Session,policy: u8,friends: Vec<str>,blocked: Vec<str>) needs {Opus} {
+    v.call.permissions = Permissions {policy,friends:friends.clone(),blocked:blocked.clone()}
+    let i = 0u64
+    while i < v.call.mixer.speakers.len() {
+        let sp: view Speaker = v.call.mixer.speakers[i]
+        if sp.whisper && !permits(v.call.permissions,sp.uid) {
+            Opus.free_decoder(sp.handle)
+            let _ = v.call.mixer.speakers.try_remove(i)
+        } else {i += 1}
+    }
+}
+pub fn whispers(v: Session) -> Vec<str> {
+    let ids = Vec.new<str>()
+    for sp in v.call.mixer.speakers {
+        if sp.whisper && sp.talking {ids.push(sp.uid.clone())}
+    }
+    ids
+}
+pub fn route_lost(mut v: Session) -> bool {
+    let lost = v.call.route_lost
+    v.call.route_lost = false
+    lost
+}

@@ -1,0 +1,96 @@
+namespace sonora
+test "message size is independent of density and preserves the reading anchor" {
+    provide {Unicode,Native} {
+        let a = message_fixture()?
+        a.scroll_byte = 3
+        a.anchor_char = 4
+        assert command_key(a,61,192) == "Bigger" && command_key(a,43,193) == "Bigger"
+        assert command_key(a,45,192) == "Smaller" && command_key(a,48,192) == "ResetSize"
+        let available = plan(a).chat.w
+        for _ in 0..14 {message_zoom(mut a,"Bigger")}
+        assert plan(a).chat.w == available
+        assert message_px(a) == 22 && emoji_size(32,a.extra.text_px) == 46
+        a.compact = true
+        assert message_px(a) == 22
+        for _ in 0..14 {message_zoom(mut a,"Smaller")}
+        assert message_px(a) == 12 && a.extra.hint.contains("12 px")
+        message_zoom(mut a,"ResetSize")
+        assert message_px(a) == 14 && a.scroll_byte == 3 && a.anchor_char == 4
+        type_adjust(mut a,10,0,1)
+        assert a.extra.spacing == 1 && a.save_size
+    }
+}
+test "quote jumps stay in the thread, reject ambiguous excerpts and return after traffic" {
+    provide {Unicode,Native} {
+        let a = message_fixture()?
+        let scope = chat_scope(a.chat)
+        post(mut a.chat,Post {scope:scope.clone(),author:"Mia",body:"> Sam: two\nYes",at:4})
+        assert quote_original(a.chat,3) == 2
+        a.jump = SearchJump {scope:scope.clone(),session:1,query:"earlier"}
+        quote_jump(mut a,4)
+        assert a.jump.quote && a.jump.number == 3 && a.scroll_byte == 3
+        post(mut a.chat,Post {scope:scope.clone(),author:"Mia",body:"> Sam: private\nWrong scope",at:5})
+        back_results(mut a)
+        assert !a.jump.quote && a.jump.query == "earlier" && a.scroll_byte == 4
+        quote_jump(mut a,5)
+        assert a.extra.hint == "Original message unavailable." && !a.jump.quote
+        post(mut a.chat,Post {scope:scope.clone(),author:"Sam",body:"two",at:6})
+        post(mut a.chat,Post {scope,author:"Mia",body:"> Sam: two\nWhich?",at:7})
+        assert quote_original(a.chat,6) == NO_SLOT
+    }
+}
+test "recent activity filters by old name and kind and preserves the selected person during updates" {
+    provide {Unicode,Native} {
+        let a = find_fixture()?
+        let row = RecentEvent {person:"Blue",uid:"$TEST_PIN:BBBBBBBBBBBBBBBBBBBBBBBBBBA=",channel:"Lobby",room:1,kind:"rename",prior:"Kai",at:100}
+        let batch = Notice {event:"recent",session:1,recent:[row.clone()]}
+        let _ = recent_event(mut a,batch)
+        row.kind = "move"
+        row.prior = "Games"
+        batch.recent = [row.clone()]
+        let _ = recent_event(mut a,batch)
+        open_library(mut a,"recent")
+        find_refresh(mut a)
+        assert a.finder.results.len() == 2
+        a.finder.selected = 1
+        assert recent_event(mut a,batch)
+        find_refresh(mut a)
+        assert a.finder.selected == 2 && a.finder.results[2] == 0
+        a.finder.query = "kai"
+        recent_command(mut a,"kind",5)
+        find_refresh(mut a)
+        assert a.finder.results.len() == 1 && a.finder.results[0] == 0
+        recent_command(mut a,"kind",3)
+        find_refresh(mut a)
+        assert a.finder.results.is_empty()
+        batch.session = 2
+        assert !recent_event(mut a,batch) && a.chat.recent.len() == 3
+    }
+}
+test "large emoji and grouped spacing keep a distant reading anchor at either density" {
+    provide { Native,std.Unsafe,Unicode } {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {}
+        defer close_fonts(c)
+        assert fonts(mut c,lib)
+        let a = message_fixture()?
+        let scope = chat_scope(a.chat)
+        for i in 0..100 {
+            post(mut a.chat,Post {scope:scope.clone(),sender:"sam",author:"Sam",body:if i%3 == 0 {"🚀"} else {"row $i"},at:11})
+        }
+        let b = area(40,40,520,230)
+        a.extra.spacing = 10
+        a.scroll_byte = 35
+        for compact in [false,true] {
+            a.compact = compact
+            for px in [12i32,22] {
+                change_size(mut a,px)
+                sync_chat_type(mut c,a)
+                transcript_layout(mut c,a,b,history_step(a),true)
+                assert c.read_index == 35 && c.read_char == 0
+            }
+        }
+    }
+}

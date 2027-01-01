@@ -1,0 +1,169 @@
+namespace ts3session
+
+priv fn operation(kind: str,body: str,ticket: u64) -> str {
+    std.json.encode(Request {op:"action",session:1,id:18,kind:kind.clone(),target:if ticket == 0 {""} else {"$PIN:$THEM"},body:body.clone(),ticket})
+}
+priv fn run_action(mut s: Session,kind: str,body: str,ticket: u64) {
+    dispatch(mut s,std.json.decode<Request>(operation(kind,body,ticket)) ?? {return})
+}
+
+test "account actions are escaped, independently confirmed and never echo a key" {
+    let s = new()
+    online(mut s,1)
+    run_action(mut s,"key","a | b",0)
+    assert transmit(mut s,1) == "privilegekeyuse token=a\\s\\p\\sb return_code=18"
+    receive(mut s,1,"error id=3840 msg=secret return_code=18",100)
+    let e = next_event(mut s)
+    assert e.contains("privilege key") && !e.contains("secret") && s.active.pending.id == 0
+    receive(mut s,1,"notifyclientupdated clid=9 client_away=1 client_away_message=Lunch",100)
+    assert next_event(mut s).contains("Lunch")
+    receive(mut s,1,"notifyclientupdated clid=9 client_away=0",100)
+    assert !next_event(mut s).contains("Lunch")
+}
+test "pokes verify sender and connection lifetime in both directions" {
+    let s = new()
+    online(mut s,1)
+    receive(mut s,1,"notifyclientpoke invokerid=9 invokeruid=$ME invokername=B msg=Oops",100)
+    assert take_event(mut s) is .None
+    receive(mut s,1,"notifyclientpoke invokerid=9 invokeruid=$THEM invokername=B msg=Hey",100)
+    assert next_event(mut s).contains("\"event\":\"poke\"")
+    run_action(mut s,"poke","Hi | B",1)
+    assert transmit(mut s,1) == "clientpoke clid=9 msg=Hi\\s\\p\\sB return_code=18"
+    receive(mut s,1,OK,100)
+    assert next_event(mut s).contains("\"event\":\"action\"")
+    receive(mut s,1,"notifyclientleftview clid=9",100)
+    receive(mut s,1,OTHER,100)
+    assert recipient(s.active,Request {op:"action",session:1,target:"$PIN:$THEM",ticket:1}) is .None
+}
+test "channel and person details survive partial updates and retire with their owner" {
+    let s = new()
+    online(mut s,1)
+    receive(mut s,1,"notifychanneledited cid=4 channel_topic=Art channel_maxclients=5 channel_maxfamilyclients=20 channel_codec=4 channel_codec_quality=7",100)
+    let room = std.json.decode<Roster>(next_event(mut s))?
+    assert room.rooms[0].info.topic == "Art" && room.rooms[0].info.limit == "5" && room.rooms[0].info.codec == "Opus voice"
+    receive(mut s,1,"notifychanneledited cid=4 channel_description=Drawing\\sroom",100)
+    let changed = std.json.decode<Roster>(next_event(mut s))?
+    assert changed.rooms[0].info.description == "Drawing room" && changed.rooms[0].info.family == "20"
+    receive(mut s,1,"notifyservergrouplist sgid=5 name=Friends iconid=18446744073709551615|sgid=8 name=Guests iconid=100",100)
+    let _ = next_event(mut s)
+    receive(mut s,1,"notifyclientupdated clid=9 client_country=NL client_servergroups=8,5 client_description=Sketching",100)
+    assert next_event(mut s).contains("Guests, Friends")
+    run_action(mut s,"person","",1)
+    assert transmit(mut s,1) == "getconnectioninfo clid=9 return_code=18"
+    receive(mut s,1,OK,100)
+    let _ = next_event(mut s)
+    receive(mut s,1,"notifyconnectioninfo clid=9 connection_idle_time=512 connection_connected_time=710",100)
+    let detail = std.json.decode<Roster>(next_event(mut s))?
+    let info = detail.rooms[0].people[0].profile
+    assert detail.badges[0].icons == ["100","4294967295"]
+    assert info.country == "NL" && info.idle == "512" && info.description == "Sketching"
+    receive(mut s,1,"notifyclientleftview clid=9",100)
+    receive(mut s,1,OTHER,100)
+    let _ = next_event(mut s)
+    let _ = next_event(mut s)
+    receive(mut s,1,"notifyconnectioninfo clid=9 connection_idle_time=100",100)
+    assert take_event(mut s) is .None
+}
+test "moderation tracks actions separately from self moves and handles early departure" {
+    let s = new()
+    online(mut s,1)
+    let q = Request {op:"action",kind:"move",session:1,id:18,target:"$PIN:$THEM",ticket:1,body:"Test | A",room:7}
+    dispatch(mut s,q)
+    assert transmit(mut s,1) == "clientmove clid=9 cid=7 reasonmsg=Test\\s\\p\\sA return_code=18"
+    assert s.active.pending.room == 0
+    receive(mut s,1,"error id=2568 failed_permid=204 return_code=18",100)
+    assert next_event(mut s).contains("permission") && s.active.joined == 4
+    q.kind = "kick_server"
+    q.room = 0
+    q.id = 19
+    dispatch(mut s,q)
+    assert transmit(mut s,1) == "clientkick clid=9 reasonid=5 reasonmsg=Test\\s\\p\\sA return_code=19"
+    receive(mut s,1,"notifyclientleftview clid=9",100)
+    assert next_event(mut s).contains("roster")
+    receive(mut s,1,"error id=0 return_code=19",100)
+    assert next_event(mut s).contains("\"event\":\"action\"") && ready(s)
+}
+test "ban addresses a unique connected UID only, with bounded duration" {
+    let s = new()
+    online(mut s,1)
+    run_action(mut s,"ban","fixture",1)
+    assert transmit(mut s,1) == "banadd uid=$THEM time=60 banreason=fixture return_code=18"
+    receive(mut s,1,OK,100)
+    let _ = next_event(mut s)
+    receive(mut s,1,OTHER.replace("clid=9","clid=10"),100)
+    let _ = next_event(mut s)
+    dispatch(mut s,Request {op:"action",kind:"ban",session:1,id:20,target:"$PIN:$THEM",ticket:1,body:"No"})
+    assert take_command(mut s) is .None && next_event(mut s).contains("more than once")
+}
+test "channel moderation rejects a ticket from a previous room" {
+    let s = new()
+    online(mut s,1)
+    receive(mut s,1,"notifyclientmoved clid=9 ctid=7",100)
+    let _ = next_event(mut s)
+    run_action(mut s,"kick_channel","Test",1)
+    assert take_command(mut s) is .None && next_event(mut s).contains("unavailable")
+}
+
+test "temporary ban duration must be selected from the bounded choices" {
+    for duration in [0u64,60,600,3600,86400,86401] {
+        let s = new()
+        online(mut s,1)
+        let q = Request {op:"action",kind:"ban",session:1,id:18,target:"$PIN:$THEM",ticket:1,body:"Reason",duration}
+        dispatch(mut s,q)
+        if duration == 0 || duration > 86400 {
+            assert take_command(mut s) is .None && next_event(mut s).contains(if duration == 0 {"Confirm"} else {"duration"})
+        } else {
+            assert transmit(mut s,1) == "banadd uid=$THEM time=$duration banreason=Reason return_code=18"
+        }
+    }
+}
+
+test "permanent bans require explicit confirmation and empty reasons are omitted" {
+    let s = new()
+    online(mut s,1)
+    let q = Request {op:"action",kind:"ban",session:1,id:18,target:"$PIN:$THEM",ticket:1,duration:0,confirmed:true}
+    dispatch(mut s,q)
+    assert transmit(mut s,1) == "banadd uid=$THEM time=0 return_code=18"
+    receive(mut s,1,OK,100)
+    let _ = next_event(mut s)
+    dispatch(mut s,Request {op:"action",kind:"kick_channel",session:1,id:19,target:"$PIN:$THEM",ticket:1})
+    assert transmit(mut s,1) == "clientkick clid=9 reasonid=4 return_code=19"
+}
+
+test "Channel Commander changes only on roster updates and group routes use the live list" {
+    for active in [true,false] {
+        let s = new()
+        online(mut s,1)
+        let bit = if active {"1"} else {"0"}
+        run_action(mut s,if active {"commander_on"} else {"commander_off"},"",0)
+        assert transmit(mut s,1) == "clientupdate client_is_channel_commander=$bit return_code=18"
+        receive(mut s,1,OK,100)
+        let _ = next_event(mut s)
+        receive(mut s,1,"notifyservergrouplist sgid=5 name=Friends type=1",100)
+        assert whisper_group(s,true,5,"Friends") && !whisper_group(s,false,5,"Friends")
+        assert !whisper_group(s,true,5,"Other")
+        let _ = next_event(mut s)
+        receive(mut s,1,"notifyclientupdated clid=9 client_is_channel_commander=$bit",100)
+        let e = std.json.decode<Roster>(next_event(mut s))?
+        assert e.whisper_groups.len() == 1 && e.whisper_groups[0].id == 5
+        let found = false
+        for r in e.rooms {
+            for p in r.people {
+                if p.uid == "$PIN:$THEM" {found = true;assert e.commanders.contains(p.ticket) == active}
+            }
+        }
+        assert found
+    }
+}
+
+test "group messages address the confirmed visit only" {
+    let s = new()
+    online(mut s,1)
+    run_action(mut s,"group_message","Hello there",1)
+    assert transmit(mut s,1) == "sendtextmessage targetmode=1 target=9 msg=Hello\\sthere return_code=18"
+    receive(mut s,1,OK,100)
+    assert next_event(mut s).contains("\"event\":\"action\"")
+    receive(mut s,1,"notifyclientleftview clid=9",100)
+    receive(mut s,1,OTHER,100)
+    assert recipient(s.active,Request {op:"action",session:1,target:"$PIN:$THEM",ticket:1}) is .None
+}

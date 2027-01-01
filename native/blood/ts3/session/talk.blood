@@ -1,0 +1,14 @@
+namespace ts3session
+
+// Ticket changes even on a move away and back to the same channel.
+pub fn may_broadcast(s: Session,pin: str,ticket: u64) -> bool {
+    if !ready(s) || s.active.pin != pin || ticket == 0 || s.active.pending.room != 0 {return false}
+    let i = peer_index(s.active,s.active.clid)
+    let j = room_index(s.active,s.active.joined)
+    if i == s.active.peers.len() || j == s.active.rooms.len() {return false}
+    let me: view Peer = s.active.peers[i]
+    if me.hidden || me.room != s.active.joined || me.ticket != ticket {return false}
+    let power = s.active.rooms[j].info.power.clone()
+    let needed = if power.is_empty() {0i64} else {std.num.parse_i64(power) ?? {return false}}
+    me.grant || me.power >= needed
+}

@@ -1,0 +1,465 @@
+namespace sonora
+
+test "window generations survive failed launches and stop at exhaustion" {
+    let h = Chat {address:"127.0.0.1:8000",name:"Alice"}
+    connect_next(mut h,100)
+    assert h.session == 1 && h.connecting
+    offline(mut h,"launch failed")
+    connect_next(mut h,100)
+    assert std.json.decode<Connect>(h.outbound)?.session == 2
+    offline(mut h,"launch failed")
+    for n in [0u64,1,2] {
+        begin_session(mut h,n,101)
+        assert !h.connecting && h.outbound.is_empty() && h.session == 2
+    }
+    h.session = std.u64.MAX-1
+    connect_next(mut h,101)
+    assert std.json.decode<Connect>(h.outbound)?.session == std.u64.MAX
+    offline(mut h,"launch failed")
+    connect_next(mut h,102)
+    begin_session(mut h,1,103)
+    assert h.session == std.u64.MAX && !h.connecting && h.outbound.is_empty()
+}
+
+test "join and send share a monotonic request counter across generations" {
+    provide { Unicode } {
+        let d = Directory {}
+        let h = connected(mut d)?
+        h.sequence = std.u64.MAX-2
+        request_join(mut h,2,1)
+        assert std.json.decode<Join>(h.outbound)?.id == std.u64.MAX-1
+        offline(mut h,"lost")
+        connect_next(mut h,2)
+        h.outbound = ""
+        assert receive(mut h,mut d,Notice {event:"connected",session:8,server:"Test",r#self:"a",joined:1,
+            rooms:[Room {id:1,name:"Lobby"},Room {id:2,name:"Studio"}]})?
+        destination(mut h,"room","1")
+        edit_chat(mut h,"last",false)
+        send_chat(mut h,3,false)
+        assert std.json.decode<Send>(h.outbound)?.id == std.u64.MAX
+        fail_request(mut h,"rejected",false)
+        send_chat(mut h,4,true)
+        destination(mut h,"server","")
+        edit_chat(mut h,"keep",false)
+        send_chat(mut h,5,false)
+        request_join(mut h,2,6)
+        assert h.outbound.is_empty() && h.pending.kind.is_empty() && h.sequence == std.u64.MAX
+        assert h.drafts.get(chat_scope(h))? == "keep" && h.failures.len() == 1
+    }
+}
+
+priv fn replace_lobby(mut h: Chat,mut d: Directory) needs { Unicode } fails { Invalid } {
+    let removed = Notice {event:"roster",session:7,joined:2,rooms:[Room {id:2,name:"Studio"}]}
+    let back = Notice {event:"roster",session:7,joined:1,rooms:[Room {id:1,name:"Lobby"},Room {id:2,name:"Studio"}]}
+    if !receive(mut h,mut d,removed)? || !receive(mut h,mut d,back)? { fail Invalid {why:"fixture roster"} }
+}
+
+test "pending reply after room reuse settles only the retired scope" {
+    provide { Unicode } {
+        for result in ["sent","failed"] {
+            let d = Directory {}
+            let h = connected(mut d)?
+            let old = chat_scope(h)
+            edit_chat(mut h,"original",false)
+            send_chat(mut h,1,false)
+            let q = std.json.decode<Send>(h.outbound)?
+            assert q.id == 1 && q.target == "1" && q.kind == "room" && q.body == "original"
+            h.outbound = ""
+            edit_chat(mut h,"old revision",false)
+            replace_lobby(mut h,mut d)?
+            assert h.pending.scope == old && h.kind == "past" && !send_visible(h)
+            destination(mut h,"room","1")
+            let current = chat_scope(h)
+            assert old != current && h.live.contains(current) && !h.live.contains(old)
+            edit_chat(mut h,"current",false)
+            let a = App {manager:true,d,chat:h}
+            review_next(mut a)
+            assert a.guard.item.key == current
+            review_next(mut a)
+            if a.guard.item.kind != "Pending" { review_next(mut a) }
+            assert a.guard.item.kind == "Pending" && a.guard.item.key == old
+            assert receive(mut a.chat,mut a.d,Notice {event:result.clone(),session:7,id:1,error:"denied"})?
+            refresh_review(mut a)
+            assert a.guard.item.key == old && !retry_item(a)
+            if result == "sent" {
+                assert a.guard.item.kind == "Server accepted" && a.chat.posts[0].state == "Server accepted"
+                assert a.chat.failures.is_empty()
+            } else {
+                assert a.guard.item.kind == "Rejected" && a.chat.posts[0].state == "Not sent"
+                assert a.chat.failures.get(old)?.scope == old && !live_failure(a.chat)
+            }
+            assert a.chat.drafts.get(old)? == "old revision" && a.chat.drafts.get(current)? == "current"
+            resume_editing(mut a)
+            send_chat(mut a.chat,3,false)
+            assert std.json.decode<Send>(a.chat.outbound)?.body == "current"
+            assert !receive(mut a.chat,mut a.d,Notice {event:"failed",session:7,id:1,error:"late"})?
+            assert !receive(mut a.chat,mut a.d,Notice {event:"sent",session:7,id:1})?
+            assert a.chat.pending.id == 2 && a.chat.pending.scope == current && a.chat.posts[1].state == "Pending"
+        }
+    }
+}
+
+test "local unsent frames and join replies cannot target a replacement room" {
+    provide { Unicode } {
+        let d = Directory {}
+        let h = connected(mut d)?
+        let old = chat_scope(h)
+        edit_chat(mut h,"local",false)
+        send_chat(mut h,1,false)
+        replace_lobby(mut h,mut d)?
+        assert h.outbound.is_empty() && h.pending.kind.is_empty()
+        assert h.failures.get(old)?.body == "local" && !h.failures.get(old)?.unknown
+        request_join(mut h,2,2)
+        assert std.json.decode<Join>(h.outbound)?.id == 2
+        h.outbound = ""
+        assert receive(mut h,mut d,Notice {event:"roster",session:7,joined:1,rooms:[Room {id:1,name:"Lobby"}]})?
+        assert h.pending.kind.is_empty()
+        let back = Notice {event:"roster",session:7,joined:2,id:2,rooms:[Room {id:2,name:"Studio"}]}
+        assert !receive(mut h,mut d,back)? && h.joined == 1
+    }
+}
+
+test "handled original and late receipt stay with the retired room" {
+    provide { Unicode } {
+        let d = Directory {}
+        let h = connected(mut d)?
+        let old = chat_scope(h)
+        edit_chat(mut h,"first",false)
+        send_chat(mut h,1,false)
+        fail_request(mut h,"uncertain",true)
+        let a = App {manager:true,d,chat:h,focused:true}
+        review_failure(mut a)
+        a.guard.handling = true
+        mark_handled(mut a)
+        replace_lobby(mut a.chat,mut a.d)?
+        destination(mut a.chat,"room","1")
+        let current = chat_scope(a.chat)
+        edit_chat(mut a.chat,"second",false)
+        send_chat(mut a.chat,3,false)
+        fail_request(mut a.chat,"uncertain",true)
+        assert receive(mut a.chat,mut a.d,Notice {event:"sent",session:7,id:1})?
+        assert a.chat.handled[0].scope == old && !a.chat.handled[0].unknown
+        assert a.chat.posts[0].state == "Server accepted" && a.chat.posts[1].state == "Not confirmed"
+        assert a.chat.failures.get(current)?.id == 2 && a.chat.failures.get(current)?.unknown
+        assert !receive(mut a.chat,mut a.d,Notice {event:"sent",session:7,id:1})?
+        assert !receive(mut a.chat,mut a.d,Notice {event:"failed",session:7,id:1})?
+        review_failure(mut a)
+        let _ = a.chat.failures.remove(current)
+        refresh_review(mut a)
+        assert a.guard.item.kind != "Server accepted"
+    }
+}
+
+test "draft-only room and server archives remain reviewable through failed launches" {
+    provide { Unicode } {
+        let d = Directory {}
+        let h = connected(mut d)?
+        let room = chat_scope(h)
+        edit_chat(mut h,"room draft",false)
+        destination(mut h,"server","")
+        let server = chat_scope(h)
+        edit_chat(mut h,"server draft",false)
+        offline(mut h,"lost")
+        let view = App {manager:true,d,chat:h,tree:true,highlight:server.clone()}
+        assert select_cursor(mut view) && view.chat.kind == "past" && view.chat.archive_open
+        assert chat_scope(view.chat) == server && !view.draft_focus
+        h = move view.chat
+        d = move view.d
+        connect_next(mut h,10)
+        offline(mut h,"launch failed")
+        let a = App {manager:true,d,chat:h}
+        assert live_rows(a) == 0 && row_count(a) == 2 && a.chat.posts.is_empty()
+        for i in 0..2 {
+            choose(mut a,i)
+            let key = chat_scope(a.chat)
+            assert key == room || key == server
+            let body = if key == room {"room draft"} else {"server draft"}
+            assert !send_visible(a.chat) && owner(a).is_empty()
+            edit_chat(mut a.chat,"ignored",false)
+            review_archive(mut a)
+            assert a.guard.item.body == body && a.guard.item.key == key && !retry_item(a)
+            resume_editing(mut a)
+        }
+        assert a.chat.drafts.len() == 2 && a.chat.outbound.is_empty()
+    }
+}
+
+test "only deliberate archive presentation acknowledges its own unread tail" {
+    provide { Unicode } {
+        let d = Directory {}
+        let h = connected(mut d)?
+        let old = chat_scope(h)
+        assert receive(mut h,mut d,Notice {event:"message",session:7,kind:"room",target:"1",uid:"b",author:"Bob",body:"hello"})?
+        replace_lobby(mut h,mut d)?
+        let c = Canvas {}
+        c.shown = 1; c.shown_scope = old.clone()
+        assert h.kind == "past" && !record_present(mut h,c) && h.unread.get(old)? == 1
+        assert unread_total(h) == 0
+        let a = App {manager:true,d,chat:h}
+        open_rooms(mut a)
+        chat_key(mut a,"Return",false,10)
+        assert a.chat.kind == "past" && record_present(mut a.chat,c)
+        assert a.chat.unread.is_empty() && a.chat.outbound.is_empty()
+    }
+}
+
+test "room epochs retain bounded drafts and failures without reviving old work" {
+    provide { Unicode } {
+        let d = Directory {}
+        let h = connected(mut d)?
+        let first = chat_scope(h)
+        for i in 0..128 {
+            edit_chat(mut h,"failed $i",false)
+            send_chat(mut h,1,false)
+            fail_request(mut h,"denied",false)
+            edit_chat(mut h,"draft $i",false)
+            replace_lobby(mut h,mut d)?
+            destination(mut h,"room","1")
+        }
+        assert h.history.len() == 128 && h.origins.len() == 128 && h.room_epochs.len() == 2
+        assert h.failures.len() == 128 && h.drafts.len() == 128 && h.versions.len() == 128
+        assert !live_failure(h) && !failed_here(h)
+        edit_chat(mut h,"too many",false)
+        assert !h.drafts.contains(chat_scope(h)) && h.drafts.get(first)? == "draft 0"
+        let _ = h.drafts.remove(first)
+        let _ = h.versions.remove(first)
+        edit_chat(mut h,"kept",false)
+        send_chat(mut h,1,false)
+        assert h.outbound.is_empty() && h.drafts.get(chat_scope(h))? == "kept"
+        assert h.failures.get(first)?.body == "failed 0" && h.sequence == 128
+    }
+}
+
+test "eviction prunes retired receipts without losing draft-only archives" {
+    provide { Unicode } {
+        let d = Directory {}
+        let h = connected(mut d)?
+        let old = chat_scope(h)
+        let server = server_scope(h)
+        destination(mut h,"server","")
+        edit_chat(mut h,"saved",false)
+        destination(mut h,"room","1")
+        assert receive(mut h,mut d,Notice {event:"message",session:7,kind:"room",target:"1",uid:"b",author:"Bob",body:"old"})?
+        offline(mut h,"lost")
+        connect_next(mut h,3)
+        assert receive(mut h,mut d,Notice {event:"connected",session:8,server:"Test",r#self:"a",joined:1,
+            rooms:[Room {id:1,name:"Lobby"}]})?
+        assert h.history.len() == 2 && h.unread.get(old)? == 1
+        // Every tail is distinct. At 2,049 the hard cap has to evict one.
+        for n in 1..2049 {
+            post(mut h,Post {scope:"direct/8/$n",body:"other",author:"Sam",at:0})
+        }
+        assert h.posts.len() == 2048 && !h.latest.contains(old) && !h.unread.contains(old)
+        assert !h.origins.contains(old) && h.origins.get(server)? == 1 && h.drafts.get(server)? == "saved"
+    }
+}
+
+test "unchanged roster preserves deliberate retry but removal invalidates confirmation" {
+    provide { Unicode } {
+        let d = Directory {}
+        let h = connected(mut d)?
+        let key = chat_scope(h)
+        edit_chat(mut h,"original",false)
+        send_chat(mut h,1,false)
+        fail_request(mut h,"denied",false)
+        assert receive(mut h,mut d,Notice {event:"roster",session:7,joined:1,
+            rooms:[Room {id:2,name:"Studio"},Room {id:1,name:"Lobby"}]})?
+        let a = App {manager:true,d,chat:h,focused:true}
+        review_failure(mut a)
+        a.guard.resend = true
+        a.guard.generation = a.chat.roster
+        a.guard.edit = a.chat.serial
+        assert key == chat_scope(a.chat) && valid_confirmation(a)
+        replace_lobby(mut a.chat,mut a.d)?
+        refresh_review(mut a)
+        assert !a.guard.resend && a.guard.cancelled && a.guard.item.key == key
+        destination(mut a.chat,"room","1")
+        assert !retry_item(a) && !failed_here(a.chat) && a.chat.outbound.is_empty()
+    }
+}
+
+priv fn discard_reviewed(mut a: App) needs { Native } {
+    let box = guard_area(a,2)
+    review_click(mut a,box.x+1,box.y+1)
+    review_click(mut a,box.x+1,box.y+1)
+}
+
+test "retired draft and both Review paths retain the original audience after rename" {
+    provide { Native,Unicode } {
+        for selected in [true,false] {
+            let d = Directory {}
+            let h = connected(mut d)?
+            let old = chat_scope(h)
+            edit_chat(mut h,"for Lobby",false)
+            if !selected { destination(mut h,"server","") }
+            assert receive(mut h,mut d,Notice {event:"roster",session:7,joined:1,rooms:[Room {id:1,name:"Replacement"}]})?
+            assert !available_target(h,old)
+            replace_lobby(mut h,mut d)?
+            assert h.history.len() == 1 && h.history[0].key == old && h.history[0].title == "Lobby"
+            if selected { assert h.kind == "past" && h.peer == "Lobby" }
+            let a = App {manager:true,d,chat:h,focused:true}
+            let fresh = scope_key(a.chat,"room","1")
+            assert fresh != old && !a.chat.drafts.contains(fresh)
+            choose(mut a,live_rows(a))
+            assert audience(a) == "Earlier 1 · Channel / Lobby"
+            review_archive(mut a)
+            assert a.guard.item.key == old && a.guard.item.title == "Earlier 1 Room  /  Lobby"
+            assert a.guard.item.body == "for Lobby" && !retry_item(a)
+            resume_editing(mut a)
+            review_next(mut a)
+            assert a.guard.item.key == old && a.guard.item.title == "Earlier 1 Room  /  Lobby"
+            discard_reviewed(mut a)
+            assert a.guard.mode.is_empty() && !reviewable(a) && !a.chat.drafts.contains(old)
+            assert a.chat.history.len() == 1 && chat_scope(a.chat) == old && a.chat.origins.get(old)? == 1
+            assert !a.draft_focus && owner(a).is_empty() && a.focused && a.chat.archive_open
+            choose(mut a,0)
+            assert chat_scope(a.chat) == fresh && a.chat.history.is_empty() && a.chat.origins.is_empty()
+            assert a.chat.outbound.is_empty()
+        }
+    }
+}
+
+test "retired last draft discard prunes only that key and preserves tree focus" {
+    provide { Native,Unicode } {
+        for focus_removed in [true,false] {
+            let d = Directory {}
+            let h = connected(mut d)?
+            let old = chat_scope(h)
+            edit_chat(mut h,"discard me",false)
+            destination(mut h,"server","")
+            replace_lobby(mut h,mut d)?
+            destination(mut h,"room","1")
+            let second = chat_scope(h)
+            edit_chat(mut h,"keep me",false)
+            assert receive(mut h,mut d,Notice {event:"message",session:7,kind:"room",target:"1",
+                uid:"b",author:"Bob",body:"other unread"})?
+            destination(mut h,"server","")
+            replace_lobby(mut h,mut d)?
+            let live = scope_key(h,"room","1")
+            assert live != second && second != old && h.history.len() == 2
+            let a = App {manager:true,d,chat:h,focused:true,tree:true,
+                highlight:if focus_removed {old.clone()} else {second.clone()}}
+            let current = chat_scope(a.chat)
+            review_next(mut a)
+            if a.guard.item.key != old { review_next(mut a) }
+            assert a.guard.item.key == old && a.guard.item.body == "discard me"
+            discard_reviewed(mut a)
+            assert !a.chat.drafts.contains(old) && !a.chat.versions.contains(old)
+            assert !a.chat.origins.contains(old) && a.chat.history.len() == 1
+            assert a.chat.history[0].key == second && a.chat.origins.get(second)? == 1
+            assert a.chat.unread.get(second)? == 1 && a.chat.latest.get(second)? == 1 && unread_total(a.chat) == 0
+            assert a.chat.drafts.get(second)? == "keep me" && !a.chat.drafts.contains(live)
+            assert chat_scope(a.chat) == current && a.tree && a.focused && !a.draft_focus
+            assert highlighted(a) == (if focus_removed {current.clone()} else {second.clone()})
+            assert a.chat.outbound.is_empty() && a.guard.mode.is_empty()
+        }
+    }
+}
+
+test "retired draft discard preserves unresolved work and unread on the same scope" {
+    provide { Native,Unicode } {
+        let d = Directory {}
+        let h = connected(mut d)?
+        let old = chat_scope(h)
+        edit_chat(mut h,"original",false)
+        send_chat(mut h,1,false)
+        fail_request(mut h,"denied",false)
+        edit_chat(mut h,"later",false)
+        assert receive(mut h,mut d,Notice {event:"message",session:7,kind:"room",target:"1",
+            uid:"b",author:"Bob",body:"still unread"})?
+        destination(mut h,"server","")
+        replace_lobby(mut h,mut d)?
+        let a = App {manager:true,d,chat:h,focused:true}
+        review_next(mut a)
+        assert a.guard.item.kind == "Rejected"
+        review_next(mut a)
+        assert a.guard.item.kind == "Draft" && a.guard.item.key == old
+        discard_reviewed(mut a)
+        assert !a.chat.drafts.contains(old) && a.chat.failures.get(old)?.body == "original"
+        assert a.chat.history.len() == 1 && a.chat.history[0].key == old && a.chat.origins.get(old)? == 1
+        review_next(mut a)
+        assert a.guard.item.kind == "Rejected" && !retry_item(a)
+        discard_reviewed(mut a)
+        assert !reviewable(a) && a.chat.history.len() == 1 && a.chat.origins.get(old)? == 1
+        assert a.chat.unread.get(old)? == 1 && a.chat.posts.len() == 2 && a.chat.outbound.is_empty()
+    }
+}
+
+test "retired handled copy keeps its origin through transcript eviction until discard" {
+    provide { Native,Unicode } {
+        let d = Directory {}
+        let h = connected(mut d)?
+        let old = chat_scope(h)
+        edit_chat(mut h,"copy",false)
+        send_chat(mut h,1,false)
+        fail_request(mut h,"uncertain",true)
+        let a = App {manager:true,d,chat:h,focused:true}
+        review_failure(mut a)
+        a.guard.handling = true
+        mark_handled(mut a)
+        destination(mut a.chat,"server","")
+        replace_lobby(mut a.chat,mut a.d)?
+        let current = chat_scope(a.chat)
+        for i in 0..2048 { post(mut a.chat,Post {scope:current.clone(),author:"Alice",body:"other",at:i,own:true}) }
+        assert a.chat.history.is_empty() && a.chat.origins.get(old)? == 1
+        review_next(mut a)
+        assert a.guard.item.key == old && a.guard.item.body == "copy"
+        assert a.guard.item.title == "Earlier 1 Room  /  Lobby"
+        discard_reviewed(mut a)
+        assert !reviewable(a) && a.chat.origins.is_empty() && a.chat.history.is_empty()
+        assert a.chat.posts.len() == 2048 && chat_scope(a.chat) == current
+    }
+}
+
+test "rejected messages never change the selected peer hint or send route" {
+    provide { Unicode } {
+        let d = Directory {}
+        let h = connected(mut d)?
+        let a = App {manager:true,d,chat:h,focused:true}
+        choose(mut a,2)
+        let key = chat_scope(a.chat)
+        let title = audience(a)
+        assert a.chat.peer == "Bob" && a.chat.target == "b"
+        for e in [
+            Notice {event:"message",session:7,uid:"b",kind:"direct",target:"wrong",author:"Other",body:"ignored"},
+            Notice {event:"message",session:6,uid:"b",kind:"direct",target:"b",author:"Stale",body:"ignored"},
+            Notice {event:"message",session:7,uid:"b",kind:"room",target:"2",author:"Elsewhere",body:"ignored"},
+            Notice {event:"message",session:7,uid:"b",kind:"server",target:"1",author:"Wrong",body:"ignored"}
+        ] {
+            assert !receive(mut a.chat,mut a.d,e)?
+            assert a.chat.peer == "Bob" && audience(a) == title && chat_scope(a.chat) == key
+        }
+        let refused = try {
+            let _ = receive(mut a.chat,mut a.d,Notice {event:"message",session:7,uid:"b",kind:"direct",
+                target:"b",author:"Invalid",body:" "})?
+            false
+        } catch {Invalid {why} => true}
+        assert refused && a.chat.peer == "Bob" && a.chat.posts.is_empty() && a.chat.unread.is_empty()
+        edit_chat(mut a.chat,"reply",false)
+        send_chat(mut a.chat,1,false)
+        let q = std.json.decode<Send>(a.chat.outbound)?
+        assert q.kind == "direct" && q.target == "b" && q.body == "reply"
+        assert a.chat.pending.scope == key && a.chat.pending.audience == actor(1,"b","Bob")
+    }
+}
+
+test "accepted messages update the selected peer hint only for its UID" {
+    provide { Unicode } {
+        let d = Directory {}
+        let h = connected(mut d)?
+        let a = App {manager:true,d,chat:h,focused:true}
+        choose(mut a,2)
+        let key = chat_scope(a.chat)
+        let title = audience(a)
+        assert receive(mut a.chat,mut a.d,Notice {event:"message",session:7,uid:"c",kind:"room",
+            target:"1",author:"Other",body:"room"})?
+        assert a.chat.peer == "Bob" && a.chat.posts.len() == 1
+        assert receive(mut a.chat,mut a.d,Notice {event:"message",session:7,uid:"b",kind:"direct",
+            target:"b",author:"Robert",body:"hello"})?
+        assert a.chat.peer == "Robert" && a.chat.posts.len() == 2
+        assert a.chat.posts[1].author == actor(1,"b","Robert") && a.chat.posts[1].scope == key
+        assert chat_scope(a.chat) == key && audience(a) == title && a.chat.target == "b"
+        assert a.chat.live.get(key)? == actor(1,"b","Bob") && a.chat.unread.get(key)? == 1
+        assert a.chat.outbound.is_empty()
+    }
+}

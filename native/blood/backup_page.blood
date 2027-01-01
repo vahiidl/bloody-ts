@@ -1,0 +1,88 @@
+namespace sonora
+priv fn backup_button(a:App,i:i32) -> Area {
+    let s = sizes(a)
+    let x = settings_x(a)
+    let w = settings_width(a)
+    let step = setting_height(a)+s.gap
+    let width = least(w/2,s.latest)
+    area(x+w-width,settings_top(a,s.button)+step*i,width,s.button)
+}
+priv fn backup_screen(mut c:Canvas,a:App) needs {Native,std.Unsafe} {
+    settings_page(mut c,a,PAGE_BACKUP)
+    let s = sizes(a)
+    let x = settings_x(a)
+    let t = c.theme
+    let first = backup_button(a,0)
+    let last = backup_button(a,1)
+    settings_card(mut c,a,first.y-s.pad,last.y+last.h+s.pad)
+    setting_line(mut c,area(x,(last.y+first.y+first.h)/2,settings_width(a),1))
+    for i in 0i32..2 {
+        let b = backup_button(a,i)
+        let y = b.y+(b.h-s.line)/2
+        ui_text(mut c,area(x,y,b.x-x-s.gap,s.line),if i == 0 {tr(c.lang,"Create a backup")} else {tr(c.lang,"Restore a backup")},s.body,true,t.ink,false)
+        ui_button(mut c,b,if i == 0 {tr(c.lang,"Export…")} else {tr(c.lang,"Restore…")},"neutral",a.alerts.row == i && a.focused)
+    }
+    let b = backup_button(a,1)
+    let y = b.y+b.h+s.block
+    let w = b.x+b.w-x
+    y += s.block
+    panel_copy(mut c,x,w,mut y,tr(c.lang,"Backups include bookmarks, folders, settings, profiles and contacts. Messages, saved passwords and media files stay on this computer."),t.dim)
+    y += s.gap
+    panel_copy(mut c,x,w,mut y,tr(c.lang,"To keep your server permissions on another computer, include your private keys and protect the backup with a password."),t.dim)
+}
+priv fn open_backup(mut a:App,i:i32) {
+    let chat = !at_start(a)
+    resume_editing(mut a)
+    home_page(mut a,"identity",SLOT_NAME)
+    a.home.identity = IdentityPanel {}
+    identity_action(mut a,if i == 0 {EXPORT_BACKUP} else {IMPORT_BACKUP})
+    a.home.identity.from_chat = chat
+}
+// The outer envelope is the only supported backup format containing keys.
+// Authentication and validation still run at restore time.
+priv fn inspect_backup(mut a:App) needs {std.sys.Fs} {
+    let path = a.home.identity.file.trim().clone()
+    if a.home.identity.inspected == path {return}
+    a.home.identity.inspected = path.clone()
+    a.home.identity.encrypted = false
+    a.home.identity.keys = false
+    a.home.password = PasswordPrompt {}
+    a.home.error = ""
+    if !std.path.is_abs_in(std.path.host_flavor(),path) {return}
+    let bytes = std.sys.Fs.read_regular_bounded(path,50331648) ?? {return}
+    let e = std.json.decode_bytes<Envelope>(bytes) ?? {return}
+    a.home.identity.encrypted = e.version == 1 && !e.salt.is_empty() && !e.nonce.is_empty() && !e.data.is_empty()
+}
+priv fn backup_dialog(mut c:Canvas,mut f:Flow,a:App) needs {Native,std.Unsafe} {
+    let v:view IdentityPanel = a.home.identity
+    let restore = v.mode == "backup_in"
+    sheet_title(mut f,sizes(a),if restore {tr(c.lang,"Restore backup")} else {tr(c.lang,"Export backup")})
+    tile(mut f,"section",tr(c.lang,"Backup file"),NO_SLOT,f.line)
+    f.y += f.label_gap-f.gap
+    let width = least(f.w/2,most(170,sizes(a).primary))
+    let start = f.x+f.w-width
+    f.items.push(Tile {box:area(f.x,f.y,f.w-width-f.gap,f.field),kind:"field",slot:SLOT_NAME,text:tr(c.lang,"Absolute path")})
+    f.items.push(Tile {box:area(start,f.y,width,f.field),kind:"neutral",slot:BACKUP_PICK,text:if restore {tr(c.lang,"Choose file…")} else {tr(c.lang,"Choose location…")}})
+    f.y += f.field+2*f.gap
+    if restore && v.encrypted {
+        home_field(mut f,tr(c.lang,"Backup password"),tr(c.lang,"Enter the original password"),ROOM_PASSWORD)
+    }
+    if !restore || v.encrypted {
+        tile(mut f,"toggle",if restore {tr(c.lang,"Restore private keys")} else {tr(c.lang,"Include private keys")},INCLUDE_KEYS,f.ctl)
+        if !restore {
+            home_copy(mut c,mut f,if v.keys {tr(c.lang,"Keep your password safe. It can’t be recovered.")} else {tr(c.lang,"Without keys, your server permissions won’t move.")},"copy")
+            if v.keys {home_field(mut f,tr(c.lang,"Backup password"),tr(c.lang,"At least 10 characters"),ROOM_PASSWORD)}
+            else {f.expand = f.line+f.label_gap+f.field+2*f.gap}
+        }
+        else if v.keys {home_copy(mut c,mut f,tr(c.lang,"Your previous keys stay in the profile folder."),"copy")}
+    }
+    if restore {
+        tile(mut f,"toggle",tr(c.lang,"Use backup’s history settings"),BACKUP_DAYS,f.ctl)
+        home_copy(mut c,mut f,if v.restore_days {tr(c.lang,"This can turn message history on or off and change how long messages are kept.")} else {tr(c.lang,"Keep your current choices for saving messages and how long to keep them.")},"copy")
+        f.y += f.gap
+        home_copy(mut c,mut f,tr(c.lang,"Restoring replaces settings and closes Bloody TS. Only open a file you trust."),"copy")
+    }
+    home_copy(mut c,mut f,if a.editor.error.is_empty() {a.home.error.clone()} else {a.editor.error.clone()},"error")
+    f.y += f.gap
+    form_pair(mut f,PROFILE_CANCEL,tr(c.lang,"Cancel"),PROFILE_SAVE,if restore {tr(c.lang,"Restore and close")} else {tr(c.lang,"Export")},restore)
+}

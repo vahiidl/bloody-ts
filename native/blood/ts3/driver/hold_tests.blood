@@ -1,0 +1,68 @@
+namespace ts3
+
+test "renewals cannot start a mic, revive a stale press or extend the hard stop" {
+    let h = Hold {}
+    renew(mut h,100)
+    assert !h.down && h.until == 0
+    h = Hold {down:true,background:true,until:1000000000,limit:clips.DESKTOP_LIMIT}
+    renew(mut h,1000000000)
+    assert expired_hold(h,1000000001)
+    h.until = 89999999900
+    renew(mut h,89999999800)
+    assert !expired_hold(h,89999999999) && expired_hold(h,clips.DESKTOP_LIMIT)
+    h.background = false
+    assert !expired_hold(h,clips.DESKTOP_LIMIT)
+    assert expired_hold(h,h.until)
+}
+test "blocks override a full list of mixer preferences until removed" {
+    let q = VoiceRequest {op:"voice",session:1,room:1,action:"levels"}
+    let pin = "f".repeat(64)
+    let uid = "$pin:BBBBBBBBBBBBBBBBBBBBBBBBBBA="
+    q.levels.push(MixLevel {uid:uid.clone(),volume:150,muted:false})
+    for i in 1..256 {q.levels.push(MixLevel {uid:"$pin:$i",volume:90,muted:false})}
+    q.blocked.push(uid.clone())
+    let other = "$pin:AAAAAAAAAAAAAAAAAAAAAAAAAAA="
+    q.blocked.push(other.clone())
+    assert voice_request(std.json.encode(q))
+    let gains = gains_for(q)
+    assert (gains.get(uid) ?? 100) == 0 && (gains.get(other) ?? 100) == 0
+    assert (gains.get("") ?? 100) == 0
+    q.blocked.clear()
+    assert (gains_for(q).get("") ?? 100) == 100
+    assert (gains_for(q).get(uid) ?? 100) == 150
+}
+
+test "parking requires an explicit stop with a receipt token" {
+    let q = VoiceRequest {op:"voice",session:4,room:7,action:"park",test_id:11}
+    assert voice_request(std.json.encode(q))
+    q.on = true
+    assert !voice_request(std.json.encode(q))
+    q.on = false
+    q.test_id = 0
+    assert !voice_request(std.json.encode(q))
+}
+
+test "parking drops whisper and test controls but retains the server recording stop" {
+    provide {std.os.Libc,voice.Audio,voice.Opus} {
+        let v = voice.idle()
+        for state in [1u8,2,3] {
+            let a = Controls {hold:Hold {down:true},whispers:["someone"],monitor:true,room:7,test_id:4,
+                              rec:Recording {id:22,state,path:"/pending.wav",token:"rec_1"}}
+            park_controls(mut v,mut a)
+            assert a.room == 0 && !a.hold.down && !a.monitor && a.test_id == 0 && a.whispers.is_empty()
+            assert a.rec.id == 22 && a.rec.state == 3 && a.rec.token == "rec_1"
+            if state != 3 {assert a.rec.path.is_empty() && a.rec.deadline == 0}
+        }
+        voice.shutdown(move v)
+    }
+}
+
+test "the helper drops the hold before the first post-sleep frame" {
+    let h = Hold {down:true,background:true,until:1000000000,limit:clips.DESKTOP_LIMIT}
+    check_resume(mut h,1000000000)
+    check_resume(mut h,1010000000)
+    assert !expired_hold(h,10000000)
+    check_resume(mut h,3010000000)
+    renew(mut h,11000000)
+    assert expired_hold(h,11000000)
+}

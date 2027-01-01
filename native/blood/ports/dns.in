@@ -1,0 +1,18 @@
+namespace ts3helper
+priv extern service Resolver {
+    fn lookup(name:std.ffi.CStr,mut out:[u8]) -> i32 = "bts_resolve";
+}
+priv fn numeric(host:str) -> Option<str> needs {Resolver} {
+    provide {std.mem.Arena} {
+        let name = std.ffi.CStr.from_str(host) ?? {return .None}
+        let buf = [0u8;64]
+        let n = Resolver.lookup(name,mut buf)
+        if n <= 0 || n >= 64 {return .None}
+        let ip = std.bytes.to_str(buf[..n.to_u64()]) ?? {return .None}
+        let _ = std.sys.SocketAddr.parse_ip(ip,1) ?? {return .None}
+        .Some(ip.clone())
+    }
+}
+priv fn discover(query:str) -> Vec<Service> {[]}
+priv fn route_ticket() -> u64 {0}
+priv fn ask_name(name:str) -> Option<str> {.None}

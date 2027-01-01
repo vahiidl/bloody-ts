@@ -1,0 +1,48 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+out=$(realpath -m "${1:?usage: test SCRATCH_OUT}")
+mkdir -p "$out"
+cd "$(dirname "$0")"
+export BLOOD_CALLS=off BLOOD_TOOLCHAIN_AUTO=0 BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1
+cc -Wall -Wextra -Werror -fsyntax-only wire/primitives.c
+blood check
+blood lint
+# Explicitly select in-memory cases. The full wire suite also opens sockets.
+blood test --release -k 'ts3.' -k 'voice.' -k 'ts3session.' -k 'ts3helper.' -k 'wire.voice' \
+    -k 'wire.EAX' -k 'wire.Init4' -k 'wire.clear' -k 'wire.compression' -k 'wire.disposable' \
+    -k 'wire.each advancing' -k 'wire.failed verification' -k 'wire.license candidate' \
+    -k 'wire.limits' -k 'wire.missing pin' -k 'wire.partial command' \
+    -k 'wire.receive overflow' -k 'wire.reserve login' -k 'wire.wrap'
+./build "$out"
+"$out/check-ts3-driver"
+# Stage a descriptor-free connection constructor for driver tests only.
+stage=$(mktemp -d "$out/driver.XXXXXX")
+trap 'rm -r -- "$stage"' EXIT
+mkdir -p "$stage"/{session,wire,voice,clips,driver,helper,tests/consumer}
+cp workspace.blood "$stage/"
+cp clips/*.blood "$stage/clips/"
+cp voice/*.blood "$stage/voice/"
+cp blood-lint.json "$stage/"
+cp driver/*.blood "$stage/driver/"
+cp helper/*.blood "$stage/helper/"
+cp session/*.blood "$stage/session/"
+cp wire/*.blood wire/primitives.c "$stage/wire/"
+cp tests/consumer/*.blood "$stage/tests/consumer/"
+cp tests/wire_fixture.in "$stage/wire/memory.blood"
+cp tests/driver_fixture.in "$stage/driver/memory_tests.blood"
+cp tests/voice_devices.in "$stage/voice/devices_private_tests.blood"
+cd "$stage"
+blood check
+blood lint
+BLOODY_TS_TEST_DIR="$stage" SDL_AUDIO_DRIVER=dummy SDL_VIDEO_DRIVER=dummy blood test --release -k 'ts3.' -k 'voice.private dummy' --timeout 15
+# Compile a socket-free helper against the same disposable wire double.
+# Only this copy has a fixture entry. The production build has no test mode.
+cd - >/dev/null
+cp tests/pipe_fixture.in "$stage/driver/pipe_fixture.blood"
+sed -i 's/let c = wire.open(addr.ip().text(),addr.port(),trusted)/let c = fixture_connection(addr.port(),pin)/' "$stage/driver/main.blood"
+grep -qF 'let c = fixture_connection(addr.port(),pin)' "$stage/driver/main.blood"
+if grep -q 'wire\.open(' "$stage"/driver/*.blood; then exit 1; fi
+(cd "$stage" && blood build --release ts3helper.main -o "$stage/pipe-fixture")
+timeout 50 python3 tests/pipes.py "$out/bloody-ts-helper" "$stage/pipe-fixture" -v
+timeout 20 python3 tests/stop.py "$stage/pipe-fixture" -v

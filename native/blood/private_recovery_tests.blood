@@ -1,0 +1,156 @@
+namespace sonora
+test "history restores one offline peer, a shared local edit and a guarded mail copy" {
+    provide {LocalDB,std.os.Libc,std.sys.Host,Native,std.Unsafe,Unicode} {
+        let tmp = std.r#test.TempDir.new()?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let a = find_fixture()?
+        a.start.store = "${tmp.path()}/bloody-ts/servers.json"
+        a.library.action = "enable"
+        let _ = service_library(mut a)
+        let peer = "$TEST_PIN:BBBBBBBBBBBBBBBBBBBBBBBBBBA="
+        let item = Kept {owner:a.chat.uid.clone(),sender:peer.clone(),chat:"direct/$peer",body:"first",author:"River"}
+        assert hit_place(a,item).starts_with("From River")
+        a.library.writes.push(item.clone())
+        item.sender = a.chat.uid.clone()
+        item.place = "[01234567] River"
+        item.body = "second"
+        assert hit_place(a,item).starts_with("To River")
+        a.library.writes.push(item.clone())
+        item.owner = peer.clone()
+        a.library.writes.push(item)
+        let _ = service_library(mut a)
+        let b = find_fixture()?
+        b.start.store = a.start.store.clone()
+        let _ = service_library(mut b)
+        assert thread_limit(b) == 1 && b.chat.threads[0].restored
+        let t = b.chat.threads[0].clone()
+        open_thread(mut b,t)
+        let _ = service_library(mut b)
+        assert b.chat.kind == "past" && b.chat.earlier.rows.len() == 2 && channel_title(b) == "River"
+        let _ = bind_editor(mut b)
+        replace_text(mut b,"only ")
+        replace_text(mut b,"for River")
+        assert b.input.held.len() == 1 && b.input.bytes == 14 && offline_words(b) == "only for River"
+        assert draft_summary(b) == "1 draft · River"
+        b.editor.anchor = 0
+        replace_text(mut b,"hello")
+        assert b.input.bytes == 5 && b.input.held.len() == 1 && b.chat.drafts.is_empty()
+        continue_private(mut b,500)
+        assert b.chat.kind == "past"
+        offline_mail(mut b)
+        assert b.home.tools.mail.letter.text == "hello" && b.home.tools.mail.letter.uid == peer[65..93]
+        assert !draft_visit(b) && b.chat.outbound.is_empty() && b.chat.pending.id == 0
+        b.library.action = "off"
+        let _ = service_library(mut b)
+        assert b.chat.threads.is_empty() && b.chat.earlier.rows.is_empty()
+    }
+}
+test "search retains selection and origin, dismissal clears the query, success cannot clear an error" {
+    provide {LocalDB,std.os.Libc,std.sys.Host,Native,std.Unsafe,Unicode} {
+        let tmp = std.r#test.TempDir.new()?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let a = find_fixture()?
+        a.start.store = "${tmp.path()}/bloody-ts/servers.json"
+        let _ = service_library(mut a)
+        let e = Notice {event:"message",session:1,kind:"room",target:"1",uid:"Kai",author:"Kai",body:"sunrise",at:90}
+        for _i in 0..15 {assert receive(mut a.chat,mut a.d,e)?}
+        destination(mut a.chat,"server","")
+        open_library(mut a,"search")
+        a.finder.query = "sun"
+        find_close(mut a)
+        open_library(mut a,"search")
+        assert a.finder.query.is_empty()
+        a.finder.query = "sun"
+        let _ = service_library(mut a)
+        a.finder.messages.resume = 0
+        let _ = service_library(mut a)
+        a.finder.messages.top = 4
+        assert jump_result(mut a,7)
+        back_results(mut a)
+        let _ = service_library(mut a)
+        assert a.finder.selected == 7 && a.finder.messages.top == 4
+        destination(mut a.chat,"server","")
+        assert jump_result(mut a,7)
+        return_origin(mut a)
+        assert a.chat.kind == "server" && a.chat.outbound.is_empty()
+        a.library.saved_until = 100
+        a.library.saved_scope = server_scope(a.chat)
+        a.library.saved_session = a.chat.session
+        a.chat.status = "Copy failed."
+        a.library.note = "Message saved on this computer."
+        assert !expire_saved(mut a,99) && expire_saved(mut a,100)
+        assert a.chat.status == "Copy failed." && a.library.note.is_empty()
+        assert !std.sys.Fs.exists(local_path(a))?
+    }
+}
+test "Find and navigation focus take typing into the displayed private editor" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        find_query(mut a,"CAFE")
+        find_accept(mut a,0,false,2)
+        assert a.chat.kind == "direct" && a.chat.target == "Mae" && a.draft_focus
+        let _ = bind_editor(mut a)
+        a.nav = "link"
+        a.draft_focus = false
+        text_event(mut a,"hello",false)
+        assert a.nav.is_empty() && a.draft_focus && composer_words(a.chat) == "hello" && a.input.held.is_empty()
+    }
+}
+test "system stop persists opted-in work once and only into Review" {
+    provide {LocalDB,std.os.Libc,std.sys.Host,Native,std.Unsafe,Unicode} {
+        let tmp = std.r#test.TempDir.new()?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let a = find_fixture()?
+        a.start.store = "${tmp.path()}/bloody-ts/servers.json"
+        edit_chat(mut a.chat,"private draft",false)
+        save_shutdown(mut a)
+        assert !std.sys.Fs.exists(local_path(a))?
+        a.library.action = "enable"
+        let _ = service_library(mut a)
+        save_shutdown(mut a)
+        let b = find_fixture()?
+        b.start.store = a.start.store.clone()
+        let _ = service_library(mut b)
+        assert b.input.held.len() == 1 && b.input.held[0].body == "private draft"
+        assert b.chat.drafts.is_empty() && b.chat.outbound.is_empty()
+        let c = find_fixture()?
+        c.start.store = a.start.store.clone()
+        let _ = service_library(mut c)
+        assert c.input.held.is_empty()
+    }
+}
+test "a returned contact continues only under the verified UID and protects unsent words" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        let uid = "$TEST_PIN:BBBBBBBBBBBBBBBBBBBBBBBBBBA="
+        let other = "$TEST_PIN:CCCCCCCCCCCCCCCCCCCCCCCCCCA="
+        let update = server_welcome(a,TEST_PIN)
+        update.event = "roster"
+        update.rooms[0].people.push(Person {uid:uid.clone(),name:"Rae",ticket:4})
+        assert receive(mut a.chat,mut a.d,update)?
+        let e = Notice {event:"message",session:1,kind:"direct",target:uid.clone(),uid:uid.clone(),author:"Rae",body:"hello",at:90}
+        assert receive(mut a.chat,mut a.d,e)?
+        let key = scope_key(a.chat,"direct",uid)
+        assert open_scope(mut a,key)
+        update.rooms[0].people[0].uid = other
+        assert receive(mut a.chat,mut a.d,update)?
+        continue_private(mut a,110)
+        assert a.chat.kind == "past" && store_offline(mut a,"mine") && a.chat.history.is_empty()
+        update.rooms[0].people[0].uid = uid.clone()
+        update.rooms[0].people[0].ticket = 9
+        assert receive(mut a.chat,mut a.d,update)?
+        continue_private(mut a,120)
+        take_private_draft(mut a)
+        assert a.chat.kind == "direct" && a.chat.target == uid && a.chat.posts[0].reconnected == 120
+        assert a.chat.threads.len() == 1 && a.chat.history.is_empty() && a.chat.outbound.is_empty()
+        assert a.chat.drafts.get(key)? == "mine" && !paused_input(a)
+    }
+}
+test "Guest is mentioned explicitly while other nicknames still match whole words" {
+    provide {Unicode} {
+        assert !mentions("a guest", "Guest","")
+        assert !mentions("@guests and @ guest","Guest","")
+        assert mentions("Hi @GUEST!", "Guest","")
+        assert mentions("Hello River","River","")
+    }
+}

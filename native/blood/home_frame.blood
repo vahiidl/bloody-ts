@@ -1,0 +1,412 @@
+namespace sonora
+priv fn home_control(mut c: Canvas,a: App,slot: u64,b: Area,icon_name: str,text: str,selected: bool) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    let t = c.theme
+    let focus = a.start.slot == slot && a.focused && a.home.page.is_empty() && a.guard.mode.is_empty()
+    if a.home.page.is_empty() || a.home.page == "identity" {c.home_hits.push(HomeHit {slot,box:b})}
+    if text.is_empty() {
+        ui_icon(mut c,b,icon_name,if slot == CONTACTS {tr(c.lang,"Contacts")} else if slot == BROWSE {tr(c.lang,"Public servers")} else if slot == ADD_SERVER {tr(c.lang,"Add bookmark")} else if slot == IDENTITY {tr(c.lang,"Client identity")} else if slot == LIBRARY_SAVED {tr(c.lang,"Saved messages")} else {tr(c.lang,"Back")},"",focus)
+    } else if slot == ADD_SERVER {
+        ui_button(mut c,b,"","",focus)
+        icon(mut c,"plus",b.x+s.btn_small_pad,b.y+(b.h-s.icon)/2,t.ink)
+        let x = b.x+s.btn_small_pad+s.icon+s.gap
+        ui_text(mut c,area(x,b.y,b.x+b.w-x,b.h),text,s.body,true,t.ink,false)
+    } else if icon_name.is_empty() {
+        ui_button(mut c,b,text,"",focus)
+    } else {
+        ui_row(mut c,b,t.side,selected,focus)
+        let x = b.x+s.pad-s.inset
+        icon_at(mut c,icon_name,x,b.y+(b.h-s.large_icon)/2,s.large_icon.to_u64(),if selected {t.accent} else {t.dim})
+        ui_text(mut c,area(x+s.indent,b.y,b.w-s.indent-s.pad,b.h),text,s.body,false,t.ink,false)
+    }
+}
+priv fn home_frame(mut c: Canvas,a: App) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    let t = c.theme
+    let side = side_width(a)
+    if !late_home_rim(a) {content_frame(mut c,a,a.width)}
+    let identity = a.home.page == "identity"
+    let saved = a.guard.mode == "find" && a.finder.messages.page == "saved"
+    let page = identity || saved
+    let book = !page && a.home.book.active
+    let public = !page && a.home.browsing
+    if side > 0 {
+        rect(mut c,s.rail,0,s.side,a.height,t.side)
+        ui_text(mut c,area(s.rail+s.pad,0,s.side-s.pad,s.header),tr(c.lang,"Home"),s.sub,true,t.ink,false)
+        let row = most(s.row,a.metrics.line+s.tight)
+        let b = area(s.rail+s.inset,s.header+s.inset,s.side-2*s.inset,row)
+        home_control(mut c,a,HOME,b,"server",tr(c.lang,"Servers"),!page && !public && !book)
+        b.y += row
+        home_control(mut c,a,BROWSE,b,"globe",tr(c.lang,"Public servers"),public)
+        b.y += row
+        home_control(mut c,a,CONTACTS,b,"friend",tr(c.lang,"Contacts"),book)
+        if a.height >= SHORT {
+            b.y += row
+            home_control(mut c,a,IDENTITY,b,"person",tr(c.lang,"Client identity"),identity)
+            b.y += row
+            home_control(mut c,a,LIBRARY_SAVED,b,"bookmark",tr(c.lang,"Saved messages"),saved)
+            if a.start.parked && can_sample(a) {
+                b.y += row
+                home_control(mut c,a,SLOT_SAMPLE,b,"lab",tr(c.lang,"Resume sample"),false)
+            }
+        }
+    }
+    server_dock(mut c,a,plan(a))
+    if (a.home.page.is_empty() || a.home.page == "identity") && a.chat.retry.room == 0 {c.home_hits.push(HomeHit {slot:SETTINGS,box:voice_button(a,2)})}
+    let span = if identity {least(home_width(a),s.source_width)} else {home_width(a)}
+    let x = if side > 0 {side+(a.width-side-s.frame-span)/2} else {s.margin}
+    let end = if side > 0 {x+span} else {a.width-edge_pad(s)}
+    let top = (s.header-s.icon_button)/2
+    if side > 0 {
+        icon_at(mut c,if identity {"person"} else if saved {"bookmark"} else if book {"friend"} else if public {"people"} else {"server"},x,(s.header-s.large_icon)/2,s.large_icon.to_u64(),t.dim)
+    } else if public || book || page {
+        home_control(mut c,a,BACK_HOME,area(edge_pad(s),top,s.icon_button,s.icon_button),"left","",false)
+    } else {
+        logo_at(mut c,area(x,(s.header-s.logo)/2,s.logo,s.logo),t.ink)
+        x += s.logo-s.large_icon
+    }
+    x += s.indent
+    if page && side > 0 {
+        end -= s.icon_button
+        let close = area(end,top,s.icon_button,s.icon_button)
+        ui_icon(mut c,close,"close",tr(c.lang,"Back to servers"),"",identity && a.start.slot == BACK_HOME)
+        c.home_hits.push(HomeHit {slot:BACK_HOME,box:close})
+    }
+    if !page && a.home.page.is_empty() {
+        let box = if side > 0 {area(side-s.inset-s.icon_button,top,s.icon_button,s.icon_button)} else {area(end-s.icon_button,top,s.icon_button,s.icon_button)}
+        if side == 0 {end -= s.icon_button+s.tight}
+        bell_button(mut c,a,box,a.start.slot == HOME_INBOX)
+        c.home_hits.push(HomeHit {slot:HOME_INBOX,box})
+    }
+    if !page && !public && !book {
+        if side == 0 || a.height < SHORT {
+            end -= s.icon_button
+            home_control(mut c,a,LIBRARY_SAVED,area(end,top,s.icon_button,s.icon_button),"bookmark","",false)
+            end -= s.tight
+        }
+        if side == 0 {
+            end -= s.icon_button
+            home_control(mut c,a,ADD_SERVER,area(end,top,s.icon_button,s.icon_button),"plus","",false)
+            end -= s.icon_button+s.tight
+            home_control(mut c,a,IDENTITY,area(end,top,s.icon_button,s.icon_button),"person","",false)
+            end -= s.icon_button+s.tight
+            home_control(mut c,a,BROWSE,area(end,top,s.icon_button,s.icon_button),"globe","",false)
+            end -= s.icon_button+s.tight
+            home_control(mut c,a,CONTACTS,area(end,top,s.icon_button,s.icon_button),"friend","",false)
+        } else {
+            let width = column_width(mut c,tr(c.lang,"Add bookmark"),s.body,true)+2*s.btn_small_pad+s.icon+s.gap
+            end -= width
+            home_control(mut c,a,ADD_SERVER,area(end,(s.header-s.small_button)/2,width,s.small_button),"",tr(c.lang,"Add bookmark"),false)
+        }
+    }
+    ui_text(mut c,area(x,0,end-x-s.gap,s.header),if identity {tr(c.lang,"Client identity")} else if saved {tr(c.lang,"Saved messages")} else if book {tr(c.lang,"Contacts")} else if public {tr(c.lang,"Public servers")} else {tr(c.lang,"Servers")},s.sub,true,t.ink,false)
+    server_rail(mut c,a)
+}
+priv fn flow_row(kind:str) -> bool {
+    kind == "contact" || kind == "connect" || kind == "admin_row" || kind == "shortcut" ||
+    kind == "toggle" || kind == "more_options" || kind == "mail_row" || kind == "policy_switch"
+}
+priv fn paint_tile(mut c: Canvas,a: App,r: Tile,b: Area) needs {Native,std.Unsafe} {
+    let t = c.theme
+    let s = sizes(a)
+    let slot = r.slot
+    let active = a.focused && !a.discard && slot == a.start.slot && a.guard.mode.is_empty() && c.start_controls.valid
+    if r.kind == "welcome" || r.kind == "begin" || r.kind == "sheet" {paint_begin(mut c,a,r,b,active);return}
+    if r.kind == "mark" {prompt_icon(mut c,b,r.text);return}
+    if r.kind == "center_title" {ui_text(mut c,b,r.text,s.title,true,t.ink,true);return}
+    if r.kind == "center_note" {ui_text(mut c,b,r.text,s.body,false,t.dim,true);return}
+    if r.kind == "empty_contacts" {
+        page_prompt(mut c,a,b,"friend",tr(c.lang,"Your contacts"),if a.chat.connected {tr(c.lang,"Open someone’s menu and choose Add friend.")} else {tr(c.lang,"Join a server to add friends from their menus.")})
+        return
+    }
+    if r.kind == "more_options" {
+        ui_row(mut c,list_box(s,b),t.floating,false,active)
+        icon(mut c,if a.home.tools.more_options {"down"} else {"right"},b.x,b.y+(b.h-s.icon)/2,t.dim)
+        ui_text(mut c,area(b.x+s.indent,b.y,b.w-s.indent,b.h),r.text,s.body,false,t.ink,false)
+        return
+    }
+    if r.kind == "shortcut" {
+        ui_row(mut c,list_box(s,b),t.floating,false,active)
+        ui_text(mut c,b,r.text,s.small,false,t.link,false)
+        return
+    }
+    if r.kind == "home_folder" {folder_heading(mut c,a,r,b,active);return}
+    if r.kind == "tint" {folder_tint(mut c,a,r,b,active);return}
+    if r.kind == "portrait" || r.kind == "portrait_row" {
+        let row = r.kind == "portrait_row"
+        let size = if row {s.avatar} else {b.h}
+        let x = if row {b.x+s.face_gap} else {b.x+(b.w-size)/2}
+        let box = area(x,b.y+(b.h-size)/2,size,size)
+        if row {
+            fill(mut c,b,s.radius,t.raised)
+            let left = x+size+s.face_gap
+            ui_text(mut c,area(left,b.y,b.x+b.w-left-s.face_gap,b.h),r.text,s.body,true,t.ink,false)
+        }
+        if a.pictures.edit.ready {image(mut c,if row {"portrait-preview"} else {"portrait-detail"},box.x,box.y,size.to_u64(),size.to_u64())}
+        else {
+            let name = self_name(a)
+            picture(mut c,box,name,false,false,t.here,own_tint(a.chat))
+            draw_portrait(mut c,a,a.chat.uid,box)
+        }
+        return
+    }
+    if r.kind == "zoom" {
+        let track = portrait_slider(b)
+        ui_text(mut c,area(b.x,b.y,60,b.h),tr(c.lang,"Zoom"),s.body,false,t.ink,false)
+        ui_slider(mut c,track,(a.pictures.edit.zoom-100)/3,active,true)
+        ui_text(mut c,area(b.x+b.w-54,b.y,54,b.h),"${a.pictures.edit.zoom}%",s.small,false,t.dim,false)
+        return
+    }
+    if r.kind == "voice_choice" || r.kind == "voice_current" {
+        let current = r.kind == "voice_current"
+        ui_row(mut c,b,t.floating,current,active)
+        ui_text(mut c,area(b.x+s.field_pad,b.y,b.w-2*s.field_pad-s.indent,b.h),r.text,s.body,current,t.ink,false)
+        if current {icon(mut c,"check",b.x+b.w-s.field_pad-s.icon,b.y+(b.h-s.icon)/2,t.ink)}
+        return
+    }
+    if r.kind == "profile" {
+        let p: view ClientProfile = a.deck.profiles[slot-PROFILE_ROW]
+        let right = b.x+b.w-s.icon_button-s.gap
+        let info = if p.uid.len() == 28 {"${p.uid[0..8]} · ${p.level}"} else {""}
+        let w = if info.is_empty() {0i32} else {least(b.w/2,column_width(mut c,info,s.small,false)+s.gap)}
+        let line = b.h-2*s.gap-s.caption
+        fill(mut c,b,s.radius,t.raised)
+        ui_row(mut c,b,t.raised,false,active)
+        ui_text(mut c,area(b.x+s.gap,b.y+s.gap,right-w-b.x-s.gap,line),p.name,s.body,true,t.ink,false)
+        ui_aligned(mut c,area(right-w,b.y+s.gap,w,line),info,s.small,false,t.dim,false,true)
+        ui_text(mut c,area(b.x+s.gap,b.y+s.gap+line,right-b.x-s.gap,s.caption),r.text,s.small,false,t.dim,false)
+        ui_icon(mut c,area(right+s.gap,b.y+(b.h-s.icon_button)/2,s.icon_button,s.icon_button),"more",tr(c.lang,"Identity options"),"",false)
+        return
+    }
+    if r.kind.starts_with("policy_") {policy_tile(mut c,a,r,b,active);return}
+    if r.kind == "mail_row" {paint_mail_row(mut c,a,b,slot-MAIL_ROW,active);return}
+    if r.kind == "placement" {paint_placement(mut c,b,r.text,active);return}
+    if r.kind == "admin_row" {
+        ui_row(mut c,list_box(s,b),t.floating,false,active)
+        ui_button(mut c,area(b.x+b.w-s.close_width,b.y+(b.h-s.small_button)/2,s.close_width,s.small_button),r.text,"neutral",false)
+        return
+    }
+    if r.kind == "contact_more" {ui_icon(mut c,b,"more",tr(c.lang,"Contact actions"),"",active);return}
+    if r.kind == "contact" {paint_contact(mut c,a,r,b,active);return}
+    if r.kind == "address_label" {ui_text(mut c,b,r.text,s.small,false,t.dim,false);return}
+    if r.kind == "server_tile" {paint_bookmark(mut c,a,r,b);return}
+    if r.kind == "home_heading" {ui_text(mut c,b,r.text,s.sub,true,t.ink,false);return}
+    if r.kind == "tile_open" {ui_button(mut c,b,tr(c.lang,home_action(a,selected_server(a,r.id)).label),"",active);return}
+    if r.kind == "home_link" {
+        ui_row(mut c,b,t.canvas,false,active)
+        icon(mut c,if slot == TS_OPEN {"import"} else if slot == START_MIC {"mic"} else {"globe"},b.x+s.row_pad,b.y+(b.h-s.icon)/2,t.dim)
+        ui_text(mut c,area(b.x+s.row_pad+s.indent,b.y,b.w-2*s.row_pad-s.indent,b.h),r.text,s.body,false,t.ink,false)
+        return
+    }
+    if r.kind == "card" || r.kind == "recent" {return}
+    if r.kind == "connect" || r.kind == "columns" {paint_server_row(mut c,a,r,b,active);return}
+    if r.kind == "title" {ui_text(mut c,area(b.x,b.y,b.w-s.icon_button,b.h),r.text,s.title,true,t.ink,false);return}
+    if r.kind == "code" {ui_text(mut c,b,r.text,s.small,false,t.dim,false);return}
+    if slot == NO_SLOT {
+        ui_text(mut c,b,r.text,s.body,r.kind == "section",if r.kind == "copy" {t.dim} else if r.kind == "error" {t.alert} else {t.ink},false)
+        return
+    }
+    if r.kind == "field" {
+        let text = if policy_active(a) {
+                       if slot == POLICY_INPUT+5 {"*".repeat(a.home.password.value.len())} else {policy_text(a.home.tools.policy,slot)}
+                   } else if slot >= FIELD_BASE && slot < ROOM_PASSWORD {form_value(a.home.tools,slot)}
+                   else if slot == ROOM_PASSWORD || (a.home.page != "identity" && !guest_active(a) && secret_field(a)) {"*".repeat(a.home.password.value.len())}
+                   else if a.home.page == "contact" {if slot == SLOT_NAME {a.home.book.value.alias.clone()} else {a.home.book.value.note.clone()}}
+                   else if a.home.page == "tools" && a.home.tools.kind == "mail" {if slot == SLOT_NAME {a.home.tools.mail.letter.subject.clone()} else {a.home.tools.mail.letter.text.clone()}}
+                   else if a.home.page == "tools" {a.home.tools.value.clone()}
+                   else if a.home.page == "identity" || a.home.page == "portrait" {a.home.identity.file.clone()}
+                   else if slot == SLOT_ADDRESS && a.home.page == "bookmark" {a.home.start_in.alias.clone()}
+                   else if slot == SLOT_ADDRESS && a.home.page.is_empty() {a.home.quick.clone()}
+                   else if slot == SLOT_ADDRESS || slot == BOOK_ADDRESS {a.home.address.clone()} else if slot == SEARCH_PUBLIC {a.home.query.clone()} else {a.home.name.clone()}
+        if (policy_active(a) && (slot == POLICY_INPUT+1 || slot == POLICY_INPUT+2)) || (slot == SLOT_ADDRESS && a.home.page == "tools" && a.home.tools.kind == "mail") {
+            ui_field(mut c,b,active,false,true)
+            field_rows(mut c,b,if active {a.editor.clone()} else {Editor {}},text,active,if active {a.chat.preedit.clone()} else {""},r.text,true,true,true)
+            return
+        }
+        let old = if slot == SLOT_ADDRESS || slot == BOOK_ADDRESS {a.shown_start.address_offset} else {a.shown_start.name_offset}
+        let offset = text_field(mut c,a,b,active,text,old)
+        if slot == SLOT_ADDRESS || slot == BOOK_ADDRESS {c.start_controls.address_offset = offset}
+        else {c.start_controls.name_offset = offset}
+        if text.is_empty() && (!active || a.chat.preedit.is_empty()) {
+            ui_text(mut c,area(b.x+s.field_pad,b.y,b.w-2*s.field_pad,b.h),r.text,s.body,false,t.dim,false)
+        }
+        return
+    }
+    if r.kind == "more" {
+        ui_icon(mut c,b,"more",tr(c.lang,"Server options"),"",active)
+        return
+    }
+    if r.kind == "toggle" {
+        ui_row(mut c,list_box(s,b),t.floating,false,active)
+        ui_text(mut c,area(b.x,b.y,b.w-s.switch_hit,b.h),r.text,s.body,false,t.ink,false)
+        let on = if slot == INCLUDE_KEYS {a.home.identity.keys} else if slot == BACKUP_DAYS {a.home.identity.restore_days} else if slot == BOOK_START {a.home.start_in.startup} else {a.home.start_in.favorite}
+        ui_switch(mut c,area(b.x+b.w-s.switch_w,b.y+(b.h-s.switch_h)/2,s.switch_w,s.switch_h),on,active,true)
+        return
+    }
+    if slot == REMEMBER {
+        ui_row(mut c,list_box(s,b),t.floating,false,false)
+        ui_text(mut c,area(b.x,b.y,b.w-s.switch_hit,b.h),tr(c.lang,"Remember on this computer"),s.body,false,t.ink,false)
+        ui_switch(mut c,area(b.x+b.w-s.switch_w,b.y+(b.h-s.switch_h)/2,s.switch_w,s.switch_h),a.home.password.remember,active,true)
+        return
+    }
+    if slot == SLOT_SAMPLE {c.start_controls.primary = b}
+    ui_button(mut c,b,if slot == BACK_HOME {tr(c.lang,r.text)} else {r.text.clone()},r.kind,active)
+}
+priv fn sheet_flow(a: App,x: i32,y: i32,w: i32) -> Flow {
+    let s = sizes(a)
+    let line = most(s.line,a.metrics.line)
+    Flow {x,w,y,line,ctl:most(s.button,line+s.gap),gap:s.gap,label_gap:s.item,field:most(s.field,line+s.gap)}
+}
+priv fn paint_flow(mut c: Canvas,a: App,f: Flow,view: Area,dialog: bool,backdrop: bool) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    let height = f.y+if dialog {s.tight} else {s.block}
+    let fixed = if f.footer > 0 {height-f.footer} else {0}
+    let body = most(1,view.h-fixed)
+    let limit = most(0,height-view.h)
+    let offset = if backdrop {0i32} else {std.num.clamp(a.start.scroll,0,limit)}
+    if !backdrop && (a.start.follow || a.shown_start.limit != limit) {
+        for r in f.items {
+            if r.slot != a.start.slot || (fixed > 0 && r.box.y >= f.footer) {continue}
+            let top = most(0,r.box.y-r.context-s.item)
+            if dialog && (r.slot == SLOT_CONNECT || r.slot == SLOT_TRUST) {top = most(0,r.box.y-view.h+2*f.ctl+s.heading)}
+            let end = r.box.y+r.box.h+s.item
+            if dialog && r.kind == "field" && !a.home.error.is_empty() {end = least(height,end+view.h/2)}
+            offset = reveal_focus(offset,body,height-fixed,top,end)
+        }
+    }
+    c.start_controls = StartControls {valid:!backdrop,server:true,relay:true,enabled:!a.chat.connecting,session:a.chat.session,offset,limit}
+    let old_top = c.clip_top
+    let old_bottom = c.clip_bottom
+    c.clip_top = view.y
+    c.clip_bottom = view.y+view.h
+    for pass in 0..2 {
+        for r in f.items {
+            let b = r.box
+            let pinned = fixed > 0 && b.y >= f.footer
+            c.clip_bottom = view.y+if pinned {view.h} else {body}
+            b.y += view.y-if pinned {limit} else {offset}
+            let visible = b.y >= view.y && b.y+b.h <= c.clip_bottom
+            if pass == 0 && !backdrop && r.slot != NO_SLOT && (!(a.chat.connecting || a.home.switching) || r.slot == SLOT_CONNECT) {
+                let hit = if !visible {area(0,0,0,0)} else if flow_row(r.kind) || r.slot == REMEMBER {list_box(s,b)} else {b}
+                if r.kind == "contact" || r.kind == "contact_more" {c.home_hits.push(contact_hit(a,r.slot,hit))}
+                else if visible && r.kind == "connect" {
+                    let action = server_action_width(a)
+                    let button = area(b.x+b.w-action,b.y+(b.h-s.small_button)/2,action,s.small_button)
+                    c.home_hits.push(HomeHit {slot:r.slot,box:button,select:hit})
+                } else if visible && r.kind == "tile_open" {
+                    let tile = for item in f.items {if item.kind == "server_tile" && item.id == r.id {break item.box}} else {r.box}
+                    let y = tile.y+b.y-r.box.y
+                    let top = most(view.y,y)
+                    c.home_hits.push(HomeHit {slot:r.slot,box:hit,select:area(tile.x,top,tile.w,y+tile.h-top)})
+                } else {c.home_hits.push(HomeHit {slot:r.slot,box:hit})}
+            }
+            if (r.kind == "field" && r.slot == a.start.slot) != (pass == 1) {continue}
+            if !visible && (r.slot != NO_SLOT || b.y >= c.clip_bottom || b.y+b.h <= view.y) {continue}
+            if backdrop && r.kind == "field" {ui_field(mut c,b,false,false,false);continue}
+            paint_tile(mut c,a,r,b)
+        }
+    }
+    c.clip_top = old_top; c.clip_bottom = old_bottom
+    if limit > 0 && !backdrop {
+        scrollbar(mut c,a,"home",view.x+view.w,view.y,body,body,limit,offset)
+    }
+}
+priv fn chat_backdrop(a: App) -> bool {
+    (a.home.over_chat || add_over_chat(a) || a.home.page == "tools" || (a.home.page == "contact" && a.home.book.source == "chat") || (a.home.page == "password" && a.home.password.room != 0)) && !a.d.entries.is_empty()
+}
+priv fn late_home_rim(a:App) -> bool {
+    !a.home.page.is_empty() && a.home.page != "identity" && !chat_backdrop(a) && !a.home.book.active && !a.home.browsing && welcome_fields(a)
+}
+priv fn server_screen(mut c: Canvas,a: App) needs {Native,std.Unsafe} {
+    if policy_active(a) {policy_screen(mut c,a);return}
+    let s = sizes(a)
+    let side = side_width(a)
+    let dialog = !a.home.page.is_empty()
+    let connecting = a.home.page == "add" && (a.home.switching || a.chat.connecting || a.home.attempt)
+    let view = area(side,s.header,a.width-side,a.height-s.header-s.frame)
+    let f = sheet_flow(a,side+s.margin,s.page_pad,least(s.page_max,view.w-2*s.margin))
+    if a.home.page == "identity" && a.home.identity.mode.starts_with("backup_") {server_rail(mut c,a);backup_screen(mut c,a)}
+    else if a.home.page == "identity" {
+        home_frame(mut c,a)
+        f.w = least(f.w,s.source_width)
+        f.x = side+(view.w-s.frame-f.w)/2
+        if side == 0 {view.h = rail_bottom(a)-s.header}
+        let overlay = a.home.identity.manual || a.home.identity.mode == "delete"
+        identity_dialog(mut c,mut f,a,overlay)
+        paint_flow(mut c,a,f,view,false,overlay)
+        if !overlay {
+            if placement_open(a) {placement_menu(mut c,a)}
+            return
+        }
+    } else if connecting {
+        let i = saved_index(a.chat,a.home.address)
+        let title = if i < a.chat.saved.len() {server_title(a.chat.saved[i])} else {a.home.address.clone()}
+        if side > 0 {
+            rect(mut c,0,0,side,a.height,c.theme.side)
+            ui_text(mut c,area(s.rail+s.pad,0,s.side-2*s.pad,s.header),title,s.sub,true,c.theme.ink,false)
+            server_dock(mut c,a,plan(a))
+            server_rail(mut c,a)
+        }
+        content_frame(mut c,a,a.width)
+        f.w = least(f.w,s.ask_max)
+        f.x = side+(view.w-s.frame-f.w)/2
+        icon_at(mut c,"server",f.x,(s.header-s.large_icon)/2,s.large_icon.to_u64(),c.theme.dim)
+        ui_text(mut c,area(f.x+s.indent,0,f.w-s.indent,s.header),title,s.sub,true,c.theme.ink,false)
+        f.w -= 2*s.pad
+        f.x += s.pad
+        f.y = s.page_pad
+        dialog_content(mut c,mut f,a)
+        paint_flow(mut c,a,f,view,true,false)
+        if placement_open(a) {placement_menu(mut c,a)}
+        return
+    } else if chat_backdrop(a) {
+        connected_screen(mut c,a)
+        server_rail(mut c,a)
+        c.anchored = false
+        c.copy_post = 0
+        c.shown = 0
+        c.shown_scope = ""
+        c.hits.clear()
+    } else {
+        home_frame(mut c,a)
+        if side == 0 {view.h = rail_bottom(a)-s.header}
+        // The welcome form occupies the same central space as the dialog.
+        // Fade it out with the backdrop instead of drawing two sets of
+        // nickname, address and connection controls on top of each other.
+        if !dialog || a.home.book.active || a.home.browsing || !welcome_fields(a) {
+            home_content(mut c,mut f,a)
+            paint_flow(mut c,a,f,view,false,dialog)
+        }
+    }
+    if !dialog {return}
+    // Only the rail remains interactive behind the form.
+    let rail: Vec<HomeHit> = []
+    for hit in c.home_hits {if hit.slot >= RAIL {rail.push(hit.clone())}}
+    c.home_hits = move rail
+    let list = a.home.page == "migration" || a.home.page == "tools" && (a.home.tools.kind == "mail" || (guest_active(a) && a.home.tools.guest.page.is_empty()) || room_form(a.home.tools.kind) || (admin_list(a.home.tools.kind) && a.home.tools.selection == 0))
+    let backup = a.home.page == "identity" && a.home.identity.mode.starts_with("backup_")
+    let width = least(if list || backup {s.source_width} else {s.dialog},a.width-2*s.gutter)
+    let x = (a.width-width)/2
+    let d = sheet_flow(a,x+s.dialog_pad,s.item,width-2*s.dialog_pad)
+    dialog_content(mut c,mut d,a)
+    fit_actions(mut c,mut d,s)
+    d.y -= d.gap
+    let h = least(d.y+2*s.dialog_pad-s.item,a.height-2*s.gutter)
+    // A conditional field grows downwards without moving the toggle.
+    let top = most(s.gutter,(a.height-h-d.expand)/2)
+    let box = area(x,top,width,h)
+    ui_veil(mut c)
+    if late_home_rim(a) {
+        let t = c.theme
+        let veil = if t.light {115u32} else {153}
+        sheet_rim(mut c,a,a.width,blend(t.side,0,veil),blend(t.rim,0,veil),blend(t.canvas,0,veil))
+    }
+    ui_dialog(mut c,box)
+    let inner = inset(box,s.dialog_pad-s.item)
+    paint_flow(mut c,a,d,inner,true,false)
+    if placement_open(a) {placement_menu(mut c,a)}
+    else if !a.chat.connecting && !a.home.switching {
+        c.ui.close = sheet_close(s,box)
+        ui_icon(mut c,c.ui.close,"close",tr(c.lang,"Cancel · Esc"),"",false)
+    }
+}

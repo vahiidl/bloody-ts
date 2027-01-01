@@ -1,0 +1,60 @@
+namespace sonora
+test "old shared scope remains copy only while retained" {
+    provide { Native,std.Unsafe,Unicode } {
+        let d = Directory {}
+        let h = connected(mut d)?
+        save_edit(mut h,chat_scope(h),"saved")
+        let a = App {manager:true,d,chat:h,draft_focus:true}
+        let old = chat_scope(a.chat)
+        offline(mut a.chat,"lost")
+        connect_next(mut a.chat,200)
+        a.chat.outbound = ""
+        assert receive(mut a.chat,mut a.d,Notice {event:"connected",session:8,server:"Test",r#self:"a",joined:1,rooms:[Room {id:1,name:"Lobby"}]})?
+        destination(mut a.chat,"past",old)
+        let _ = bind_editor(mut a)
+        edit_chat(mut a.chat,"x",false)
+        key_event(mut a,"Return",false,false,true,3000000000)
+        assert a.chat.drafts.get(old)? == "saved" && a.chat.outbound.is_empty() && owner(a).is_empty()
+    }
+}
+test "ordinary and recovered submit age veto is strict at 100 ms" {
+    assert timely_submit(100000001,200000000,1)
+    assert !timely_submit(100000000,200000000,1)
+    assert !timely_submit(99999999,200000000,1)
+    assert !timely_submit(0,200000000,0)
+    assert !timely_submit(200000001,200000000,0)
+    assert !timely_submit(200000000,200000000,200000000)
+}
+
+priv fn parked_edit() -> App needs {Native,std.Unsafe,Unicode} fails {Invalid} {
+    let a = ingress_window()?
+    receive_edit(mut a,"  saved  ",false,false)
+    receive_edit(mut a,"x",false,false)
+    a
+}
+test "a slow Return belongs to the displayed revision and an unchanged visit after Find" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        let _ = bind_editor(mut a)
+        replace_text(mut a,"Hello")
+        a.editor.active = true
+        a.editor.shown_since = 1
+        remember_displayed(mut a,2000000)
+        assert !unchanged_enter(a,1500000,400000000)
+        assert unchanged_enter(a,5000000,400000000)
+        find_query(mut a,"games")
+        find_close(mut a)
+        let _ = bind_editor(mut a)
+        assert !unchanged_enter(a,5000000,400000000)
+        a.editor.shown_since = 410000000
+        assert unchanged_enter(a,420000000,680000000)
+        replace_text(mut a,"!")
+        assert !unchanged_enter(a,420000000,680000000)
+        remember_displayed(mut a,700000000)
+        find_query(mut a,"games")
+        a.chat.room_epochs.insert("1",900)
+        find_close(mut a)
+        let _ = bind_editor(mut a)
+        assert !displayed_draft(a)
+    }
+}

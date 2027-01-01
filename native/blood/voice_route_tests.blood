@@ -1,0 +1,201 @@
+namespace sonora
+
+priv fn voice_site(pin: str,id: u64) -> App {
+    let a = voice_window(false,1280,800)
+    resume_editing(mut a)
+    a.chat.session = id
+    a.chat.address = "server-$id"
+    a.chat.pin = pin.clone()
+    a.chat.uid = "self"
+    let row = Row {key:"x",server:"s",name:"Me",path:"Lobby",uid:"self"}
+    a.d.entries.push(Entry {row,room:0,sid:1,rid:2,depth:0,parent:0,index:"",place:"",ticket:id})
+    a.d.people.insert("1/self",0)
+    let target = Row {key:"y",server:"s",name:"Team",path:"Team",count:1}
+    a.d.entries.push(Entry {row:target,room:0,sid:1,rid:3,depth:0,parent:0,index:"",place:""})
+    a.d.rooms.insert("1/3",1)
+    a.audio = VoicePanel {}
+    a
+}
+test "real key events authorize exactly one voice owner across two identical room numbers" {
+    provide {Unicode,Native,std.Unsafe} {
+        let a = voice_site(TEST_PIN,11)
+        let other = "b".repeat(64)
+        let b = voice_site(other,12)
+        b.silent = true
+        let list: Vec<Background> = [Background {state:b,helper:Helper {process:2},ready:SendReadiness {}}]
+        let helper = Helper {process:1}
+        let ready = SendReadiness {}
+        let pad = 0x40000042u64
+        let whisper = 0x40000043u64
+        let talk = talk_code(a.audio.prefs).to_u64()
+        a.audio.prefs.pads.push(Pad {pin:TEST_PIN,slot:0,key:Chord {code:pad.to_u32(),mods:0}})
+        a.audio.prefs.lists.push(WhisperList {pin:TEST_PIN,slot:0,key:Chord {code:whisper.to_u32(),mods:0},
+            targets:[WhisperTarget {room:3,name:"Team"}]})
+        sync_voice(mut a)
+        a.audio.mic = true
+        a.audio.want_mic = true
+        a.audio.sound = true
+        process_event(mut a,[0x300u64,0,0,talk<<32,0])
+        assert a.audio.held
+        local_release(mut a.audio,talk<<32,0)
+        process_event(mut a,[0x300u64,0,0,whisper<<32,0])
+        assert !a.audio.whisper.sending.is_empty()
+        local_release(mut a.audio,whisper<<32,0)
+        process_event(mut a,[0x300u64,0,0,pad<<32,0])
+        assert a.audio.board.playing == 0
+        open_connection(mut a,"server-12","")
+        assert connection_switch(mut a,mut helper,mut ready,mut list,2)
+        assert list[0].state.audio.board.playing < 0 && list[0].state.audio.want_mic
+        assert !route_voice(mut a,helper,mut list)
+        dock_panel(mut a,mut list,false)
+        assert voice_controls(a) && !voice_live(a) && offer_talk(a)
+        process_event(mut a,[0x300u64,0,0,talk<<32,0])
+        assert a.audio.held && a.audio.queue[a.audio.queue.len()-1].session == 11
+        let hit = talk_here(a)
+        assert dock_click(mut a,hit.x+2,hit.y+2,false,12)
+        dock_panel(mut a,mut list,true)
+        assert route_voice(mut a,helper,mut list)
+        let token = list[0].helper.park
+        assert token != 0 && !assign_voice(mut a,helper,list)
+        for key in [pad,whisper,talk,0x4000003b] {process_event(mut a,[0x300u64,0,0,key<<32,0])}
+        assert a.audio.queue.is_empty() && !a.audio.want_mic
+        let parked = token
+        let line = std.bytes.Bytes.new()
+        let ack = Notice {event:"parked",session:11,test_id:token,playing:true}
+        assert !receive_pipe(mut line,mut list[0].state,std.bytes.of_str("${std.json.encode(ack)}\n"),mut parked,11)?
+        assert !assign_voice(mut a,helper,list)
+        ack.playing = false
+        assert receive_pipe(mut line,mut list[0].state,std.bytes.of_str("${std.json.encode(ack)}\n"),mut parked,11)?
+        list[0].helper.park = parked
+        assert assign_voice(mut a,helper,list)
+        a.audio.want_mic = true
+        a.audio.mic = true
+        a.audio.sound = true
+        for key in [pad,whisper] {process_event(mut a,[0x300u64,0,0,key<<32,0])}
+        assert !a.audio.held && a.audio.board.playing < 0
+        process_event(mut a,[0x300u64,0,0,talk<<32,0])
+        assert a.audio.held && a.audio.queue[a.audio.queue.len()-1].session == 12
+    }
+}
+
+test "login keeps activation while ending a pad" {
+    provide {Unicode,Native,std.Unsafe} {
+        let a = voice_site(TEST_PIN,11)
+        sync_voice(mut a)
+        a.audio.queue.clear()
+        a.audio.prefs.activation = true
+        a.audio.mic = true
+        a.audio.want_mic = true
+        a.audio.sound = true
+        let pad = pad_at(a,0)
+        pad_play(mut a,pad)
+        assert a.audio.board.playing == 0
+        let helper = Helper {process:1}
+        let ready = SendReadiness {}
+        let list: Vec<Background> = []
+        open_connection(mut a,"second.invalid","Morgan")
+        assert connection_switch(mut a,mut helper,mut ready,mut list,2)
+        let old: view VoicePanel = list[0].state.audio
+        assert old.board.playing < 0 && old.want_mic && old.focused
+        assert old.queue[0].action == "board" && !old.queue[0].on
+        for q in old.queue {assert q.action != "board" || !q.on}
+        assert !voice_live(a) && !a.deck.listening.is_empty()
+    }
+}
+
+test "Home leaves capture alone and its board stays scoped to the foreground call" {
+    provide {Unicode,Native} {
+        let a = voice_site(TEST_PIN,11)
+        sync_voice(mut a)
+        a.audio.mic = true
+        a.audio.want_mic = true
+        a.audio.sound = true
+        show_home(mut a)
+        sync_voice(mut a)
+        let pad = pad_at(a,0)
+        pad_play(mut a,pad)
+        assert a.audio.board.playing < 0 && a.audio.want_mic
+        let board = voice_button(a,-1)
+        chat_click(mut a,board.x+2,board.y+2,false,12)
+        assert a.audio.board.page
+        pad_play(mut a,pad)
+        assert a.audio.board.playing == 0
+        a.guard.mode = "menu"
+        let mic = voice_button(a,0)
+        menu_click(mut a,mic.x+1,mic.y+1)
+        assert !a.audio.want_mic && a.audio.board.playing < 0
+    }
+}
+
+test "join denial, successful join and forced move retain mode and mic choice in the same session" {
+    for active in [true,false] {
+        for enabled in [true,false] {
+            let a = voice_site(TEST_PIN,11)
+            a.audio.prefs.activation = active
+            sync_voice(mut a)
+            if enabled {voice_toggle(mut a.audio,0)}
+            a.audio.mic_device = "Studio input"
+            for room in [2u64,3,2] {
+                if room != 2 || a.chat.joined == 2 {
+                    a.chat.pending = Outgoing {kind:"join",id:12}
+                    sync_voice(mut a)
+                    assert a.audio.moving && a.audio.want_mic == enabled
+                    a.chat.pending = Outgoing {}
+                }
+                a.chat.joined = room
+                sync_voice(mut a)
+                assert a.audio.want_mic == enabled && a.audio.prefs.activation == active
+                assert a.audio.queue[0].action == "setup" && a.audio.queue[0].activation == active
+                assert a.audio.queue.len() == 1
+                assert (a.audio.queue[0].resume_device == "Studio input") == enabled
+            }
+            if enabled {
+                voice_toggle(mut a.audio,0)
+                assert a.audio.queue[0].resume_device.is_empty()
+            }
+        }
+    }
+}
+
+test "only a confirmed manual join asks for a microphone transfer" {
+    provide {Unicode} {
+        for mode in ["manual","automatic","forced"] {
+            let a = alert_app()?
+            a.deck.listening = "studio"
+            a.silent = true
+            let e = server_welcome(a,TEST_PIN)
+            e.event = "roster"
+            e.joined = 2
+            if mode != "forced" {
+                request_join(mut a.chat,2,2)
+                e.id = a.chat.pending.id
+                assert e.id != 0
+                if mode == "automatic" {a.chat.arrival.request = e.id}
+            }
+            let line = std.bytes.Bytes.new()
+            let token = 0u64
+            assert receive_pipe(mut line,mut a,std.bytes.of_str("${std.json.encode(e)}\n"),mut token,0)?
+            assert a.deck.take_voice == (mode == "manual")
+        }
+    }
+}
+
+test "an empty whisper returns to activation without issuing a mic toggle" {
+    let a = voice_site(TEST_PIN,11)
+    a.audio.prefs.activation = true
+    let key = Chord {code:0x40000042,mods:0}
+    a.audio.prefs.lists.push(WhisperList {pin:TEST_PIN,slot:0,key,name:"Officers",
+        targets:[WhisperTarget {group:"commanders",scope:1}]})
+    sync_voice(mut a)
+    voice_toggle(mut a.audio,0)
+    a.audio.queue.clear()
+    assert whisper_press(mut a,key,false)
+    assert whisper_indicator(a) == "Whispering to Officers · This channel"
+    assert voice_notice(mut a.audio,Notice {event:"whisper_empty",session:11,room:2,mic:true})
+    assert a.audio.whisper.missed == "Officers" && a.audio.error.is_empty()
+    a.audio.whisper.missed = ""
+    assert whisper_indicator(a) == "Nobody online · mic paused"
+    local_release(mut a.audio,key.code.to_u64()<<32,0)
+    assert a.audio.want_mic && a.audio.mic && a.audio.prefs.activation
+    assert a.audio.queue.len() == 1 && a.audio.queue[0].action == "whisper" && !a.audio.queue[0].on
+}

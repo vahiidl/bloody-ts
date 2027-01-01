@@ -1,0 +1,176 @@
+namespace sonora
+
+// Only an index into a helper-owned list may be sent back for an edit.
+@derive(std.Json) struct AdminItem {
+    uid: str = "",
+    key: u64, related: u64 = 0, title: str, actor: str = "", note: str = "",
+    stamp: u64 = 0, duration: u64 = 0, selected: bool = false, disabled: bool = false
+}
+@derive(std.Json) struct AdminRequest {
+    op: str = "admin", session: u64, id: u64, kind: str, target: str = "",
+    ticket: u64 = 0, room: u64 = 0, body: str = "", snapshot: u64 = 0, item: u64 = 0
+}
+struct AdminView {
+    mail_id: u64 = 0,
+    id: u64 = 0, kind: str = "", done: bool = false, records: Vec<AdminItem> = [], error: str = ""
+}
+priv const ADMIN_BANS: u64 = 85
+priv const ADMIN_COMPLAINTS: u64 = 86
+priv const ADMIN_GROUPS: u64 = 87
+priv const ADMIN_ROLES: u64 = 88
+priv const ADMIN_REFRESH: u64 = 89
+priv const COMPLAIN: u64 = 90
+priv const ADMIN_ITEM: u64 = 6000
+priv fn admin_groups(kind: str) -> bool {kind == "server_groups" || kind == "channel_groups"}
+priv fn admin_list(kind: str) -> bool {admin_groups(kind) || kind == "bans" || kind == "complaints"}
+priv fn admin_kind(kind: str) -> bool {admin_list(kind) || kind == "complain"}
+priv fn admin_success(kind: str) -> str {
+    match kind {
+        "toggle_group" => "Server group changed.",
+        "send_mail" => "Offline message sent.", "delete_mail" => "Message deleted.", "mark_read" => "Marked as read.",
+        "complain" => "Complaint sent.", "unban" => "Ban lifted.", "dismiss" => "Complaint removed.",
+        "add_group" => "Server group added.", "remove_group" => "Server group removed.",
+        "set_group" => "Channel group changed.", _ => ""
+    }
+}
+priv fn admin_receipt(mut h: Chat,e: Notice) -> bool {
+    if e.session != h.session || e.session != h.pending.session || e.id == 0 || h.pending.kind != "action" || h.pending.id != e.id || h.admin.id != e.id ||
+       h.admin.done || h.admin.kind != e.kind || h.pending.target != e.kind {return false}
+    if !e.error.is_empty() {
+        h.admin.error = if e.error.contains("did not grant permission") {
+            if admin_groups(e.kind) {let _ = h.denied.insert("${e.kind}/${h.pending.scope}")}
+            else if admin_list(e.kind) || e.kind == "settings" || e.kind == "catalog" {let _ = h.denied.insert(e.kind.clone())}
+            if e.kind == "send_mail" {"You don’t have permission to send offline messages."}
+            else if e.kind == "inbox" || e.kind == "read_mail" {"You don’t have permission to read offline messages."}
+            else if admin_list(e.kind) || e.kind.ends_with("_overview") {"You don’t have permission to view this list."} else {"You don’t have permission to make this change."}
+        } else if valid(e.error) {e.error.clone()} else {"The server refused this request."}
+    } else {
+        if (e.kind == "read_mail" && e.records.len() != 1) || e.records.len() > (if policy_list(e.kind) {1024u64} else {256u64}) || (!policy_list(e.kind) && !admin_list(e.kind) && e.kind != "tokens" && e.kind != "guests" && e.kind != "inbox" && e.kind != "read_mail" && !e.records.is_empty()) {return false}
+        let seen = Set.new<str>()
+        for item in e.records {
+            if item.key == 0 || !valid(item.title) || (!item.actor.is_empty() && !valid(item.actor)) ||
+               item.note.len() > (if e.kind == "read_mail" || e.kind == "settings" {8192u64} else {1024u64}) || !seen.insert("${item.key}/${item.related}") {return false}
+        }
+        if e.kind == "read_mail" && e.records[0].key != h.admin.mail_id {return false}
+        if e.kind == "inbox" {
+            h.mail_count = 0
+            h.unread_mail.clear()
+            for item in e.records {if !item.selected {h.unread_mail.push(item.key)}}
+        } else if e.kind == "mark_read" || e.kind == "delete_mail" || (e.kind == "read_mail" && e.records[0].selected) {
+            for i in 0..h.unread_mail.len() {
+                if h.unread_mail[i] == h.admin.mail_id {let _ = h.unread_mail.try_remove(i);break}
+            }
+        }
+        if e.kind == "settings" && !(for item in e.records {if item.key <= 14 {break true}} else {false}) {
+            let _ = h.denied.insert("settings")
+        } else if admin_groups(e.kind) {let _ = h.denied.remove("${e.kind}/${h.pending.scope}")}
+        else {let _ = h.denied.remove(e.kind)}
+        h.admin.records = e.records.clone()
+    }
+    h.admin.done = true
+    h.pending = Outgoing {}
+    h.outbound = ""
+    h.status = if h.admin.error.is_empty() {admin_success(e.kind)} else {h.admin.error.clone()}
+    if !h.status.is_empty() {h.confirmation = h.status.clone();h.confirm_until = 0;h.confirm_error = !h.admin.error.is_empty()}
+    true
+}
+priv fn admin_current(a: App,t: ServerTools) -> bool {
+    if !current_tools(a,t) || !a.chat.teamspeak {return false}
+    if t.uid.is_empty() {return t.scope == server_scope(a.chat)}
+    let i = a.d.people.get("1/${t.uid}") ?? {return false}
+    (t.uid != a.chat.uid || t.kind.is_empty() || admin_groups(t.kind)) && t.source.id == a.d.entries[i].rid &&
+        t.source.scope == scope_key(a.chat,"room","${t.source.id}")
+}
+priv fn admin_choice(v: AdminView,t: ServerTools,n: u64) -> bool {
+    v.done && v.error.is_empty() && v.kind == t.kind && v.id == t.request && n > 0 &&
+        n <= v.records.len() && !v.records[n-1].disabled
+}
+priv fn admin_edit(kind: str,row: AdminItem) -> str {
+    match kind {
+        "bans" => "unban", "complaints" => "dismiss", "channel_groups" => "set_group",
+        "server_groups" => if row.selected {"remove_group"} else {"add_group"}, _ => ""
+    }
+}
+priv fn admin_activate(mut a: App,slot: u64,time: u64) {
+    let t = a.home.tools.clone()
+    if slot == BACK_HOME {
+        if t.selection == 0 {close_tools(mut a)}
+        else {home_page(mut a,"tools",ADMIN_ITEM+t.selection-1);a.home.tools.selection = 0}
+        return
+    }
+    if !admin_current(a,t) {a.home.error = "Selection changed. Open the menu again.";return}
+    if slot == COMPLAIN && t.uid != a.chat.uid && !t.uid.is_empty() && t.kind.is_empty() {
+        home_page(mut a,"tools",SLOT_NAME)
+        a.home.tools.kind = "complain"
+        return
+    }
+    if slot >= ADMIN_ITEM && slot < ADMIN_ITEM+256 && t.selection == 0 {
+        let n = slot-ADMIN_ITEM+1
+        if !admin_choice(a.chat.admin,t,n) {return}
+        home_page(mut a,"tools",BACK_HOME)
+        a.home.tools.selection = n
+        return
+    }
+    if slot == GROUP_BIND && t.uid == a.chat.uid && t.kind == "server_groups" && admin_choice(a.chat.admin,t,t.selection) {
+        let i = saved_index(a.chat,a.chat.address)
+        if i >= a.chat.saved.len() {return}
+        let id = a.chat.admin.records[t.selection-1].key
+        let remove = a.chat.saved[i].group_shortcut == id && a.chat.saved[i].group_owner == a.chat.uid
+        a.chat.saved[i].group_owner = a.chat.uid.clone()
+        a.chat.saved[i].group_shortcut = if remove {0u64} else {id}
+        a.chat.save_due = true
+        close_tools(mut a)
+        a.chat.confirmation = if remove {"Group shortcut removed"} else {"Group shortcut assigned"};a.chat.confirm_until = 0
+        return
+    }
+    let kind = match slot {
+        ADMIN_BANS => "bans", ADMIN_COMPLAINTS => "complaints",
+        ADMIN_GROUPS => "server_groups", ADMIN_ROLES => "channel_groups",
+        ADMIN_REFRESH => if admin_list(t.kind) {t.kind.clone()} else {return},
+        SLOT_CONNECT => {
+            if t.kind == "complain" && t.request == 0 {
+                if !valid(t.value) {a.home.error = "Describe what happened.";return}
+                "complain"
+            } else if admin_choice(a.chat.admin,t,t.selection) {
+                admin_edit(t.kind,a.chat.admin.records[t.selection-1])
+            } else {return}
+        },
+        _ => {return}
+    }
+    if admin_list(kind) && (admin_groups(kind) == t.uid.is_empty() || t.selection != 0) {return}
+    if !a.chat.pending.kind.is_empty() || !a.chat.outbound.is_empty() {
+        if t.kind.is_empty() {a.home.tools.kind = kind.clone()}
+        a.home.error = "Wait for the previous request, then refresh."
+        return
+    }
+    if !reserve_request(mut a.chat) {a.home.error = a.chat.status.clone();return}
+    let id = a.chat.sequence
+    let q = AdminRequest {session:t.session,id,kind:kind.clone(),target:t.uid.clone(),ticket:t.ticket,room:t.source.id}
+    if kind == "complain" {q.body = t.value.clone()}
+    else if admin_list(kind) {a.home.tools.kind = kind.clone()}
+    else {q.item = t.selection;q.snapshot = t.request}
+    a.chat.admin = AdminView {id,kind:kind.clone()}
+    a.chat.pending = Outgoing {kind:"action",scope:t.uid.clone(),target:kind,id,session:t.session,deadline:time+patience(a.chat,false)}
+    a.chat.outbound = std.json.encode(q)
+    let tab = match q.kind {
+        "bans" => ADMIN_BANS, "complaints" => ADMIN_COMPLAINTS,
+        "server_groups" => ADMIN_GROUPS, "channel_groups" => ADMIN_ROLES, _ => BACK_HOME
+    }
+    home_page(mut a,"tools",tab)
+    a.home.tools.request = id
+    a.home.tools.selection = 0
+}
+priv fn use_group_shortcut(mut a:App,time:u64) {
+    let i = saved_index(a.chat,a.chat.address)
+    if !a.chat.connected || i >= a.chat.saved.len() {return}
+    let id = a.chat.saved[i].group_shortcut
+    if id == 0 || a.chat.saved[i].group_owner != a.chat.uid {
+        a.chat.confirmation = "Choose a shortcut in your Server groups.";a.chat.confirm_until = 0
+        return
+    }
+    if !a.chat.pending.kind.is_empty() || !a.chat.outbound.is_empty() || !reserve_request(mut a.chat) {return}
+    let q = AdminRequest {session:a.chat.session,id:a.chat.sequence,kind:"toggle_group",item:id}
+    a.chat.admin = AdminView {id:q.id,kind:q.kind.clone()}
+    a.chat.pending = Outgoing {kind:"action",target:q.kind.clone(),id:q.id,session:q.session,deadline:time+patience(a.chat,false)}
+    a.chat.outbound = std.json.encode(q)
+}

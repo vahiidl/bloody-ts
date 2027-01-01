@@ -1,0 +1,2111 @@
+# English source, tab, translation. Keep every {placeholder}.
+@name	Français
+    Search	    Rechercher
+  ·  TS3 default	  ·  Par défaut dans TS3
+ · Cancelling…	 · Annulation…
+ · Checking…	 · Vérification…
+ · Connecting	 · Connexion
+ · Listening	 · Écoute
+ · Mic here	 · Micro ici
+ · Not listening	 · Sans écoute
+ · Offline	 · Hors ligne
+ · Queued	 · En file d’attente
+ · Server muted	 · Serveur coupé
+ · Text kept	 · Texte gardé
++ Add sound	+ Ajouter un son
++10 min · {time}	+10 min · {time}
+1 day	1 jour
+1 for yes, 0 for no	1 pour oui, 0 pour non
+1 hour	1 heure
+1 hour later	1 heure plus tard
+1 min	1 min
+10 min	10 min
+10 min later	10 min plus tard
+15 minutes	15 minutes
+18:00 has passed. Choose another time.	18:00 est déjà passé. Choisis une autre heure.
+3 to 30 characters	3 à 30 caractères
+3D sound	Son 3D
+8 hours	8 heures
+8 KiB limit	Limite de 8 Kio
+# Unread badge for more than 99 messages
+99+	99+
+<1 min	<1 min
+<1 ms	<1 ms
+A privilege key can grant a group on this server. Most keys work once.	Une clé de privilège peut donner un groupe sur ce serveur. La plupart ne servent qu’une fois.
+A server address is required	Il faut une adresse de serveur
+A time alone sets the next occurrence.	Une heure seule vise la prochaine fois qu’il sera cette heure-là.
+A transfer is in progress.	Un transfert est en cours.
+About	À propos
+Absolute path	Chemin complet
+Accent	Accent
+Accepted later	Accepté plus tard
+Access	Accès
+Across the entire server	Sur tout le serveur
+Action accepted.	Action acceptée.
+Action not confirmed.	Action non confirmée.
+Action refused.	Action refusée.
+Action unavailable	Action indisponible
+Active	Actif
+Add	Ajouter
+Add bookmark	Ajouter un favori
+Add contact or note	Ajouter un contact ou une note
+Add emoji	Ajouter un emoji
+Add friend	Ajouter en ami
+Add list	Ajouter une liste
+Add people from their menu on a server.	Ajoute des personnes depuis leur menu sur un serveur.
+Add server	Ajouter un serveur
+Add sound	Ajouter un son
+Add WAV…	Ajouter un WAV…
+Add words	Ajouter des mots
+Add {name} to {title}?	Ajouter {name} à {title} ?
+Adjust speech volume automatically.	Ajuster automatiquement le volume des voix.
+After	Après
+Alert output unavailable.	Sortie des alertes indisponible.
+Alert settings full. Reset another channel first.	Trop de réglages d’alertes. Réinitialise d’abord un autre salon.
+alerts quiet keywords desktop channel do not disturb	alertes silencieux mots-clés bureau salon ne pas déranger
+All	Tout
+All channels	Tous les salons
+All except blocked	Tous sauf les bloqués
+All off	Tout coupé
+all servers	tous les serveurs
+All shortcuts	Tous les raccourcis
+All {number} messages	Les {number} messages
+All {total} {ascii_lower_str}	Voir les {total} {ascii_lower_str}
+Allow	Autoriser
+Allow in desktop dialog…	Autoriser dans la fenêtre du bureau…
+Allow request…	Autoriser la demande…
+Allow to talk…	Donner la parole…
+Allow whispers	Autoriser les chuchotements
+Allow {name} to talk in {name2}.	Autoriser {name} à parler dans {name2}.
+Already in Hyprland settings	Déjà dans les réglages Hyprland
+Already in Transfers. Resume or remove it there.	Déjà dans Transferts. Reprends-le ou retire-le là-bas.
+Also on	Aussi sur
+Always show pictures	Toujours afficher les images
+An invitation includes the password. Share it only with your guests.	Une invitation contient le mot de passe. Ne la partage qu’avec tes invités.
+Answer last whisper	Répondre au dernier chuchotement
+App	App
+Appearance	Apparence
+Applause	Applaudissements
+April	avril
+as {name}	en tant que {name}
+Ask a moderator for permission to talk in {name}.	Demande à un modérateur l’autorisation de parler dans {name}.
+Ask first. Others can see you record.	Demande d’abord. Les autres voient que tu enregistres.
+Ask to talk	Demander la parole
+Ask to talk?	Demander la parole ?
+Assign	Attribuer
+Assign a key to Talk in your desktop shortcut settings.	Attribue une touche à « Parler » dans les raccourcis de ton bureau.
+Assign {title} to {name} in {name2}?	Attribuer {title} à {name} dans {name2} ?
+At least 10 characters	Au moins 10 caractères
+At the top	Tout en haut
+Attempt {number} · {reason}	Essai {number} · {reason}
+Audio error · F4	Erreur audio · F4
+Audio unavailable	Audio indisponible
+August	août
+Automatic	Automatique
+Automatic ({device})	Automatique ({device})
+# Presence status
+Away	Absent
+Away message	Message d’absence
+B	o
+# Return to previous view
+Back	Retour
+Back to chat	Retour au chat
+Back to files	Retour aux fichiers
+Back to Inbox	Retour à la boîte de réception
+Back to reply	Retour à la réponse
+Back to results	Retour aux résultats
+Back to review	Retour à la vérification
+Back to servers	Retour aux serveurs
+Back to Sounds	Retour aux sons
+Back to speakers  ‹	Retour aux voix  ‹
+Background noise	Bruit de fond
+Backup	Sauvegarde
+Backup file	Fichier de sauvegarde
+Backup password	Mot de passe de la sauvegarde
+Backup saved.	Sauvegarde enregistrée.
+Backups include bookmarks, folders, settings, profiles and contacts. Messages, saved passwords and media files stay on this computer.	Les sauvegardes contiennent les favoris, dossiers, réglages, profils et contacts. Les messages, mots de passe enregistrés et fichiers multimédias restent sur cet ordinateur.
+Balance voices before per-person volume.	Équilibre les voix avant le volume de chaque personne.
+Ban	Bannir
+Ban accepted.	Bannissement accepté.
+Ban lifted.	Bannissement levé.
+Ban until removed	Bannir jusqu’à levée
+Ban {name}?	Bannir {name} ?
+Banned from the server	Banni du serveur
+Banner image URL	URL de l’image de bannière
+Banner link	Lien de la bannière
+Banner unavailable	Bannière indisponible
+Bans	Bannissements
+Bans and complaints	Bannissements et plaintes
+Before	Avant
+Behind	Derrière
+Below	En dessous
+Bind	Associer
+Bind {key} in Hyprland · {command}	Associe {key} dans Hyprland · {command}
+# Local contact action
+Block	Bloquer
+Blocked	Bloqué
+Bloody TS and Blood use the MIT licence. The licences folder includes the Blood runtime notices, Unicode licence and tsdeclarations notice.	Bloody TS et Blood sont sous licence MIT. Le dossier des licences contient les mentions de l’environnement d’exécution Blood, la licence Unicode et la mention de tsdeclarations.
+Bloody TS needs a text font. Install Liberation Sans or Noto Sans and reopen the app.	Bloody TS a besoin d’une police de texte. Installe Liberation Sans ou Noto Sans, puis rouvre l’app.
+Bloody TS {release_version}	Bloody TS {release_version}
+Bloody TS · Channel message	Bloody TS · Message de salon
+Bloody TS · Mention	Bloody TS · Mention
+Bloody TS · MIC LIVE	Bloody TS · MICRO OUVERT
+Bloody TS · MIC LIVE · Under 10 s left	Bloody TS · MICRO OUVERT · Moins de 10 s
+Bloody TS · Poke	Bloody TS · Poke
+Bloody TS · Private message	Bloody TS · Message privé
+Bloody TS · Reminder	Bloody TS · Rappel
+Bloody TS · Server message	Bloody TS · Message du serveur
+Bloody TS · Voice	Bloody TS · Voix
+# A saved server
+Bookmark	Favori
+Bookmarks	Favoris
+Bookmarks changed. Review them again.	Les favoris ont changé. Vérifie-les à nouveau.
+Bookmarks without a matching imported identity use Bloody TS Default.	Les favoris sans identité importée correspondante utilisent celle par défaut de Bloody TS.
+Bright	Brillant
+Browse	Parcourir
+Browse public servers	Parcourir les serveurs publics
+Bubbles	Bulles
+Busy. Wait for confirmation.	Occupé. Attends la confirmation.
+Button image URL	URL de l’image du bouton
+Button link	Lien du bouton
+Button tooltip	Infobulle du bouton
+# Administrator who set a ban
+By {name}	Par {name}
+Cancel	Annuler
+Cancel and switch servers to review.	Annule et change de serveur pour vérifier.
+Cancel file	Annuler le fichier
+Cancel to keep uploading.	Annule pour continuer l’envoi.
+Cancel · Esc	Annuler · Esc
+Cancelled	Annulé
+Cancelled. Original kept.	Annulé. Original gardé.
+Cannot create Downloads. Choose a different folder.	Impossible de créer Téléchargements. Choisis un autre dossier.
+Cannot open the folder.	Impossible d’ouvrir le dossier.
+Cannot paste picture. Choose a PNG or JPEG up to 16 MB.	Impossible de coller l’image. Choisis un PNG ou JPEG de 16 Mo maximum.
+Cannot read directory	Impossible de lire le dossier
+Cannot read partial file.	Impossible de lire le fichier partiel.
+Cannot read this backup.	Impossible de lire cette sauvegarde.
+Cannot read this file. Check its permissions.	Impossible de lire ce fichier. Vérifie ses droits d’accès.
+Cannot read this picture.	Impossible de lire cette image.
+Cannot restore. Check the file, private keys option and folder permissions.	Restauration impossible. Vérifie le fichier, l’option des clés privées et les droits du dossier.
+Cannot resume this file.	Impossible de reprendre ce fichier.
+Cannot run the identity helper.	Impossible de lancer l’outil d’identité.
+Cannot show this picture. Use a PNG or JPEG up to 16 MB.	Impossible d’afficher cette image. Utilise un PNG ou JPEG de 16 Mo maximum.
+Cannot start bloody-ts-helper. Reinstall Bloody TS.	Impossible de lancer bloody-ts-helper. Réinstalle Bloody TS.
+Cannot start bloody-ts-transport.	Impossible de lancer bloody-ts-transport.
+Cannot start the picture upload.	Impossible de lancer l’envoi de l’image.
+Cannot start the transfer helper.	Impossible de lancer l’outil de transfert.
+Can’t access message storage. Check permissions and disk space.	Impossible d’accéder aux messages enregistrés. Vérifie les droits d’accès et l’espace disque.
+Can’t read this sound. Choose a short WAV file.	Impossible de lire ce son. Choisis un court fichier WAV.
+Can’t save chat preferences.	Impossible d’enregistrer les préférences du chat.
+Can’t stay on top here.	Impossible de rester au premier plan ici.
+Can’t tell repeated messages apart.	Impossible de distinguer les messages identiques.
+Change	Modifier
+Change group	Changer de groupe
+Change nickname	Changer de pseudo
+Change reminder	Modifier le rappel
+Change the audio shortcut for {name} first.	Modifie d’abord le raccourci audio de {name}.
+Change time	Modifier l’heure
+Change time or remove reminder	Modifier l’heure ou supprimer le rappel
+Changing channel or server stops recording.	Changer de salon ou de serveur arrête l’enregistrement.
+Channel	Salon
+Channel #{id}	Salon #{id}
+Channel access denied	Accès au salon refusé
+Channel alerts	Alertes du salon
+Channel Commander	Commandant de salon
+Channel Commander off.	Commandant de salon désactivé.
+Channel Commander on.	Commandant de salon activé.
+Channel Commanders	Commandants de salon
+Channel created.	Salon créé.
+Channel creator group	Groupe du créateur de salon
+Channel deleted.	Salon supprimé.
+Channel details	Détails du salon
+Channel family	Salon et sous-salons
+Channel files	Fichiers du salon
+Channel full	Salon complet
+Channel group	Groupe de salon
+Channel group changed.	Groupe de salon modifié.
+Channel groups	Groupes de salon
+Channel join	Arrivée dans le salon
+Channel kick accepted.	Expulsion du salon acceptée.
+Channel leave	Départ du salon
+Channel moved.	Salon déplacé.
+Channel name	Nom du salon
+Channel password	Mot de passe du salon
+Channel password required	Mot de passe du salon requis
+Channel playback unavailable.	Lecture dans le salon indisponible.
+Channel saved.	Salon enregistré.
+Channel unavailable	Salon indisponible
+Channel {related}	Salon {related}
+Channel {room} · {server}	Salon {room} · {server}
+Channel · {channel}	Salon · {channel}
+Channel · {name}	Salon · {name}
+Channels	Salons
+Channels changed. Refresh first.	Les salons ont changé. Actualise d’abord.
+Channels {count}	Salons {count}
+Channels, people and servers	Salons, personnes et serveurs
+Chat	Chat
+Chat and privacy	Chat et confidentialité
+Chat drafts will stay.	Les brouillons du chat seront gardés.
+Chat preferences changed for this run only.	Préférences du chat modifiées pour cette session uniquement.
+Chat {count_label}	Chat {count_label}
+Chat · {target}	Chat · {target}
+Check access and the input device.	Vérifie l’accès et le périphérique d’entrée.
+Check audio devices	Vérifie les périphériques audio
+Check mic access and the selected device.	Vérifie l’accès au micro et le périphérique choisi.
+Check pending messages and local copies.	Vérifie les messages en attente et les copies locales.
+Check speakers	Vérifie les haut-parleurs
+Check the channel password and try again.	Vérifie le mot de passe du salon et réessaie.
+Check the destination and draft before replying.	Vérifie le destinataire et le brouillon avant de répondre.
+Check the invitation link.	Vérifie le lien d’invitation.
+Check the password and backup file. Decryption requires libsodium.	Vérifie le mot de passe et le fichier de sauvegarde. Le déchiffrement nécessite libsodium.
+Check the server address or invitation.	Vérifie l’adresse du serveur ou l’invitation.
+Check the server password and try again.	Vérifie le mot de passe du serveur et réessaie.
+Check this group’s permissions. New members may gain or lose access.	Vérifie les permissions de ce groupe. Les nouveaux membres peuvent gagner ou perdre des accès.
+Check your destination and draft before adding emoji.	Vérifie le destinataire et le brouillon avant d’ajouter un emoji.
+Check your microphone	Vérifier ton micro
+Check your name and note.	Vérifie ton nom et ta note.
+Check your playback device.	Vérifie ton périphérique de sortie.
+Check your server address.	Vérifie l’adresse de ton serveur.
+Check your settings and identities before exporting.	Vérifie tes réglages et identités avant d’exporter.
+Checking desktop shortcuts…	Vérification des raccourcis du bureau…
+Checking microphone	Vérification du micro
+Checking upload…	Vérification de l’envoi…
+Choose	Choisir
+Choose a channel	Choisis un salon
+Choose a different name.	Choisis un autre nom.
+Choose a duration or use × to end quiet mode.	Choisis une durée ou utilise × pour quitter le mode silencieux.
+Choose a fixed channel in Shortcuts.	Choisis un salon fixe dans Raccourcis.
+Choose a folder with WAV files or drop it here.	Choisis un dossier de fichiers WAV ou dépose-le ici.
+Choose a free function key or Ctrl or Alt shortcut.	Choisis une touche de fonction libre ou un raccourci avec Ctrl ou Alt.
+Choose a free shortcut.	Choisis un raccourci libre.
+Choose a group	Choisis un groupe
+Choose a group for {room}	Choisis un groupe pour {room}
+Choose a local file or enter its full path.	Choisis un fichier local ou saisis son chemin complet.
+Choose a local WAV file.	Choisis un fichier WAV local.
+Choose a name, key and recipients.	Choisis un nom, une touche et des destinataires.
+Choose a new file in a writable folder.	Choisis un nouveau fichier dans un dossier accessible en écriture.
+Choose a new name in this folder.	Choisis un nouveau nom dans ce dossier.
+Choose a person	Choisis une personne
+Choose a picture up to 8 MB.	Choisis une image de 8 Mo maximum.
+Choose a PNG or JPEG within the size limits.	Choisis un PNG ou JPEG qui respecte les limites de taille.
+Choose a recipient	Choisis un destinataire
+Choose a regular file.	Choisis un fichier normal.
+Choose a server group	Choisis un groupe de serveur
+Choose a shortcut in your Server groups.	Choisis un raccourci dans tes groupes de serveur.
+Choose a shortcut with Shift free to move back.	Choisis un raccourci sans Shift, qui sert à revenir en arrière.
+Choose a valid filename.	Choisis un nom de fichier valide.
+Choose an available channel.	Choisis un salon disponible.
+Choose an available identity.	Choisis une identité disponible.
+Choose an earlier After date or a later Before date.	Choisis une date « Après » plus ancienne ou une date « Avant » plus récente.
+Choose another picture	Choisir une autre image
+Choose file	Choisir un fichier
+Choose file to send	Choisir un fichier à envoyer
+Choose how long {name} must stay off the server.	Choisis combien de temps {name} doit rester hors du serveur.
+Choose local files to share.	Choisis des fichiers locaux à partager.
+Choose location	Choisir l’emplacement
+Choose picture	Choisir une image
+Choose Remind me on a message.	Choisis « Me le rappeler » sur un message.
+Choose Save message in a message’s menu.	Choisis « Enregistrer le message » dans le menu d’un message.
+Choose Save to keep the name or Esc to discard.	Choisis « Enregistrer » pour garder le nom ou Esc pour abandonner.
+Choose Send file to share a file here.	Choisis « Envoyer un fichier » pour partager un fichier ici.
+Choose Set to keep the time or Esc to discard.	Choisis « Définir » pour garder l’heure ou Esc pour abandonner.
+Choose sound folder	Choisir un dossier de sons
+Choose sound · {clip}	Choisir un son · {clip}
+Choose up to 16 recipients.	Choisis jusqu’à 16 destinataires.
+Choose WAV sound	Choisir un son WAV
+Choose what to import…	Choisir quoi importer…
+Choose who hears you when you hold a list’s shortcut.	Choisis qui t’entend quand tu maintiens le raccourci d’une liste.
+Choose who will hear you.	Choisis qui t’entendra.
+Choose your current channel	Choisis ton salon actuel
+Classic	Classique
+Clean up my voice	Nettoyer ma voix
+Clear all	Tout effacer
+Clear all filters	Effacer tous les filtres
+Clear dates	Effacer les dates
+Clear search	Effacer la recherche
+Clear selection	Effacer la sélection
+Clear the new password before removing the old one.	Efface le nouveau mot de passe avant de retirer l’ancien.
+Clear voices	Voix claires
+Click a sound or press its key. Everyone here hears it, including you.	Clique sur un son ou appuie sur sa touche. Tout le monde ici l’entend, toi aussi.
+Click the field.	Clique dans le champ.
+Click the map or use arrow keys to position this voice.	Clique sur la carte ou utilise les flèches pour placer cette voix.
+Click to stop · {joined}	Cliquer pour arrêter · {joined}
+Client identity	Identité client
+clips pads	clips pads sons boutons
+Close	Fermer
+Close Bloody TS?	Fermer Bloody TS ?
+Close chat	Fermer le chat
+Close folder	Fermer le dossier
+Close search	Fermer la recherche
+Close settings	Fermer les réglages
+Close · Esc	Fermer · Esc
+Closed	Fermé
+Closing stops the upload.	La fermeture arrête l’envoi.
+Closing stops uploads and discards unsent text.	La fermeture arrête les envois et supprime le texte non envoyé.
+Collapse	Réduire
+Collapse channel	Réduire le salon
+Collecting	Collecte
+Colour	Couleur
+Compact	Compact
+Complaint removed.	Plainte supprimée.
+Complaint sent.	Plainte envoyée.
+Complaints	Plaintes
+Confirm discard	Confirmer l’abandon
+Connect	Se connecter
+Connect and move voice to	Se connecter et déplacer la voix vers
+Connect to a server to see its channels and people.	Connecte-toi à un serveur pour voir ses salons et ses membres.
+Connect to choose a channel.	Connecte-toi pour choisir un salon.
+Connect to test relay	Se connecter au relais de test
+Connect to use keys in other apps.	Connecte-toi pour utiliser les touches dans d’autres apps.
+Connect when Bloody TS starts	Se connecter au lancement de Bloody TS
+Connected	Connecté
+Connected as {name}	Connecté en tant que {name}
+Connected to test relay	Connecté au relais de test
+Connected · {name}	Connecté · {name}
+Connecting	Connexion
+Connecting to test relay…	Connexion au relais de test…
+Connecting to {address}…	Connexion à {address}…
+Connection cancelled.	Connexion annulée.
+Connection lost	Connexion perdue
+Connection lost · Drafts kept	Connexion perdue · Brouillons gardés
+Connection lost · Drafts kept in Review	Connexion perdue · Brouillons gardés dans Vérification
+Connection quality	Qualité de connexion
+Connection timed out.	La connexion a expiré.
+Connection timeout	Délai de connexion dépassé
+Connection to the server lost	Connexion au serveur perdue
+Contact	Contact
+Contact actions	Actions du contact
+Contact changed. Open it again.	Le contact a changé. Rouvre-le.
+Contact options	Options du contact
+Contacts	Contacts
+Contacts and notes stay on this computer.	Les contacts et les notes restent sur cet ordinateur.
+Contacts for this identity	Contacts de cette identité
+Contacts updated.	Contacts mis à jour.
+Context	Contexte
+Copied	Copié
+Copied message.	Message copié.
+Copied. No personal data included.	Copié. Aucune donnée personnelle incluse.
+Copies the group permissions without adding members.	Copie les permissions du groupe sans ajouter de membres.
+Copy	Copier
+Copy address	Copier l’adresse
+Copy all	Tout copier
+Copy binding · Ctrl+C	Copier l’association · Ctrl+C
+Copy bottom message   Ctrl+C	Copier le dernier message   Ctrl+C
+Copy channel link	Copier le lien du salon
+Copy current	Copier l’actuel
+Copy details	Copier les détails
+Copy details for a bug report	Copier les détails pour signaler un bug
+Copy failed	Échec de la copie
+Copy full ID	Copier l’ID complet
+Copy group	Copier le groupe
+Copy invite link	Copier le lien d’invitation
+Copy kept in {chord_label} until you close.	Copie gardée dans {chord_label} jusqu’à la fermeture.
+Copy key	Copier la clé
+Copy link	Copier le lien
+Copy text	Copier le texte
+Could not connect	Connexion impossible
+Could not copy. Refresh the list.	Copie impossible. Actualise la liste.
+Could not disconnect. Try again.	Déconnexion impossible. Réessaie.
+Could not load a PNG or JPEG up to 2 MB.	Impossible de charger un PNG ou JPEG de 2 Mo maximum.
+Could not load contacts. Saved blocks are unavailable.	Impossible de charger les contacts. Les blocages enregistrés sont indisponibles.
+Could not open link. Copy it instead.	Impossible d’ouvrir le lien. Copie-le plutôt.
+Could not open {folder}	Impossible d’ouvrir {folder}
+Could not prepare this picture.	Impossible de préparer cette image.
+Could not read voice profiles.	Impossible de lire les profils vocaux.
+Could not save alerts.	Impossible d’enregistrer les alertes.
+Could not save appearance.	Impossible d’enregistrer l’apparence.
+Could not save contacts. Changes apply only until you quit.	Impossible d’enregistrer les contacts. Les changements seront perdus en quittant.
+Could not save reminders. Check local storage.	Impossible d’enregistrer les rappels. Vérifie le stockage local.
+Could not save servers or identities.	Impossible d’enregistrer les serveurs ou les identités.
+Could not save shortcuts.	Impossible d’enregistrer les raccourcis.
+Could not save the password privately.	Impossible d’enregistrer le mot de passe de façon privée.
+Could not save voice profiles.	Impossible d’enregistrer les profils vocaux.
+Could not save voice settings.	Impossible d’enregistrer les réglages vocaux.
+Could not save your identity list.	Impossible d’enregistrer ta liste d’identités.
+Could not send the request.	Impossible d’envoyer la demande.
+Could not update Hyprland · Check your config	Impossible de mettre à jour Hyprland · Vérifie ta config
+Couldn’t read messages on this computer	Impossible de lire les messages sur cet ordinateur
+Country	Pays
+Create	Créer
+Create a backup	Créer une sauvegarde
+Create a list	Créer une liste
+Create a one-use key granting {name}?	Créer une clé à usage unique qui donne {name} ?
+Create a single-use key for a group	Créer une clé à usage unique pour un groupe
+Create channel	Créer un salon
+Create folder	Créer un dossier
+Create group	Créer un groupe
+Create sub-channel…	Créer un sous-salon…
+Creating	Création
+Ctrl+R   Reconnect	Ctrl+R   Se reconnecter
+current channel	salon actuel
+Current channel	Salon actuel
+Custom	Personnalisé
+Cut	Couper
+Cyan	Cyan
+Dark	Sombre
+December	décembre
+# Standard interface size
+Default	Par défaut
+Default already has a bookmark for {name}.	L’identité par défaut a déjà un favori pour {name}.
+Default groups	Groupes par défaut
+Delete	Supprimer
+Delete a list before adding another.	Supprime une liste avant d’en ajouter une autre.
+Delete channel	Supprimer le salon
+Delete channel?	Supprimer le salon ?
+Delete everything	Tout supprimer
+Delete everything kept	Supprimer tout ce qui est gardé
+Delete group	Supprimer le groupe
+Delete history older than 7 days?	Supprimer l’historique de plus de 7 jours ?
+Delete history, saves and reminders?	Supprimer l’historique, les messages enregistrés et les rappels ?
+Delete identity	Supprimer l’identité
+Delete {current}?	Supprimer {current} ?
+Delete {name} from this channel?	Supprimer {name} de ce salon ?
+Delete {name}? The server will refuse if someone is still in the channel.	Supprimer {name} ? Le serveur refusera s’il reste quelqu’un dans le salon.
+Delete “{title}” from this server?	Supprimer « {title} » de ce serveur ?
+Deleted	Supprimé
+Deleting a group cannot be undone. You or other members may lose access to this server.	La suppression d’un groupe est définitive. Tu pourrais perdre l’accès à ce serveur, et d’autres membres aussi.
+Delivery unconfirmed. Check the original message.	Envoi non confirmé. Vérifie le message d’origine.
+Delivery unknown	Envoi incertain
+Delivery unknown. Check before retrying.	Envoi incertain. Vérifie avant de réessayer.
+Denoise	Antibruit
+Describe what happened.	Décris ce qui s’est passé.
+Description	Description
+Desktop	Bureau
+Desktop alerts	Alertes du bureau
+Desktop alerts appear when the window is in the background.	Les alertes du bureau s’affichent quand la fenêtre est en arrière-plan.
+Desktop did not assign this key	Le bureau n’a pas attribué cette touche
+Desktop microphone live	Micro ouvert depuis le bureau
+Desktop permission refused	Autorisation du bureau refusée
+Desktop shortcut request failed	Échec de la demande de raccourci au bureau
+Desktop shortcut service unavailable	Service de raccourcis du bureau indisponible
+Desktop shortcuts unsupported	Raccourcis du bureau non pris en charge
+Destination unavailable.	Destinataire indisponible.
+Destination unavailable. Draft kept.	Destinataire indisponible. Brouillon gardé.
+Destination unknown · Copy to use this text	Destinataire inconnu · Copie ce texte pour l’utiliser
+Destination · {name}	Destinataire · {name}
+Details include version, platform, interface size and protocol.	Les détails comprennent la version, la plateforme, la taille de l’interface et le protocole.
+Details requested.	Détails demandés.
+Devices	Périphériques
+Dialog and disconnect	Fenêtre puis déconnexion
+Direct	Privé
+Direct   /   {recipient}	Privé   /   {recipient}
+Direct unavailable	Privé indisponible
+Discard	Abandonner
+Discard all	Tout abandonner
+Discard all held text?	Abandonner tout le texte retenu ?
+Discard and close	Abandonner et fermer
+Discard changes?	Abandonner les modifications ?
+Discard copy?	Abandonner la copie ?
+Discard draft?	Abandonner le brouillon ?
+Discard everything and close?	Tout abandonner et fermer ?
+Discard held text?	Abandonner le texte retenu ?
+Discard message?	Abandonner le message ?
+Discard text?	Abandonner le texte ?
+Disconnect	Se déconnecter
+Disconnect all servers and finish your drafts before restoring.	Déconnecte-toi de tous les serveurs et termine tes brouillons avant de restaurer.
+Disconnect before removing this server.	Déconnecte-toi avant de retirer ce serveur.
+Disconnect from {name} before switching bookmarks.	Déconnecte-toi de {name} avant de changer de favori.
+Disconnected	Déconnecté
+Disconnected · Drafts kept here	Déconnecté · Brouillons gardés ici
+Disconnected. Delivery unknown.	Déconnecté. Envoi incertain.
+Disconnected. Draft kept.	Déconnecté. Brouillon gardé.
+Disconnected. Drafts are in Review.	Déconnecté. Les brouillons sont dans Vérification.
+Disconnecting	Déconnexion
+Dismiss	Masquer
+Dismiss all	Tout masquer
+Display name	Nom affiché
+Do not disturb	Ne pas déranger
+Do not disturb is on.	Ne pas déranger est activé.
+Do not disturb silences sounds and desktop alerts.	Ne pas déranger coupe les sons et les alertes du bureau.
+Do not disturb until {stamp}	Ne pas déranger jusqu’à {stamp}
+Done	Terminé
+# Group action result. The first number counts successes.
+Done · {done} of {total}	Terminé · {done} sur {total}
+Double knock	Double toc
+Down	Bas
+Download	Télécharger
+Downloading {name}	Téléchargement de {name}
+Downloads resume where they stopped. Uploads restart.	Les téléchargements reprennent là où ils se sont arrêtés. Les envois recommencent.
+Draft	Brouillon
+Draft storage full	Espace des brouillons plein
+Draft storage full. Edit rejected.	Espace des brouillons plein. Modification refusée.
+Draft · {position} of {count} · {address}	Brouillon · {position} sur {count} · {address}
+Drafts and handled copies will be lost.	Les brouillons et les copies traitées seront perdus.
+Drafts stay on this device.	Les brouillons restent sur cet appareil.
+Drag to move · Scroll to zoom	Glisser pour déplacer · Molette pour zoomer
+Drop a picture here or paste with Ctrl+V.	Dépose une image ici ou colle-la avec Ctrl+V.
+Due · {date}	Prévu · {date}
+Each identity has its own contacts and messages. Keep exported keys private.	Chaque identité a ses propres contacts et messages. Garde les clés exportées privées.
+Each person receives a private message.	Chaque personne reçoit un message privé.
+Earlier chat. Esc opens Channels.	Chat précédent. Esc ouvre Salons.
+Earlier messages	Messages précédents
+Earlier {origin}	Antérieur {origin}
+Earlier {origin} #{number}	Antérieur {origin} #{number}
+Earlier {origin} · Channel	Antérieur {origin} · Salon
+Earlier {origin} · Server	Antérieur {origin} · Serveur
+Edit	Modifier
+Edit bookmark	Modifier le favori
+Edit channel	Modifier le salon
+Edit contact and note	Modifier le contact et la note
+Edit contact…	Modifier le contact…
+Edit direct rules	Modifier les permissions directes
+Edit filename	Modifier le nom du fichier
+Edit folder…	Modifier le dossier…
+Edit message	Modifier le message
+Edit refused. Maximum 8192 bytes.	Modification refusée. Maximum 8192 octets.
+Edit {server_title}	Modifier {server_title}
+Emoji does not fit in the draft.	L’emoji ne tient pas dans le brouillon.
+Emoji usage could not be saved.	Impossible d’enregistrer l’utilisation des emojis.
+Empty rooms	Salons vides
+Enable microphone	Activer le micro
+Enable sound	Activer le son
+Ends {visit_time}, {stamp}	Se termine {visit_time}, {stamp}
+Enter   Review original	Enter   Vérifier l’original
+Enter   Send	Enter   Envoyer
+Enter   Send    Shift+Enter   New line	Enter   Envoyer    Shift+Enter   Nouvelle ligne
+Enter   Send    Shift+Enter   New line    Ctrl+U   Review	Enter   Envoyer    Shift+Enter   Nouvelle ligne    Ctrl+U   Vérifier
+Enter a backup password of at least 10 characters.	Saisis un mot de passe de sauvegarde d’au moins 10 caractères.
+Enter a channel name up to 40 bytes.	Saisis un nom de salon de 40 octets maximum.
+Enter a description up to 128 bytes.	Saisis une description de 128 octets maximum.
+Enter a display name up to 64 bytes.	Saisis un nom affiché de 64 octets maximum.
+Enter a file name without slashes.	Saisis un nom de fichier sans barre oblique.
+Enter a folder name.	Saisis un nom de dossier.
+Enter a full path	Saisis un chemin complet
+Enter a full path ending in .wav.	Saisis un chemin complet qui finit par .wav.
+Enter a group name up to 30 bytes.	Saisis un nom de groupe de 30 octets maximum.
+Enter a message.	Saisis un message.
+Enter a password up to 64 bytes.	Saisis un mot de passe de 64 octets maximum.
+Enter a password.	Saisis un mot de passe.
+Enter a server address, such as ts.example.com or 192.0.2.1:9987.	Saisis une adresse de serveur, comme ts.example.com ou 192.0.2.1:9987.
+Enter a server name up to 64 bytes.	Saisis un nom de serveur de 64 octets maximum.
+Enter a server name.	Saisis un nom de serveur.
+Enter a short identity name.	Saisis un nom d’identité court.
+Enter a short profile name.	Saisis un nom de profil court.
+Enter a subject up to 128 bytes and a message up to 1024 bytes.	Saisis un objet de 128 octets maximum et un message de 1024 octets maximum.
+Enter a valid value.	Saisis une valeur valide.
+Enter a whole number from 1 to 65535.	Saisis un nombre entier de 1 à 65535.
+Enter a whole number from −2147483648 to 2147483647.	Saisis un nombre entier de −2147483648 à 2147483647.
+Enter a whole number.	Saisis un nombre entier.
+Enter again	Saisis-le à nouveau
+Enter chats   Ctrl+Enter details	Enter chat   Ctrl+Enter détails
+Enter opens   Ctrl+Enter joins	Enter ouvre   Ctrl+Enter rejoint
+Enter opens conversation	Enter ouvre la conversation
+Enter opens message	Enter ouvre le message
+Enter opens server	Enter ouvre le serveur
+Enter searches messages	Enter cherche dans les messages
+Enter sends files	Enter envoie les fichiers
+Enter shows person	Enter affiche la personne
+Enter the full path to a file.	Saisis le chemin complet d’un fichier.
+Enter the full path, including a filename.	Saisis le chemin complet, nom de fichier compris.
+Enter the original password	Saisis le mot de passe d’origine
+Enter to change a shortcut	Enter pour modifier un raccourci
+Enter valid text.	Saisis un texte valide.
+Entire server	Tout le serveur
+Equaliser	Égaliseur
+Esc to leave chat input · Hold {key} in this window	Esc pour quitter la saisie · Maintiens {key} dans cette fenêtre
+Esc to show again	Esc pour réafficher
+Esc to stop · Mic off	Esc pour arrêter · Micro coupé
+Esc to type	Esc pour écrire
+Even out loud and quiet	Égaliser les sons forts et faibles
+Even out voices	Égaliser les voix
+Everyone	Tout le monde
+Everyone here can read your message.	Tout le monde ici peut lire ton message.
+Everyone in this channel can read this	Tout le monde dans ce salon peut lire ceci
+Everyone on this server	Tout le monde sur ce serveur
+Everyone on this server can read this	Tout le monde sur ce serveur peut lire ceci
+Everything	Tout
+Expand	Développer
+Expand channel	Développer le salon
+Experimental · Reduce speaker feedback.	Expérimental · Réduit l’écho des haut-parleurs.
+Expiry unknown	Expiration inconnue
+Explore offline sample	Explorer l’exemple hors ligne
+Explore rooms and write a local draft. Nothing is sent. Back or Esc returns here.	Explore les salons et écris un brouillon local. Rien n’est envoyé. Retour ou Esc te ramène ici.
+Explore TeamSpeak test servers.	Explore les serveurs de test TeamSpeak.
+Export	Exporter
+Export backup	Exporter la sauvegarde
+Export identity	Exporter l’identité
+export restore	exporter restaurer sauvegarde
+Exported. Keep the file private.	Exporté. Garde le fichier privé.
+Extra text not held. {keys}	Texte en trop non retenu. {keys}
+F1 on a person · Volume and mute	F1 sur une personne · Volume et sourdine
+Faces	Visages
+Failed	Échec
+Family limit	Limite avec sous-salons
+Favorites	Favoris
+February	février
+Fewer options	Moins d’options
+File not found. Check the full path.	Fichier introuvable. Vérifie le chemin complet.
+File picker unavailable. Type or paste a path.	Sélecteur de fichiers indisponible. Saisis ou colle un chemin.
+File picker unavailable. Use built-in sounds.	Sélecteur de fichiers indisponible. Utilise les sons intégrés.
+File removed	Fichier retiré
+File transfers	Transferts de fichiers
+File unavailable.	Fichier indisponible.
+Filename	Nom du fichier
+Files in {title}	Fichiers dans {title}
+Files removed	Fichiers retirés
+Files unavailable	Fichiers indisponibles
+Fill in readable passwords at the next sign-in	Remplir les mots de passe lisibles à la prochaine connexion
+Filter by person	Filtrer par personne
+Filter servers	Filtrer les serveurs
+Find	Rechercher
+Find a setting	Rechercher un réglage
+Find an emoji	Rechercher un emoji
+Find by name or address	Rechercher par nom ou adresse
+Find by name or ID	Rechercher par nom ou ID
+Find in saved messages	Rechercher dans les messages enregistrés
+Find people and channels	Rechercher des personnes et des salons
+Find someone	Rechercher quelqu’un
+Finish the current action and choose a bookmark again.	Termine l’action en cours et choisis à nouveau un favori.
+Finish typing first	Finis d’abord d’écrire
+Finish your drafts and disconnect before changing identity.	Termine tes brouillons et déconnecte-toi avant de changer d’identité.
+Finish your drafts and disconnect first.	Termine tes brouillons et déconnecte-toi d’abord.
+Finish your drafts before changing identity.	Termine tes brouillons avant de changer d’identité.
+Flat	Neutre
+Folder	Dossier
+Folder created.	Dossier créé.
+Folder name	Nom du dossier
+Follow	Suivre
+Food	Nourriture
+For	Pour
+For Arabic text, install Noto Sans Arabic and reopen the app.	Pour le texte arabe, installe Noto Sans Arabic et rouvre l’app.
+For example, Headset	Par exemple, Casque
+Forget	Oublier
+Forget contact…	Oublier le contact…
+Forget this contact? This also removes the local name, note and any block.	Oublier ce contact ? Son nom local, sa note et son blocage éventuel seront aussi supprimés.
+Formatting exceeds 1024 bytes. Shorten to send.	La mise en forme dépasse 1024 octets. Raccourcis pour envoyer.
+Found {bookmarks} and {identities}	Trouvé : {bookmarks} et {identities}
+Found {count} items @one	{count} élément trouvé
+Found {count} items @many	{count} d’éléments trouvés
+Found {count} items @other	{count} éléments trouvés
+Found {items}	Trouvé : {items}
+Friday rehearsal	Entraînement du vendredi
+Friend	Ami
+Friends	Amis
+Friends only	Amis uniquement
+From	De
+From a person	D’une personne
+From TeamSpeak 3	Depuis TeamSpeak 3
+# Who filed a complaint
+From {name}	De {name}
+From {name} · {date}, {time}	De {name} · {date}, {time}
+From {sender_label}	De {sender_label}
+Front	Devant
+Full path	Chemin complet
+GB	Go
+Give a reason	Donne une raison
+Give permission to talk?	Donner la parole ?
+Global key	Touche globale
+Go to message	Aller au message
+Go to original message	Aller au message d’origine
+Go to servers	Aller aux serveurs
+Good	Bon
+Group changed. Choose a group again.	Le groupe a changé. Choisis-en un à nouveau.
+Group copied.	Groupe copié.
+Group created.	Groupe créé.
+Group deleted.	Groupe supprimé.
+Group name	Nom du groupe
+Group renamed.	Groupe renommé.
+Group shortcut assigned	Raccourci de groupe attribué
+Group shortcut removed	Raccourci de groupe retiré
+Group whisper	Chuchotement de groupe
+Groups	Groupes
+Groups and permissions	Groupes et permissions
+Groups for {name}	Groupes de {name}
+Guest password	Mot de passe invité
+Guest password created.	Mot de passe invité créé.
+Guest password removed.	Mot de passe invité supprimé.
+Guest passwords	Mots de passe invités
+Guest passwords are no longer available.	Les mots de passe invités ne sont plus disponibles.
+Handle	Traiter
+Handle this to clear the warning.	Traite ceci pour effacer l’avertissement.
+Handle this to write again.	Traite ceci pour pouvoir écrire à nouveau.
+Handled copies are deleted on close.	Les copies traitées sont supprimées à la fermeture.
+Handled locally	Traité localement
+Has	Avec
+Has link	Contient un lien
+Hear myself	M’écouter
+Hear · {server_title_for}	Écouter · {server_title_for}
+Held text	Texte retenu
+Held text full. Extra text not kept.	Texte retenu plein. Le surplus n’a pas été gardé.
+Held text full. Extra text not kept. {keys}	Texte retenu plein. Le surplus n’a pas été gardé. {keys}
+Held text {count}	Texte retenu {count}
+Held text · {keys}	Texte retenu · {keys}
+Held {keys}	Retenu {keys}
+Held · {held}	En pause · {held}
+Held. Esc to continue.	Retenu. Esc pour continuer.
+HH:MM or YYYY-MM-DD HH:MM	HH:MM ou YYYY-MM-DD HH:MM
+Hidden	Masqué
+Hide banner	Masquer la bannière
+Hide now	Masquer maintenant
+Hide private details	Masquer les infos privées
+History is off. Only messages from this session are available.	L’historique est désactivé. Seuls les messages de cette session sont disponibles.
+history messages typing reactions hide	historique messages saisie réactions masquer
+History unavailable. Install SQLite 3 and restart.	Historique indisponible. Installe SQLite 3 et redémarre l’app.
+History · {history}    Saved · {saved}    Reminders · {reminders}	Historique · {history}    Enregistrés · {saved}    Rappels · {reminders}
+Hold a key while you speak	Maintiens une touche pendant que tu parles
+Hold to mute	Maintenir pour couper le micro
+Hold {binding}	Maintiens {binding}
+Hold {key} to talk from other windows.	Maintiens {key} pour parler depuis d’autres fenêtres.
+Hold {key} to talk · All windows	Maintiens {key} pour parler · Toutes les fenêtres
+Hold {key} to talk · Focused window only	Maintiens {key} pour parler · Fenêtre active uniquement
+# Server list
+Home	Accueil
+Host message	Message d’accueil de l’hôte
+How you talk	Comment tu parles
+ID · {id}	ID · {id}
+Identities	Identités
+# TeamSpeak identity
+Identity	Identité
+Identity list full.	Liste d’identités pleine.
+Identity name	Nom de l’identité
+Identity operation timed out. Check the file before retrying.	L’opération sur l’identité a expiré. Vérifie le fichier avant de réessayer.
+Identity options	Options de l’identité
+Identity unavailable	Identité indisponible
+Identity unavailable. Edit this bookmark.	Identité indisponible. Modifie ce favori.
+Idle	Inactif
+Import	Importer
+Import folder	Importer un dossier
+Import from TeamSpeak 3	Importer depuis TeamSpeak 3
+Import identity	Importer une identité
+Import WAV folder	Importer un dossier WAV
+Imported {count} items from TeamSpeak 3. @one	{count} élément importé de TeamSpeak 3.
+Imported {count} items from TeamSpeak 3. @many	{count} d’éléments importés de TeamSpeak 3.
+Imported {count} items from TeamSpeak 3. @other	{count} éléments importés de TeamSpeak 3.
+Imported · {done}    Skipped · {skipped} (duplicates or unavailable)	Importés · {done}    Ignorés · {skipped} (doublons ou indisponibles)
+In	Dans
+In 1 hour	Dans 1 heure
+In 10 minutes	Dans 10 minutes
+In a conversation	Dans une conversation
+In a dialog	Dans une fenêtre
+In chat, hold the list key to whisper.	Dans le chat, maintiens la touche de la liste pour chuchoter.
+In other apps	Dans d’autres apps
+In server chat	Dans le chat du serveur
+In your channel	Dans ton salon
+In {room}	Dans {room}
+in {room}	dans {room}
+In-app alerts only	Alertes dans l’app uniquement
+Inbox	Boîte de réception
+Inbox · {due} due	Boîte de réception · {due} à voir
+Include my sent voice	Inclure ma voix envoyée
+Include private keys	Inclure les clés privées
+Incorrect password. Try again or ask an administrator for the password.	Mot de passe incorrect. Réessaie ou demande-le à un administrateur.
+Input during focus change. Copy to use it.	Saisie pendant un changement de fenêtre. Copie-la pour l’utiliser.
+Input too large. Draft unchanged.	Saisie trop longue. Brouillon inchangé.
+Inside	Dans
+Install libsodium to protect private keys.	Installe libsodium pour protéger les clés privées.
+Interface settings	Réglages de l’interface
+Interface size	Taille de l’interface
+Invalid backup.	Sauvegarde invalide.
+Invalid directory	Dossier invalide
+Invalid measurements	Mesures invalides
+Invalid message	Message invalide
+Invalid or duplicate identity	Identité invalide ou en double
+Invalid or duplicate server	Serveur invalide ou en double
+Invalid page	Page invalide
+Invalid session	Session invalide
+Invitation copied. Share it privately.	Invitation copiée. Partage-la en privé.
+Invitation queued · Waiting: {count}	Invitation en file d’attente · En attente : {count}
+Invitation {invite_index} of {invite_total}	Invitation {invite_index} sur {invite_total}
+It may still have arrived.	Il est peut-être quand même arrivé.
+I’ll meet you in the lobby.	On se retrouve dans le lobby.
+January	janvier
+# Enter a voice channel
+Join	Rejoindre
+Join a channel to share files.	Rejoins un salon pour partager des fichiers.
+Join a server to add friends from their menus.	Rejoins un serveur pour ajouter des amis depuis leur menu.
+Join a server to make a whisper list.	Rejoins un serveur pour créer une liste de chuchotement.
+Join a TeamSpeak 3 server.	Rejoins un serveur TeamSpeak 3.
+Join a voice channel to play sounds.	Rejoins un salon vocal pour jouer des sons.
+Join before sending	Rejoins avant d’envoyer
+Join channel	Rejoindre le salon
+Join fixed channel	Rejoindre le salon fixe
+Join next channel	Rejoindre le salon suivant
+Join not confirmed.	Arrivée non confirmée.
+Join or leave chosen group	Rejoindre ou quitter le groupe choisi
+Join previous channel	Rejoindre le salon précédent
+Join the original channel first.	Rejoins d’abord le salon d’origine.
+Join this channel first.	Rejoins d’abord ce salon.
+Join to send	Rejoins pour envoyer
+Join to send · To	Rejoins pour envoyer · À
+Join {channel_title} to read and write here	Rejoins {channel_title} pour lire et écrire ici
+Join {title}	Rejoindre {title}
+Is	Est
+Joined	Dans le salon
+Joined the server	A rejoint le serveur
+Joined   {joined}	Rejoint   {joined}
+Joined room	Salon rejoint
+Joined room unavailable	Salon rejoint indisponible
+Joining	Connexion au salon
+Joins	Arrivées
+July	juillet
+June	juin
+KB	Ko
+Keep	Garder
+Keep 7 days	Garder 7 jours
+Keep current password	Garder le mot de passe actuel
+Keep editing	Continuer la modification
+Keep hidden	Laisser masqué
+Keep in bookmarks	Garder dans les favoris
+Keep leaves the original in Review.	« Garder » laisse l’original dans Vérification.
+Keep listening here	Continuer à écouter ici
+Keep messages after closing	Garder les messages après la fermeture
+Keep running in the bar when closed	Rester actif dans la barre après la fermeture
+Keep the mic open after release	Garder le micro ouvert après relâchement
+Keep them for	Durée de conservation
+Keep your current choices for saving messages and how long to keep them.	Garde tes choix actuels pour l’enregistrement des messages et leur durée de conservation.
+Keep your password safe. It can’t be recovered.	Garde bien ton mot de passe. Il est impossible de le récupérer.
+Kept in {origin}	Gardé dans {origin}
+Kept on {title} until deleted.	Gardé sur {title} jusqu’à sa suppression.
+# Keyboard binding
+Key	Touche
+Key already in use	Touche déjà utilisée
+Key copied. Share it privately.	Clé copiée. Partage-la en privé.
+Key created.	Clé créée.
+Key or side button…	Touche ou bouton latéral…
+Key removed.	Clé supprimée.
+keyboard keys bindings hotkeys	clavier touches raccourcis associations
+Keys	Touches
+Keys work only in Bloody TS.	Les touches ne marchent que dans Bloody TS.
+Keywords	Mots-clés
+Kick	Expulser
+Kick from channel…	Expulser du salon…
+Kick from server…	Expulser du serveur…
+Kick selection ({count})	Expulser la sélection ({count})
+Kick {name} from channel?	Expulser {name} du salon ?
+Kick {name} from server?	Expulser {name} du serveur ?
+Kicked from channel	Expulsé du salon
+Kicked from server	Expulsé du serveur
+Kicks	Expulsions
+Kind	Type
+Language	Langue
+language theme size text compact motion window font	langue thème taille texte compact animation fenêtre police
+Last joined	Dernier salon rejoint
+Last messages	Derniers messages
+Last minute	Dernière minute
+Last visit	Dernière visite
+Last week	Semaine dernière
+Late press ignored. Press Enter again.	Appui tardif ignoré. Appuie à nouveau sur Enter.
+Latest	Plus récents
+Latest   Ctrl+J	Plus récents   Ctrl+J
+Latest message	Dernier message
+Leave offline message	Laisser un message hors ligne
+Leave unchanged	Laisser tel quel
+Leave {voice_host}	Quitter {voice_host}
+Leaves	Départs
+Left	Gauche
+Left the server	A quitté le serveur
+Left {voice_host}	Tu as quitté {voice_host}
+Less bass	Moins de basses
+Let others see when I’m typing	Montrer aux autres quand j’écris
+Lift ban	Lever le bannissement
+Lift the ban on {title}?	Lever le bannissement de {title} ?
+Light	Clair
+Limit	Limite
+Limit 8192 bytes	Limite de 8192 octets
+Limit reached. Reset another person first.	Limite atteinte. Réinitialise d’abord une autre personne.
+Lines {range}	Lignes {range}
+Link	Lien
+Links	Liens
+Links must start with https:// or http://.	Les liens doivent commencer par https:// ou http://.
+List changed. Choose the entry again.	La liste a changé. Choisis à nouveau l’élément.
+List name	Nom de la liste
+List name and shortcut	Nom et raccourci de la liste
+List storage full. Clear a list first.	Espace des listes plein. Vide d’abord une liste.
+List {number}	Liste {number}
+Listen only · Moderated channel	Écoute seule · Salon modéré
+Listen to {name}	Écouter {name}
+Listeners	Auditeurs
+# Settings heading or page name. Use a noun, not an activity in progress.
+Listening (heading)	Écoute
+# Current listening status in the voice dock.
+Listening	À l’écoute
+Listening to {name}	Tu écoutes {name}
+lists recipients	listes destinataires chuchoter
+Loading	Chargement
+Loading banner	Chargement de la bannière
+Loading files	Chargement des fichiers
+Loading picture	Chargement de l’image
+Local chat	Chat local
+Local draft	Brouillon local
+Local draft only	Brouillon local uniquement
+Local draft only · Nothing sent	Brouillon local uniquement · Rien n’est envoyé
+Local draft · {channel_title}	Brouillon local · {channel_title}
+Local only	Local uniquement
+Local relay	Relais local
+Local test · Mic off	Test local · Micro coupé
+Local tests only.	Tests locaux uniquement.
+Local time · {reminder_label}	Heure locale · {reminder_label}
+Lock	Verrouiller
+Login nickname	Pseudo de connexion
+Louder	Plus fort
+Lowering the limit may prevent people from reconnecting.	Baisser la limite peut empêcher des personnes de se reconnecter.
+Manage	Gérer
+March	mars
+Mark all read	Tout marquer comme lu
+Mark as read	Marquer comme lu
+Mark handled	Marquer comme traité
+Mark handled?	Marquer comme traité ?
+Mark mentions read	Marquer les mentions comme lues
+Mark this conversation read	Marquer cette conversation comme lue
+Mark unread from here	Marquer comme non lu à partir d’ici
+Marked as read.	Marqué comme lu.
+Maximum people	Nombre maximum de personnes
+May	mai
+MB	Mo
+Measuring	Mesure
+Measuring voice…	Mesure de la voix…
+Mentions	Mentions
+Mentions includes private messages and pokes.	Les mentions comprennent les messages privés et les pokes.
+Menu	Menu
+Message	Message
+Message actions	Actions du message
+Message deleted.	Message supprimé.
+Message history	Historique des messages
+Message history unavailable	Historique des messages indisponible
+Message on {name}	Message sur {name}
+Message previews	Aperçu des messages
+Message privately	Message privé
+Message saved on this computer.	Message enregistré sur cet ordinateur.
+Message selected…	Écrire à la sélection…
+Message selection ({count})	Écrire à la sélection ({count})
+Message spacing	Espacement des messages
+Message text · {size} px	Texte des messages · {size} px
+Message unavailable.	Message indisponible.
+Message {recipient_label}	Message à {recipient_label}
+Message {recipient_label} privately	Message privé à {recipient_label}
+Messages	Messages
+Mic	Micro
+Mic closed · Press again	Micro fermé · Appuie à nouveau
+Mic closed. Press again to talk.	Micro fermé. Appuie à nouveau pour parler.
+Mic closes in under 10 seconds. Release and press again.	Le micro se ferme dans moins de 10 secondes. Relâche et appuie à nouveau.
+Mic live	Micro ouvert
+Mic live · Desktop	Micro ouvert · Bureau
+Mic live · Release to stop	Micro ouvert · Relâche pour arrêter
+Mic live · Under 10 s	Micro ouvert · Moins de 10 s
+Mic live · Under 10 s left · Release and press again	Micro ouvert · Moins de 10 s · Relâche et appuie à nouveau
+Mic live · Voice activation stays on in the background	Micro ouvert · L’activation vocale reste active en arrière-plan
+Mic may resume · {chord_label} to mute	Le micro peut reprendre · {chord_label} pour couper
+Mic off	Micro coupé
+Mic off · F2 mic  F3 sound  F4 settings	Micro coupé · F2 micro  F3 son  F4 réglages
+Mic off · F2 microphone   F3 sound   F4 voice settings	Micro coupé · F2 micro   F3 son   F4 réglages vocaux
+Mic on	Micro activé
+Mic paused	Micro en pause
+Mic · {owner}	Micro · {owner}
+Microphone	Micro
+Microphone check paused	Test du micro en pause
+Microphone level	Niveau du micro
+microphone mic speakers device volume noise echo input output push to talk activation release key	micro microphone haut-parleurs périphérique volume bruit écho entrée sortie appuyer pour parler activation relâchement touche
+Microphone unavailable	Micro indisponible
+More	Plus
+More actions	Plus d’actions
+More details	Plus de détails
+More options	Plus d’options
+Move	Déplacer
+Move accepted.	Déplacement accepté.
+Move between areas	Passer d’une zone à l’autre
+Move channel	Déplacer le salon
+Move down	Descendre
+Move selected…	Déplacer la sélection…
+Move selection ({count})	Déplacer la sélection ({count})
+Move server down	Descendre le serveur
+Move server up	Monter le serveur
+Move the files from {name} or return there first.	Déplace les fichiers de {name} ou retournes-y d’abord.
+Move to channel…	Déplacer vers un salon…
+Move to {name}	Déplacer vers {name}
+Move up	Monter
+Move {count} files to {channel_title} @one	Déplacer {count} fichier vers {channel_title}
+Move {count} files to {channel_title} @many	Déplacer {count} fichiers vers {channel_title}
+Move {count} files to {channel_title} @other	Déplacer {count} fichiers vers {channel_title}
+Move {name}	Déplacer {name}
+Moved from {name}	Venu de {name}
+Moves	Déplacements
+Moves your voice	Déplace ta voix ici
+Moves your voice to {title}	Déplace ta voix vers {title}
+Moving a band switches to Custom.	Bouger une bande passe en Personnalisé.
+Mute all servers	Couper tous les serveurs
+Mute microphone	Couper le micro
+Mute sound	Couper le son
+Mute this server	Couper ce serveur
+Mute voice for me	Couper cette voix pour moi
+Muted while held · {held}	Coupé tant que tu maintiens · {held}
+My groups…	Mes groupes…
+My picture	Mon image
+My profile	Mon profil
+# Display name
+Name	Nom
+Name limit is 64 bytes.	Le nom est limité à 64 octets.
+Name shown here	Nom affiché ici
+Names	Pseudos
+Names, addresses, IDs and chat are hidden.	Les noms, adresses, ID et chats sont masqués.
+Nature	Nature
+# Permission flag
+Negate	Inverser
+Neutral	Neutre
+New	Nouveau
+New connection. Chat unverified.	Nouvelle connexion. Chat non vérifié.
+New folder	Nouveau dossier
+New group	Nouveau groupe
+New guest password	Nouveau mot de passe invité
+New identity	Nouvelle identité
+New mentions will appear here.	Les nouvelles mentions s’afficheront ici.
+New message	Nouveau message
+New messages will appear here.	Les nouveaux messages s’afficheront ici.
+New name	Nouveau nom
+New password	Nouveau mot de passe
+New profile name	Nouveau nom de profil
+New server folder…	Nouveau dossier de serveurs…
+Newer	Plus récent
+Next	Suivant
+Next day	Jour suivant
+Next page	Page suivante
+Next results	Résultats suivants
+Next sounds	Sons suivants
+Nickname	Pseudo
+Nickname changed.	Pseudo modifié.
+Nickname taken · Connected as {name}	Pseudo déjà pris · Connecté en tant que {name}
+Night	Nuit
+No	Non
+No active guest passwords.	Aucun mot de passe invité actif.
+No activity yet	Aucune activité pour l’instant
+No alerts	Aucune alerte
+No available targets.	Aucune cible disponible.
+No channels found	Aucun salon trouvé
+No complaints.	Aucune plainte.
+No days between these dates	Aucun jour entre ces dates
+No emoji found	Aucun emoji trouvé
+No expiry	Sans expiration
+No files yet	Aucun fichier pour l’instant
+No groups available.	Aucun groupe disponible.
+No incoming speech yet	Aucune voix reçue pour l’instant
+No key	Aucune touche
+No longer connected	N’est plus connecté
+No matches	Aucun résultat
+No matches this session	Aucun résultat pour cette session
+No matches this session. Message history is off.	Aucun résultat pour cette session. L’historique des messages est désactivé.
+No matches. Try another name or address.	Aucun résultat. Essaie un autre nom ou une autre adresse.
+No matching activity	Aucune activité correspondante
+No matching assignments. Turn off Set only to see all permissions.	Aucune attribution correspondante. Désactive « Définies uniquement » pour voir toutes les permissions.
+No matching channels, people or servers	Aucun salon, personne ou serveur correspondant
+No matching contacts.	Aucun contact correspondant.
+No matching permissions.	Aucune permission correspondante.
+No matching servers	Aucun serveur correspondant
+No matching settings	Aucun réglage correspondant
+No messages found	Aucun message trouvé
+No messages yet	Aucun message pour l’instant
+No names or addresses	Sans noms ni adresses
+No offline messages.	Aucun message hors ligne.
+No other channels available.	Aucun autre salon disponible.
+No other people or saved contacts.	Aucune autre personne ni contact enregistré.
+No people found	Aucune personne trouvée
+No readable passwords found. Encrypted passwords stay behind.	Aucun mot de passe lisible trouvé. Les mots de passe chiffrés ne sont pas importés.
+No recent speech	Aucune voix récente
+No reminders	Aucun rappel
+No results	Aucun résultat
+No saved messages	Aucun message enregistré
+No saved servers	Aucun serveur enregistré
+No server storage available.	Aucun stockage de serveur disponible.
+No supported items found. Close TeamSpeak 3 and try again.	Aucun élément pris en charge trouvé. Ferme TeamSpeak 3 et réessaie.
+No topic	Aucun sujet
+No transfers yet.	Aucun transfert pour l’instant.
+No unread mentions	Aucune mention non lue
+No unsent text remains.	Il ne reste aucun texte non envoyé.
+No unused keys to show.	Aucune clé inutilisée à afficher.
+No upload permission reported.	Aucune permission d’envoi signalée.
+No visible rooms	Aucun salon visible
+No whisper lists	Aucune liste de chuchotement
+Nobody	Personne
+Nobody is banned.	Personne n’est banni.
+Nobody is in {name} now	Il n’y a personne dans {name} pour l’instant
+Nobody online · mic paused	Personne en ligne · micro en pause
+None	Aucun
+None found	Aucun trouvé
+Not available	Non disponible
+Not confirmed	Non confirmé
+Not connected	Non connecté
+Not followed	Non suivi
+Not followed · Follow channel	Non suivi · Suivre le salon
+Not sent	Non envoyé
+Not sent   ·   {failure_reason}	Non envoyé   ·   {failure_reason}
+Not sent. Copy to use this text.	Non envoyé. Copie ce texte pour l’utiliser.
+Not testing	Aucun test en cours
+Not visible	Non visible
+Not visible · {title}	Non visible · {title}
+Note	Note
+Notifications	Notifications
+November	novembre
+October	octobre
+Off	Désactivé
+Off by default. Stored only on this computer.	Désactivé par défaut. Stocké uniquement sur cet ordinateur.
+Off · Keep Bloody TS in front to talk.	Désactivé · Garde Bloody TS au premier plan pour parler.
+# Connection state
+Offline	Hors ligne
+Offline directory	Annuaire hors ligne
+Offline directory   ·   Local draft only	Annuaire hors ligne   ·   Brouillon local uniquement
+Offline draft	Brouillon hors ligne
+Offline draft · {name}	Brouillon hors ligne · {name}
+Offline message	Message hors ligne
+Offline message sent.	Message hors ligne envoyé.
+Offline messages	Messages hors ligne
+Offline messages fit 1024 bytes. Shorten this draft first.	Les messages hors ligne sont limités à 1024 octets. Raccourcis d’abord ce brouillon.
+Offline or not visible	Hors ligne ou non visible
+Offline sample	Exemple hors ligne
+Offline · {title}	Hors ligne · {title}
+Older	Plus ancien
+Older messages. Join to see new ones.	Messages plus anciens. Rejoins pour voir les nouveaux.
+Omarchy bar	Barre Omarchy
+Omarchy bar unavailable	Barre Omarchy indisponible
+On	Activé
+On server	Sur le serveur
+On this server · {real}	Sur ce serveur · {real}
+One file per person instead of one for all.	Un fichier par personne au lieu d’un seul pour tous.
+One WAV per speaker in a .tracks folder.	Un WAV par personne dans un dossier .tracks.
+Online	En ligne
+Online elsewhere	En ligne ailleurs
+Online on	En ligne sur
+Only Bloody TS users see reactions	Seuls les utilisateurs de Bloody TS voient les réactions
+Only Bloody TS users see reactions and channel typing.	Seuls les utilisateurs de Bloody TS voient les réactions et qui écrit dans le salon.
+Only events seen while connected appear here.	Seuls les événements survenus pendant ta connexion s’affichent ici.
+Only followed channels show people	Seuls les salons suivis affichent leurs membres
+Only one login per address. Saving turns off startup for {server} ({name}).	Une seule connexion par adresse. Enregistrer désactive le lancement automatique de {server} ({name}).
+Only when your microphone transmits.	Uniquement quand ton micro transmet.
+Only you	Toi uniquement
+Only you hear the test.	Tu es la seule personne à entendre le test.
+Only you see this name and note. They follow this TeamSpeak ID.	Toi seul vois ce nom et cette note. Ils suivent cet ID TeamSpeak.
+Only you see this.	Tu es la seule personne à voir ceci.
+Only you · {pad_label}	Toi uniquement · {pad_label}
+# Switch to an already connected server or open an item
+Open	Ouvrir
+Open a private draft · Ctrl+Enter	Ouvrir un brouillon privé · Ctrl+Enter
+Open at	Seuil d’ouverture
+Open channel files	Ouvrir les fichiers du salon
+Open chat	Ouvrir le chat
+Open Client identity to create your first key before including keys.	Ouvre « Identité client » pour créer ta première clé avant d’inclure des clés.
+Open draft	Ouvrir le brouillon
+Open folder	Ouvrir le dossier
+Open licences	Ouvrir les licences
+Open link	Ouvrir le lien
+Open menu	Ouvrir le menu
+Open picture	Ouvrir l’image
+Open sample	Ouvrir l’exemple
+Open server	Ouvrir le serveur
+Open someone’s menu and choose Add friend.	Ouvre le menu de quelqu’un et choisis « Ajouter en ami ».
+Open the original chat first.	Ouvre d’abord le chat d’origine.
+Open this address?	Ouvrir cette adresse ?
+Open this identity first.	Ouvre d’abord cette identité.
+Opened	Ouvert
+Opened the licences folder.	Dossier des licences ouvert.
+Opened · {date}	Ouvert · {date}
+Opens when you speak	S’ouvre quand tu parles
+Optional	Facultatif
+Or start here	Ou commence ici
+Or type a name, such as :joy:	Ou saisis un nom, comme :joy:
+Orange	Orange
+Organize servers	Organiser les serveurs
+Original chat unavailable. Copy the draft to keep it.	Chat d’origine indisponible. Copie le brouillon pour le garder.
+Original message unavailable.	Message d’origine indisponible.
+Original unavailable. Showing the kept copy.	Original indisponible. Affichage de la copie gardée.
+Original unavailable. Showing the kept excerpt.	Original indisponible. Affichage de l’extrait gardé.
+Other	Autre
+Other contacts	Autres contacts
+Out	Sortie
+Outgoing voice loss is not available.	La perte de voix sortante n’est pas disponible.
+Outgoing voice loss not available. Incoming loss uses gaps in server voice packet IDs.	Perte de voix sortante non disponible. La perte entrante est déduite des trous dans les ID des paquets vocaux du serveur.
+Over 1024 bytes. Shorten to send.	Plus de 1024 octets. Raccourcis pour envoyer.
+Overdue	En retard
+Overdue · {date}	En retard · {date}
+Overview	Vue d’ensemble
+P to preview · Enter to turn a sound on or off	P pour préécouter · Enter pour activer ou désactiver un son
+P to preview · Space to choose a sound	P pour préécouter · Espace pour choisir un son
+Parent channel	Salon parent
+Parent folder	Dossier parent
+Participant {count}	Participant {count}
+Password	Mot de passe
+Paste	Coller
+Paste exceeds 8192 bytes.	Le texte collé dépasse 8192 octets.
+Pause	Pause
+Pause or resume recording	Suspendre ou reprendre l’enregistrement
+Paused	En pause
+Paused while muted	En pause tant que c’est coupé
+Pending	En attente
+Pending server confirmation	En attente de confirmation du serveur
+People	Personnes
+People  {count}	Personnes  {count}
+People and channels	Personnes et salons
+People and mail	Personnes et messages
+People in your channel can hear you.	Les personnes de ton salon peuvent t’entendre.
+People watching will see names and messages.	Les personnes qui regardent verront les noms et les messages.
+Permanent	Permanent
+Permanent · Stays until deleted	Permanent · Reste jusqu’à sa suppression
+Permission denied	Permission refusée
+Permission removed.	Permission retirée.
+Permission saved.	Permission enregistrée.
+Permission to talk granted.	Parole accordée.
+Permissions	Permissions
+Permissions in this person’s channel at the time of lookup.	Permissions dans le salon de cette personne au moment de la recherche.
+Person	Personne
+Person details	Détails de la personne
+Person no longer available.	Cette personne n’est plus disponible.
+Person volume	Volume de la personne
+Picture file	Fichier image
+Picture preview	Aperçu de l’image
+Picture removed.	Image supprimée.
+Picture updated.	Image mise à jour.
+Picture was removed	L’image a été supprimée
+Ping	Ping
+Ping good	Bon ping
+Ping poor	Mauvais ping
+Ping unavailable	Ping indisponible
+Ping unstable	Ping instable
+Ping variation	Variation du ping
+Ping {latency}	Ping {latency}
+Pink	Rose
+Games and sports	Jeux et sports
+Play	Jouer
+Play to {room}	Jouer dans {room}
+Play {name} to {room}	Jouer {name} dans {room}
+Playing	Lecture
+Playing {name}	Lecture de {name}
+Playing {name} · You hear it too	Lecture de {name} · Tu l’entends aussi
+Playing · {name}	Lecture · {name}
+Please wait for the current transfer and try again.	Attends la fin du transfert en cours et réessaie.
+Please wait…	Patiente…
+PNG or JPEG · Max 8 MB and 4096×4096	PNG ou JPEG · 8 Mo et 4096×4096 maximum
+# Send an attention request
+Poke	Poke
+Poke sent to {name}	Poke envoyé à {name}
+Poke {name}	Envoyer un poke à {name}
+Poor	Mauvais
+Preset	Préréglage
+Press a key	Appuie sur une touche
+Press a key combination. Esc cancels.	Appuie sur une combinaison de touches. Esc annule.
+Press a key. Backspace clears it.	Appuie sur une touche. Backspace l’efface.
+Press again	Réappuie
+Press Enter again.	Appuie à nouveau sur Enter.
+Press Enter to save or Esc to discard.	Appuie sur Enter pour enregistrer ou Esc pour abandonner.
+Press Enter to save the name.	Appuie sur Enter pour enregistrer le nom.
+Press keys	Appuie sur les touches
+Preview	Aperçu
+Preview hidden	Aperçu masqué
+Preview locally	Préécouter localement
+Preview sound	Préécouter le son
+Preview {name} · Only you	Préécouter {name} · Toi uniquement
+Preview · Only you	Préécoute · Toi uniquement
+Preview · Only you hear {pad_label}	Préécoute · Tu es seul à entendre {pad_label}
+Preview · Voice in {name}	Aperçu · Voix dans {name}
+Previous chat	Chat précédent
+Previous page	Page précédente
+Previous results	Résultats précédents
+Previous sounds	Sons précédents
+Priority speaker for me	Voix prioritaire pour moi
+Privacy	Confidentialité
+Private	Privé
+Private details hidden	Infos privées masquées
+Private draft · {name} · {address}	Brouillon privé · {name} · {address}
+Private message	Message privé
+Private messages	Messages privés
+Private test build	Version de test privée
+Private to	En privé à
+Private · Ctrl+Enter	Privé · Ctrl+Enter
+Private · Not visible	Privé · Non visible
+Private · Offline	Privé · Hors ligne
+Private · Only the two of you can read this	Privé · Vous seuls pouvez lire ceci
+Privilege key	Clé de privilège
+Privilege key accepted.	Clé de privilège acceptée.
+Privilege keys	Clés de privilège
+# User profile
+Profile	Profil
+Programs you run can read these files.	Les programmes que tu lances peuvent lire ces fichiers.
+Public servers	Serveurs publics
+Purple	Violet
+Push to talk	Appuyer pour parler
+Push to talk works in other apps. Click to change.	« Appuyer pour parler » marche dans les autres apps. Clique pour modifier.
+Push to talk works only in Bloody TS. Click for settings.	« Appuyer pour parler » ne marche que dans Bloody TS. Clique pour les réglages.
+Push to talk works only while Bloody TS is in front.	« Appuyer pour parler » ne marche que si Bloody TS est au premier plan.
+Put back	Remettre en place
+Quality must be between 0 and 10.	La qualité doit être entre 0 et 10.
+Quality {value}	Qualité {value}
+Quality · 0 to 10	Qualité · 0 à 10
+Queued	En file d’attente
+Quiet channel	Salon en silencieux
+Quiet now · {len}	En silencieux · {len}
+Quiet private chat	Chat privé en silencieux
+Quiet server	Serveur en silencieux
+Quiet stops alerts. Voice and unread counts stay on.	Le mode silencieux coupe les alertes. La voix et les compteurs de non-lus restent actifs.
+Quiet until turned off	En silencieux jusqu’à désactivation
+# Mute notifications until a local time
+Quiet until {stamp}	En silencieux jusqu’à {stamp}
+Quit	Quitter
+Quote does not fit in the draft.	La citation ne tient pas dans le brouillon.
+# TeamSpeak identity security level and number of attempts
+Raising identity level · {level} of {goal} · Attempts {attempts}	Augmentation du niveau d’identité · {level} sur {goal} · Essais {attempts}
+React	Réagir
+React with emoji	Réagir avec un emoji
+React · :{name}:	Réagir · :{name}:
+Reaction limit reached. Remove a reaction first.	Limite de réactions atteinte. Retire d’abord une réaction.
+Reactions	Réactions
+Reactions and typing	Réactions et saisie
+Read mentions	Lire les mentions
+Read only. Esc opens Channels.	Lecture seule. Esc ouvre Salons.
+Ready for another round?	On refait une partie ?
+Reason	Raison
+Reason (optional)	Raison (facultatif)
+Reason · {len} / 80 bytes	Raison · {len} / 80 octets
+Reassign & delete	Réattribuer et supprimer
+Reassign {count} to {name} before deleting this identity.	Réattribue {count} à {name} avant de supprimer cette identité.
+Recent	Récents
+Recent activity	Activité récente
+Recent activity · {server}	Activité récente · {server}
+Recent and suggested	Récents et suggérés
+Recipient ID · {uid}	ID du destinataire · {uid}
+Reconnect	Se reconnecter
+Reconnect stopped.	Reconnexion arrêtée.
+Reconnect stopped. Drafts kept.	Reconnexion arrêtée. Brouillons gardés.
+Reconnect to continue browsing files.	Reconnecte-toi pour continuer à parcourir les fichiers.
+Reconnect to open this inbox.	Reconnecte-toi pour ouvrir cette boîte de réception.
+Reconnect to the original server or copy the draft.	Reconnecte-toi au serveur d’origine ou copie le brouillon.
+Reconnect to {voice_host}	Se reconnecter à {voice_host}
+Reconnected	Reconnecté
+Reconnected · Microphone off	Reconnecté · Micro coupé
+Reconnected. Previous channel unavailable.	Reconnecté. Salon précédent indisponible.
+Reconnecting in {seconds} s	Reconnexion dans {seconds} s
+Reconnecting · Attempt {number}	Reconnexion · Essai {number}
+Record conversation…	Enregistrer la conversation…
+Record · {recording_server}	Enregistrer · {recording_server}
+# Settings heading or page name. Use a noun, not an activity in progress.
+Recording (heading)	Enregistrement
+# Live status on a person who is recording.
+Recording	Enregistre
+Recording controls · {recording_server}	Commandes d’enregistrement · {recording_server}
+Recording · Stop	Enregistrement · Arrêter
+Recording · {state}	Enregistrement · {state}
+Recovered draft · {name}	Brouillon récupéré · {name}
+Redo	Rétablir
+Reduce background noise	Réduire le bruit de fond
+Reduce echo	Réduire l’écho
+Reduce motion	Réduire les animations
+Refresh	Actualiser
+Refresh the list to copy this key.	Actualise la liste pour copier cette clé.
+Registering with Hyprland…	Enregistrement auprès de Hyprland…
+Rejected	Refusé
+# Time the microphone stays on after key-up
+Release delay	Délai de relâchement
+Release the talk key first.	Relâche d’abord la touche pour parler.
+Release to return to your usual talk mode.	Relâche pour revenir à ton mode de parole habituel.
+Release to stop	Relâche
+Release {chord_label}	Relâche {chord_label}
+Release {chord_label} to stop	Relâche {chord_label} pour arrêter
+Reload settings	Recharger les réglages
+Remember on this computer	Mémoriser sur cet ordinateur
+Remind me	Me le rappeler
+Reminder cleared	Rappel effacé
+Reminder set · Inbox	Rappel défini · Boîte de réception
+Reminder · {author} · {place}	Rappel · {author} · {place}
+Reminders	Rappels
+Remove	Retirer
+Remove #{name}. Channel no longer exists.	Retirer #{name}. Le salon n’existe plus.
+Remove #{name}. Channel renamed.	Retirer #{name}. Le salon a été renommé.
+Remove a contact first. Limit 256.	Retire d’abord un contact. Limite de 256.
+Remove a shortcut or sound first.	Retire d’abord un raccourci ou un son.
+Remove an older handled copy first.	Retire d’abord une ancienne copie traitée.
+Remove finished transfers first.	Retire d’abord les transferts terminés.
+Remove friend	Retirer des amis
+Remove from folder	Retirer du dossier
+Remove from list	Retirer de la liste
+Remove from saved	Retirer des enregistrés
+Remove guest password?	Supprimer le mot de passe invité ?
+Remove my priority	Retirer ma priorité
+Remove password	Supprimer le mot de passe
+Remove permission	Retirer la permission
+Remove picture	Supprimer l’image
+Remove quote	Retirer la citation
+Remove server?	Retirer le serveur ?
+Remove server…	Retirer le serveur…
+Remove these people from this server?	Retirer ces personnes de ce serveur ?
+Remove this key for {name}?	Supprimer cette clé pour {name} ?
+Remove {actor}’s complaint about {title}?	Supprimer la plainte de {actor} contre {title} ?
+Remove {label}	Retirer {label}
+Remove {name} from {name2}.	Retirer {name} de {name2}.
+Remove {name} from {title}?	Retirer {name} de {title} ?
+Rename	Renommer
+Rename group	Renommer le groupe
+Rename identity	Renommer l’identité
+Rename server	Renommer le serveur
+Rename sound · Enter to save	Renommer le son · Enter pour enregistrer
+Rename {name}	Renommer {name}
+Renamed	Renommé
+Repair the contacts file before editing contacts.	Répare le fichier des contacts avant de les modifier.
+Replace	Remplacer
+Replace the existing local file?	Remplacer le fichier local existant ?
+Reply	Répondre
+Replying to {colon}	Réponse à {colon}
+Report {name}	Signaler {name}
+Request	Demande
+Request limit reached.	Limite de demandes atteinte.
+Request rejected.	Demande refusée.
+Request sent.	Demande envoyée.
+Requested	Demandé
+Required	Requis
+Resend is off.	Le renvoi est désactivé.
+Resend original	Renvoyer l’original
+Resending may create a duplicate.	Renvoyer peut créer un doublon.
+Reserved key. Press another key or Esc.	Touche réservée. Appuie sur une autre touche ou sur Esc.
+Reset	Réinitialiser
+Resolve delivery before editing.	Vérifie l’envoi avant de modifier.
+Resolve this chat’s previous message first.	Règle d’abord le message précédent de ce chat.
+Restore	Restaurer
+Restore and close	Restaurer et fermer
+Restore backup	Restaurer une sauvegarde
+Restore defaults	Rétablir les valeurs par défaut
+Restore private keys	Restaurer les clés privées
+Restore the identities file before editing identities.	Restaure le fichier des identités avant de les modifier.
+Restored	Restauré
+Restored the key for {name}.	Touche de {name} restaurée.
+Restoring replaces settings and closes Bloody TS. Only open a file you trust.	La restauration remplace les réglages et ferme Bloody TS. N’ouvre qu’un fichier de confiance.
+Results	Résultats
+Resume	Reprendre
+Resume offline sample	Reprendre l’exemple hors ligne
+Resume sample	Reprendre l’exemple
+Resume the sample and clear its drafts before connecting.	Reprends l’exemple et efface ses brouillons avant de te connecter.
+Retry	Réessayer
+Retry audio	Réessayer l’audio
+Retry picture	Réessayer l’image
+Retry · Space	Réessayer · Espace
+Return from away	Je suis de retour
+Returning to channel…	Retour au salon…
+Review	Vérifier
+Review invitation	Vérifier l’invitation
+Review messages to free space.	Vérifie des messages pour libérer de l’espace.
+Review resend	Vérifier le renvoi
+Review unsent messages	Vérifier les messages non envoyés
+Review · {delivery_title}	Vérification · {delivery_title}
+Right	Droite
+Roster unavailable	Liste des membres indisponible
+Same as system	Comme le système
+# Keep changes
+Save	Enregistrer
+Save a bookmark in Bloody TS to connect here.	Enregistre un favori dans Bloody TS pour te connecter ici.
+Save as	Enregistrer sous
+Save bookmark	Enregistrer le favori
+Save keywords	Enregistrer les mots-clés
+Save message	Enregistrer le message
+Save permission	Enregistrer la permission
+Save recording	Sauvegarder l’enregistrement
+Save to	Enregistrer dans
+Saved	Enregistré
+Saved messages	Messages enregistrés
+Saved messages do not expire.	Les messages enregistrés n’expirent pas.
+Saved to {path}	Enregistré dans {path}
+Saved until you remove them	Gardés jusqu’à ce que tu les retires
+Saved · {amount}	Enregistré · {amount}
+Saved · {label}	Enregistré · {label}
+Scroll  ·  Line {start1} of {len}	Défiler  ·  Ligne {start1} sur {len}
+Scroll · {start1} of {len}	Défiler · {start1} sur {len}
+Search	Rechercher
+Search channels, people, messages and servers	Rechercher salons, personnes, messages et serveurs
+Search limit is 64 characters.	La recherche est limitée à 64 caractères.
+Search people and channels	Rechercher des personnes et des salons
+Search permissions	Rechercher des permissions
+Search · {chord_label}	Rechercher · {chord_label}
+Searching	Recherche
+Searching messages	Recherche de messages
+See the licences folder beside the app.	Consulte le dossier des licences à côté de l’app.
+Select	Sélectionner
+Select all	Tout sélectionner
+Select another person.	Sélectionne une autre personne.
+Selected channels	Salons sélectionnés
+Selected · {name}	Sélectionné · {name}
+Selecting a channel here only changes its alerts.	Sélectionner un salon ici ne change que ses alertes.
+Selection changed. Choose the target again.	La sélection a changé. Choisis à nouveau la cible.
+Selection changed. Open the menu again.	La sélection a changé. Rouvre le menu.
+Selection no longer available.	La sélection n’est plus disponible.
+Semi-perm.	Semi-perm.
+Semi-permanent	Semi-permanent
+Semi-permanent · Until server restart	Semi-permanent · Jusqu’au redémarrage du serveur
+Send	Envoyer
+Send a complaint to the server administrators.	Envoie une plainte aux administrateurs du serveur.
+Send a private message below.	Envoie un message privé ci-dessous.
+Send complaint	Envoyer une plainte
+Send file	Envoyer un fichier
+Send file to {channel_title}	Envoyer un fichier dans {channel_title}
+Send file to {title} · {path}	Envoyer un fichier dans {title} · {path}
+Send files · Enter	Envoyer les fichiers · Enter
+Send message	Envoyer un message
+Send or cancel files before adding more.	Envoie ou annule des fichiers avant d’en ajouter d’autres.
+Send text only	Envoyer seulement le texte
+Sending as {name} · {voice_host}	Envoi en tant que {name} · {voice_host}
+Sending {name}	Envoi de {name}
+Sent messages cannot be recalled.	Les messages envoyés ne peuvent pas être annulés.
+Sent {file}.	{file} envoyé.
+Separate tracks	Pistes séparées
+Separate with commas · Enter saves · Esc cancels	Sépare par des virgules · Enter enregistre · Esc annule
+September	septembre
+Server	Serveur
+Server  Draft	Serveur  Brouillon
+Server  {count_label}	Serveur  {count_label}
+Server accepted	Accepté par le serveur
+Server address	Adresse du serveur
+Server address not found	Adresse du serveur introuvable
+Server address or invite link	Adresse du serveur ou lien d’invitation
+Server alerts	Alertes du serveur
+Server changed. Open the bookmark again.	Le serveur a changé. Rouvre le favori.
+Server chat	Chat du serveur
+Server default	Par défaut sur le serveur
+Server details	Détails du serveur
+Server folder	Dossier de serveurs
+Server group	Groupe de serveur
+Server group added.	Groupe de serveur ajouté.
+Server group changed.	Groupe de serveur modifié.
+Server group removed.	Groupe de serveur retiré.
+Server groups	Groupes de serveur
+Server invitation	Invitation au serveur
+Server kick accepted.	Expulsion du serveur acceptée.
+Server list full. Remove a server first.	Liste de serveurs pleine. Retire d’abord un serveur.
+Server name	Nom du serveur
+Server not found. Check the address and spelling.	Serveur introuvable. Vérifie l’adresse et l’orthographe.
+Server options	Options du serveur
+Server password	Mot de passe du serveur
+Server removed · Ctrl+Z to undo	Serveur retiré · Ctrl+Z pour annuler
+Server settings	Réglages du serveur
+Server settings saved.	Réglages du serveur enregistrés.
+Server stopped	Serveur arrêté
+Server volume	Volume du serveur
+Server volume · Double-click to reset	Volume du serveur · Double-clic pour réinitialiser
+Server welcome	Accueil du serveur
+Server · {server}	Serveur · {server}
+Servers	Serveurs
+Servers {number}	Serveurs {number}
+Session	Session
+Session limit reached.	Limite de sessions atteinte.
+Session timed out	La session a expiré
+# Apply the value
+Set	Définir
+Set away	Passer en absent
+Set away message	Définir un message d’absence
+Set key	Définir une touche
+Set only	Définies uniquement
+Set talk power above 0 to moderate.	Mets un pouvoir de parole supérieur à 0 pour modérer.
+Settings	Réglages
+Settings could not be saved	Impossible d’enregistrer les réglages
+Settings folder unavailable.	Dossier des réglages indisponible.
+Shift+Up/Down	Shift+Haut/Bas
+Shift+↑ ↓	Shift+↑ ↓
+Shortcut already in use.	Raccourci déjà utilisé.
+Shortcut changed · Left your config alone	Raccourci modifié · Ta config n’a pas été touchée
+Shortcut was edited · Check Hyprland settings	Le raccourci a été modifié · Vérifie les réglages Hyprland
+Shortcuts	Raccourcis
+Shorten the message to 1024 bytes.	Raccourcis le message à 1024 octets.
+Shorten the reason to 80 bytes.	Raccourcis la raison à 80 octets.
+Shorten the topic or description.	Raccourcis le sujet ou la description.
+Show details	Afficher les détails
+Show host message	Afficher le message de l’hôte
+Show less	Afficher moins
+Show more	Afficher plus
+Show on click only	Afficher au clic uniquement
+Show once	Afficher une fois
+Show picture	Afficher l’image
+Show preview	Afficher l’aperçu
+Show private details?	Afficher les infos privées ?
+Show server banner	Afficher la bannière du serveur
+Show typing notices	Afficher qui est en train d’écrire
+Side buttons are available for Push to talk.	Les boutons latéraux sont utilisables pour « Appuyer pour parler ».
+Signs	Symboles
+# Permission flag
+Skip	Ignorer
+Skip interface animations.	Passer les animations de l’interface.
+Skip · Negate	Ignorer · Inverser
+Small voice window	Petite fenêtre vocale
+Small voice window off	Petite fenêtre vocale désactivée
+Small voice window on when you switch apps	Petite fenêtre vocale quand tu changes d’app
+Snooze 1 hour	Reporter d’1 heure
+Snooze 10 min	Reporter de 10 min
+Snooze or mark done	Reporter ou marquer comme terminé
+So your last word is not cut off.	Pour que ton dernier mot ne soit pas coupé.
+Soft	Doux
+Soften fans, keyboards and street noise.	Atténue les ventilateurs, les claviers et les bruits de la rue.
+Softer	Moins fort
+Some data couldn’t be read	Certaines données n’ont pas pu être lues
+Some emoji are missing. Install Noto Color Emoji and reopen the app.	Certains emojis manquent. Installe Noto Color Emoji et rouvre l’app.
+Some may already have arrived.	Certains sont peut-être déjà arrivés.
+Some TeamSpeak 3 data couldn’t be read. Close TeamSpeak 3 and try again. Locked or unsupported items stay behind.	Certaines données TeamSpeak 3 n’ont pas pu être lues. Ferme TeamSpeak 3 et réessaie. Les éléments verrouillés ou non pris en charge ne sont pas importés.
+# Playback
+Sound	Son
+Sound is off · {chord_label} to enable	Le son est coupé · {chord_label} pour l’activer
+Sound louder	Augmenter le son
+Sound name	Nom du son
+Sound off	Son coupé
+Sound options	Options du son
+Sound removed · Ctrl+Z to undo	Son retiré · Ctrl+Z pour annuler
+Sound restored.	Son restauré.
+Sound set	Pack de sons
+sound set cues background noise comfort volume	pack de sons signaux bruit de fond confort volume
+Sound softer	Baisser le son
+Sound unavailable · Using the built-in cue	Son indisponible · Utilisation du signal intégré
+Sound · {level}%	Son · {level}%
+# Audio clips
+Soundboard	Soundboard
+Soundboard settings	Réglages du soundboard
+Soundboard · Open {listener_title} to play	Soundboard · Ouvre {listener_title} pour jouer
+Sounds	Sons
+Sounds · {count} · Choose a sound to preview it.	Sons · {count} · Choisis un son pour le préécouter.
+Space to retry · Enter to change key	Espace pour réessayer · Enter pour changer de touche
+Space to use this channel · Enter to change key	Espace pour utiliser ce salon · Enter pour changer de touche
+Speak above this level to open the mic.	Parle au-dessus de ce niveau pour ouvrir le micro.
+Speak to check your level.	Parle pour vérifier ton niveau.
+Speak to check your level. Only you see this meter.	Parle pour vérifier ton niveau. Toi seul vois cet indicateur.
+Speakers	Haut-parleurs
+Speaking	En train de parler
+Start Bloody TS	Lancer Bloody TS
+Start channel	Salon de départ
+Start in	Démarrer dans
+Start recording	Démarrer l’enregistrement
+Starting recording…	Démarrage de l’enregistrement…
+Stop	Arrêter
+Stop channel playback before previewing.	Arrête la lecture dans le salon avant de préécouter.
+Stop listening to {name}	Ne plus écouter {name}
+Stop preview	Arrêter la préécoute
+Stop reconnecting	Arrêter la reconnexion
+Stop recording	Arrêter l’enregistrement
+Stop test	Arrêter le test
+Stopping recording…	Arrêt de l’enregistrement…
+Subchannels	Sous-salons
+Subject	Objet
+Switch talk mode	Changer de mode de parole
+Switch voice	Déplacer la voix
+Switch voice from {source}?	Déplacer ta voix depuis {source} ?
+System	Système
+Tab   Message	Tab   Message
+Tab changes the filter	Tab change le filtre
+# Voice action
+Talk	Parler
+Talk here · {name}	Parler ici · {name}
+Talk here · {server_title_for}	Parler ici · {server_title_for}
+Talk power	Pouvoir de parole
+Talk power must be between 0 and 75.	Le pouvoir de parole doit être entre 0 et 75.
+Talk power · 0 to 75	Pouvoir de parole · 0 à 75
+Talk with friends on any TeamSpeak 3 server.	Parle avec tes amis sur n’importe quel serveur TeamSpeak 3.
+# Settings heading or page name. Use a noun, not an activity in progress.
+Talking (heading)	Conversation
+# Active speaker status in the dock, Find and the desktop bar.
+Talking	Parle
+Talking in {channel}	Parle dans {channel}
+Talking with you	Parle avec toi
+Target unavailable or busy.	Cible indisponible ou occupée.
+Teal	Turquoise
+TeamSpeak can’t send pictures in private chats. Send one in a channel.	TeamSpeak ne peut pas envoyer d’images dans les chats privés. Envoie-la dans un salon.
+TeamSpeak connections are unavailable in this build.	Les connexions TeamSpeak ne sont pas disponibles dans cette version.
+TeamSpeak error {code}	Erreur TeamSpeak {code}
+TeamSpeak identity	Identité TeamSpeak
+TeamSpeak identity file	Fichier d’identité TeamSpeak
+TeamSpeak is unavailable. Local tests only. Voice is off.	TeamSpeak est indisponible. Tests locaux uniquement. La voix est désactivée.
+TeamSpeak only shows messages sent while you’re here.	TeamSpeak n’affiche que les messages envoyés pendant que tu es ici.
+TeamSpeak sends no earlier messages.	TeamSpeak n’envoie pas les messages précédents.
+TeamSpeak test servers	Serveurs de test TeamSpeak
+TeamSpeak unavailable.	TeamSpeak indisponible.
+TeamSpeak’s short name service is not answering. Try again in a few minutes, or use the full server address.	Le service de noms courts de TeamSpeak ne répond pas. Réessaie dans quelques minutes ou utilise l’adresse complète du serveur.
+Tell them why	Dis-leur pourquoi
+Temporary	Temporaire
+Temporary · Disappears when empty	Temporaire · Disparaît quand il est vide
+Test	Tester
+Test relay	Relais de test
+Test relay   ·   Local messages only	Relais de test   ·   Messages locaux uniquement
+Test relay   ·   Only clients on this computer receive messages.	Relais de test   ·   Seuls les clients de cet ordinateur reçoivent les messages.
+Test relay   ·   Voice off	Relais de test   ·   Voix désactivée
+Test relay  {address}	Relais de test  {address}
+Test sound	Tester le son
+Test your audio locally.	Teste ton audio localement.
+Testing locally	Test local en cours
+Testing locally · Mic off on server	Test local en cours · Micro coupé sur le serveur
+Text and copies here will be lost.	Le texte et les copies gardés ici seront perdus.
+Text kept here will be lost.	Le texte gardé ici sera perdu.
+Text on other servers will be lost.	Le texte sur les autres serveurs sera perdu.
+Text size	Taille du texte
+That address is too long.	Cette adresse est trop longue.
+That file does not exist.	Ce fichier n’existe pas.
+That nickname is in use. Choose another nickname.	Ce pseudo est déjà utilisé. Choisis-en un autre.
+The channel list changed. Open the menu again.	La liste des salons a changé. Rouvre le menu.
+The connection changed. Cancel and try again.	La connexion a changé. Annule et réessaie.
+The connection changed. Reopen this page from the server.	La connexion a changé. Rouvre cette page depuis le serveur.
+The destination or draft changed. Emoji not inserted.	Le destinataire ou le brouillon a changé. Emoji non inséré.
+The file changed. Download it again.	Le fichier a changé. Télécharge-le à nouveau.
+The file size changed. Download it again.	La taille du fichier a changé. Télécharge-le à nouveau.
+The file transfer stopped unexpectedly.	Le transfert de fichier s’est arrêté de façon inattendue.
+The invitation will stop working.	L’invitation ne marchera plus.
+The newer draft stays unchanged.	Le brouillon plus récent reste inchangé.
+The server cannot find that path.	Le serveur ne trouve pas ce chemin.
+The server controls who can read and send files.	Le serveur décide qui peut lire et envoyer des fichiers.
+The server did not answer. Check the address and port, then try again.	Le serveur n’a pas répondu. Vérifie l’adresse et le port, puis réessaie.
+The server does not allow this file operation.	Le serveur n’autorise pas cette opération sur les fichiers.
+The server has not confirmed the upload. Refresh to check.	Le serveur n’a pas confirmé l’envoi. Actualise pour vérifier.
+The server is full. Try again when someone leaves.	Le serveur est complet. Réessaie quand quelqu’un sera parti.
+The server refused that nickname. Choose another nickname.	Le serveur a refusé ce pseudo. Choisis-en un autre.
+The server refused the connection. Ask its administrator about the error below.	Le serveur a refusé la connexion. Parle de l’erreur ci-dessous à son administrateur.
+The server refused this request.	Le serveur a refusé cette demande.
+The server refused your picture change. {reason}	Le serveur a refusé ta nouvelle image. {reason}
+The server rejected this identity	Le serveur a refusé cette identité
+The server returned an invalid name.	Le serveur a renvoyé un nom invalide.
+Theme	Thème
+There are no changes to save.	Il n’y a aucune modification à enregistrer.
+Things	Objets
+This affects every server. You cannot undo it.	Ceci concerne tous les serveurs et ne peut pas être annulé.
+This can change your own access. Make sure another administrator can restore it.	Ceci peut changer tes propres accès. Assure-toi qu’un autre administrateur peut les rétablir.
+This can turn message history on or off and change how long messages are kept.	Ceci peut activer ou désactiver l’historique des messages et changer leur durée de conservation.
+This can’t be undone.	Cette action est définitive.
+This changes their permissions on the server.	Ceci change ses permissions sur le serveur.
+This changes who can connect. Check the password before saving.	Ceci change qui peut se connecter. Vérifie le mot de passe avant d’enregistrer.
+This changes your permissions on the server.	Ceci change tes permissions sur le serveur.
+This channel	Ce salon
+This channel changed. Cancel and select it again.	Ce salon a changé. Annule et sélectionne-le à nouveau.
+This channel doesn’t allow uploads.	Ce salon n’autorise pas l’envoi de fichiers.
+This channel is full.	Ce salon est complet.
+This channel may not allow uploads.	Ce salon n’autorise peut-être pas l’envoi de fichiers.
+This chat	Ce chat
+this chat	ce chat
+This connection only    Tab  Filter	Cette connexion uniquement    Tab  Filtre
+This destination is offline.	Ce destinataire est hors ligne.
+This evening · 18:00	Ce soir · 18:00
+This forgets the bookmark, visit history and saved identity for this address.	Ceci oublie le favori, l’historique des visites et l’identité enregistrée pour cette adresse.
+This identity is already in your list.	Cette identité est déjà dans ta liste.
+This is {channel_title}	Voici {channel_title}
+this list	cette liste
+This may already have arrived.	Ceci est peut-être déjà arrivé.
+This mode disconnects people after showing the host message.	Ce mode déconnecte les gens après l’affichage du message de l’hôte.
+This name is in use.	Ce nom est déjà utilisé.
+This only clears the warning here.	Ceci efface seulement l’avertissement ici.
+This permanently deletes the private key. Without a backup you will lose access to your server groups, permissions and local conversations.	Ceci supprime définitivement la clé privée. Sans sauvegarde, tu perdras l’accès à tes groupes de serveur, à tes permissions et à tes conversations locales.
+This person is no longer available on that server.	Cette personne n’est plus disponible sur ce serveur.
+This person moved.	Cette personne a changé de salon.
+This server	Ce serveur
+this server	ce serveur
+This server sent something Bloody TS does not understand yet, so the connection was closed.	Ce serveur a envoyé quelque chose que Bloody TS ne comprend pas encore. La connexion a donc été fermée.
+This server’s identity has changed. It may have been reinstalled, or someone may be intercepting the connection.	L’identité de ce serveur a changé. Il a peut-être été réinstallé, ou quelqu’un intercepte peut-être la connexion.
+This session   Tab  Filter   Enter  Person   Ctrl+Enter  Channel	Cette session   Tab  Filtre   Enter  Personne   Ctrl+Enter  Salon
+This session and up to {days} days back	Cette session et jusqu’à {days} jours en arrière
+This session only	Cette session uniquement
+This site will see your IP address.	Ce site verra ton adresse IP.
+This text will be deleted.	Ce texte sera supprimé.
+Time unknown	Heure inconnue
+To	À
+To keep your server permissions on another computer, include your private keys and protect the backup with a password.	Pour garder tes permissions de serveur sur un autre ordinateur, inclus tes clés privées et protège la sauvegarde par un mot de passe.
+To {name}	À {name}
+Today	Aujourd’hui
+Today {stamp}	Aujourd’hui {stamp}
+Tomorrow	Demain
+Tomorrow · 09:00	Demain · 09:00
+Too many messages	Trop de messages
+Top matches	Meilleurs résultats
+Topic	Sujet
+tracks wav	pistes wav enregistrement
+Traffic in	Trafic entrant
+Traffic out	Trafic sortant
+Transfers	Transferts
+Transfers · {len}	Transferts · {len}
+Trust new identity and connect	Faire confiance à la nouvelle identité et se connecter
+Try again	Réessayer
+Try another name or a shorter search.	Essaie un autre nom ou une recherche plus courte.
+Try another name or filter.	Essaie un autre nom ou un autre filtre.
+Try another word or fewer filters.	Essaie un autre mot ou moins de filtres.
+Try searching after a few messages.	Reviens chercher après quelques messages.
+ts.example.com or ts3server://…	ts.example.com ou ts3server://…
+TS3 default	Par défaut dans TS3
+Turn off	Désactiver
+Turn off Channel Commander	Désactiver Commandant de salon
+Turn off history and delete it?	Désactiver l’historique et le supprimer ?
+Turn off in other apps · Space	Désactiver dans les autres apps · Espace
+Turn off voice activation first.	Désactive d’abord l’activation vocale.
+Turn on	Activer
+Turn on ({chord_label})	Activer ({chord_label})
+Turn on sound first.	Active d’abord le son.
+Turn on sound to listen.	Active le son pour écouter.
+Turn on sound to preview.	Active le son pour préécouter.
+Turn on the mic to play to the channel.	Active le micro pour jouer dans le salon.
+Turn sound on to hear yourself.	Active le son pour t’entendre.
+Turn your mic on to play to the channel. Previews work without it.	Active ton micro pour jouer dans le salon. La préécoute marche sans.
+Turn your sound on to use the soundboard.	Active ton son pour utiliser le soundboard.
+Type a message first.	Écris d’abord un message.
+Type a name and press Enter.	Saisis un nom et appuie sur Enter.
+Type a new password	Saisis un nouveau mot de passe
+Type a reply first.	Écris d’abord une réponse.
+Type or click the field.	Écris ou clique dans le champ.
+Type or paste a WAV path	Saisis ou colle le chemin d’un WAV
+Typing is held. Press Esc to continue.	La saisie est retenue. Appuie sur Esc pour continuer.
+Unassigned	Non attribué
+Unassigned input	Saisie non attribuée
+Unassigned keys work only in Bloody TS.	Les touches non attribuées ne marchent que dans Bloody TS.
+Unavailable	Indisponible
+Unavailable · in-app alerts only	Indisponible · alertes dans l’app uniquement
+Unbind	Dissocier
+Unblock	Débloquer
+Unblock this person before sending a message.	Débloque cette personne avant de lui envoyer un message.
+Uncommitted input	Saisie non validée
+Unconfirmed. Copy lost on close.	Non confirmé. Copie perdue à la fermeture.
+Undo	Annuler
+Undo old key · {binding}	Rétablir l’ancienne touche · {binding}
+Unexpected file response.	Réponse de fichier inattendue.
+Unfollow	Ne plus suivre
+Unfollowed channels hide names and counts.	Les salons non suivis masquent les noms et le nombre de membres.
+Ungroup servers	Dissoudre le dossier
+Unknown	Inconnu
+Unknown date · Type YYYY-MM-DD or {yesterday}	Date inconnue · Saisis YYYY-MM-DD ou « {yesterday} »
+Unknown person	Personne inconnue
+Unknown sender	Expéditeur inconnu
+Unknown server	Serveur inconnu
+Unlimited	Illimité
+Unlock	Déverrouiller
+Unmute voice for me	Rétablir cette voix pour moi
+Unmute {server_title_for}	Rétablir le son de {server_title_for}
+Unofficial   ·   Voice off	Non officiel   ·   Voix désactivée
+Unofficial client for TeamSpeak servers	Client non officiel pour les serveurs TeamSpeak
+Unofficial Linux client for TeamSpeak 3. No affiliation with TeamSpeak.	Client Linux non officiel pour TeamSpeak 3. Aucun lien avec TeamSpeak.
+Unread	Non lus
+Unsent	Non envoyé
+Unsent draft	Brouillon non envoyé
+Unsent text and copies will be lost.	Le texte et les copies non envoyés seront perdus.
+Unsent text will be lost.	Le texte non envoyé sera perdu.
+Unsent text, including offline mail, will be lost.	Le texte non envoyé, messages hors ligne compris, sera perdu.
+Unset	Non définie
+Unstable	Instable
+Unsupported operation	Opération non prise en charge
+Until I turn it off	Jusqu’à ce que je le désactive
+Until removed	Jusqu’à levée
+Until tomorrow	Jusqu’à demain
+Until turned off	Jusqu’à désactivation
+Until {stamp}	Jusqu’à {stamp}
+Up Down	Haut Bas
+Updating your picture	Mise à jour de ton image
+Upload first, then send	Téléverser, puis envoyer
+Upload first, then send · Enter	Téléverser, puis envoyer · Enter
+Upload in progress	Envoi en cours
+Upload unconfirmed.	Envoi non confirmé.
+Use a function key or a free Ctrl or Alt shortcut.	Utilise une touche de fonction ou un raccourci libre avec Ctrl ou Alt.
+Use a nickname of 3 to 30 characters.	Utilise un pseudo de 3 à 30 caractères.
+Use a shorter server name.	Utilise un nom de serveur plus court.
+Use a shorter value without extra lines.	Utilise une valeur plus courte, sans saut de ligne.
+Use a single file or folder name.	Utilise un seul nom de fichier ou de dossier.
+Use a single line up to 128 bytes.	Utilise une seule ligne de 128 octets maximum.
+Use a single line.	Utilise une seule ligne.
+Use a whole number or leave the limit empty.	Utilise un nombre entier ou laisse la limite vide.
+Use backup’s history settings	Utiliser les réglages d’historique de la sauvegarde
+Use bloody-ts control status, watch, show, hide, mic, sound, volume, ptt, away, dnd, join, connect, disconnect or quit.	Utilise bloody-ts control status, watch, show, hide, mic, sound, volume, ptt, away, dnd, join, connect, disconnect ou quit.
+Use bloody-ts omarchy install or remove.	Utilise bloody-ts omarchy install ou remove.
+Use current	Utiliser l’actuel
+Use HH:MM or a future YYYY-MM-DD HH:MM.	Utilise HH:MM ou une date future YYYY-MM-DD HH:MM.
+Use in games and other apps	Utiliser dans les jeux et autres apps
+Use in offline message	Utiliser dans un message hors ligne
+Use in other apps	Utiliser dans d’autres apps
+Use in other apps · Space	Utiliser dans d’autres apps · Espace
+Use key	Utiliser la clé
+Use one line up to {count} characters.	Utilise une seule ligne de {count} caractères maximum.
+Use picture	Utiliser l’image
+Use privilege key	Utiliser une clé de privilège
+Use server setting	Utiliser le réglage du serveur
+Use {key} in games and other apps too?	Utiliser {key} aussi dans les jeux et autres apps ?
+Use {key} in other apps?	Utiliser {key} dans d’autres apps ?
+Used by a whisper list or sound.	Utilisé par une liste de chuchotement ou un son.
+Used by sound · {name}	Utilisé par un son · {name}
+Used by the desktop talk shortcut.	Utilisé par le raccourci du bureau pour parler.
+Used by whisper · {name}	Utilisé par un chuchotement · {name}
+# A shortcut is already in use
+Used by {name}.	Utilisé par {name}.
+Used often	Souvent utilisés
+Valid for	Valable pendant
+Value	Valeur
+version licences	version licences
+View chat	Voir le chat
+View poke	Voir le poke
+View reminders	Voir les rappels
+Viewing {name}	Tu regardes {name}
+# Settings page for microphone and playback
+Voice	Voix
+Voice activation	Activation vocale
+Voice activation stays on in other windows.	L’activation vocale reste active dans les autres fenêtres.
+Voice in {name}	Voix dans {name}
+Voice in {owner}	Voix dans {owner}
+Voice loss · in	Perte de voix · entrée
+Voice lost	Voix perdue
+Voice off	Voix désactivée
+Voice profile	Profil vocal
+Voice settings	Réglages vocaux
+Volume	Volume
+Volume for you	Volume pour toi
+Wait	Patienter
+Wait a moment before reacting again.	Attends un instant avant de réagir à nouveau.
+Wait before speaking…	Attends avant de parler…
+Wait for confirmation.	Attends la confirmation.
+Wait for the current transfer.	Attends la fin du transfert en cours.
+Wait for the previous request, then refresh.	Attends la fin de la demande précédente, puis actualise.
+Wait for the previous selection to finish.	Attends la fin de la sélection précédente.
+Wait for the server and try again.	Attends le serveur et réessaie.
+Wait for the server.	Attends le serveur.
+Waiting for desktop approval…	En attente de l’accord du bureau…
+Waiting for the server…	En attente du serveur…
+Waiting for your last session to end…	En attente de la fin de ta dernière session…
+# Previous nickname
+Was {name}	Avant : {name}
+Welcome message	Message de bienvenue
+Welcome to Bloody TS	Bienvenue dans Bloody TS
+What happened?	Que s’est-il passé ?
+When voice moves here, switch devices, levels, talk mode, shortcuts and sounds.	Quand la voix passe ici, changer de périphériques, niveaux, mode de parole, raccourcis et sons.
+When you switch away · {chord_label}	Quand tu changes de fenêtre · {chord_label}
+# Settings heading or page name. Use a noun, not an activity in progress.
+Whisper (heading)	Chuchotement
+# Badge when a person is whispering to you.
+Whisper	Chuchote
+Whisper from {recipient_name}	Chuchotement de {recipient_name}
+Whisper keys · known servers only	Touches de chuchotement · serveurs connus uniquement
+Whisper · {sending}	Chuchotement · {sending}
+Whispering	Tu chuchotes
+Whispering to {name}	Tu chuchotes à {name}
+Whispering to {name} · {detail}	Tu chuchotes à {name} · {detail}
+Who may whisper to you	Qui peut te chuchoter
+Whole number	Nombre entier
+# Shortcut group for app windows.
+Windows	Fenêtres
+Without keys, your server permissions won’t move.	Sans les clés, tes permissions de serveur ne suivront pas.
+Word	Mot
+Working	En cours
+Working on {name}	Traitement de {name}
+Working · {done} of {total}	En cours · {done} sur {total}
+Write a local draft	Écrire un brouillon local
+Write a message	Écrire un message
+Yes	Oui
+Yesterday	Hier
+# Label next to your name
+You	Toi
+You are already connected to this server with this identity.	Tu es déjà connecté à ce serveur avec cette identité.
+You are away.	Tu es absent.
+You are back.	Tu es de retour.
+You are banned from this server. Contact its administrator.	Tu es banni de ce serveur. Contacte son administrateur.
+You are in	Tu es dans
+You are in {room} on {host}.	Tu es dans {room} sur {host}.
+You are muted.	Ton micro est coupé.
+You can review and remember each password at sign-in.	Tu pourras vérifier et mémoriser chaque mot de passe à la connexion.
+You can write again in this chat.	Tu peux de nouveau écrire dans ce chat.
+You don’t have permission to do this.	Tu n’as pas la permission de faire ceci.
+You don’t have permission to make this change.	Tu n’as pas la permission de faire cette modification.
+You don’t have permission to read offline messages.	Tu n’as pas la permission de lire les messages hors ligne.
+You don’t have permission to send offline messages.	Tu n’as pas la permission d’envoyer des messages hors ligne.
+You don’t have permission to view this list.	Tu n’as pas la permission de voir cette liste.
+You have reminders waiting.	Des rappels t’attendent.
+You listen here	Tu écoutes ici
+You may need another administrator to restore your access.	Il te faudra peut-être un autre administrateur pour récupérer tes accès.
+You talk in	Tu parles dans
+You talk in {room}	Tu parles dans {room}
+You talk in {room} on {host}.	Tu parles dans {room} sur {host}.
+You were moved	On t’a déplacé
+You whisper to	Tu chuchotes à
+Your account cannot change settings on this server.	Ton compte ne peut pas modifier les réglages de ce serveur.
+your channel	ton salon
+Your contacts	Tes contacts
+Your data	Tes données
+Your desktop reduces motion.	Ton bureau réduit les animations.
+Your effective permissions here and where they come from.	Tes permissions effectives ici et leur origine.
+Your identity level is too low. Retry to raise it or ask the server administrator for help.	Ton niveau d’identité est trop bas. Réessaie pour l’augmenter ou demande de l’aide à l’administrateur du serveur.
+Your local draft is kept until you close the app. Nothing is sent. Back or Esc returns here.	Ton brouillon local est gardé jusqu’à la fermeture de l’app. Rien n’est envoyé. Retour ou Esc te ramène ici.
+Your microphone is off.	Ton micro est coupé.
+Your microphone works	Ton micro marche
+Your name for them	Le nom que tu lui donnes
+Your previous keys stay in the profile folder.	Tes touches précédentes restent dans le dossier du profil.
+Your saved messages will stay on this computer.	Tes messages enregistrés resteront sur cet ordinateur.
+Your servers	Tes serveurs
+Your whisper lists	Tes listes de chuchotement
+You’re all caught up	Tu es à jour
+You’re here with {count} other people. Say hello. @one	Tu es ici avec {count} autre personne. Dis bonjour.
+You’re here with {count} other people. Say hello. @many	Tu es ici avec {count} autres personnes. Dis bonjour.
+You’re here with {count} other people. Say hello. @other	Tu es ici avec {count} autres personnes. Dis bonjour.
+You’re here with {first} and {second}. Say hello.	Tu es ici avec {first} et {second}. Dis bonjour.
+You’re here with {name}. Say hello.	Tu es ici avec {name}. Dis bonjour.
+You’re in this channel.	Tu es dans ce salon.
+You’re the first one here. Invite a friend.	Il n’y a encore que toi ici. Invite un ami.
+Zoom	Zoom
+{caption} · {config} · {hint} · Ctrl+C to copy	{caption} · {config} · {hint} · Ctrl+C pour copier
+{channel_title} visible again · {stamp}	{channel_title} à nouveau visible · {stamp}
+{codec}, quality {value}	{codec}, qualité {value}
+{count_label} new   Ctrl+J	{count_label} nouveaux   Ctrl+J
+{count} bookmarks @one	{count} favori
+{count} bookmarks @many	{count} de favoris
+{count} bookmarks @other	{count} favoris
+{count} days @one	{count} jour
+{count} days @many	{count} de jours
+{count} days @other	{count} jours
+{count} drafts @one	{count} brouillon
+{count} drafts @many	{count} de brouillons
+{count} drafts @other	{count} brouillons
+{count} found	{count} trouvés
+{count} held items @one	{count} élément retenu
+{count} held items @many	{count} d’éléments retenus
+{count} held items @other	{count} éléments retenus
+{count} identities @one	{count} identité
+{count} identities @many	{count} d’identités
+{count} identities @other	{count} identités
+{count} messages @one	{count} message
+{count} messages @many	{count} de messages
+{count} messages @other	{count} messages
+{count} new	{count} nouveaux
+{count} of 16 selected	{count} sur 16 sélectionnés
+{count} people @one	{count} personne
+{count} people @many	{count} de personnes
+{count} people @other	{count} personnes
+{count} results @one	{count} résultat
+{count} results @many	{count} de résultats
+{count} results @other	{count} résultats
+{count} selected	{count} sélectionnés
+{count} selected · Right-click for actions	{count} sélectionnés · Clic droit pour les actions
+{count} servers @one	{count} serveur
+{count} servers @many	{count} de serveurs
+{count} servers @other	{count} serveurs
+{count} unread messages @one	{count} message non lu
+{count} unread messages @many	{count} de messages non lus
+{count} unread messages @other	{count} messages non lus
+{day} {month}	{day} {month}
+{done} of {total}	{done} sur {total}
+{error} · Only in Bloody TS	{error} · Dans Bloody TS uniquement
+{filter} · Choose a date or type YYYY-MM-DD	{filter} · Choisis une date ou saisis YYYY-MM-DD
+{flag} · Draft	{flag} · Brouillon
+{found} · All servers · {coverage}	{found} · Tous les serveurs · {coverage}
+{group} in subchannels will hear you.	T’entendront dans les sous-salons : {group}.
+{group} in the parent channel will hear you.	T’entendront dans le salon parent : {group}.
+{group} in this channel family will hear you.	T’entendront dans le salon et ses sous-salons : {group}.
+{group} in this channel will hear you.	T’entendront dans ce salon : {group}.
+{group} on this server will hear you.	T’entendront sur ce serveur : {group}.
+{hours} h {minutes} min	{hours} h {minutes} min
+{key} works in Bloody TS only.	{key} ne marche que dans Bloody TS.
+{label} · By name	{label} · Par nom
+{label} · Private	{label} · Privé
+{lead} {room}. You also hear {hear}.	{lead} {room}. Tu entends aussi {hear}.
+{len} more  ·  Next ›	{len} de plus  ·  Suivant ›
+{len} quiet · Next ends {stamp}	{len} en silencieux · Prochaine fin {stamp}
+{link_host} will see your IP	{link_host} verra ton IP
+{mark} Draft	{mark} Brouillon
+{name} (channel group)	{name} (groupe de salon)
+{name} (server group)	{name} (groupe de serveur)
+{name} (you)	{name} (toi)
+{name} can come back unless you ban them.	{name} peut revenir, sauf si tu choisis de bannir.
+{name} is typing…	{name} écrit…
+{name} is typing…  ·  Bloody TS	{name} écrit…  ·  Bloody TS
+{name} poked you	{name} t’a envoyé un poke
+{name} will be disconnected and cannot return until someone removes the ban.	{name} sera déconnecté et ne pourra pas revenir tant que le bannissement n’est pas levé.
+{name} will see your message at once.	{name} verra ton message immédiatement.
+{name} · {count} online	{name} · {count} en ligne
+{n} B/s	{n} o/s
+{n} dB	{n} dB
+{n} kB/s	{n} ko/s
+{n} min	{n} min
+{n} ms	{n} ms
+{n} px	{n} px
+{n} s collected	{n} s collectées
+{n}%	{n} %
+{people}  ·  Bloody TS	{people}  ·  Bloody TS
+{place} on {server}	{place} sur {server}
+{prefix}Files to {channel_title}	{prefix}Fichiers vers {channel_title}
+{reason} · Stayed in {name}	{reason} · Tu restes dans {name}
+{state} · {done} of {total}	{state} · {done} sur {total}
+{summary}. TS3 files stay unchanged.	{summary}. Les fichiers TS3 restent inchangés.
+{tip}  ·  Only Bloody TS users see reactions	{tip}  ·  Seuls les utilisateurs de Bloody TS voient les réactions
+{title} · Assigned	{title} · Attribué
+{title} · Unavailable	{title} · Indisponible
+{title} · You	{title} · Toi
+{verb} {chord_label} to join or leave	{verb} {chord_label} pour rejoindre ou quitter
+← → Tabs   ↑ ↓ Move   Enter Open   Tab Actions	← → Onglets   ↑ ↓ Déplacer   Enter Ouvrir   Tab Actions
+↑ ↓  Choose    Enter  Apply    Esc  Cancel	↑ ↓  Choisir    Enter  Appliquer    Esc  Annuler
+↑ ↓  Select     Enter  Open message	↑ ↓  Sélectionner     Enter  Ouvrir le message
+✓ Remove password	✓ Supprimer le mot de passe

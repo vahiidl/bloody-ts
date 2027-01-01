@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "vahid.bloody-ts",
+  "name": "Bloody TS",
+  "version": "1.0.0",
+  "author": "vahid",
+  "description": "See who is talking and control your TeamSpeak voice connection.",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "Voice.qml" },
+  "barWidget": {
+    "displayName": "Bloody TS",
+    "description": "Voice controls and unread messages",
+    "category": "Tools",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}

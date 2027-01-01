@@ -1,0 +1,136 @@
+namespace sonora
+
+priv fn follow_choice(m: ContextMenu,key: str) -> i32 {
+    for i in 0..m.options.len() {if m.options[i].action == key {return i.to_i32()}}
+    -1
+}
+
+test "server and channel menus retain explicit choices across logins with the same pin" {
+    provide {Unicode,Native} {
+        let a = alert_app()?
+        a.width = 1024
+        a.home.page = ""
+        a.focused = true
+        let m = ContextMenu {session:1,roster:a.chat.roster,revision:a.home.revision}
+        menu_server(mut m,a,0)
+        let ordinary = ContextMenu {}
+        menu_entry(mut ordinary,a,3)
+        assert follow_choice(ordinary,"unfollow") < 0
+        let at = follow_choice(m,"following")
+        assert at >= 0
+        show_commands(mut a,m)
+        menu_accept(mut a,at,2)
+        assert follow_choice(a.guard.menu,"selected_rooms") == 2
+        menu_accept(mut a,2,3)
+        assert a.chat.follow.selected && follows(a.chat,1) && !follows(a.chat,2)
+        let own = ContextMenu {}
+        menu_entry(mut own,a,0)
+        assert follow_choice(own,"unfollow") < 0
+        let channel = ContextMenu {session:1,roster:a.chat.roster,revision:a.home.revision}
+        menu_entry(mut channel,a,3)
+        let pick = follow_choice(channel,"follow")
+        assert pick >= 0
+        show_commands(mut a,channel)
+        menu_accept(mut a,pick,4)
+        assert a.chat.follow_due && a.chat.save_due && follows(a.chat,2)
+        let b = server_app()
+        b.chat.saved = std.json.decode<Vec<Saved>>(std.json.encode(a.chat.saved))?
+        begin_session(mut b.chat,2,5)
+        let q = std.json.decode<Login>(b.chat.outbound)?
+        assert q.follow.selected && q.follow.channels == [2u64]
+        assert !saved_following(b.chat,"b".repeat(64)).selected
+        change_following(mut a,"all_rooms",0)
+        change_following(mut a,"unfollow",2)
+        assert a.chat.follow.selected && a.chat.follow.channels.is_empty() && follows(a.chat,1)
+    }
+}
+
+test "an unseen private sender has a scoped reply route without a roster entry" {
+    provide {Unicode} {
+        let a = alert_app()?
+        a.chat.follow.selected = true
+        a.focused = false
+        let uid = "$TEST_PIN:BBBBBBBBBBBBBBBBBBBBBBBBBBA="
+        let e = Notice {event:"message",session:1,kind:"direct",target:uid.clone(),uid:uid.clone(),author:"Bo",body:"Hi Riley!"}
+        assert receive(mut a.chat,mut a.d,e)?
+        incoming_alert(mut a,e)
+        assert active_mentions(a.chat) == 1 && unread_total(a.chat) == 1 && inbox_group(a,a.chat,true).len() == 1
+        assert !peer_online(a,uid) && available_target(a.chat,scope_key(a.chat,"direct",uid))
+        assert a.chat.threads.len() == 1
+        assert has_unread(a.chat) && a.alerts.popups.len() == 1
+        let route = a.alerts.popups[0].route.clone()
+        assert follow_alert(mut a,route)
+        assert a.chat.kind == "direct" && a.chat.target == uid && a.chat.outbound.is_empty()
+        refresh_targets(mut a.chat,a.d)
+        save_edit(mut a.chat,chat_scope(a.chat),"Here")
+        send_chat(mut a.chat,42,false)
+        assert a.chat.pending.target == uid && a.chat.pending.kind == "direct"
+        offline(mut a.chat,"Closed")
+        assert !a.chat.replies.contains(uid)
+    }
+}
+
+test "unfollowed is not empty and collapsed speakers count only the people talking" {
+    provide {Unicode} {
+        let a = alert_app()?
+        let e = server_welcome(a,TEST_PIN)
+        e.event = "roster"
+        e.unseen = [2]
+        e.rooms[0].people = [Person {uid:a.chat.uid.clone(),name:"Riley",talking:true}]
+        for i in 0..8 {e.rooms[0].people.push(Person {uid:"u$i",name:"Person $i",talking:i != 0})}
+        assert receive(mut a.chat,mut a.d,e)?
+        assert a.chat.partial_roster && page(a.d,"is:empty",0).total == 0
+        let room = a.d.entries[0].clone()
+        assert speakers(a,room).people.is_empty()
+        room.collapsed = true
+        let v = speakers(a,room)
+        assert room.row.talking && room.row.count == 9
+        assert v.people.len() == 3
+        assert v.extra == 4
+        assert v.people == [3u64,4u64,5u64]
+    }
+}
+
+test "connected server menu opens a single bookmark editor" {
+    provide {Unicode,Native} {
+        let a = alert_app()?
+        a.width = 1024
+        a.home.page = ""
+        a.focused = true
+        let m = ContextMenu {session:1,roster:a.chat.roster,revision:a.home.revision}
+        menu_server(mut m,a,0)
+        let at = follow_choice(m,"edit_bookmark")
+        assert at >= 0 && m.options.len() <= 9 && follow_choice(m,"startup") < 0 && follow_choice(m,"rename") < 0
+        assert follow_choice(m,"server_sound") >= 0 && follow_choice(m,"volume") < 0
+        show_commands(mut a,m)
+        menu_accept(mut a,at,2)
+        assert a.home.page == "bookmark"
+        a.home.start_in.alias = "Local name"
+        a.home.name = "Quiet Guest"
+        pick_arrival(mut a,BOOK_START)
+        assert !a.chat.saved[0].startup
+        pick_arrival(mut a,SLOT_CONNECT)
+        assert a.chat.saved[0].startup && a.chat.saved[0].alias == "Local name" && a.chat.saved[0].name == "Quiet Guest"
+    }
+}
+
+test "unfollowing a sender after a message preserves the reply until a complete roster shows they left" {
+    provide {Unicode} {
+        let a = alert_app()?
+        let uid = "$TEST_PIN:BBBBBBBBBBBBBBBBBBBBBBBBBBA="
+        let e = server_welcome(a,TEST_PIN)
+        e.event = "roster"
+        e.rooms[1].people = [Person {uid:uid.clone(),name:"Bo"}]
+        assert receive(mut a.chat,mut a.d,e)?
+        assert receive(mut a.chat,mut a.d,Notice {event:"message",session:1,kind:"direct",target:uid.clone(),uid:uid.clone(),author:"Bo",body:"Hi!"})?
+        destination(mut a.chat,"direct",uid)
+        a.chat.follow.selected = true
+        e.rooms[1].people = []
+        e.unseen = [2]
+        assert receive(mut a.chat,mut a.d,e)?
+        assert a.chat.kind == "direct" && available_target(a.chat,chat_scope(a.chat))
+        e.unseen = []
+        assert receive(mut a.chat,mut a.d,e)?
+        assert a.chat.kind == "past" && !a.chat.replies.contains(uid)
+    }
+}

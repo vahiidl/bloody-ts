@@ -1,0 +1,257 @@
+namespace sonora
+// Commands persist by name. Editing and Return keep their native bindings.
+const COMMANDS: [str;30] = ["Talk","Mic","Sound","Ctrl+K","Voice","Keys","Speaker","Appearance","Unsent","Latest","Reconnect","Servers","Context","Areas","Quit","SearchMessages","Mini","HoldMute","Inbox","RecordStart","RecordPause","RecordStop","GroupToggle","ReplyWhisper","TalkMode","JoinNext","JoinPrev","JoinFixed","Louder","Softer"]
+const KEY_LABELS: [str;30] = ["Push to talk","Mute microphone","Mute sound","Search","Voice settings","All shortcuts","Person volume","Appearance","Review unsent messages","Latest message","Reconnect","Your servers","Open menu","Move between areas","Quit","Search","Small voice window","Hold to mute","Inbox","Start recording","Pause or resume recording","Stop recording","Join or leave chosen group","Answer last whisper","Switch talk mode","Join next channel","Join previous channel","Join fixed channel","Sound louder","Sound softer"]
+const KEY_CODES: [u32;30] = [0x4000003f,0x4000003b,0x4000003c,107,0x4000003d,47,0x4000003a,44,117,106,114,104,0x40000043,0x40000040,113,102,109,0x4000003e,105,114,112,115,103,119,116,110,104,111,108,100]
+const KEY_MODS: [u8;30] = [0,0,0,2,0,2,0,2,2,2,2,4,1,0,2,2,3,0,2,3,3,3,3,3,3,3,3,3,3,3]
+@derive(Copy,Eq,std.Json) struct Chord {code: u32, mods: u8}
+@derive(std.Json) struct Assignment {action: str, chord: Chord}
+struct Keymap {
+    alternate:bool = false,
+    copy_line: str = "", echo: u64 = 0,
+    changes: Vec<Assignment> = [], picking: bool = false, save: bool = false,
+    error: str = "", first: i32 = 0, shift: f32 = 0.0
+}
+priv fn binding(a: App,i: u64) -> Chord {
+    if i == 0 {return Chord {code:talk_code(a.audio.prefs),mods:a.audio.prefs.mods}}
+    for item in a.keys.changes {if item.action == COMMANDS[i] {return item.chord}}
+    // A profile saved before message search may already use Ctrl+F.
+    if i >= 15 {
+        for n in [0u8,2,3,6,7,10,11,14,15] {
+            if n == 0 && i != HOLD_MUTE {continue}
+            let mods = if i == 16 || i >= 19 {n ^ 1} else {n}
+            let ch = Chord {code:KEY_CODES[i],mods}
+            let free = for j in 0..i {
+                if j >= 15 && KEY_CODES[j] != ch.code {
+                    let clash = for other in a.keys.changes {if other.action == COMMANDS[j] && other.chord == ch {break true}} else {false}
+                    if clash {break false}
+                    continue
+                }
+                let v = binding(a,j)
+                if v == ch || (j == 13 && ch.code == v.code && ch.mods == (v.mods | 1)) {break false}
+            } else {true}
+            if free && !audio_reserved(a.audio.prefs,ch) {return ch}
+        }
+    }
+    // Older Voice preferences could already have claimed F7 or Shift+F7.
+    if COMMANDS[i] == "Areas" && talk_code(a.audio.prefs) == KEY_CODES[i] && a.audio.prefs.mods <= 1 {
+        return Chord {code:0x4000003e,mods:0}
+    }
+    Chord {code:KEY_CODES[i],mods:KEY_MODS[i]}
+}
+priv fn chord_label(ch: Chord) -> str {
+    let name = symbol_name(ch.code)
+    if ch.code >= 97 && ch.code <= 122 {name = std.text.from_scalar(ch.code-32)}
+    let s = ""
+    if (ch.mods & 2) != 0 {s.push("Ctrl+")}
+    if (ch.mods & 4) != 0 {s.push("Alt+")}
+    if (ch.mods & 1) != 0 {s.push("Shift+")}
+    if (ch.mods & 8) != 0 {s.push("Super+")}
+    s.push(name)
+    s
+}
+priv fn assigned(a: App,ch: Chord) -> u64 {
+    if ch.code == 0x40000065 {return 12}
+    // Normal typing cannot match the default command chords. A custom
+    // talk key can still own a bare letter outside text entry.
+    if ch.mods <= 1 && ch.code >= 32 && ch.code <= 0x10ffff && a.keys.changes.is_empty() && ch.code != talk_code(a.audio.prefs) {
+        return COMMANDS.len()
+    }
+    for i in 0..COMMANDS.len() {
+        if i >= 15 && a.keys.changes.is_empty() && ch.code != KEY_CODES[i] {continue}
+        let v = binding(a,i)
+        if v == ch || (COMMANDS[i] == "Areas" && ch.code == v.code && ch.mods == (v.mods | 1)) {return i}
+    }
+    COMMANDS.len()
+}
+priv fn command_key(a: App,code: u64,mods: u64) -> str {
+    if a.guard.mode == "voice" && key_mods(mods) == 0 {
+        if (a.alerts.page == "sounds" || a.alerts.page == "equaliser") && code == 112 {return "P"}
+        if code == 32 && (hypr_visible(a) || a.alerts.page == "equaliser" || a.alerts.page == "sounds" || a.alerts.page == "backup" || a.alerts.page == "about") {return "Space"}
+    }
+    if code == 32 && a.guard.mode == "keys" && key_mods(mods) == 0 {return "Space"}
+    let key = layout_key(a,code,mods)
+    if !a.chat.teamspeak || !a.manager {return key}
+    if (mods&192) != 0 {let zoom = zoom_command(code,mods);if !zoom.is_empty() {return zoom}}
+    if code == 0x40000065 {return "Context"}
+    let i = assigned(a,Chord {code:code.to_u32(),mods:key_mods(mods)})
+    if i == 0 {return ""}
+    if i < COMMANDS.len() {return COMMANDS[i].clone()}
+    let mod = key_mods(mods)
+    if mod == 2 && code >= 49 && code <= 57 {return "Rail${code-48}"}
+    if mod == 2 && code == 9 {return "NextServer"}
+    if mod == 4 && code == 0x40000052 {return "PreviousRoom"}
+    if mod == 4 && code == 0x40000051 {return "NextRoom"}
+    if key.is_empty() {return ""}
+    // A changed command must not remain reachable through its old chord.
+    for name in COMMANDS {if key == name {return ""}}
+    key
+}
+priv fn voice_code(key: str) -> u64 {
+    if key == "Mic" {0x4000003b} else if key == "Sound" {0x4000003c}
+    else if key == "Voice" {0x4000003d} else if key == "Speaker" {0x4000003a} else {0}
+}
+priv fn command_voice(mut a: App,key: str,code: u64,mods: u64,repeat: bool) -> bool {
+    if voice_controls(a) && a.focused && (key == "Mic" || key == "Sound" || key == "HoldMute") {
+        let i = if key == "Mic" {1u64} else if key == "Sound" {2u64} else {3u64}
+        if !a.audio.desktop_keys[i].is_empty() {return true}
+        if key == "HoldMute" && !a.audio.picking && !a.audio.whisper.picking && a.audio.board.picking < 0 {
+            if !repeat {mute_start(mut a.audio,false,binding(a,HOLD_MUTE))}
+            return true
+        }
+    }
+    if key == "Mic" && (a.audio.want_mic || a.audio.mute_hold.room != 0) && !repeat {return voice_input(mut a,0x4000003b,0,false)}
+    let chord = Chord {code:code.to_u32(),mods:key_mods(mods)}
+    if a.audio.board.page && a.audio.board.picking >= 0 && a.guard.mode == "voice" {
+        if !repeat {pad_key(mut a,chord)}
+        return true
+    }
+    if a.audio.whisper.picking && a.guard.mode == "voice" && a.audio.whisper.page {
+        if !repeat {whisper_pick(mut a,chord)}
+        return true
+    }
+    if a.audio.picking && a.guard.mode == "voice" {
+        if audio_reserved(a.audio.prefs,chord) {a.audio.key_error = "Used by a whisper list or sound.";return true}
+        if !repeat && code != 27 && !(code == 0x4000003b && a.audio.want_mic) {
+            let at = assigned(a,Chord {code:code.to_u32(),mods:key_mods(mods)})
+            if at > 0 && at < COMMANDS.len() {a.audio.key_error = phrase(a.lang,"Used by {name}.",["name",tr(a.lang,KEY_LABELS[at])]);return true}
+        }
+        if !voice_live(a) || at_start(a) {
+            if !repeat && a.focused {pick_key(mut a.audio,code.to_u32(),mods)}
+            return true
+        }
+        return voice_input(mut a,code,mods,repeat)
+    }
+    if key == "Mini" && a.focused && a.chat.preedit.is_empty() {
+        if !repeat {toggle_mini(mut a)}
+        return true
+    }
+    if recording_keys(mut a,key,repeat) {return true}
+    // A profile may reuse a key assigned to a pad or whisper under
+    // another profile. The active talk and command bindings take priority.
+    if audio_reserved(a.audio.prefs,chord) && assigned(a,chord) == COMMANDS.len() &&
+        (whisper_press(mut a,chord,repeat) || pad_press(mut a,chord,repeat)) {return true}
+    if key == "Voice" && a.manager && a.chat.teamspeak && a.focused && a.chat.preedit.is_empty() &&
+       !a.audio.picking && (a.guard.mode.is_empty() || a.guard.mode == "voice") {
+        if !repeat {
+            if a.guard.mode == "voice" && a.extra.page == PAGE_VOICE {resume_editing(mut a)}
+            else {voice_open(mut a);a.extra.page = PAGE_VOICE}
+        }
+        return true
+    }
+    let virtual = voice_code(key)
+    if virtual != 0 {return voice_input(mut a,virtual,0,repeat)}
+    if a.manager && a.chat.teamspeak && code >= 0x4000003a && code <= 0x4000003d {return false}
+    voice_input(mut a,code,mods,repeat)
+}
+priv fn allowed_chord(ch: Chord) -> bool {
+    if (ch.mods == 2 || ch.mods == 3) && !zoom_command(ch.code.to_u64(),192).is_empty() {return false}
+    if side_code(ch.code) || ch.mods > 15 || ch.code == 0x40000065 || symbol_name(ch.code).is_empty() {return false}
+    if (ch.mods & 14) == 0 && !(ch.code >= 0x4000003a && ch.code <= 0x40000045) {return false}
+    let key = keyboard(ch.code.to_u64(),if (ch.mods & 2) != 0 {192u64} else {0u64})
+    if key.is_empty() {return true}
+    for cmd in COMMANDS {if cmd == key {return true}}
+    false
+}
+priv fn key_path(a: App) -> str {
+    let dir = std.path.parent(a.start.store) ?? {return ""}
+    if std.path.is_abs_in(std.path.host_flavor(),dir) {"$dir/shortcuts.json"} else {""}
+}
+priv fn area_conflict(a: App,ch: Chord) -> bool {
+    if (ch.mods & 1) != 0 {return true}
+    let back = Chord {code:ch.code,mods:ch.mods | 1}
+    if audio_reserved(a.audio.prefs,back) {return true}
+    for i in 0..COMMANDS.len() {if COMMANDS[i] != "Areas" && binding(a,i) == back {return true}}
+    false
+}
+priv fn load_keys(mut a: App) needs {std.sys.Fs} {
+    let bytes = std.sys.Fs.read_regular_bounded(key_path(a),8192) ?? {return}
+    let changes = std.json.decode_bytes<Vec<Assignment>>(bytes) ?? {return}
+    apply_assignments(mut a,move changes)
+}
+priv fn apply_assignments(mut a:App,move changes:Vec<Assignment>) {
+    if changes.len() >= COMMANDS.len() {return}
+    for i in 0..changes.len() {
+        let v: view Assignment = changes[i]
+        if !allowed_chord(v.chord) {return}
+        let known = for j in 1..COMMANDS.len() {if v.action == COMMANDS[j] {break true}} else {false}
+        if !known {return}
+        for j in 0..i {if changes[j].action == v.action {return}}
+    }
+    a.keys.changes = move changes
+    for i in 1..COMMANDS.len() {
+        if assigned(a,binding(a,i)) != i || (COMMANDS[i] == "Areas" && area_conflict(a,binding(a,i))) {a.keys.changes.clear();return}
+    }
+}
+priv fn store_keys(a: App) -> bool needs {std.sys.Fs} {
+    let path = key_path(a)
+    let dir = std.path.parent(path) ?? {return false}
+    if !std.path.is_abs_in(std.path.host_flavor(),dir) {return false}
+    let temp = "$path.new"
+    try {
+        std.sys.Fs.make_dir_all(dir)?
+        std.sys.Fs.write(temp,std.bytes.of_str(std.json.encode(if a.deck.sets.active.is_empty() {a.keys.changes.clone()} else {a.deck.sets.base.changes.clone()})))?
+        std.sys.Fs.rename(temp,path)?
+        true
+    } catch {std.sys.IoError {..} => false}
+}
+priv fn keys_capture(mut a: App,code: u64,mods: u64,repeat: bool) {
+    if repeat || !a.focused || !a.keys.picking || a.guard.mode != "keys" {return}
+    if code == 27 {a.keys.picking = false;a.keys.error = "";return}
+    if code >= 0x400000e0 && code <= 0x400000e7 {return}
+    let i = if a.guard.focus == 6 && a.keys.alternate {15u64} else {shortcut_index(a.guard.focus)}
+    if i >= COMMANDS.len() {return}
+    let ch = Chord {code:code.to_u32(),mods:key_mods(mods)}
+    if audio_reserved(a.audio.prefs,ch) {a.keys.error = "Used by a whisper list or sound.";return}
+    let other = assigned(a,ch)
+    if other < COMMANDS.len() && other != i {
+        a.keys.error = phrase(a.lang,"Used by {name}.",["name",tr(a.lang,KEY_LABELS[other])])
+        return
+    }
+    if COMMANDS[i] == "Areas" && area_conflict(a,ch) {
+        a.keys.error = "Choose a shortcut with Shift free to move back."
+        return
+    }
+    if i == 0 {
+        pick_key(mut a.audio,ch.code,mods)
+        if !a.audio.key_error.is_empty() {a.keys.error = a.audio.key_error.clone();return}
+    } else {
+        if !allowed_chord(ch) {a.keys.error = "Use a function key or a free Ctrl or Alt shortcut.";return}
+        for j in 0..a.keys.changes.len() {
+            if a.keys.changes[j].action == COMMANDS[i] {let _ = a.keys.changes.try_remove(j);break}
+        }
+        if desktop_index(i) != 0 {a.audio.reconnect = true}
+        a.keys.changes.push(Assignment {action:COMMANDS[i].clone(),chord:ch})
+        a.keys.save = true
+    }
+    a.keys.error = ""
+    a.keys.picking = false
+}
+priv fn restore_keys(mut a: App) {
+    for i in 0..COMMANDS.len() {
+        let ch = Chord {code:KEY_CODES[i],mods:KEY_MODS[i]}
+        if audio_reserved(a.audio.prefs,ch) || (COMMANDS[i] == "Areas" && audio_reserved(a.audio.prefs,Chord {code:ch.code,mods:1})) {
+            a.keys.error = phrase(a.lang,"Change the audio shortcut for {name} first.",["name",chord_label(ch)])
+            return
+        }
+    }
+    a.keys.changes.clear()
+    a.keys.error = ""
+    a.keys.picking = false
+    a.keys.save = true
+    release_ptt(mut a.audio)
+    a.audio.prefs.code = 0
+    a.audio.desktop.error = ["","","",""]
+    a.audio.prefs.desktop_mutes = 0
+    a.audio.prefs.key = 6
+    a.audio.prefs.mods = 0
+    a.audio.save = true
+    a.audio.reconnect = true
+}
+
+// SDL can post a separate text input event for a printable shortcut.
+priv fn shortcut_echo(mut keys: Keymap,text: str) -> bool {
+    let code = keys.echo
+    keys.echo = 0
+    code != 0 && (physical_text(code,text) || (code >= 97 && code <= 122 && physical_text(code-32,text)))
+}

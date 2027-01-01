@@ -1,0 +1,26 @@
+namespace clips
+
+test "limiter bounds both ears and concurrent streams with no buffered frames" {
+    let o = Output {}
+    let impulse = [0i32;1920]
+    impulse[0] = 90000
+    impulse[1] = -45000
+    process(mut o,Tone {},mut impulse,1)
+    assert impulse[0] >= 25999 && impulse[1] <= -12999
+    for streams in [1u64,2,5] {
+        let buf = [0i32;1920]
+        for j in 0..1920 {buf[j] = if j%5 == 0 {-20000000} else {20000000}}
+        process(mut o,Tone {preset:4,bass:9,warm:-9,mid:9,presence:-9,high:9},mut buf,streams)
+        let max = (26000/streams).to_i32()
+        for x in buf {assert x >= -max && x <= max}
+    }
+}
+test "switching presets ramps the signal instead of stepping at a boundary" {
+    let o = Output {}
+    let prev = 5000i32
+    for p in [0u8,1,2,3,4,0] {
+        let buf = [5000i32;960]
+        process(mut o,Tone {preset:p,bass:9},mut buf,1)
+        for x in buf {assert x-prev < 16 && prev-x < 16;prev = x}
+    }
+}

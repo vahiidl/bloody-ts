@@ -1,0 +1,60 @@
+namespace sonora
+// Local keyboard and window operations remain available without D-Bus.
+priv extern service ShortcutBus {
+    fn choose(save:bool,path:std.ffi.CStr) -> u64 = "bts_choose";
+    fn selection(ticket:u64,mut out:[u8]) -> i32 = "bts_selection";
+    fn flash(win:u64,operation:i32) -> bool = "SDL_FlashWindow";
+    fn scan(code:u32,mods:u64) -> u32 = "SDL_GetScancodeFromKey";
+    fn keys(mut count:i32) -> u64 = "SDL_GetKeyboardState";
+    fn modifiers() -> u16 = "SDL_GetModState";
+    fn title(win:u64,title:std.ffi.CStr) -> bool = "SDL_SetWindowTitle";
+    fn restore(win:u64) -> bool = "SDL_RestoreWindow";
+    fn raise_window(win:u64) -> bool = "SDL_RaiseWindow";
+    fn folder(id:i32) -> u64 = "SDL_GetUserFolder";
+}
+priv const SHORTCUT_MISSING: str = "Push to talk works only while Bloody TS is in front."
+priv struct ShortcutPortal {login:str = "", system:u64 = 0, pressed:[bool;4] = [false;4], triggers:[str;4] = ["","","",""], bus:u64 = 0, session:u64 = 0, room:u64 = 0, deadline:u64 = 0, more:bool = false}
+priv fn end_portal(mut p:ShortcutPortal) {p = ShortcutPortal {}}
+priv fn portal_trigger(p:VoicePrefs) -> Option<str> {.None}
+priv fn shortcuts(mut p:ShortcutPortal,mut v:VoicePanel,t:u64) -> bool needs {Native,ShortcutBus,std.Unsafe} {
+    if v.background {release_ptt(mut v)}
+    v.global_ready = false
+    v.portal_available = false
+    v.portal_note = SHORTCUT_MISSING
+    focused_keys(mut v,t)
+}
+priv struct Notifier {more:bool = false}
+priv fn dismiss_bus(mut n:Notifier) {}
+priv fn pick_start(mut p:ShortcutPortal,l:Language,save:bool,upload:bool,path:str,identity:bool) -> bool needs {ShortcutBus} {
+    provide {std.mem.Arena} {
+        let suggested = std.ffi.CStr.from_str(path) ?? {return false}
+        p.bus = ShortcutBus.choose(save,suggested)
+        p.bus != 0
+    }
+}
+priv fn pick_poll(mut p:ShortcutPortal) -> Option<str> needs {ShortcutBus} {
+    let buf = [0u8;4096]
+    let n = ShortcutBus.selection(p.bus,mut buf)
+    if n == -1 {return .None}
+    if n < 0 || n >= 4096 {return .Some("error")}
+    .Some((std.bytes.to_str(buf[..n.to_u64()]) ?? "invalid").clone())
+}
+priv fn close_picker(mut picker:FilePicker) {end_portal(mut picker.bus)}
+priv fn bus_wait(bus:u64,more:bool,base:i32,poller:i32,t:u64) -> i32 {base}
+// A Dock/taskbar attention request reveals no private message text.
+priv fn desktop_events(mut n:Notifier,mut a:App,win:u64) -> bool needs {Native,ShortcutBus} {
+    let before = a.alerts.desktop_missing
+    if a.alerts.retry_desktop {a.alerts.desktop_missing = false}
+    a.alerts.retry_desktop = false
+    while a.alerts.popups.try_remove(0) is .Some(popup) {
+        if a.privacy || !a.alerts.prefs.desktop || a.alerts.prefs.dnd {continue}
+        if popup.route.kind == "reminder" {
+            if !current_reminder(a,popup.route) {continue}
+        } else if !a.chat.connected || a.focused || Native.focused() == win || popup.route.session != a.chat.session {continue}
+        a.alerts.desktop_missing = !ShortcutBus.flash(win,1)
+    }
+    before != a.alerts.desktop_missing
+}
+priv fn global_edge(mut p:ShortcutPortal,mut v:VoicePanel,down:bool) {
+    if v.background {release_ptt(mut v)}
+}

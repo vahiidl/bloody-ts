@@ -1,0 +1,142 @@
+namespace sonora
+test "shared tiles repair two generations including partial surface edges" {
+    provide { Native } {
+        let w = 521i32
+        let h = 70i32
+        let n = (w*h).to_u64()
+        let front = Native.zero(n,4)
+        let back = Native.zero(n,4)
+        assert front != 0 && back != 0
+        defer Native.free_text(front)
+        defer Native.free_text(back)
+        let pixels = Vec.filled<u32>(n,0)
+        assert differences(front,pixels,w,h).is_empty()
+        pixels[0] = 123
+        pixels[n-1] = 42
+        let prior = differences(front,pixels,w,h)
+        assert prior.len() == 2 && prior[0].w == 256 && prior[1].w == 9 && prior[1].h == 6
+        copy_areas(front,pixels,w,prior)
+        pixels[0] = 0
+        pixels[340] = 5
+        let patch = changed_tiles(front,pixels,w,area(300,0,110,15))
+        assert patch.len() == 1 && patch[0] == area(300,0,110,15)
+        let changed = differences(front,pixels,w,h)
+        assert changed.len() == 1 && changed[0].w == 512
+        copy_areas(back,pixels,w,prior)
+        copy_areas(back,pixels,w,changed)
+        assert differences(back,pixels,w,h).is_empty()
+    }
+}
+
+test "partial scroll clips both edges and never acknowledges the hidden tail" {
+    provide { Native,std.Unsafe,Unicode } {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {}
+        defer close_fonts(c)
+        assert fonts(mut c,lib)
+        let a = parked_edit()?
+        let scope = chat_scope(a.chat)
+        let area = plan(a).chat
+        for i in 0..50 {post(mut a.chat,Post {scope:scope.clone(),body:"row $i",author:"Bob",at:0})}
+        scroll_input(mut a,area.x,area.y,0.25,false)
+        assert history_shift(a) == 4 && a.scroll == 0
+        let old = suspend_display(mut c)
+        desktop(mut c,a)
+        assert c.shift == 4 && c.shown == 0 && c.copy_post != 50
+        assert !accept_display(mut a,c,old,true) && a.scroll_byte == 50
+        desktop(mut c,a)
+        assert c.shift == 4 && history_shift(a) == 4
+        scroll_input(mut a,area.x,area.y,0.25,true)
+        desktop(mut c,a)
+        assert c.shift == 0 && c.shown == 50
+        scroll_input(mut a,area.x,area.y,1.0,false)
+        jump_latest(mut a)
+        assert history_shift(a) == 0 && a.scroll_byte == 0
+    }
+}
+
+test "roster fractions change published hit geometry and roll back on failed frames" {
+    provide { Unicode } {
+        let a = cursor_evictions(1152)?
+        a.list_offset = 0
+        let old = reading(a)
+        let rows = visible_rows(a)
+        scroll_input(mut a,100,150,-0.5,false)
+        assert chat_row(a,0).y == 88 && list_shift(a) == 8
+        assert rows != visible_rows(a) && painted_rows(a) == chat_capacity(a)+1
+        let next = reading(a)
+        restore_reading(mut a,old)
+        assert chat_row(a,0).y == 96 && rows == visible_rows(a)
+        restore_reading(mut a,next)
+        scroll_input(mut a,100,150,0.5,false)
+        assert chat_row(a,0).y == 96 && a.list_offset == 0
+    }
+}
+
+test "cropped rooms require a fresh selection after reveal" {
+    provide { Unicode } {
+        let a = cursor_evictions(1152)?
+        let previous = target(a)
+        let scope = chat_scope(a.chat)
+        chat_wheel(mut a,100,150,-0.95,false)
+        publish_list(mut a)
+        assert list_shift(a) > 0 && tree_visible(a)
+        assert displaced_list(previous.clone(),target(a))
+        let tail = previous.clone()
+        tail.copy += 1
+        assert displaced_list(previous.clone(),tail.clone())
+        tail.dest = "different"
+        assert !displaced_list(previous.clone(),move tail)
+        let replacement = target(a)
+        replacement.roster += 1
+        assert !displaced_list(previous.clone(),move replacement)
+        assert !select_cursor(mut a)
+        assert list_shift(a) == 0 && a.revealing_row && chat_scope(a.chat) == scope
+        assert !select_cursor(mut a) && a.chat.outbound.is_empty()
+    }
+}
+
+test "bottom aligned history can reflow around a blank header spacer" {
+    provide { Native,std.Unsafe,Unicode } {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {}
+        defer close_fonts(c)
+        assert fonts(mut c,lib)
+        let a = parked_edit()?
+        let scope = chat_scope(a.chat)
+        for i in 0..4 {post(mut a.chat,Post {scope:scope.clone(),body:"row $i",author:"Bob",at:0})}
+        let area = Area {x:100,y:50,w:500,h:80}
+        a.scroll = 2
+        transcript_layout(mut c,a,area,20,true)
+        assert c.read_char == SPACE_ANCHOR && c.read_index == 4 && c.shown == 0
+        a.scroll_byte = c.read_index
+        a.anchor_char = c.read_char
+        post(mut a.chat,Post {scope:scope.clone(),body:"new",author:"Bob",at:0})
+        transcript_layout(mut c,a,area,20,true)
+        assert c.read_char == SPACE_ANCHOR && c.read_index == 4 && c.used_scroll == 5
+    }
+}
+
+test "wheel steps add distance and finish, trackpad motion cancels the tail" {
+    provide {Native,Unicode,std.Unsafe} {
+        let a = parked_edit()?
+        let b = plan(a).chat
+        wheel_input(mut a,b.x,b.y,1.0,false,true,100)
+        assert a.extra.glide.left == 88
+        wheel_input(mut a,b.x,b.y,1.0,false,true,200)
+        assert glide_tick(mut a,113000200) && a.extra.glide.next == 0
+        assert a.scroll.to_i32()*history_step(a)+history_shift(a) == 200
+        wheel_input(mut a,b.x,b.y,1.0,false,true,120000000)
+        wheel_input(mut a,b.x,b.y,0.25,true,false,124000000)
+        assert !glide_tick(mut a,150000000)
+        assert a.scroll.to_i32()*history_step(a)+history_shift(a) == 208
+        wheel_input(mut a,b.x,b.y,1.0,false,true,151000000)
+        assert a.extra.glide.next == 0 && a.scroll.to_i32()*history_step(a)+history_shift(a) == 224
+        scroll_pixels(mut a,b.x,b.y,16.0,false)
+        assert a.scroll.to_i32()*history_step(a)+history_shift(a) == 240
+    }
+}

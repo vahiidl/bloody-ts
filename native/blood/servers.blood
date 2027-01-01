@@ -1,0 +1,229 @@
+namespace sonora
+// Real TeamSpeak servers: the first page, saved servers and their identity.
+// The test relay keeps its own page in start.blood.
+
+@derive(std.Json) struct Saved { shortcut:u64 = 0, group_shortcut:u64 = 0, group_owner:str = "", banner_allowed: str = "", voice_set:str = "", folder: RailFolder = RailFolder {}, listening: Listening = Listening {}, profile: str = "", pins: Vec<ProfilePin> = [], follow: Following = Following {}, address: str, name: str, server: str = "", pin: str = "",
+    landing: Landing = Landing {}, startup: bool = false, position: u64 = 0, bookmark: bool = false, alias: str = "", visited: u64 = 0, last_name: str = "" }
+const FIRST_VISIT: str = "first-use"
+const NICKNAME_WARNING: str = "Use a nickname of 3 to 30 characters."
+const ADDRESS_WARNING: str = "Enter a server address, such as ts.example.com or 192.0.2.1:9987."
+priv const SLOT_ADDRESS: u64 = 0
+priv const SLOT_NAME: u64 = 1
+priv const SLOT_CONNECT: u64 = 2
+priv const SLOT_TRUST: u64 = 3
+priv const SLOT_SAMPLE: u64 = 4
+priv const SERVER_LIMIT: u64 = 128
+
+// Accept a pasted invitation link. Names and passwords in it are ignored.
+priv fn plain_address(text: str) -> str {
+    let s = text.trim().clone()
+    if invite_url(s) {
+        s = s[12..s.len()].clone()
+        let port = ""
+        if s.contains("?") {
+            let at = s.find("?") ?? s.len()
+            let query = s[at+1..s.len()].clone()
+            for part in std.text.split(query,"&") {
+                if part.starts_with("port=") { port = part[5..part.len()].clone() }
+            }
+            s = s[0..at].clone()
+        }
+        if s.ends_with("/") { s = s[0..s.len()-1].clone() }
+        if !port.is_empty() && !explicit_port(s) { s = "$s:$port" }
+    }
+    s
+}
+// Compare only known aliases. Never infer identity from a DNS result or a rejection.
+priv fn endpoint_key(address: str) -> str {
+    let v = address.clone()
+    let j = v.len()
+    while j > 0 && v.byte(j-1) >= 48 && v.byte(j-1) <= 57 {j -= 1}
+    if j > 0 && v.byte(j-1) == 58 && (!v[0..j-1].contains(":") || v.starts_with("[")) {
+        let k = j
+        while k+1 < v.len() && v.byte(k) == 48 {k += 1}
+        if k != j {v = "${v[0..j]}${v[k..v.len()]}"}
+    }
+    if v.ends_with(":9987") && (!v[0..v.len()-5].contains(":") || v.starts_with("[")) {v = v[0..v.len()-5].clone()}
+    if v == "localhost" {return "127.0.0.1"}
+    if v.starts_with("localhost:") {return "127.0.0.1${v[9..v.len()]}"}
+    v
+}
+priv fn preferred_address(h: Chat,address: str) -> str {
+    let i = saved_index(h,address)
+    if i < h.saved.len() {return h.saved[i].address.clone()}
+    if h.connected && endpoint_key(address) == endpoint_key(h.address) {
+        for v in h.saved {if endpoint_key(v.address) == endpoint_key(address) {return address.clone()}}
+        return h.address.clone()
+    }
+    address.clone()
+}
+priv fn valid_server(text: str) -> bool {
+    if text.is_empty() || text.len() > 260 { return false }
+    for c in text.chars() { if c <= 32 || c == 127 || c == 47 || c == 37 { return false } }
+    true
+}
+priv fn valid_nickname(name: str) -> bool {
+    let n = std.text.char_count(name.trim())
+    valid_display_name(name) && n >= 3 && n <= 30
+}
+priv fn known_pin(h: Chat,address: str) -> str {
+    for s in h.saved {
+        if s.address != address {continue}
+        if s.profile == h.profile && s.pin.len() == 64 {return s.pin.clone()}
+        for p in s.pins {if p.id == h.profile && p.pin.len() == 64 {return p.pin.clone()}}
+    }
+    FIRST_VISIT.clone()
+}
+priv fn patience(h: Chat,connecting: bool) -> u64 {
+    if !h.teamspeak { return 10000000000 }
+    // Longer than the helper's own limits, so its exact reason arrives.
+    if connecting {36000000000} else {13000000000}
+}
+priv fn begin_server(mut h: Chat) -> bool {
+    h.address = preferred_address(h,plain_address(h.address))
+    if !valid_server(h.address) { h.status = ADDRESS_WARNING.clone(); return false }
+    if !valid_nickname(h.name) { h.status = NICKNAME_WARNING.clone(); return false }
+    if h.saved.len() >= SERVER_LIMIT && saved_index(h,h.address) == SERVER_LIMIT {
+        h.status = "Server list full. Remove a server first."
+        return false
+    }
+    h.changed = false
+    h.pin = known_pin(h,h.address)
+    h.follow = saved_following(h,h.pin)
+    h.follow_due = false
+    true
+}
+priv fn short_pin(pin: str) -> str {
+    if pin.len() < 16 { return "" }
+    "${pin[0..4]} ${pin[4..8]} ${pin[8..12]} ${pin[12..16]}"
+}
+// Keep the typed name across retries and server-assigned suffixes.
+priv fn login_nickname(h:Chat) -> str {
+    if h.requested_name.is_empty() {h.name.clone()} else {h.requested_name.clone()}
+}
+// The identity in front of our own user ID was verified by the helper.
+priv fn remember_server(mut h: Chat,uid: str,server: str) -> bool {
+    if uid.len() < 66 || uid[64..65] != ":" || !std.enc.is_lower_hex(uid[0..64]) { return false }
+    let pin = uid[0..64].clone()
+    if h.pin != FIRST_VISIT && h.pin != pin { return false }
+    // Freeze the existing rail before moving a recent card to the front.
+    let order = rail_indices(h)
+    for i in 0..order.len() {h.saved[order[i]].position = i+1}
+    let first = h.pin == FIRST_VISIT
+    h.pin = pin.clone()
+    if first {
+        h.follow = saved_following(h,pin)
+        h.follow_due = h.follow.selected
+    }
+    let saved = Saved {profile:h.profile.clone(),follow:h.follow.clone(),address:h.address.clone(),name:login_nickname(h),last_name:h.name.clone(),server:server.clone(),pin:pin.clone()}
+    let active = saved_index(h,h.address)
+    if active < h.saved.len() {
+        let s:view Saved = h.saved[active]
+        saved.shortcut = s.shortcut
+        let prior = s.to_owned()
+        bind_profile(mut prior,h.profile)
+        saved.pins = prior.pins.clone()
+        saved.alias = s.alias.clone()
+        saved.bookmark = s.bookmark
+        saved.position = s.position
+        if prior.pin == pin {
+            saved.banner_allowed = s.banner_allowed.clone()
+            saved.group_owner = s.group_owner.clone()
+            saved.group_shortcut = s.group_shortcut
+        }
+        saved.voice_set = s.voice_set.clone()
+        saved.folder = s.folder.clone()
+        saved.startup = s.startup
+        saved.listening = s.listening
+        if prior.pin == pin || prior.pin.is_empty() {saved.landing = prior.landing.clone()}
+    }
+    let next: Vec<Saved> = [saved]
+    for i in 0..h.saved.len() { if i != active { next.push(h.saved[i].clone()) } }
+    h.saved = next
+    h.save_due = true
+    h.status = if first {"Connected. New server, fingerprint ${short_pin(pin)} saved."} else {"Connected"}
+    true
+}
+priv fn readable_error(mut h: Chat,why: str) -> str {
+    if why.contains("identity changed") {
+        h.changed = true
+        return "This server’s identity has changed. It may have been reinstalled, or someone may be intercepting the connection."
+    }
+    if why == "Short name service unavailable" {return "TeamSpeak’s short name service is not answering. Try again in a few minutes, or use the full server address."}
+    if why == "Invalid server event" || why == "Malformed server command" || why.starts_with("Unexpected ") || why == "Invalid or overflowing command stream" {
+        return "This server sent something Bloody TS does not understand yet, so the connection was closed."
+    }
+    if why.contains("not found") {return "Server not found. Check the address and spelling."}
+    if why.starts_with("Security level ") || why.starts_with("The server rejected this identity") {
+        h.error_number = "519"
+        return "Your identity level is too low. Retry to raise it or ask the server administrator for help."
+    }
+    if why.starts_with("TeamSpeak error ") {
+        let code = why[16..why.len()].clone()
+        if (std.num.parse_u64(code) ?? 0) > 0 {h.error_number = code.clone()}
+        return match code {
+            "521" => "You are already connected to this server with this identity.",
+            "513" => "That nickname is in use. Choose another nickname.",
+            "516" | "1541" => "The server refused that nickname. Choose another nickname.",
+            "1027" => "The server is full. Try again when someone leaves.",
+            "1028" => "Check the server password and try again.",
+            "781" => "Check the channel password and try again.",
+            "3329" => "You are banned from this server. Contact its administrator.",
+            "519" => "Your identity level is too low. Retry to raise it or ask the server administrator for help.",
+            _ => if h.connecting {"The server refused the connection. Ask its administrator about the error below."} else {why.clone()}
+        }
+    }
+    if why.contains("Init1") || why.contains("UDP") || why.contains("Transport") ||
+        (h.connecting && retryable(why)) {
+        return "The server did not answer. Check the address and port, then try again."
+    }
+    why.clone()
+}
+priv fn load_servers(path: str) -> Vec<Saved> needs { std.sys.Fs } {
+    let data = std.sys.Fs.read_regular_bounded(path,4194304) ?? { return [] }
+    let rows = std.json.decode_bytes<Vec<Saved>>(data) ?? { return [] }
+    let out: Vec<Saved> = []
+    for s in rows {
+        let pin_ok = s.pin.is_empty() || (s.pin.len() == 64 && std.enc.is_lower_hex(s.pin))
+        if out.len() < SERVER_LIMIT && pin_ok && valid_server(s.address) {
+            let row = s.clone()
+            if row.pin.is_empty() {row.bookmark = true}
+            if !valid(row.alias) {row.alias = ""}
+            if !valid(row.server) {row.server = ""}
+            if !valid_nickname(row.name) {row.name = ""}
+            if !valid_nickname(row.last_name) {row.last_name = ""}
+            let duplicate = for i in 0..out.len() {
+                if row.shortcut == out[i].shortcut && row.profile == out[i].profile && endpoint_key(row.address) == endpoint_key(out[i].address) &&
+                    (row.pin == out[i].pin || row.pin.is_empty() || out[i].pin.is_empty()) {break i}
+            } else {out.len()}
+            if duplicate == out.len() {out.push(row)}
+            else {
+                if out[duplicate].pin.is_empty() {out[duplicate].pin = row.pin.clone();out[duplicate].follow = row.follow.clone()}
+                if out[duplicate].alias.is_empty() {out[duplicate].alias = row.alias.clone()}
+                out[duplicate].startup = row.startup || out[duplicate].startup
+                out[duplicate].bookmark = row.bookmark || out[duplicate].bookmark
+            }
+        }
+    }
+    out
+}
+// Write beside the old file first. A failure keeps the previous list.
+priv fn save_servers(mut a: App) needs { std.sys.Fs } {
+    let _ = write_servers(mut a)
+}
+priv fn write_servers(mut a: App) -> bool needs { std.sys.Fs } {
+    a.chat.save_due = false
+    if a.start.store.is_empty() { a.home.error = "No server storage available."; return false }
+    if !store_servers(server_snapshot(a)) {
+        server_write_error(mut a)
+        return false
+    }
+    if a.extra.bookmark is .Some(old) && old.pin.len() == 64 && std.enc.is_lower_hex(old.pin) {
+        for s in a.chat.saved {if s.pin == old.pin {return true}}
+        std.sys.Fs.remove("${a.start.store}.${old.pin}.icon") ?? {}
+        try {std.sys.Fs.remove("${a.start.store}.${old.pin}.channels")?} catch {std.sys.IoError {..} => {return true}}
+    }
+    true
+}
+
+priv fn server_page(a: App) -> bool { a.chat.teamspeak && at_start(a) }

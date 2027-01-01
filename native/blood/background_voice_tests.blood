@@ -1,0 +1,194 @@
+namespace sonora
+
+test "portal holds survive blur but have an independent warning and deadline" {
+    let v = VoicePanel {room:5,session:8,want_mic:true,mic:true,focused:true,global_ready:true}
+    v.prefs.global_ptt = true
+    let p = ShortcutPortal {}
+    global_edge(mut p,mut v,true)
+    assert v.held && v.background && v.queue[0].background
+    assert !maintain_hold(mut v,100)
+    voice_focus(mut v,false)
+    local_release(mut v,0x4000003fu64 << 32,0)
+    assert v.held
+    for i in 1u64..320 { assert !maintain_hold(mut v,100+250000000*i) }
+    assert maintain_hold(mut v,80000000100) && v.warning && v.held
+    for i in 321u64..360 { assert !maintain_hold(mut v,100+250000000*i) }
+    assert maintain_hold(mut v,90000000100) && !v.held && v.timed_out
+    global_edge(mut p,mut v,true)
+    assert v.held
+    global_edge(mut p,mut v,false)
+    global_edge(mut p,mut v,true)
+    assert v.held && !v.timed_out
+    reset_binding(mut v)
+    assert !v.held && !v.global_ready && !v.queue[v.queue.len()-1].on
+}
+
+test "local hold ends on modifier release, physical release or a stalled pump" {
+    let v = VoicePanel {room:5,session:8,want_mic:true,mic:true,focused:true}
+    pick_key(mut v,103,192)
+    start_hold(mut v,false)
+    local_release(mut v,0x400000e0u64 << 32,0)
+    assert !v.held
+    start_hold(mut v,false)
+    v.scan = 13
+    local_release(mut v,(104u64 << 32)+13,192)
+    assert !v.held
+    start_hold(mut v,false)
+    assert !maintain_hold(mut v,101)
+    assert maintain_hold(mut v,1000000101) && !v.held
+}
+
+test "picker reserves edit commands and uses XKB trigger spelling" {
+    provide { ShortcutBus } {
+        let v = VoicePanel {picking:true}
+        pick_key(mut v,13,0)
+        assert v.picking
+        pick_key(mut v,27,0)
+        assert !v.picking && talk_trigger(v.prefs) == "F6"
+        pick_key(mut v,47,768)
+        assert (portal_trigger(v.prefs) ?? "") == "ALT+slash"
+        pick_key(mut v,0xe9,0)
+        assert (portal_trigger(v.prefs) ?? "") == "eacute"
+        for code in [0x4000003au32,0x4000003b,9,13,27,0] { assert !suitable_key(code,0) }
+        assert suitable_key(0x40000041,0) && suitable_key(98,192)
+    }
+}
+
+test "focused printable shortcuts leave typing and drafts alone" {
+    provide { Unicode } {
+        let a = App {manager:true,d:Directory {},draft_focus:true}
+        a.chat = connected(mut a.d)?
+        a.chat.teamspeak = true
+        sync_voice(mut a)
+        a.audio.want_mic = true
+        pick_key(mut a.audio,118,0)
+        assert !voice_input(mut a,118,0,false) && !a.audio.held
+        a.draft_focus = false
+        assert voice_input(mut a,118,0,false) && a.audio.held
+        voice_focus(mut a.audio,false)
+        assert !a.audio.held
+    }
+}
+
+test "person volume and mute survive serialization and apply together before first playout" {
+    let v = VoicePanel {room:1,session:3,peer:"one:a"}
+    set_level(mut v,PeerLevel {uid:"one:a",volume:65,muted:true})
+    v.peer = "two:a"
+    set_level(mut v,PeerLevel {uid:"two:a",volume:150})
+    assert v.queue.len() == 1 && v.queue[0].levels.len() == 2
+    let prefs = std.json.decode<VoicePrefs>(std.json.encode(v.prefs))?
+    let other = VoicePanel {room:2,session:4,prefs,peer:"one:a"}
+    voice_setup(mut other)
+    assert locally_muted(other,"one:a") && !locally_muted(other,"two:a")
+    assert selected_level(other).volume == 65 && other.queue[0].levels.len() == 2
+    set_level(mut other,PeerLevel {uid:"one:a"})
+    assert other.prefs.levels.len() == 1 && !locally_muted(other,"one:a")
+}
+
+test "idle global binding sleeps indefinitely and releases wake immediately" {
+    let v = VoicePanel {room:1,global_ready:true,want_mic:true}
+    v.prefs.global_ptt = true
+    assert hold_wait(v,50) == -1 && sooner(-1,-1) == -1
+    start_hold(mut v,true)
+    assert hold_wait(v,100) == 0
+    v.queue.clear()
+    assert !maintain_hold(mut v,100)
+    assert hold_wait(v,101) == 250 && sooner(1,hold_wait(v,101)) == 1
+    release_ptt(mut v)
+    assert hold_wait(v,102) == 0
+}
+
+test "local renewals have no absolute limit" {
+    let v = VoicePanel {room:1,want_mic:true}
+    start_hold(mut v,false)
+    for i in 0u64..1300 {assert !maintain_hold(mut v,100+250000000*i)}
+    assert v.held && !v.warning
+}
+
+test "portal descriptor blocks when idle and wakes once per rearm" {
+    provide { Native,Changes } {
+        let poller = Native.epoll(0x80000)
+        assert poller >= 0
+        defer close_shared_fd(poller)
+        let fd = Changes.wake(0,0x80800)
+        assert fd >= 0
+        defer close_shared_fd(fd)
+        let ready = [0u32,0u32,0u32]
+        assert portal_descriptor(poller,fd,1,-1) == -1
+        assert Changes.ready(poller,mut ready,1,0) == 0
+        assert Native.confirm(fd,1) == 0
+        assert Changes.ready(poller,mut ready,1,0) == 1
+        assert Changes.ready(poller,mut ready,1,0) == 0
+        assert portal_descriptor(poller,fd,1,200) == 200
+        assert Changes.ready(poller,mut ready,1,0) == 1
+        assert portal_descriptor(-1,fd,1,-1) == 24
+    }
+}
+
+test "a repeated desktop press closes immediately, with no tail or repeat reopening" {
+    let v = VoicePanel {room:5,session:8,want_mic:true,mic:true,global_ready:true}
+    v.prefs.global_ptt = true
+    let p = ShortcutPortal {}
+    desktop_edge(mut p,mut v,0,true)
+    assert v.held && desktop_status(v).contains("Mic live")
+    desktop_edge(mut p,mut v,0,true)
+    assert !v.held && v.tail_at == 0 && v.timed_out
+    desktop_edge(mut p,mut v,0,true)
+    assert !v.held
+    desktop_edge(mut p,mut v,0,false)
+    desktop_edge(mut p,mut v,0,true)
+    assert v.held && !v.timed_out && v.hold_id == 2
+    desktop_edge(mut p,mut v,0,false)
+    assert !v.held && v.tail_at == 0
+}
+
+test "silence closes only the matching desktop hold and the next press works without key up" {
+    let v = VoicePanel {room:5,session:8,want_mic:true,mic:true,global_ready:true}
+    v.prefs.global_ptt = true
+    let p = ShortcutPortal {}
+    global_edge(mut p,mut v,true)
+    let e = Notice {event:"voice",room:5,session:8,mic:true,stopped_hold:v.hold_id}
+    assert voice_notice(mut v,e) && !v.held && v.want_mic && v.error.is_empty()
+    v.queue.clear()
+    assert !maintain_hold(mut v,100) && hold_wait(v,100) == 4000
+    assert maintain_hold(mut v,4000000100) && desktop_status(v).is_empty()
+    global_edge(mut p,mut v,true)
+    assert v.held && v.hold_id != e.stopped_hold
+    assert voice_notice(mut v,e) && v.held
+    voice_setup(mut v)
+    assert !v.held && !v.background && !v.warning
+}
+
+test "desktop lock, sleep and matching focused key up all revoke the hold" {
+    let v = VoicePanel {room:5,session:8,want_mic:true,mic:true,global_ready:true,focused:true,binding:"F6"}
+    v.prefs.global_ptt = true
+    let p = ShortcutPortal {}
+    for i in 0..3 {
+        global_edge(mut p,mut v,true)
+        assert v.held
+        p.locked = i == 0
+        p.sleeping = i == 1
+        p.saver = i == 2
+        check_desktop(p,mut v)
+        global_edge(mut p,mut v,true)
+        assert !v.held && v.tail_at == 0
+        p.locked = false;p.sleeping = false;p.saver = false
+    }
+    global_edge(mut p,mut v,true)
+    voice_focus(mut v,false)
+    voice_focus(mut v,true)
+    assert v.check_return && v.held
+    local_release(mut v,0x4000003fu64 << 32,0)
+    assert !v.held && v.tail_at == 0
+    global_edge(mut p,mut v,true)
+    v.binding = "F7"
+    local_release(mut v,0x4000003fu64 << 32,0)
+    assert v.held
+    reset_binding(mut v)
+    assert !v.held && !v.global_ready
+}
+
+test "the login path identifies the current graphical session" {
+    assert login_path("42") == "/org/freedesktop/login1/session/_342"
+    assert login_path("c2") == "/org/freedesktop/login1/session/c2"
+}

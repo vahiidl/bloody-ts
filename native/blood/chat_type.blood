@@ -1,0 +1,131 @@
+namespace sonora
+// Zero follows the original interface default. Once selected, the size
+// belongs to messages on every connection, independent of the UI preset.
+priv fn message_px(a: App) -> i32 {
+    if a.extra.text_px != 0 {a.extra.text_px} else if a.compact {14} else {15}
+}
+priv fn emoji_size(px: u64,size: i32) -> u64 {
+    if size == 0 {px} else if px == 32 {(size*2+2).to_u64()} else {(size+3).to_u64()}
+}
+// Slot 3 is the transcript weight set. Do not resize a face in place:
+// body labels, editor metrics and the rest of the window share its file.
+priv fn sync_chat_type(mut c: Canvas,a: App) needs {Native,std.Unsafe} {
+    let px = a.extra.text_px
+    if c.text_px == px || c.styles.len() <= 3 {return}
+    let s = density(a.compact)
+    let target = if px == 0 {most(1,(a.metrics.body*s.msg+s.body/2)/s.body)} else {px}
+    let set: Vec<Font> = []
+    for i in 0..c.fonts.len() {
+        let .Some(font) = style_font(c.fonts[i].face,target.to_u32(),i == 4) else {release_set(set);return}
+        font.regional = c.fonts[i].regional
+        set.push(font)
+    }
+    release_set(c.styles[3])
+    c.styles[3] = set
+    c.text_px = px
+    c.backdrop = Backdrop {}
+    invalidate_text(mut c)
+}
+priv fn zoom_command(code: u64,mods: u64) -> str {
+    let m = key_mods(mods)
+    if m == 2 || m == 3 {
+        if code == 43 || code == 61 || code == 0x40000057 {return "Bigger"}
+        if code == 45 || code == 0x40000056 {return "Smaller"}
+        if code == 48 || code == 0x40000062 {return "ResetSize"}
+    }
+    ""
+}
+priv fn change_size(mut a: App,n: i32) {
+    a.extra.text_px = if n == 0 {0} else {std.num.clamp(n,12,22)}
+    a.save_size = true
+}
+priv fn message_zoom(mut a: App,key: str) needs {Native} {
+    change_size(mut a,if key == "ResetSize" {0} else {message_px(a)+if key == "Bigger" {1} else {-1}})
+    feedback(mut a,phrase(a.lang,"Message text · {size} px",["size",local_digits(a.lang,"${message_px(a)}")]))
+}
+priv fn type_track(a: App,i: i32) -> Area {
+    let b = appearance_control(a,i)
+    let s = sizes(a)
+    let label = option_column(b.w)
+    area(b.x+label,b.y+s.tight,most(10,b.w-label-68),b.h-2*s.tight)
+}
+priv fn type_adjust(mut a: App,i: i32,x: i32,delta: i32) {
+    let b = type_track(a,i)
+    let current = if i == 9 {message_px(a)-12} else {a.extra.spacing}
+    let value = if delta != 0 {current+delta} else {(std.num.clamp(x-b.x,0,b.w)*10+b.w/2)/b.w}
+    a.guard.focus = i
+    if i == 9 {change_size(mut a,12+value)}
+    else {a.extra.spacing = std.num.clamp(value,0,10);a.save_size = true}
+}
+priv fn type_slider(mut a: App,ev: [u64]) -> bool {
+    let kind = ev[0]&0xffffffff
+    if kind == 0x401 && (ev[3]&255) == 1 {
+        let x = coord((ev[3]>>32).to_u32())
+        let y = coord((ev[4]&0xffffffff).to_u32())
+        for i in [9i32,10] {
+            if !inset(type_track(a,i),0-sizes(a).knob/2).has(x,y) {continue}
+            a.extra.type_drag = i
+            type_adjust(mut a,i,x,0)
+            return true
+        }
+    }
+    if kind == 0x400 && a.extra.type_drag > 0 && ev[3]&1 != 0 {
+        type_adjust(mut a,a.extra.type_drag,coord((ev[3]>>32).to_u32()),0)
+        return true
+    }
+    false
+}
+priv fn preview_line(mut c: Canvas,b: Area,text: str,px: i32,color: u32) needs {Native,std.Unsafe} {
+    if c.styles.len() <= 3 || b.w < 1 {return}
+    let run = ui_run(c.styles[3],text,false,b.w)
+    draw_run_in(mut c,if c.lang.rtl {b.x} else {run_origin(b.x,b.w,run)},b.y+b.h/2+px*5/14,b,color,run)
+}
+priv fn type_preview(mut c: Canvas,a: App) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    let t = c.theme
+    for i in [9i32,10] {
+        let b = appearance_control(a,i)
+        let track = type_track(a,i)
+        let n = if i == 9 {message_px(a)} else {a.extra.spacing}
+        ui_text(mut c,area(b.x,b.y,track.x-b.x-s.gap,b.h),if i == 9 {tr(c.lang,"Text size")} else {tr(c.lang,"Message spacing")},s.body,false,t.ink,false)
+        ui_slider(mut c,track,if i == 9 {(n-12)*10} else {n*10},a.guard.focus == i,true)
+        ui_text(mut c,area(b.x+b.w-54,b.y,54,b.h),unit_value(c.lang,"{n} px","$n"),s.body,false,t.ink,true)
+    }
+    let b = appearance_control(a,10)
+    let line = history_step(a)
+    let y = b.y+b.h+s.block
+    let bottom = if a.bar.available {appearance_control(a,11).y-card_padding(a)} else {a.height}
+    // Keep diagnostics clear of the bar card even with the largest text.
+    let warning = if a.size_error {tr(c.lang,"Could not save appearance.")}
+        else if a.audio.save_failed {tr(c.lang,"Could not save voice settings.")}
+        else if missing_script(c) {"Using English. Install Noto Sans CJK and reopen the app."}
+        else if (c.lang.code == "fa" || c.lang.code == "ar") && c.fonts.len() >= 7 && Native.glyph_id(c.fonts[2].face,0x627) == 0 {
+            // The chosen script itself cannot be displayed.
+            "For Arabic text, install Noto Sans Arabic and reopen the app."
+        } else {tr(c.lang,font_warning(c.fonts))}
+    let required = s.line+2*line+s.run_gap+a.extra.spacing
+    if !warning.is_empty() {
+        let room = 2*s.caption
+        let top = if bottom-y >= required+room {y+required}
+                  else if bottom-y >= room && bottom-y < required {y}
+                  else if a.bar.available {
+                      let last = appearance_control(a,if a.bar.installed {12} else {11})
+                      last.y+last.h+s.block
+                  } else {y}
+        ui_text(mut c,area(b.x,top,b.w,room),warning,s.small,false,if a.size_error || a.audio.save_failed {t.alert} else {t.warn},false)
+        if top == y {return}
+    }
+    if bottom-y < required {return}
+    let x = b.x
+    if !a.compact {
+        let d = message_size(a)
+        picture(mut c,area(x,y,d,d),tr(c.lang,"You"),false,false,t.canvas,0)
+        x += message_indent(a)
+    }
+    let w = b.x+b.w-x
+    ui_text(mut c,area(x,y,w,s.line),tr(c.lang,"You"),s.body,true,t.ink,false)
+    y += s.line
+    preview_line(mut c,area(x,y,w,line),tr(c.lang,"Ready for another round?"),message_px(a),t.ink)
+    y += line+s.run_gap+a.extra.spacing
+    preview_line(mut c,area(x,y,w,line),tr(c.lang,"I’ll meet you in the lobby."),message_px(a),t.ink)
+}

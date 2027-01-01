@@ -1,0 +1,88 @@
+namespace sonora
+priv fn adjusted(value: u8,step: i32,base: i32,limit: i32) -> i32 {
+    if step == 0 {base} else {std.num.clamp(value.to_i32()+step,0,limit)}
+}
+// Only the visible control owns its wheel. A double press restores the
+// normal level and ends an in-progress drag on that slider.
+priv fn adjust_point(mut a: App,x: i32,y: i32,step: i32) -> bool {
+    if !a.focused || a.privacy || !a.extra.menu.owner.is_empty() {return false}
+    if a.guard.mode == "menu" {
+        for i in a.guard.menu.first..a.guard.menu.first+menu_count(a) {
+            if a.guard.menu.options[i.to_u64()].action != "volume" || !menu_slider(a,command_row(a,i)).has(x,y) {continue}
+            let v = if a.guard.menu.kind == "server" {server_volume(a)} else {level_for(a.audio,a.guard.menu.uid).volume.to_i32()}
+            let delta = if step == 0 {100-v} else {step}
+            a.guard.menu.adjusting = -1
+            if delta != 0 {menu_volume(mut a,0,delta)}
+            return true
+        }
+        return false
+    }
+    if a.guard.mode == "voice" {
+        if a.audio.menu >= 0 || a.alerts.choice.field != 0 || a.audio.board.menu >= 0 || a.audio.board.rename >= 0 {return false}
+        if !a.audio.peer.is_empty() {
+            if !speaker_control(a,0).has(x,y) {return false}
+            change_speaker(mut a,0,adjusted(selected_level(a.audio).volume,step,100,200))
+            return true
+        }
+        if a.audio.board.page {
+            if !board_box(a,BOARD_LEVEL).has(x,y) {return false}
+            a.audio.prefs.board_volume = adjusted(a.audio.prefs.board_volume,step,40,100).to_u8()
+            a.audio.save = true
+            return true
+        }
+        if a.alerts.page == "equaliser" {
+            for i in 1i32..6 {
+                if !band_bar(a,i).has(x,y) {continue}
+                a.audio.drag = -1
+                let bands = clips.bands(a.audio.prefs.tone)
+                tone_change(mut a,i,if step == 0 {0} else {bands[(i-1).to_u64()]+step/5})
+                return true
+            }
+            return false
+        }
+        if a.alerts.page == "sounds" {
+            a.audio.drag = -1
+            if sound_slider(a,10).has(x,y) {
+                set_comfort(mut a,adjusted(a.audio.prefs.comfort_level,step,50,100))
+                return true
+            }
+            for i in 0i32..option_count() {
+                if !sound_slider(a,i).has(x,y) {continue}
+                let cue = a.alerts.prefs.sounds.get(i.to_u64()) ?? Cue {}
+                a.alerts.row = i
+                adjust_cue(mut a,adjusted(cue.volume,step,45,100))
+                return true
+            }
+            return false
+        }
+        if !a.alerts.page.is_empty() || a.audio.recorder.page || a.audio.whisper.page {return false}
+        // A scrolling page owns the wheel even when a slider passes under the pointer.
+        if step != 0 && voice_grid(a).limit > 0 {return false}
+        if y < sizes(a).header || y >= a.height-sizes(a).frame {return false}
+        for i in [V_THRESHOLD,V_RELEASE,V_INPUT_GAIN,V_OUTPUT_GAIN] {
+            if voice_skip(a,i) || !voice_control(a,i).has(x,y) {continue}
+            let v = if i == V_RELEASE {if step == 0 {200} else {a.audio.prefs.release_ms+step*5}} else if i == V_THRESHOLD {adjusted(a.audio.prefs.threshold,step,13,100)}
+                else {adjusted(if i == V_INPUT_GAIN {a.audio.prefs.input_gain} else {a.audio.prefs.output_gain},step,100,200)}
+            a.audio.drag = -1
+            set_voice_slider(mut a.audio,i,v)
+            return true
+        }
+    }
+    if (a.guard.mode == "person" || (a.guard.mode.is_empty() && beside_details(a))) &&
+       can_mix(a) && !at_start(a) && y >= sizes(a).header && person_level(a,0).has(x,y) {
+        let l = level_for(a.audio,a.person)
+        l.volume = adjusted(l.volume,step,100,200).to_u8()
+        store_level(mut a.audio,move l)
+        return true
+    }
+    false
+}
+priv fn slider_event(mut a: App,ev: [u64]) -> bool {
+    if ev[0]&0xffffffff == 0x401 && (ev[3]&255) == 1 && ((ev[3]>>16)&255) == 2 {
+        return adjust_point(mut a,coord((ev[3]>>32).to_u32()),coord((ev[4]&0xffffffff).to_u32()),0)
+    }
+    if ev[0]&0xffffffff != 0x403 {return false}
+    let d = std.f32.from_bits((ev[3]>>32).to_u32())
+    if !d.is_finite() || d == 0.0 {return false}
+    adjust_point(mut a,coord((ev[4]>>32).to_u32()),coord((ev[5]&0xffffffff).to_u32()),if (d < 0.0) != (ev[4]&0xffffffff == 1) {-5} else {5})
+}

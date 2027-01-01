@@ -1,0 +1,539 @@
+namespace sonora
+priv fn live_rows(a: App) -> u64 { if a.chat.connected { a.d.roster_rows.len() } else { 0u64 } }
+priv fn row_count(a: App) -> u64 {
+    if a.chat.teamspeak && !a.chat.connected {return 0}
+    live_rows(a)+a.chat.history.len()
+}
+priv fn jump_latest(mut a: App) {
+    if a.chat.earlier.fragment {a.chat.earlier = Earlier {}}
+    a.nav = ""; a.nav_shown = ""
+    reset_history(mut a); a.tree = false
+    a.highlight = ""; a.draft_focus = a.chat.kind != "past" && !(a.chat.teamspeak && can_join(a) && !archive_review(a.chat))
+}
+priv fn copy_post(mut a: App) needs { Native } {
+    if !readable(a,plan(a).chat) {return}
+    let scope = chat_scope(a.chat)
+    provide { std.mem.Arena } {
+        for p in a.chat.posts {
+            if !p.hidden && p.scope == scope && p.number == a.copy_post {
+                let v = std.ffi.CStr.from_str(p.body) ?? {return}
+                if Native.copy(v) { a.chat.status = "Copied message." }
+                return
+            }
+        }
+    }
+}
+priv fn chat_start(a: App) -> u64 {
+    let n = row_count(a)
+    let count = chat_capacity(a)
+    if n <= count {return 0}
+    std.num.min(n-count,a.list_offset)
+}
+priv fn row_scope(a: App,i: u64) -> str {
+    if i >= live_rows(a) {return a.chat.history[i-live_rows(a)].key.clone()}
+    let index = a.d.roster_rows[i]
+    let e: view Entry = a.d.entries[index]
+    if e.room == index {scope_key(a.chat,"room","${e.rid}")} else {scope_key(a.chat,"direct",e.row.uid)}
+}
+priv fn highlighted(a: App) -> str {
+    if !a.highlight.is_empty() {a.highlight.clone()} else {chat_scope(a.chat)}
+}
+priv fn reveal_row(mut a: App,pos: u64) {
+    let count = chat_capacity(a)
+    let top = chat_start(a)
+    if pos < top { a.list_offset = pos }
+    else if pos >= top+count { a.list_offset = pos+1-count }
+}
+// Do not drag a manually scrolled list back to an offscreen cursor.
+priv fn tree_visible(a: App) -> bool {
+    if !a.manager || !a.tree { return false }
+    let key = highlighted(a)
+    let top = chat_start(a)
+    for pos in top..std.num.min(row_count(a),top+chat_capacity(a)) {
+        if row_scope(a,pos) == key { return true }
+    }
+    false
+}
+priv fn find_cursor(mut a: App,reveal: bool) -> bool {
+    let key = highlighted(a)
+    if key == server_scope(a.chat) && a.chat.connected { return true }
+    for pos in 0..row_count(a) {
+        if row_scope(a,pos) == key && !skip_row(a,pos) {
+            if reveal { reveal_row(mut a,pos) }
+            return true
+        }
+    }
+    false
+}
+priv fn restore_cursor(mut a: App,reveal: bool) {
+    if !a.tree || find_cursor(mut a,reveal) { return }
+    // A departed highlight has no ordinal successor. Prefer the open
+    // conversation, then the stationary Server row, without activating it.
+    // An earlier notice in this batch may already have evicted the row
+    // before the roster sampled visibility. Wheel movement clears follow_row.
+    let follow = reveal || (!a.follow_row.is_empty() && a.follow_row == highlighted(a))
+    a.highlight = ""
+    if !follow { a.list_offset = chat_start(a) }
+    if !find_cursor(mut a,follow) && a.chat.connected { a.highlight = server_scope(a.chat) }
+    if follow { a.follow_row = highlighted(a) }
+}
+// Crossing to one pane should keep the open draft visible. This runs
+// only at the breakpoint, so the user can still open the tree afterward.
+priv fn keep_draft_visible(mut a: App,w:i32) {
+    if !a.manager || !a.tree || stacked_chat(a.width) || !stacked_chat(w) || at_start(a) {return}
+    if !a.chat.drafts.contains(chat_scope(a.chat)) {return}
+    a.tree = false
+    a.nav = ""
+    a.nav_shown = ""
+    a.highlight = ""
+    a.draft_focus = true
+}
+priv fn open_rooms(mut a: App) {
+    a.list_fraction = 0.0
+    a.tree = true
+    a.draft_focus = false
+    restore_cursor(mut a,true)
+    a.follow_row = highlighted(a)
+}
+priv fn select_cursor(mut a: App) -> bool {
+    // Server has a fixed control outside the scrolling rows. A hidden
+    // list target consumes Return for reveal only, including the implicit
+    // fallback represented by an empty highlight.
+    if a.tree && !(a.chat.connected && highlighted(a) == server_scope(a.chat)) {
+        let cropped = list_shift(a) != 0 && row_scope(a,chat_start(a)) == highlighted(a)
+        if cropped || !tree_visible(a) {
+            open_rooms(mut a)
+            a.revealing_row = true
+            return false
+        }
+        // An automatic fallback may already be visible in the model
+        // while the screen still shows the departed key.
+        if a.revealing_row || (!a.published_rows.keys.is_empty() && visible_rows(a) != a.published_rows) { return false }
+    }
+    if a.highlight.is_empty() {
+        if a.tree && a.chat.kind == "past" { a.chat.archive_open = true }
+        return true
+    }
+    if a.chat.connected && a.highlight == server_scope(a.chat) {
+        a.highlight = ""
+        destination(mut a.chat,"server","")
+        reset_history(mut a)
+        return true
+    }
+    for i in 0..row_count(a) {
+        if row_scope(a,i) == a.highlight && !skip_row(a,i) {
+            choose(mut a,i)
+            if a.chat.teamspeak && can_join(a) && !archive_review(a.chat) {a.draft_focus = false}
+            return true
+        }
+    }
+    a.highlight = ""
+    false
+}
+priv fn choose(mut a: App,i: u64) {
+    if a.chat.connecting || i >= row_count(a) { return }
+    if i >= live_rows(a) {
+        let row = a.chat.history[i-live_rows(a)].clone()
+        a.chat.peer = row.title.clone()
+        destination(mut a.chat,"past",row.key)
+        jump_latest(mut a)
+        return
+    }
+    if skip_row(a,i) {return}
+    remember_view(mut a)
+    let index = a.d.roster_rows[i]
+    let uid = a.d.entries[index].row.uid.clone()
+    let rid = a.d.entries[index].rid
+    a.highlight = ""
+    a.tree = false
+    a.d.current = a.d.entries[index].room
+    a.draft_focus = false
+    reset_history(mut a)
+    if a.chat.teamspeak {a.panel_offset = 0; a.panel_room = ""; a.panel_scope = ""; a.person = ""}
+    if uid.is_empty() { destination(mut a.chat,"room","$rid"); a.draft_focus = a.chat.teamspeak || rid == a.chat.joined }
+    else { a.chat.peer = a.d.entries[index].row.name.clone(); destination(mut a.chat,"direct",uid); a.draft_focus = true }
+    recall_view(mut a)
+    reveal_row(mut a,i)
+}
+priv fn can_join(a: App) -> bool {
+    a.chat.retry.room == 0 && a.chat.connected && a.chat.kind == "room" && a.d.current < a.d.entries.len() && a.d.entries[a.d.current].rid != a.chat.joined
+}
+priv fn archive_review(h: Chat) -> bool { failed_here(h) || h.drafts.contains(chat_scope(h)) }
+priv fn failed_here(h: Chat) -> bool { h.failures.contains(chat_scope(h)) }
+priv fn request_disconnect(mut a: App,time: u64) {
+    remember_mic(mut a)
+    if !a.chat.pending.kind.is_empty() {
+        if a.chat.teamspeak { offline(mut a.chat,"Disconnected.");left_server(mut a) }
+        else { a.chat.status = "Busy. Wait for confirmation." }
+        return
+    }
+    a.chat.pending = Outgoing {kind:"disconnect",deadline:time+2000000000}
+    a.chat.outbound = "{\"op\":\"disconnect\",\"session\":${a.chat.session}}"
+    a.chat.status = "Disconnecting…"
+}
+priv fn dock_click(mut a: App,x: i32,y: i32,double: bool,time: u64) -> bool {
+    if press_unmute(mut a,x,y) {return true}
+    if at_start(a) && voice_live(a) && a.audio.recorder.state == 0 && a.audio.board.playing < 0 && record_stop_area(a).has(x,y) && !signal_area(a).has(x,y) {
+        return_chat(mut a)
+        return true
+    }
+    if !a.deck.listening.is_empty() && a.audio.recorder.state == 0 && a.audio.board.playing < 0 && record_stop_area(a).has(x,y) {
+        let host = a.deck.listening.clone()
+        open_connection(mut a,host,"")
+        return true
+    }
+    if voice_live(a) && a.audio.recorder.state == 0 && signal_area(a).has(x,y) {quality_open(mut a);return true}
+    if voice_live(a) && voice_button(a,-1).has(x,y) {if !double {quick_sounds(mut a)};return true}
+    if !double && press_ear(mut a,x,y) {return true}
+    if multiple_calls(a) && !local_ears(a) && voice_live(a) && listen_here(a).has(x,y) {
+        if !double {
+            if server_silent(a) {let _ = unmute_server(mut a)}
+            if !a.audio.prefs.sound {voice_toggle(mut a.audio,1)}
+        }
+        return true
+    }
+    if offer_talk(a) && listen_here(a).has(x,y) {if !double && a.focused {select_listen(mut a)};return true}
+    if offer_talk(a) && talk_here(a).has(x,y) {
+        if a.focused {a.deck.take_voice = true}
+        return true
+    }
+    if press_voice_bar(mut a,x,y,double) {return true}
+    if talk_link(a).has(x,y) {
+        if !double && a.focused {voice_open(mut a);a.extra.page = PAGE_VOICE;a.audio.row = if voice_skip(a,V_GLOBAL) {V_KEY} else {V_GLOBAL}}
+        return true
+    }
+    if !at_start(a) && link_area(a).has(x,y) && !double {
+        if a.chat.connected {
+            request_disconnect(mut a,time)
+        } else if a.chat.teamspeak && !a.chat.connecting {
+            show_home(mut a)
+        } else if !a.chat.connecting { connect_next(mut a.chat,time) }
+        return true
+    }
+    false
+}
+priv fn chat_click(mut a: App,x: i32,y: i32,double: bool,time: u64) needs { Native } {
+    if a.deck.left.until > time && return_call(a).has(x,y) {if !double {rejoin_left(mut a)};return}
+    if saved_visible(a) && saved_click(mut a,result_bar(a,plan(a)),x,y) {return}
+    if a.audio.board.playing >= 0 && a.audio.recorder.state == 0 && record_stop_area(a).has(x,y) {
+        if !press_unmute(mut a,x,y) {stop_board(mut a.audio)}
+        return
+    }
+    if a.audio.recorder.state != 0 && record_stop_area(a).has(x,y) {
+        if !double && a.focused {recording_press(mut a,x,y)}
+        return
+    }
+    if a.chat.retry.room != 0 {
+        let p = plan(a)
+        if !double && (p.link.has(x,y) || ((!p.stacked || !p.tree) && reconnect_area(a,p).has(x,y))) {stop_retry(mut a.chat)}
+        return
+    }
+    if !a.chat.preedit.is_empty() { return }
+    if has_poke(a) && poke_box(a).has(x,y) {
+        if !double {poke_click(mut a,x,y)}
+        return
+    }
+    if share_panel(a) && a.guard.mode.is_empty() && batch_visible(a) {
+        a.shares.focus = -1
+        let box = share_box(a,plan(a))
+        if box.has(x,y) {
+            let slot = share_at(a,box,x,y)
+            if !double {submit_attachment(mut a,slot,time)}
+            return
+        }
+    }
+    if a.chat.teamspeak && x < rail_width(a) && y < rail_bottom(a) { server_click(mut a,x,y,double,time); return }
+    if at_start(a) && voice_controls(a) && y >= a.height-dock_self(a) && press_voice_bar(mut a,x,y,double) {return}
+    if a.home.page == "identity" && voice_live(a) && y >= rail_bottom(a) {
+        if voice_button(a,2).has(x,y) {activate_server(mut a,SETTINGS,time);return}
+        if (link_area(a).has(x,y) || voice_button(a,-1).has(x,y)) && a.unsaved && (a.discard || protect_form(mut a)) {return}
+        if dock_click(mut a,x,y,double,time) {return}
+    }
+    if (!at_start(a) || (a.home.page.is_empty() && voice_controls(a))) && (!a.chat.teamspeak || y >= rail_bottom(a)) && dock_click(mut a,x,y,double,time) {return}
+    if server_page(a) { server_click(mut a,x,y,double,time); return }
+    if at_start(a) { start_click(mut a,x,y,double,time); return }
+    let p = plan(a)
+    if p.chat.has(x,y) && room_actions(a,p.chat) && !double && a.focused {
+        if room_prompt_button(a,p.chat,false).has(x,y) {copy_message(mut a,channel_url(a,a.chat.joined));return}
+        if room_prompt_button(a,p.chat,true).has(x,y) {open_mic_page(mut a);return}
+    }
+    if listen_only(a) && (!p.stacked || !p.tree) && ask_box(a,p).has(x,y) {
+        let me = a.d.people.get("1/${a.chat.uid}") ?? {return}
+        if !double && !a.d.entries[me].profile.requesting {
+            let room = a.chat.target.clone()
+            open_tools(mut a,"room",room)
+            if a.home.page == "tools" {tools_activate(mut a,ASK_TALK,time)}
+        }
+        return
+    }
+    if a.chat.teamspeak && p.tree && inbox_control(a,p).has(x,y) {if !double {inbox_open(mut a,false)};return}
+    if a.chat.teamspeak && p.tree && find_control(a,p).has(x,y) {if !double {find_open(mut a)};return}
+    if a.chat.teamspeak && a.chat.connected && a.deck.listening.is_empty() && own_area(a).has(x,y) {
+        if !double {context_at(mut a,x,y)}
+        return
+    }
+    if a.chat.teamspeak && beside_details(a) && show_channel(a) && person_box(a).has(x,y) {
+        if !double {channel_click(mut a,x,y)}
+        return
+    }
+    if attachment(a,p).has(x,y) {if !double {attach_file(mut a)};return}
+    if a.chat.teamspeak && (!p.tree || !p.stacked) && a.chat.kind == "room" && file_button(a,p).has(x,y) {open_files(mut a);return}
+    if a.chat.teamspeak && (!p.tree || !p.stacked) && message_search_button(a,p).has(x,y) {
+        find_open(mut a)
+        return
+    }
+    if a.chat.teamspeak && (!p.tree || !p.stacked) && a.chat.connected && a.chat.kind == "room" && person_toggle(a,p).has(x,y) {
+        if beside_details(a) && inspected_room(a) == a.chat.target {dismiss_channel(mut a)}
+        else {inspect_channel(mut a,a.chat.target)}
+        return
+    }
+    if a.chat.teamspeak && beside_details(a) && person_panel(a) && person_box(a).has(x,y) {
+        if !double {person_click(mut a,x,y)}
+        return
+    }
+    if a.chat.teamspeak && (!p.tree || !p.stacked) && a.chat.kind == "direct" && person_toggle(a,p).has(x,y) {
+        if visible_person(a) && a.person == a.chat.target {dismiss_person(mut a)}
+        else {inspect_person(mut a,a.chat.target)}
+        return
+    }
+    if a.chat.teamspeak && p.tree && server_silent(a) && header_mute(a,p).has(x,y) {
+        let _ = unmute_server(mut a)
+        return
+    }
+    if a.chat.teamspeak && p.tree && (server_options(a,p).has(x,y) || (!p.stacked && x >= rail_width(a) && x < p.width && y < sizes(a).header)) {
+        if !double {
+            context_at(mut a,x,y)
+            if a.guard.mode.is_empty() {show_home(mut a)}
+        }
+        return
+    }
+    if a.chat.teamspeak && !voice_live(a) && voice_button(a,2).has(x,y) {
+        if !double {settings_open(mut a)}
+        return
+    }
+    if p.stacked && p.toggle.has(x,y) && !double {
+        if a.tree { a.highlight = ""; a.tree = false; a.draft_focus = a.chat.kind != "past" }
+        else { open_rooms(mut a) }
+        return
+    }
+    if p.tree && p.outbox.has(x,y) && sidebar_review(a) { review_next(mut a); return }
+    if (!p.stacked || !p.tree) && p.held.has(x,y) && reviewable(a) {
+        if pause_visible(a) {
+            let b = typing_area(a,p)
+            if b.y == p.held.y && x >= b.x-2 {return}
+        }
+        review_input(mut a)
+        return
+    }
+    if !p.stacked || !p.tree {
+    if a.chat.teamspeak && !a.chat.connected && !a.chat.address.is_empty() && reconnect_area(a,p).has(x,y) {
+        if double {return}
+        if a.chat.connecting {offline(mut a.chat,"Connection cancelled.")}
+        else {
+            home_page(mut a,"add",SLOT_CONNECT)
+            a.home.address = a.chat.address.clone()
+            a.home.name = login_nickname(a.chat)
+            request_server(mut a,time,false)
+        }
+        return
+    }
+    if readable(a,p.chat) && (a.chat.earlier.fragment || a.scroll > 0 || history_shift(a) > 0) && latest_area(a).has(x,y) { jump_latest(mut a); return }
+    if a.chat.kind == "past" && !double && offline_click(mut a,p,x,y) {return}
+    if a.chat.kind == "past" && !double && p.retry.has(x,y) { review_archive(mut a); return }
+    if a.chat.kind == "past" && composer(a).has(x,y) {
+        if !past_uid(a).is_empty() {a.tree = false}
+        else if !a.chat.teamspeak {copy_post(mut a)}
+        return
+    }
+    if p.submit.has(x,y) && composer_send_visible(a) {
+        if !double && !paused_input(a) { send_composer(mut a,time) }
+        return
+    }
+    if preview_only(a) && composer(a).has(x,y) {
+        if !double && preview_join(a,p).has(x,y) {request_join(mut a.chat,a.d.entries[a.d.current].rid,time)}
+        else {a.tree = false;a.draft_focus = true}
+        return
+    }
+    if composer(a).has(x,y) {
+        // The sidebar remains visible when wide, but no longer owns the pane.
+        a.highlight = ""; a.tree = false; a.draft_focus = true
+        return
+    }
+    if join_area(a).has(x,y) && can_join(a) {
+        let room = a.d.entries[a.d.current].rid
+        request_join(mut a.chat,room,time)
+        return
+    }
+    if failed_here(a.chat) && !double && p.retry.has(x,y) { review_failure(mut a); return }
+    }
+    if !p.tree || a.chat.connecting || (a.chat.teamspeak && !a.chat.connected) { return }
+    if !double && thread_click(mut a,p,x,y) {return}
+    if mail_total(a.chat) > 0 && mail_area(a,p).has(x,y) {
+        if !double {open_inbox(mut a,time)}
+        return
+    }
+    if a.chat.connected && p.server.has(x,y) {
+        a.highlight = ""
+        a.tree = false
+        destination(mut a.chat,"server","")
+        a.draft_focus = true
+        reset_history(mut a)
+        return
+    }
+    let start = chat_start(a)
+    if y < tree_top(a) || y >= tree_top(a)+p.row*chat_capacity(a).to_i32() {return}
+    for k in 0..painted_rows(a) {
+        if chat_row(a,k).has(x,y) && start+k < row_count(a) {
+            let i = start+k
+            if !a.chat.chosen.peers.is_empty() && (i >= live_rows(a) || a.d.entries[a.d.roster_rows[i]].row.uid.is_empty()) {clear_people(mut a.chat)}
+            if a.chat.teamspeak && i < live_rows(a) {
+                let uid = a.d.entries[a.d.roster_rows[i]].row.uid.clone()
+                if !uid.is_empty() {
+                    if select_people(mut a,i,Native.held_mods()) {return}
+                    if !double && (a.chat.unread.get(row_scope(a,i)) ?? 0) > 0 {
+                        let key = row_scope(a,i)
+                        let _ = open_scope(mut a,key)
+                    } else if !double {inspect_person(mut a,uid)}
+                    else if visible_person(a) && a.person == uid && a.person_session == a.chat.session {message_person(mut a)}
+                    return
+                }
+            }
+            if skip_row(a,i) {return}
+            if i < live_rows(a) {
+                let e: view Entry = a.d.entries[a.d.roster_rows[i]]
+                if a.chat.teamspeak && e.row.uid.is_empty() && !e.row.roster_known && !follows(a.chat,e.rid) && spacer(e.row.name) is .None &&
+                   follow_box(sizes(a),chat_row(a,k)).has(x,y) {
+                    let room = e.rid
+                    if !double {change_following(mut a,"follow",room)}
+                    return
+                }
+                if branch(e) && channel_disclosure(a,chat_row(a,k),e).has(x,y) {
+                    if !double {toggle_room(mut a,i)}
+                    return
+                }
+            }
+            // Collapsing at the end of the list can move another row under
+            // the pointer. Only a first click that opened this room can join.
+            if double {
+                if !a.tree && i < live_rows(a) && a.chat.kind == "room" && row_scope(a,i) == chat_scope(a.chat) {
+                    request_join(mut a.chat,a.d.entries[a.d.roster_rows[i]].rid,time)
+                }
+                return
+            }
+            choose(mut a,i)
+            if a.chat.teamspeak && can_join(a) && !archive_review(a.chat) {a.draft_focus = false}
+            return
+        }
+    }
+}
+priv fn chat_key(mut a: App,key: str,shift: bool,time: u64) {
+    if server_page(a) { server_key(mut a,key,shift,time); return }
+    if at_start(a) { start_key(mut a,key,time); return }
+    if a.chat.connecting { return }
+    if key == "Latest" { if readable(a,plan(a).chat) {jump_latest(mut a)}; return }
+    if key == "Escape" && !a.chat.chosen.peers.is_empty() {clear_people(mut a.chat);return}
+    if key == "Escape" && person_panel(a) {dismiss_person(mut a);return}
+    if key == "Escape" {
+        if a.chat.teamspeak && can_retry(a.chat) {a.tree = false;a.highlight = "";a.draft_focus = true}
+        else {open_rooms(mut a)}
+        return
+    }
+    if key == "Tab" {
+        a.highlight = ""
+        if a.chat.kind == "past" {
+            if a.tree { a.tree = false } else { open_rooms(mut a) }
+        } else if a.draft_focus { open_rooms(mut a) }
+        else { a.draft_focus = true; a.tree = false }
+        return
+    }
+    if a.draft_focus {
+        if hidden_draft(a) { return }
+        if key == "Backspace" { edit_chat(mut a.chat,"",true) }
+        else if key == "Return" {
+            if shift { edit_chat(mut a.chat,"\n",false) }
+            else if failed_here(a.chat) { review_failure(mut a) }
+            else if !paused_input(a) { send_composer(mut a,time) }
+        }
+        return
+    }
+    if key == "Return" && !a.tree && a.chat.kind == "past" { review_archive(mut a); return }
+    if key == "Return" { if !select_cursor(mut a) { return }; a.tree = false }
+    if key == "Return" && !a.tree && preview_only(a) {return}
+    if key == "Return" && a.chat.teamspeak && a.chat.kind != "past" {a.draft_focus = true}
+    if key == "Return" && a.chat.kind == "room" {
+        let rid = a.d.entries[a.d.current].rid
+        if a.chat.joined == rid { a.draft_focus = true } else { request_join(mut a.chat,rid,time) }
+    }
+    if a.tree && (key == "PageUp" || key == "PageDown") {
+        scroll_list(mut a,page_delta(key,chat_capacity(a).to_i32()).to_f32())
+        return
+    }
+    if a.tree && (key == "Right" || key == "Left") {a.list_fraction = 0.0; tree_arrow(mut a,key == "Right");return}
+    if key == "Down" || key == "Up" {
+        let current = highlighted(a)
+        let i = -1i32
+        for pos in 0..row_count(a) {
+            if row_scope(a,pos) == current { i = pos.to_i32(); break }
+        }
+        let step = if key == "Down" {1i32} else {-1i32}
+        i += step
+        while i >= 0 && i < row_count(a).to_i32() && skip_row(a,i.to_u64()) { i += step }
+        if i == -1 && a.chat.connected { a.highlight = server_scope(a.chat) }
+        if i >= 0 && i < row_count(a).to_i32() {
+            let pos = i.to_u64()
+            a.list_fraction = 0.0
+            a.highlight = row_scope(a,pos)
+            reveal_row(mut a,pos)
+            a.follow_row = a.highlight.clone()
+        }
+        a.tree = true
+    }
+    if key == "Return" && a.chat.kind != "room" && a.chat.kind != "past" { a.draft_focus = true }
+}
+priv fn chat_wheel(mut a: App,x: i32,y: i32,delta: f32,flipped: bool) {
+    if a.manager && a.chat.teamspeak && x < rail_width(a) { rail_scroll(mut a,delta,flipped); return }
+    if at_start(a) {
+        if delta.is_finite() && delta != 0.0 {
+            let pixels = std.f32.round(std.f32.clamp(delta,-96.0,96.0)*16.0).to_i32()
+            if placement_open(a) {scroll_places(mut a,"",if (pixels > 0) == flipped {1} else {-1});return}
+            start_scroll(mut a,if flipped {pixels} else {-pixels})
+        }
+        return
+    }
+    if a.d.entries.is_empty() || !delta.is_finite() || delta == 0.0 || y < 62 { return }
+    let side = a.manager && plan(a).tree && x < plan(a).width
+    if !side {
+        let area = if a.manager {plan(a).chat} else {preview_chat(a)}
+        if !readable(a,area) || !area.has(x,y) {return}
+        let scope = if a.manager {chat_scope(a.chat)} else {"preview/${a.d.current}"}
+        if a.wheel_scope != scope {a.wheel_delta = 0.0; a.wheel_scope = scope.clone()}
+    }
+    if side {
+        scroll_list(mut a,if flipped {delta} else {0.0-delta})
+        return
+    }
+    let zone = 6u64
+    if zone != a.wheel_region { a.wheel_delta = 0.0; a.wheel_region = zone }
+    a.wheel_delta += if flipped {delta} else {0.0-delta}
+    a.wheel_delta = std.f32.clamp(a.wheel_delta,-96.0,96.0)
+    while a.wheel_delta >= 1.0 || a.wheel_delta <= -1.0 {
+        let down = a.wheel_delta > 0.0
+        a.wheel_delta += if down {-1.0} else {1.0}
+        a.scroll_byte = 0
+        a.scroll = scrolled(a.scroll,1,100000,!down)-1
+    }
+    if a.scroll == 0 && a.wheel_delta > 0.0 {a.wheel_delta = 0.0}
+}
+
+
+
+priv fn preview_only(a: App) -> bool {
+    a.chat.teamspeak && can_join(a)
+}
+priv fn preview_title(a: App) -> str {
+    let i = a.d.rooms.get("1/${a.chat.joined}") ?? {return "Preview"}
+    phrase(a.lang,"Preview · Voice in {name}",["name",a.d.entries[i].row.name.clone()])
+}
+priv fn preview_join(a: App,p: Plan) -> Area {
+    if a.chat.teamspeak {p.join} else {p.compose}
+}

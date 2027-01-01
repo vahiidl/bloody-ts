@@ -1,0 +1,24 @@
+{
+  "start": "Bloody TS’yi başlat",
+  "offline": "Bağlı değil",
+  "online": "Bağlı",
+  "desktopMic": "Masaüstünden mikrofon açık",
+  "micWarning": "Mikrofon 10 saniyeden kısa sürede kapanacak. Bırakıp yeniden bas.",
+  "micClosed": "Mikrofon kapandı. Konuşmak için yeniden bas.",
+  "micOff": "Mik. kapalı",
+  "soundOff": "Ses kapalı",
+  "mic": "Mikrofon",
+  "sound": "Ses",
+  "talking": "Konuşuyor",
+  "away": "Uzakta",
+  "back": "Geri",
+  "volume": "Ses düzeyi",
+  "open": "Aç",
+  "leave": "Bağlantıyı kes",
+  "recent": "Yer imleri",
+  "empty": "Buradan bağlanmak için Bloody TS’de bir yer imi kaydet.",
+  "unread": {
+    "one": "%1 okunmamış ileti",
+    "other": "%1 okunmamış ileti"
+  }
+}

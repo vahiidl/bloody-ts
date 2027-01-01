@@ -1,0 +1,224 @@
+namespace sonora
+priv const EXPORT_BACKUP:u64 = 2540
+priv const BACKUP_PICK:u64 = 2541
+priv const BACKUP_DAYS:u64 = 2542
+priv const IMPORT_BACKUP:u64 = 2408
+priv const INCLUDE_KEYS:u64 = 2409
+@derive(std.Json) struct BackupFile {profile:str,file:str,text:str}
+@derive(std.Json) struct Retention {profile:str,days:u64}
+@derive(std.Json) struct Backup {version:u64,files:Vec<BackupFile>,retention:Vec<Retention> = []}
+// The history preference lives in SQLite. Read that one number only.
+// Restoring it needs a separate choice because it can enable local logging.
+priv fn backup_days(api:SQL,root:str,id:str,value:Option<u64>) -> u64 needs {LocalDB,std.os.Libc,std.sys.Fs} fails {LocalError} {
+    let dir = if id.is_empty() {root.clone()} else {"$root/profile-$id"}
+    let file = "$dir/messages/local.sqlite3"
+    if !(std.sys.Fs.exists(file) ?? true) && (value is .None || value == .Some(0)) {return 0}
+    if api.handle == 0 {fail LocalError {}}
+    let db = local_open(api,file)?
+    defer {let _ = LocalDB.close(db.api.close,db.raw)}
+    if value is .Some(n) {
+        local_setup(db,true)?
+        change_local(db,c"UPDATE prefs SET days=?1 WHERE id=1",["$n"])?
+        local_sql(db,c"COMMIT")?
+        return n
+    }
+    let n = local_value(db,c"SELECT days FROM prefs WHERE id=1")?
+    if !valid_days(n) {fail LocalError {}}
+    n
+}
+priv fn backup_path(root:str,r:BackupFile) -> str {
+    if r.profile.is_empty() {"$root/${r.file}"} else {"$root/profile-${r.profile}/${r.file}"}
+}
+// Only the app's settings formats are admitted, never arbitrary paths,
+// remembered passwords, microphone grants, chat databases or media.
+priv fn backup_valid(r:BackupFile,keys:bool) -> bool {
+    if !r.profile.is_empty() && (r.profile.len() != 32 || !std.enc.is_lower_hex(r.profile) ||
+        (r.file != "contacts.json" && r.file != "identity")) {return false}
+    let s = r.text.clone()
+    if s.is_empty() || s.len() > 4194304 {return false}
+    match r.file {
+        "identity" => {
+            let at = s.find("\n") ?? {return false}
+            let value = s[..at].clone()
+            keys && at > 0 && s.len() <= 16384 && s == "$value\n${std.enc.hex_str(std.crypto.sha256(value))}\n"
+        },
+        "contacts.json" => {let _ = std.json.decode<Vec<Contact>>(s) ?? {return false};true},
+        "servers.json" => {let _ = std.json.decode<Vec<Saved>>(s) ?? {return false};true},
+        "identities.json" => {
+            let profiles = std.json.decode<Vec<ClientProfile>>(s) ?? {return false}
+            if profiles.is_empty() || profiles.len() > 128 || !profiles[0].id.is_empty() {return false}
+            let seen = Set.new<str>()
+            for p in profiles {
+                if (!p.id.is_empty() && (p.id.len() != 32 || !std.enc.is_lower_hex(p.id))) || !valid(p.name) || seen.contains(p.id) {return false}
+                let _ = seen.insert(p.id.clone())
+            }
+            true
+        },
+        "voice.json" => {let _ = std.json.decode<VoicePrefs>(s) ?? {return false};true},
+        "voice.json.profiles" => {let _ = std.json.decode<Vec<VoiceSet>>(s) ?? {return false};true},
+        "alerts.json" => {let _ = std.json.decode<AlertPrefs>(s) ?? {return false};true},
+        "interface.json" => {let _ = std.json.decode<InterfacePrefs>(s) ?? {return false};true},
+        "emoji.json" => {let _ = std.json.decode<Vec<EmojiUse>>(s) ?? {return false};true},
+        "shortcuts.json" => {let _ = std.json.decode<Vec<Assignment>>(s) ?? {return false};true},
+        "chat-signals.json" => {let _ = std.json.decode<SignalPrefs>(s) ?? {return false};true},
+        _ => false
+    }
+}
+priv fn backup_text(a:App,root:str,keys:bool) -> str needs {std.sys.Fs,LocalDB,Vault,std.os.Libc,Native} {
+    let api = if a.library.sql.handle == 0 {load_sql()} else {a.library.sql.clone()}
+    defer {if a.library.sql.handle == 0 && api.handle != 0 {Vault.unload(api.handle)}}
+    let retention:Vec<Retention> = []
+    let list:Vec<BackupFile> = []
+    for p in a.deck.profiles {
+        let days = backup_days(api,root,p.id,.None) ?? {return ""}
+        retention.push(Retention {profile:p.id.clone(),days})
+        let names:Vec<str> = ["contacts.json"]
+        if keys {names.push("identity")}
+        if p.id.is_empty() {
+            for name in ["servers.json","identities.json","voice.json","voice.json.profiles","shortcuts.json","alerts.json","interface.json","chat-signals.json","emoji.json"] {names.push(name.clone())}
+        }
+        for name in names {
+            let item = BackupFile {profile:p.id.clone(),file:name.clone(),text:""}
+            let path = backup_path(root,item)
+            if !(std.sys.Fs.exists(path) ?? {return ""}) {
+                if name == "identities.json" {item.text = std.json.encode(a.deck.profiles)}
+                else if name == "identity" {return ""}
+                else {continue}
+            } else {
+                let bytes = std.sys.Fs.read_regular_bounded(path,4194304) ?? {return ""}
+                item.text = (std.bytes.to_str(bytes) ?? {return ""}).clone()
+            }
+            if !backup_valid(item,keys) {return ""}
+            list.push(move item)
+        }
+    }
+    let text = std.json.encode(Backup {version:1,files:move list,retention:move retention})
+    if text.len() > 33554432 {return ""}
+    text
+}
+priv fn write_backup(path:str,text:str) -> bool needs {std.os.Libc} {
+    if !std.path.is_abs_in(std.path.host_flavor(),path) || path.contains("\0") || text.is_empty() {return false}
+    write_private(path,text,true)
+}
+priv fn discard_staging(root:str,archive:Backup,stamp:u64) needs {std.os.Libc} {
+    for r in archive.files {remove_file("${backup_path(root,r)}.stage-$stamp")}
+}
+priv fn attach_profile(a:App,id:str,profile:str) -> bool needs {std.sys.Fs,std.os.Libc} {
+    let dir = std.path.parent(a.start.store) ?? {return false}
+    let folder = "$dir/profile-$profile"
+    if !ensure_private_dir(folder) {return false}
+    safe_directory(folder) && link_file("$dir/profile-$id/identity","$folder/identity")
+}
+priv fn restore_backup(root:str,text:str,keys:bool,days:bool) -> bool needs {std.sys.Fs,std.os.Libc,Native,LocalDB,Vault} {
+    let archive = std.json.decode<Backup>(text) ?? {return false}
+    if archive.version != 1 || archive.files.is_empty() || archive.files.len() > 270 {return false}
+    let seen = Set.new<str>()
+    for r in archive.files {
+        let path = backup_path(root,r)
+        if !backup_valid(r,keys) || seen.contains(path) {return false}
+        let _ = seen.insert(path)
+    }
+    if !seen.contains("$root/identities.json") || keys != seen.contains("$root/identity") {return false}
+    if archive.retention.len() > 128 {return false}
+    for r in archive.retention {
+        if !valid_days(r.days) || !r.profile.is_empty() && (r.profile.len() != 32 || !std.enc.is_lower_hex(r.profile)) {return false}
+    }
+    if !keys {
+        // Keep local identities reachable, even those absent from the archive.
+        let existing = "$root/identities.json"
+        let old:Vec<ClientProfile> = [ClientProfile {}]
+        if std.sys.Fs.exists(existing) ?? true {
+            let bytes = std.sys.Fs.read_regular_bounded(existing,131072) ?? {return false}
+            old = std.json.decode_bytes<Vec<ClientProfile>>(bytes) ?? {return false}
+        }
+        for r in mut archive.files {
+            if r.file != "identities.json" {continue}
+            let profiles = std.json.decode<Vec<ClientProfile>>(r.text) ?? {return false}
+            for p in old {
+                let found = for i in 0..profiles.len() {if profiles[i].id == p.id {break i}} else {profiles.len()}
+                if found == profiles.len() {profiles.push(p.clone());continue}
+                if p.id.is_empty() {profiles[0].uid = p.uid.clone();profiles[0].level = p.level.clone()}
+                else if p.uid != profiles[found].uid {return false}
+            }
+            if profiles.len() > 128 {return false}
+            r.text = std.json.encode(profiles)
+        }
+    }
+    // Prepare everything first. Keep replaced keys as private recovery files.
+    let stamp = now()
+    let paths:Vec<str> = []
+    defer discard_staging(root,archive,stamp)
+    for r in archive.files {
+        let file = backup_path(root,r)
+        let dir = std.path.parent(file) ?? {return false}
+        if !ensure_private_dir(dir) {return false}
+        if !safe_directory(dir) {return false}
+        if !write_backup("$file.stage-$stamp",r.text) {return false}
+        paths.push(file)
+    }
+    let completed = 0u64
+    for file in paths {
+        let previous = "$file.previous-$stamp"
+        if (std.sys.Fs.exists(file) ?? true) && !link_file(file,previous) {break}
+        if !replace_file("$file.stage-$stamp",file) {remove_file(previous);break}
+        completed += 1
+    }
+    let ok = completed == paths.len()
+    if ok && days {
+        let api = load_sql()
+        defer {if api.handle != 0 {Vault.unload(api.handle)}}
+        for r in archive.retention {
+            let _ = backup_days(api,root,r.profile,.Some(r.days)) ?? {ok = false;break}
+        }
+    }
+    for i in 0..completed {
+        let file = paths[i].clone()
+        let previous = "$file.previous-$stamp"
+        if ok {
+            if archive.files[i].file != "identity" {remove_file(previous)}
+        } else if std.sys.Fs.exists(previous) ?? true {
+            if !replace_file(previous,file) {return false}
+        } else {remove_file(file)}
+    }
+    ok
+}
+priv fn service_backup(mut a:App,background:bool) needs {Native,Vault,std.os.Libc,std.sys.Fs,LocalDB} {
+    let restore = std.mem.take(mut a.home.identity.action) == "backup_in"
+    let path = a.home.identity.file.trim().clone()
+    let keys = a.home.identity.keys
+    let pass = std.mem.take(mut a.home.password.value)
+    a.editor.reset = true
+    let root = std.path.parent(a.start.store) ?? {a.home.error = "Settings folder unavailable.";return}
+    if (keys || a.home.identity.encrypted) && pass.len() < 10 {a.home.error = "Enter a backup password of at least 10 characters.";return}
+    if restore {
+        if background || a.chat.connected || a.chat.connecting || reviewable(a) {
+            a.home.error = "Disconnect all servers and finish your drafts before restoring."
+            return
+        }
+        let bytes = std.sys.Fs.read_regular_bounded(path,50331648) ?? {a.home.error = "Cannot read this backup.";return}
+        let data = std.bytes.to_str(bytes) ?? {a.home.error = "Invalid backup.";return}
+        let text = if a.home.identity.encrypted {vault(data,pass,true)} else {data.clone()}
+        if a.home.identity.encrypted && !keys && !text.is_empty() {
+            let backup = std.json.decode<Backup>(text) ?? {a.home.error = "Invalid backup.";return}
+            let settings:Vec<BackupFile> = []
+            for item in backup.files {if item.file != "identity" {settings.push(item.clone())}}
+            backup.files = move settings
+            text = std.json.encode(backup)
+        }
+        if text.is_empty() {a.home.error = "Cannot decrypt. Check the password, file and libsodium installation.";return}
+        if !restore_backup(root,text,keys,a.home.identity.restore_days) {a.home.error = "Cannot restore. Check the file, private keys option and folder permissions.";return}
+        a.home.identity.restored = true
+    } else {
+        if keys && !(std.sys.Fs.exists("$root/identity") ?? false) {
+            a.home.error = "Open Client identity to create your first key before including keys."
+            return
+        }
+        let data = backup_text(a,root,keys)
+        if data.is_empty() || a.deck.profiles_damaged {a.home.error = "Check your settings and identities before exporting.";return}
+        let text = if keys {vault(data,pass,false)} else {data.clone()}
+        if text.is_empty() {a.home.error = "Install libsodium to protect private keys.";return}
+        if !write_backup(path,text) {a.home.error = "Choose a new file in a writable folder.";return}
+        identity_action(mut a,PROFILE_CANCEL)
+        feedback(mut a,"Backup saved.")
+    }
+}

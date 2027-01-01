@@ -1,0 +1,108 @@
+namespace sonora
+test "combined search chips match live and stored messages, preserve a jump and reveal the next match on removal" {
+    provide {LocalDB,std.os.Libc,std.sys.Host,Native,std.Unsafe,Unicode} {
+        let tmp = std.r#test.TempDir.new()?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let a = find_fixture()?
+        a.start.store = "${tmp.path()}/bloody-ts/servers.json"
+        a.library.action = "enable"
+        let _ = service_library(mut a)
+        for body in ["Guide [url=https://example.com]here[/url]","Guide plain"] {
+            let e = Notice {event:"message",session:1,kind:"room",target:"1",uid:"Kai",author:"Kai",body:body.clone(),at:1704196800}
+            assert receive(mut a.chat,mut a.d,e)?
+            retain_accepted(mut a,e)
+            let _ = service_library(mut a)
+        }
+        let query = "from:\"Café Central\" in:Lobby before:2025-01-01 after:2023-01-01 has:link Guide"
+        open_library(mut a,"search")
+        let _ = bind_editor(mut a)
+        replace_text(mut a,query)
+        let _ = service_library(mut a)
+        a.finder.messages.resume = 0
+        let _ = service_library(mut a)
+        assert a.finder.query == "Guide" && a.finder.messages.chips.len() == 5
+        assert a.finder.messages.chips[0].id == "Kai" && a.finder.messages.chips[1].id == "room/1"
+        assert a.finder.messages.hits.len() == 1
+        assert jump_result(mut a,0)
+        back_results(mut a)
+        let _ = service_library(mut a)
+        assert a.finder.messages.chips.len() == 5 && a.finder.messages.hits.len() == 1
+        assert filter_command(mut a,"drop",4)
+        let _ = service_library(mut a)
+        assert a.finder.messages.hits.len() == 2
+        let b = find_fixture()?
+        b.start.store = a.start.store.clone()
+        open_library(mut b,"search")
+        b.finder.query = query
+        let _ = service_library(mut b)
+        b.finder.messages.resume = 0
+        let _ = service_library(mut b)
+        assert b.finder.messages.hits.len() == 1 && b.finder.messages.locations[0].row > 0
+        assert b.finder.messages.hits[0].body.contains("https://example.com")
+    }
+}
+test "filter completion uses identity, not text, and waits for ambiguous names" {
+    provide {Native,Unicode} {
+        let a = find_fixture()?
+        open_library(mut a,"search")
+        let i = a.d.people.get("1/Mae")?
+        a.d.entries[i].row.name = "Café Central"
+        a.d.entries[i].index = fold("Café Central")
+        a.finder.query = "from:\"Café Central\" notes"
+        parse_filters(mut a)
+        assert a.finder.messages.chips.is_empty() && a.finder.messages.menu.rows.len() == 2
+        assert !a.finder.messages.menu.rows[1].distinct.is_empty()
+        let id = a.finder.messages.menu.rows[1].id.clone()
+        assert filter_command(mut a,"choose",1)
+        assert a.finder.query.trim() == "notes" && matches_filters(a,Kept {sender:id})
+        assert !matches_filters(a,Kept {author:"Café Central",sender:"different"})
+        let b = tools_fixture()?
+        b.finder.messages.owner = b.chat.uid.clone()
+        b.chat.contacts.push(Contact {uid:"BBBBBBBBBBBBBBBBBBBBBBBBBBA=",name:"Kai",alias:"Blue",state:"friend"})
+        let rows = filter_choices(b,0,"blue")
+        assert rows.len() == 1 && rows[0].id == b.home.tools.uid
+    }
+}
+test "dates use local calendar days and has link ignores unapproved schemes" {
+    provide {Unicode,Native} {
+        let a = find_fixture()?
+        let day = file_date(1740000000)
+        assert calendar_date("2024-02-29") && !calendar_date("2025-02-29") && !calendar_date("2025-13-01")
+        for kind in [2u64,3] {
+            a.finder.messages.chips = [SearchFacet {kind,label:day.clone()}]
+            assert !matches_filters(a,Kept {at:1740000000})
+        }
+        a.finder.messages.chips = [SearchFacet {kind:4,label:"Link"}]
+        assert !matches_filters(a,Kept {body:"file:///srv/example"})
+        assert matches_filters(a,Kept {body:"visit https://example.com/"})
+    }
+}
+test "localized date and link filters preserve ISO chips and English aliases" {
+    provide {Native,Unicode} {
+        let a = find_fixture()?
+        for code in LOCALE_IDS {
+            a.lang = language(code,0)
+            for title in ["Today","Yesterday","Last week"] {
+                let word = tr(a.lang,title)
+                for label in [title.clone(),word.clone(),word.replace(" ","_"),"\"$word\""] {
+                    a.finder.query = "${tr(a.lang,"After")}:$label tail"
+                    a.finder.messages.chips.clear()
+                    parse_filters(mut a)
+                    assert a.finder.query == "tail" && a.finder.messages.chips.len() == 1
+                    assert calendar_date(a.finder.messages.chips[0].label)
+                }
+            }
+            a.finder.query = "before:invalid"
+            parse_filters(mut a)
+            assert a.finder.messages.menu.prompt.contains(tr(a.lang,"Yesterday"))
+            a.finder.query = "${tr(a.lang,"Has")}:${tr(a.lang,"Link")}"
+            parse_filters(mut a)
+            assert a.finder.query.is_empty()
+        }
+        a.lang = language("de",0)
+        a.finder.query = "Von:Kai In:Lobby vor:gestern after:today has:link words"
+        a.finder.messages.chips.clear()
+        parse_filters(mut a)
+        assert a.finder.query == "words" && a.finder.messages.chips.len() == 5
+    }
+}

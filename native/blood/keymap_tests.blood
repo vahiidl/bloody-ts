@@ -1,0 +1,227 @@
+namespace sonora
+test "custom shortcuts round-trip, release the old chord, and reject reserved or duplicate keys" {
+    provide {std.sys.Host} {
+        let tmp = std.r#test.TempDir.new()?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let a = server_app()
+        a.start.store = tmp.join("servers.json")?
+        keys_open(mut a)
+        keys_activate(mut a,6)
+        for key in [47u64,97,99,118,120,13,0x40000065] {
+            keys_capture(mut a,key,192,false)
+            assert a.keys.picking && !a.keys.error.is_empty()
+        }
+        keys_capture(mut a,0x4000003f,0,false)
+        assert a.keys.picking && a.keys.error.contains("Push to talk")
+        keys_capture(mut a,103,0,false)
+        assert a.keys.picking
+        keys_capture(mut a,103,64,false)
+        assert !a.keys.picking && a.keys.save && store_keys(a)
+        let b = server_app()
+        b.start.store = a.start.store.clone()
+        load_keys(mut b)
+        assert command_key(b,103,128) == "Ctrl+K" && command_key(b,107,64).is_empty()
+        assert command_key(b,13,192) == "Return"
+        restore_keys(mut b)
+        assert command_key(b,107,64) == "Ctrl+K" && command_key(b,103,128).is_empty()
+        std.sys.Fs.write(key_path(a),std.bytes.of_str("invalid"))?
+        load_keys(mut b)
+        assert b.keys.changes.is_empty()
+    }
+}
+test "shortcut capture preserves mic-off and refuses a conflicting Voice talk key" {
+    provide {Unicode,Native,std.Unsafe} {
+        let a = find_fixture()?
+        keys_open(mut a)
+        keys_activate(mut a,1)
+        keys_capture(mut a,109,64,false)
+        assert command_key(a,109,64) == "Mic" && command_key(a,0x4000003b,0).is_empty()
+        a.audio.want_mic = true
+        keys_activate(mut a,6)
+        process_event(mut a,[0x300u64,0,0,109u64 << 32,64])
+        assert !a.audio.want_mic && a.keys.picking
+        keys_capture(mut a,27,0,false)
+        assert !a.keys.picking
+        a.guard.mode = "voice"
+        a.audio.picking = true
+        assert command_voice(mut a,"Mic",109,64,false)
+        assert a.audio.picking && !a.audio.key_error.is_empty()
+        assert talk_code(a.audio.prefs) == 0x4000003f
+    }
+}
+test "shortcut keyboard focus follows scrolling and reaches restore at the minimum size" {
+    let a = server_app()
+    a.width = 320; a.height = 400
+    for compact in [false,true] {
+        a.compact = compact
+        keys_open(mut a)
+        for i in 0i32..key_count() {
+            assert a.guard.focus == i
+            let row = key_row(a,i)
+            assert row.y+row.h <= keys_button(a,false).y
+            keys_key(mut a,"Tab",false)
+        }
+        assert a.guard.focus == key_count()
+        keys_key(mut a,"Return",false)
+        assert a.keys.save && a.audio.save
+        keys_key(mut a,"Tab",false)
+        keys_key(mut a,"Return",false)
+        assert a.guard.mode.is_empty()
+    }
+}
+test "Menu and reverse area navigation cannot be captured as push to talk" {
+    let a = server_app()
+    keys_open(mut a)
+    keys_activate(mut a,0)
+    keys_capture(mut a,0x40000065,0,false)
+    assert a.keys.picking && a.keys.error.contains("Open menu")
+    keys_capture(mut a,0x40000040,1,false)
+    assert a.keys.picking && a.keys.error.contains("Move between areas")
+    a.guard.mode = "voice"
+    a.audio.picking = true
+    assert command_voice(mut a,"Context",0x40000065,0,false)
+    assert a.audio.key_error.contains("Open menu")
+    a.audio.prefs.key = 7
+    assert command_key(a,0x40000040,0).is_empty()
+    assert command_key(a,0x4000003e,0) == "Areas"
+}
+
+test "hold to mute never overrides a manual mute, a new owner or a missing release" {
+    let v = VoicePanel {room:3,session:11,want_mic:true,mic:true,focused:true}
+    let ch = Chord {code:0x4000003e,mods:0}
+    mute_start(mut v,false,ch)
+    assert !v.want_mic && v.mute_hold.room == 3
+    local_release(mut v,ch.code.to_u64()<<32,0)
+    assert v.want_mic
+    mute_start(mut v,false,ch)
+    voice_toggle(mut v,0)
+    local_release(mut v,ch.code.to_u64()<<32,0)
+    assert !v.want_mic
+    mute_start(mut v,false,ch)
+    mute_end(mut v,false)
+    assert !v.want_mic
+    voice_toggle(mut v,0)
+    mute_start(mut v,false,ch)
+    voice_focus(mut v,false)
+    mute_end(mut v,false)
+    assert !v.want_mic
+    voice_toggle(mut v,0)
+    mute_start(mut v,true,ch)
+    v.session += 1
+    mute_end(mut v,true)
+    assert !v.want_mic
+}
+
+test "desktop mutes are individually requested in activation mode and ignore duplicate edges" {
+    provide {ShortcutBus,Unicode} {
+        let a = find_fixture()?
+        sync_voice(mut a)
+        a.audio.prefs.activation = true
+        keys_open(mut a)
+        for i in 1i32..4 {
+            keys_select(mut a,i)
+            keys_key(mut a,"Space",false)
+        }
+        let triggers = desktop_setup(a)
+        assert triggers[0].is_empty() && triggers[1] == "F2" && triggers[2] == "F3" && triggers[3] == "F5"
+        a.audio.desktop_keys = triggers.clone()
+        let p = ShortcutPortal {}
+        desktop_edge(mut p,mut a.audio,1,true)
+        desktop_edge(mut p,mut a.audio,1,true)
+        assert command_voice(mut a,"Mic",0x4000003b,0,false) && a.audio.want_mic
+        a.audio.mic = true
+        desktop_edge(mut p,mut a.audio,3,true)
+        assert !a.audio.want_mic
+        desktop_edge(mut p,mut a.audio,2,true)
+        desktop_edge(mut p,mut a.audio,3,false)
+        assert a.audio.want_mic && !a.audio.prefs.sound
+        desktop_edge(mut p,mut a.audio,3,true)
+        reset_binding(mut a.audio)
+        desktop_edge(mut p,mut a.audio,3,false)
+        assert !a.audio.want_mic
+    }
+}
+
+test "prepare background bindings again for the next helper and preserve refusal feedback" {
+    let v = VoicePanel {room:3,session:11}
+    let p = ShortcutPortal {bus:1,room:3,session:11}
+    v.prefs.desktop_mutes = 2
+    assert !prepare_bindings(p,v)
+    v.session += 1
+    assert prepare_bindings(p,v)
+    v.prefs.desktop_mutes = 0
+    p = ShortcutPortal {}
+    v.portal_note = SHORTCUT_MISSING
+    provide {Native,ShortcutBus,std.Unsafe} {
+        assert !shortcuts(mut p,mut v,1) && v.portal_note == SHORTCUT_MISSING
+    }
+}
+
+test "the first desktop switch controls the same push to talk preference as Voice" {
+    provide {Unicode} {
+        let a = alert_app()?
+        a.guard.mode = "keys"
+        a.guard.focus = 0
+        keys_key(mut a,"Space",false)
+        assert a.audio.prefs.global_ptt && a.audio.reconnect && a.audio.save
+        let box = key_box(a)
+        keys_click(mut a,box.x+box.w-1,key_top(a)+2)
+        assert !a.audio.prefs.global_ptt && !a.keys.picking
+        a.audio.prefs.activation = true
+        keys_key(mut a,"Space",false)
+        assert !a.audio.prefs.global_ptt && a.audio.prefs.desktop_mutes == 0
+    }
+}
+
+test "the dock distinguishes a held mute from a latched mute and follows the actual binding" {
+    let v = VoicePanel {room:4,session:3,want_mic:true,mic:true}
+    let ch = Chord {code:0x4000003e,mods:0}
+    mute_start(mut v,false,ch)
+    assert held_mute_key(v).is_empty()
+    v.mic = false
+    assert held_mute_key(v) == "F5"
+    v.room += 1
+    assert held_mute_key(v).is_empty()
+    v.room -= 1
+    voice_toggle(mut v,0)
+    assert held_mute_key(v).is_empty() && !v.want_mic
+    v.want_mic = true
+    v.mic = true
+    v.desktop_keys[3] = "Shift+F8"
+    mute_start(mut v,true,ch)
+    v.mic = false
+    assert held_mute_key(v) == "Shift+F8"
+}
+
+test "failed shortcuts retry independently by keyboard and button, without blocking focused keys" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        sync_voice(mut a)
+        keys_open(mut a)
+        a.audio.prefs.desktop_mutes = 6
+        fail_shortcut(mut a.audio,1,desktop_failure("org.freedesktop.portal.Error.NotAllowed"))
+        fail_shortcut(mut a.audio,2,desktop_failure("org.freedesktop.portal.Error.AlreadyExists"))
+        assert a.audio.desktop.error[1] == KEY_REFUSED && a.audio.desktop.error[2] == KEY_CONFLICT
+        assert a.audio.prefs.desktop_mutes == 0 && a.audio.save
+        keys_select(mut a,1)
+        keys_key(mut a,"Space",false)
+        assert a.audio.desktop.error[1].is_empty() && a.audio.desktop.error[2] == KEY_CONFLICT
+        let box = key_box(a)
+        keys_click(mut a,box.x+box.w-63,key_row(a,2).y+15)
+        assert a.audio.prefs.desktop_mutes == 6 && a.audio.desktop.error[2].is_empty()
+        assert desktop_failure("org.freedesktop.DBus.Error.ServiceUnknown") == KEY_SERVICE
+        assert desktop_failure("org.freedesktop.DBus.Error.UnknownMethod") == KEY_UNSUPPORTED
+        assert hypr_session("Other:Hyprland") && !hypr_session("KDE")
+    }
+}
+test "Hyprland action registration keeps focused mute available without a trigger" {
+    let v = VoicePanel {room:1,session:1,want_mic:true,mic:true}
+    v.desktop.manual[3] = true
+    let p = ShortcutPortal {}
+    desktop_edge(mut p,mut v,3,true)
+    assert !v.want_mic && v.mute_hold.global && v.desktop_keys[3].is_empty()
+    desktop_edge(mut p,mut v,3,false)
+    assert v.want_mic
+    reset_binding(mut v)
+    assert !v.desktop.manual[3]
+}

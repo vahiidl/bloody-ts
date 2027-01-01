@@ -1,0 +1,107 @@
+namespace sonora
+
+priv fn release_pattern(p: u64) needs { Native } { Native.fc_free(p) }
+priv fn matched_font(lib: u64,config: u64,pattern: str,size: u32,color: bool) -> Option<Font> needs { Native,std.Unsafe } {
+    provide { std.mem.Arena } {
+        let name = std.ffi.CStr.from_str(pattern) ?? { return .None }
+        let p = Native.fc_parse(name)
+        if p == 0 { return .None }
+        defer release_pattern(p)
+        let _ = Native.fc_expand(config,p,0)
+        Native.fc_defaults(p)
+        let result = 0i32
+        let m = Native.fc_match(config,p,mut result)
+        if m == 0 { return .None }
+        defer release_pattern(m)
+        let file = 0u64
+        let index = 0i32
+        if Native.fc_text(m,c"file",0,mut file) != 0 || file == 0 { return .None }
+        let _ = Native.fc_int(m,c"index",0,mut index)
+        let path = std.bytes.Bytes.new()
+        for i in 0..4096 {
+            let b = byte_at(file+i)
+            if b == 0 { break }
+            path.push_byte(b)
+        }
+        let text = path.to_str() ?? { return .None }
+        let filename = std.ffi.CStr.from_str(text) ?? {return .None}
+        let face = 0u64
+        if Native.face(lib,filename,index.to_i64(),mut face) != 0 { return .None }
+        let err = face_size(face,size,color)
+        if err != 0 { let _ = Native.release(face); return .None }
+        let hb = Native.font(face)
+        if hb == 0 {let _ = Native.release(face); return .None}
+        .Some(Font { face,hb })
+    }
+}
+priv fn config_id(p: Paths) -> u32 needs { Native,std.sys.Fs } {
+    let crc = 0u32
+    let files = ["${p.config}/fontconfig/fonts.conf","${p.config}/fontconfig/conf.d/50-omarchy-input-method.conf"]
+    for path in files {
+        crc = Native.crc(crc,[0u8])
+        let bytes = std.sys.Fs.read_regular_bounded(path,1048576) ?? {continue}
+        crc = Native.crc(crc,bytes)
+    }
+    if p.config != p.installed {
+        let bytes = std.sys.Fs.read_regular_bounded("${p.installed}/fontconfig/fonts.conf",1048576) ?? {return crc}
+        crc = Native.crc(crc,bytes)
+    }
+    crc
+}
+priv fn include_home(config: u64,path: str) -> bool needs { Native,std.Unsafe } {
+    if absent(path) {return true}
+    provide { std.mem.Arena } {
+        let name = std.ffi.CStr.from_str(path) ?? {return false}
+        Native.fc_include(config,name,1) != 0
+    }
+}
+// Request Han, kana, Hangul and punctuation coverage without overriding
+// Fontconfig's language and family ordering. It can return a near miss.
+// Keep only useful optional faces, in regular then bold order. If only one
+// is available it occupies slot 7 and can serve either weight.
+priv fn append_cjk(mut set: Vec<Font>,lib: u64,config: u64,family: str,body: u32) needs { Native,std.Unsafe } {
+    append_regional(mut set,lib,config,family,body,"")
+}
+priv fn cjk_region(tag:str) -> str {
+    match tag {"zh-CN" => "SC","ja" => "JP","ko" => "KR",_ => ""}
+}
+priv fn append_regional(mut set:Vec<Font>,lib:u64,config:u64,family:str,body:u32,tag:str) needs {Native,std.Unsafe} {
+    let variant_name = cjk_region(tag)
+    let target = if variant_name.is_empty() {"$family:charset=4e00 3042 30a2 ac00 3002"} else {
+        let coverage = match tag {"ko" => "ac00 d55c 4e00","ja" => "3042 30a2 4e00",_ => "4e2d 56fd 4e00"}
+        "Noto Sans CJK $variant_name,sans-serif:lang=$tag:charset=$coverage 3002"
+    }
+    for pattern in [target,"$target:bold"] {
+        let .Some(font) = matched_font(lib,config,pattern,body,false) else {continue}
+        let useful = false
+        for code in [0x4e00u64,0x3042,0x30a2,0xac00] {
+            if Native.glyph_id(font.face,code) != 0 { useful = true; break }
+        }
+        if useful {font.regional = !variant_name.is_empty();set.push(font)} else {release_set([font])}
+    }
+}
+
+priv fn font_config(shared: bool) -> u64 needs {Native} {
+    if shared {Native.fc_reference(0)} else {Native.fc_config()}
+}
+priv fn release_config(config: u64) needs {Native} {Native.fc_destroy(config)}
+
+priv fn face_patterns(family: str,weight: str) -> [str;7] {
+    ["$family:charset=41","$family:$weight:charset=41","Noto Sans Arabic:charset=627",
+     "Noto Sans Arabic:bold:charset=627","Noto Color Emoji:color=true:charset=1f642",
+     "Noto Sans Symbols2:charset=2605","$family:bold:charset=41"]
+}
+
+// A desktop family may cover only one script. Load a supplemental system
+// face only if none of the regular text faces can render that script.
+priv fn append_scripts(mut set:Vec<Font>,lib:u64,config:u64,body:u32) needs {Native,std.Unsafe} {
+    let sample = [0x141u64,0x21b,0x3a9,0x416,0x4e2d,0x3042,0xac00]
+    let charset = ["141 17e 151 105","21b 219","3a9 3b1","416 439","4e2d 56fd","3042 30a2","ac00 d55c"]
+    for i in 0..sample.len() {
+        let covered = Native.glyph_id(set[0].face,sample[i]) != 0
+        for j in 7..set.len() {if Native.glyph_id(set[j].face,sample[i]) != 0 {covered = true; break}}
+        if covered {continue}
+        let .Some(font) = matched_font(lib,config,"sans-serif:charset=${charset[i]}",body,false) else {continue}
+        if Native.glyph_id(font.face,sample[i]) != 0 {set.push(font)} else {release_set([font])}
+    }
+}

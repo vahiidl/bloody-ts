@@ -1,0 +1,329 @@
+namespace sonora
+
+// Snapshots belong to an item, not the current selection or roster. Never
+// parse a badge out of user text. The server in a manager session has id 1.
+struct ReviewIdentity {
+    code: str = "", origin: u64 = 0, number: u64 = 0,
+    server: str = "", room: str = "", rid: u64 = 0
+}
+// Only canonical directory keys carry a trusted live room id. Archived
+// numbering is a separate identity for an earlier membership in the roster.
+priv fn review_room(key: str) -> u64 {
+    let tail = key[5..key.len()].clone()
+    for i in 0..2 {
+        let cut = tail.find("/") ?? {return 0}
+        let n = std.num.parse_u64(tail[0..cut]) ?? {return 0}
+        if tail[0..cut] != "$n" {return 0}
+        tail = tail[cut+1..tail.len()].clone()
+    }
+    let id = std.num.parse_u64(tail) ?? {return 0}
+    if tail == "$id" {id} else {0}
+}
+priv fn review_identity(h: Chat,key: str) -> ReviewIdentity {
+    let identity = ReviewIdentity {origin:h.origins.get(key) ?? h.connection,number:h.room_numbers.get(key) ?? 0}
+    if key.starts_with("room/") {identity.rid = review_room(key)}
+    if key.starts_with("direct/") {
+        let tail = key[7..key.len()]
+        let cut = tail.find("/") ?? {return identity}
+        let session = std.num.parse_u64(tail[0..cut]) ?? {return identity}
+        // The entire suffix is opaque, including any more slashes.
+        if cut+1 < tail.len() && tail[0..cut] == "$session" {
+            identity.code = "[${badge(1,tail[cut+1..tail.len()])}]"
+        }
+    }
+    identity
+}
+
+struct ReviewAudience {
+    prefix: str = "", room_tag: str = "", context: str = "", tag: str = "", name: str = "", server: str = "", rows: i32 = 1
+}
+priv fn review_width(fonts: [Font],text: str) -> i32 needs { Native,std.Unsafe } {
+    let run = shape_text(fonts,text,true,false)
+    let ink = ink_box(run)
+    most(run.width,ink.x+ink.w)-least(0,ink.x)
+}
+// A detached fragment can have a different first strong character. Give
+// the display copy the paragraph direction of the whole name. A leading
+// ellipsis is neutral. Keep the stored name and clipboard bytes untouched.
+priv fn review_direction(fonts: [Font],name: str,part: str) -> str needs { Native,std.Unsafe } {
+    let rtl = shape_text(fonts,name,true,true).rtl
+    if shape_text(fonts,part,true,true).rtl == rtl {return part.clone()}
+    let mark = std.text.from_scalar(if rtl {0x200fu32} else {0x200eu32})
+    "$mark$part"
+}
+priv fn review_stops(name: str) -> Vec<u64> {
+    let stops: Vec<u64> = [0]
+    let at = 0u64
+    while at < name.len() {
+        at = std.text.next_grapheme(name,at)
+        stops.push(at)
+    }
+    stops
+}
+// Choose whole graphemes from the start, end or both. Reserve enough to
+// identify even an oversized cluster, which review_text fits to its box.
+priv fn review_shorten(fonts: [Font],name: str,width: i32,start: bool,end: bool) -> str needs { Native,std.Unsafe } {
+    if review_width(fonts,name) <= width {return name.clone()}
+    let stops = review_stops(name)
+    let count = stops.len()-1
+    let lo = if start && end {4u64} else if start {3u64} else {1u64}
+    if count <= lo {return name.clone()}
+    let hi = count-1
+    while true {
+        let n = (lo+hi+1)/2
+        let first = if !start {0u64} else if end {n/2} else {n}
+        let last = count-(n-first)
+        first = ellipsis_prefix(name,stops,first)
+        while last < count && name.byte(stops[last]) >= 128 && trailing_mark(first_letter(name[stops[last]..stops[last+1]])) {last += 1}
+        let part = "${name[0..stops[first]]}…${name[stops[last]..name.len()]}"
+        let text = review_direction(fonts,name,part)
+        if lo == hi {return part}
+        if review_width(fonts,text) <= width {lo = n} else {hi = n-1}
+    }
+    name.clone()
+}
+priv fn review_suffix(fonts: [Font],name: str,width: i32) -> str needs { Native,std.Unsafe } {
+    review_direction(fonts,name,review_shorten(fonts,name,width,false,true))
+}
+priv fn review_tag_width(fonts: [Font],tag: str,w: i32) -> i32 needs { Native,std.Unsafe } {
+    least(w*2/3,review_width(fonts,tag))
+}
+priv fn audience_rows(l:Language,fonts: [Font],h: Chat,v: Item,w: i32) -> ReviewAudience needs { Native,std.Unsafe } {
+    let id: view ReviewIdentity = v.identity
+    let row = ReviewAudience { name:v.audience.clone() }
+    let origin = h.origins.get(v.key) ?? id.origin
+    let earlier = !h.live.contains(v.key)
+    if v.kind == "Local draft" && !id.code.is_empty() {
+        row.tag = id.code.clone()
+        row.room_tag = if id.rid == 0 {tr(l,"Room unavailable")} else {"R${id.rid}"}
+        row.server = id.server.clone()
+        row.name = id.room.clone()
+    } else if v.key.starts_with("direct/") {
+        if id.code.is_empty() {return ReviewAudience {tag:tr(l,"Direct unavailable")}}
+        let prefix = "${id.code} "
+        row.name = if v.audience.starts_with(prefix) {v.audience[prefix.len()..v.audience.len()].clone()} else {"Unavailable"}
+        let state = if !earlier {""} else if v.key.starts_with("direct/${h.session}/") {if h.partial_roster || h.follow.selected {tr(l,"Not visible")} else {tr(l,"Offline")}} else {phrase(l,"Earlier {origin}",["origin",number_text(l,origin)])}
+        row.tag = if state.is_empty() {"${tr(l,"Private")}  /  ${id.code}"} else {"$state  /  ${id.code}"}
+        if review_width(fonts,row.tag) > w {
+            row.context = state
+            row.tag = "DM ${id.code}"
+            if review_width(fonts,row.tag) > w {row.tag = id.code.clone()}
+        }
+    } else if v.key.starts_with("room/") {
+        let number = h.room_numbers.get(v.key) ?? id.number
+        if !earlier {
+            if id.rid == 0 {return ReviewAudience {tag:tr(l,"Room unavailable")}}
+            row.tag = phrase(l,"Channel #{id}",["id","${id.rid}"])
+            if review_width(fonts,row.tag) > w/2 {row.tag = "#${id.rid}"}
+        } else {row.tag = if number == 0 {phrase(l,"Earlier {origin} · Channel",["origin",number_text(l,origin)])} else {phrase(l,"Earlier {origin} #{number}",["origin",number_text(l,origin),"number","$number"])}}
+        if earlier && number != 0 && review_width(fonts,row.tag) > w {row.tag = "E$origin #$number"}
+    } else if v.key.starts_with("server/") {
+        row.tag = if earlier {phrase(l,"Earlier {origin} · Server",["origin",number_text(l,origin)])} else {"${tr(l,"Server chat")}  /"}
+    } else {
+        return ReviewAudience {tag:v.title.clone()}
+    }
+    let space = w-review_width(fonts,row.tag)-8
+    let needed = review_width(fonts,row.name)
+    if !row.server.is_empty() {
+        let server = review_width(fonts,row.server)
+        let room = review_width(fonts,row.room_tag)
+        if server+room+needed+16 > space {
+            row.rows = 2
+            row.server = review_direction(fonts,row.server,review_shorten(fonts,row.server,w-review_tag_width(fonts,row.tag,w)-8,true,false))
+            let available = w-review_tag_width(fonts,row.room_tag,w)-8
+            if needed > available && review_stops(row.name).len() > 9 {
+                row.name = review_direction(fonts,row.name,review_shorten(fonts,row.name,available,true,true))
+            }
+        }
+    } else if needed > space {
+        row.rows = 2
+        if needed > w {
+            let beginning = review_shorten(fonts,row.name,space,true,false)
+            if review_width(fonts,beginning) <= space {
+                // Put the first fragment beside the tag. Never repeat a
+                // grapheme when the entire remainder fits on the next row.
+                let cut = beginning.len()-"…".len()
+                let rest = row.name[cut..row.name.len()].clone()
+                let tail = review_suffix(fonts,review_direction(fonts,row.name,rest),w)
+                row.prefix = review_direction(fonts,row.name,if review_width(fonts,rest) <= w {row.name[0..cut].clone()} else {beginning})
+                row.name = tail
+            } else {
+                row.name = review_direction(fonts,row.name,review_shorten(fonts,row.name,w,true,true))
+            }
+        }
+    }
+    row
+}
+
+@derive(Copy) struct ReviewPage {
+    visible: u64 = 0, reason: ReasonPage = ReasonPage {},
+    valid: bool = false, byte: u64 = 0, top: u64 = 0, limit: u64 = 0
+}
+priv fn review_page(g: Guard,parts: [TextLine],visible: u64) -> ReviewPage {
+    let limit = if parts.len() > visible {parts.len()-visible} else {0u64}
+    let top = 0u64
+    for i in 0..parts.len() {
+        if parts[i].start > g.page.byte {break}
+        top = i
+    }
+    top = std.num.min(limit,top)
+    // Keep the original byte even when the last page has to move up.
+    // Replacing it by the new row start on every reflow would drift.
+    let anchor = g.page.byte
+    if g.offset != g.page.top {
+        if g.offset > g.page.top {top = std.num.min(limit,top+(g.offset-g.page.top))}
+        else {top -= std.num.min(top,g.page.top-g.offset)}
+        anchor = parts[top].start
+    }
+    ReviewPage {valid:true,byte:anchor,top,limit,visible}
+}
+
+@derive(Copy) struct ReviewLayout { audience: i32, body: i32, step: i32, visible: u64 }
+priv fn review_layout(a: App,rows: i32) -> ReviewLayout {
+    review_bands(a,rows,a.height-if unresolved(a.guard.item) {213i32} else {157})
+}
+priv fn review_bands(a: App,rows: i32,end: i32) -> ReviewLayout {
+    let step = most(20,a.metrics.line)
+    // Normally the two bands use the same measured line. A compositor
+    // may allocate less than the requested 400 px minimum (down to 360).
+    let audience = least(step,(end-54-step)/rows)
+    let body = 54+rows*audience
+    ReviewLayout {audience,body,step,visible:((end-body)/step).to_u64()}
+}
+
+// The unfitted labels use baseline coordinates. Reserve the highest
+// possible ink, even while the warning is hidden by a confirmation.
+priv fn warning_top(mut c: Canvas,text: str,bold: bool,baseline: i32) -> i32 needs { Native,std.Unsafe } {
+    let key = "$bold:$text"
+    cache_label(mut c,key,text,bold)
+    let .Some(run) = c.cache.get_view(key) else {return baseline}
+    baseline+ink_box(run).y
+}
+priv fn review_body_layout(mut c: Canvas,a: App,rows: i32) -> ReviewLayout needs { Native,std.Unsafe } {
+    let reason = plan_reason(mut c,a,a.width-sidebar(a)-50,rows)
+    review_reserved(mut c,a,rows,reason.reserve)
+}
+priv fn review_reserved(mut c: Canvas,a: App,rows: i32,reserve: i32) -> ReviewLayout needs { Native,std.Unsafe } {
+    let regular = review_layout(a,rows)
+    if !unresolved(a.guard.item) {return regular}
+    let end = a.height-213
+    if reserve > 0 {end = least(end,a.height-174-reserve)}
+    else if a.guard.item.kind == "Rejected" {
+        end = least(end,warning_top(mut c,review_reason(a,false),true,a.height-178)-4)
+        end = least(end,warning_top(mut c,review_reason(a,true),true,a.height-174)-4)
+    }
+    if a.guard.item.kind == "Rejected" || !retry_item(a) {
+        end = least(end,warning_top(mut c,review_disabled(a),false,a.height-151)-4)
+        end = least(end,warning_top(mut c,tr(c.lang,"Resend is off."),false,a.height-127)-4)
+    }
+    if end >= regular.body+regular.visible.to_i32()*regular.step {return regular}
+    // Exceptional ascenders may extend into the only remaining line.
+    // Keep at least 20 px per audience row and fit the warning below it.
+    review_bands(a,rows,most(end,54+rows*20+regular.step))
+}
+
+// Retain the original baseline whenever the whole run fits. Otherwise
+// integrate its full ink into the remaining band, never trim the string.
+priv fn review_warning(mut c: Canvas,b: Area,y: i32,text: str,color: u32,bold: bool) needs { Native,std.Unsafe } {
+    let key = "$bold:$text"
+    cache_label(mut c,key,text,bold)
+    let .Some(run) = c.cache.get_view(key) else {return}
+    let ink = ink_box(run)
+    let dx = if run.rtl && !c.lang.rtl {most(0,b.w-run.width)} else {0i32}
+    if dx+ink.x >= 0 && dx+ink.x+ink.w <= b.w && y+ink.y >= b.y && y+ink.y+ink.h <= b.y+b.h {
+        draw_run_in(mut c,b.x+dx,y,b,color,run)
+        return
+    }
+    review_label(mut c,b,text,color,bold,false)
+}
+
+// Give each run its own bidi paragraph and clipping box. Use a common
+// baseline where possible, accounting for negative bearings and tall marks.
+priv fn review_text(mut c: Canvas,b: Area,text: str,bold: bool,color: u32) needs { Native,std.Unsafe } {
+    if text.is_empty() || b.w <= 0 || b.h <= 0 {return}
+    let key = "$bold:$text"
+    cache_label(mut c,key,text,bold)
+    let .Some(run) = c.cache.get_view(key) else {return}
+    let ink = ink_box(run)
+    if ink.h > b.h || ink.w > b.w {
+        // Rare short surfaces or a single oversize cluster. Preserve
+        // visual glyph order and colour even in a mixed fallback run.
+        let scale = least(65536,least(b.w*65536/most(1,ink.w),b.h*65536/most(1,ink.h)))
+        let small = Run {rtl:run.rtl,glyphs:run.glyphs,missing:run.missing}
+        for d in run.dots {
+            small.dots.push(Dot {x:(d.x-ink.x)*scale/65536,y:(d.y-ink.y)*scale/65536,alpha:d.alpha,rgb:d.rgb})
+        }
+        small.width = ink_box(small).w
+        let x = if run.rtl && !c.lang.rtl {b.x+b.w-ink_box(small).w} else {b.x}
+        draw_run_in(mut c,x,b.y+(b.h-ink_box(small).h)/2,b,color,small)
+        return
+    }
+    let x = if run.rtl && !c.lang.rtl {b.w-run.width} else {0i32}
+    let y = b.h/2+effective_type(c).body*5/14
+    draw_run_in(mut c,b.x+std.num.clamp(x,0-ink.x,b.w-ink.w-ink.x),
+        b.y+std.num.clamp(y,0-ink.y,b.h-ink.h-ink.y),b,color,run)
+}
+
+priv fn review_content(mut c: Canvas,a: App,x: i32,w: i32,heading: str) -> i32 needs { Native,std.Unsafe } {
+    let v: view Item = a.guard.item
+    let row = audience_rows(c.lang,c.fonts,a.chat,v,w)
+    let plan = plan_reason(mut c,a,w,row.rows)
+    review_body(mut c,a,x,w,heading,row,plan.reserve)
+}
+priv fn review_body(mut c: Canvas,a: App,x: i32,w: i32,heading: str,row: ReviewAudience,reserve: i32) -> i32 needs { Native,std.Unsafe } {
+    let v: view Item = a.guard.item
+    let layout = review_reserved(mut c,a,row.rows,reserve)
+    if v.kind == "Unassigned input" {
+        let n = 0u64
+        for i in 0..a.input.held.len() {
+            if a.input.held[i].id == v.id {n = i+1; break}
+        }
+        let count = phrase(c.lang,"{done} of {total}",["done",number_text(c.lang,n),"total",number_text(c.lang,a.input.held.len())])
+        let header = if a.guard.armed {tr(c.lang,"Discard held text?")} else if !v.audience.is_empty() {"${tr(c.lang,"Draft")} · ${private_label(Kept {place:v.audience.clone()})} · $count"} else {phrase(c.lang,"Held text {count}",["count","$count"])}
+        let band = Area {x,y:9,w,h:25}
+        fitted_label(mut c,band,9,34,header,header,c.theme.accent)
+        let instruction = if a.guard.armed {tr(c.lang,"This text will be deleted.")} else {tr(c.lang,"Not sent. Copy to use this text.")}
+        let short = if a.guard.armed {tr(c.lang,"This text will be deleted.")} else {tr(c.lang,"Not sent. Copy to use.")}
+        fitted_label(mut c,Area {x,y:36,w,h:22},36,58,instruction,short,c.theme.ink)
+    } else {
+        let title = if row.context.is_empty() {heading.clone()} else {"$heading  ·  ${row.context}"}
+        ui_text(mut c,area(x,14,w,32),title,sizes(a).sub,true,c.theme.ink,false)
+        let y = if a.guard.cancelled {190i32} else {50}
+        let h = layout.audience
+        let tag = if row.server.is_empty() {least(w,review_width(c.fonts,row.tag))} else {review_tag_width(c.fonts,row.tag,w)}
+        review_text(mut c,Area {x,y,w:tag,h},row.tag,true,c.theme.accent)
+        let inset = tag+8
+        if !row.server.is_empty() {
+            let width = least(w-inset,review_width(c.fonts,row.server))
+            review_text(mut c,Area {x:x+inset,y,w:width,h},row.server,true,c.theme.ink)
+            inset += width+8
+        }
+        if !row.prefix.is_empty() {review_text(mut c,Area {x:x+inset,y,w:w-inset,h},row.prefix,true,c.theme.ink)}
+        if row.rows == 2 {inset = 0; y += h}
+        if !row.room_tag.is_empty() {
+            let width = review_tag_width(c.fonts,row.room_tag,w)
+            review_text(mut c,Area {x:x+inset,y,w:width,h},row.room_tag,true,c.theme.accent)
+            inset += width+8
+        }
+        review_text(mut c,Area {x:x+inset,y,w:w-inset,h},row.name,true,c.theme.ink)
+    }
+    if a.guard.cancelled {return 0}
+    let parts = lines(c.fonts,v.body,w)
+    let page = review_page(a.guard,parts,layout.visible)
+    scrollbar(mut c,a,"review",x+w+bar_width(a),layout.body,layout.visible.to_i32()*layout.step,layout.visible.to_i32(),page.limit.to_i32(),page.top.to_i32())
+    c.review_page = page
+    c.review_page.reason.byte = a.guard.reason_byte
+    let end = std.num.min(parts.len(),page.top+layout.visible)
+    for i in page.top..end {
+        let part: view TextLine = parts[i]
+        let box = Area {x,y:layout.body+(i-page.top).to_i32()*layout.step,w,h:layout.step}
+        review_text(mut c,box,v.body[part.start..part.end].clone(),false,c.theme.ink)
+    }
+    if page.limit > 0 {
+        let keys = if Native.glyph_id(c.fonts[0].face,0x2191) != 0 && Native.glyph_id(c.fonts[0].face,0x2193) != 0 {"↑ ↓"} else {tr(c.lang,"Up Down")}
+        let range = "${page.top+1}–$end / ${parts.len()}   $keys"
+        let counter = if shape_text(c.fonts,phrase(c.lang,"Lines {range}",["range","$range"]),false,true).width <= w {phrase(c.lang,"Lines {range}",["range","$range"])} else {range}
+        review_label(mut c,Area {x,y:a.height-28,w,h:24},counter,c.theme.dim,false,false)
+    }
+    layout.body+layout.step*layout.visible.to_i32()+4
+}

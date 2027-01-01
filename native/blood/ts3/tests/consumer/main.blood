@@ -1,0 +1,46 @@
+namespace checkdriver
+
+// External app-style consumer. Always cancel before dialing a valid
+// endpoint. This check neither reads stdin nor opens a socket.
+priv layer Check: ts3.Helper {
+    fn cancelled() -> bool { true }
+    fn request() -> Option<std.bytes.Bytes> { .None }
+    fn event(json: str) -> bool {
+        let c = std.json.Cursor.new(json)
+        (c.str_or("event","") ?? "") == "disconnected" && (c.u64_or("session",0) ?? 0) != 0
+    }
+}
+
+// The driver normally supplies these fields only after verified wire proof.
+// Synthetic public values exercise the *local* login build without I/O: the
+// public path emits a clientinit carrying the published version signature.
+priv fn signed_login(frame: str) -> bool {
+    let s = ts3session.new()
+    if !ts3session.helper(mut s,frame) || ts3session.generation(s) != 7 { return false }
+    let identity = ts3session.Identity {pin:"0".repeat(64),uid:"AAAAAAAAAAAAAAAAAAAAAAAAAAA=",key_offset:1}
+    if ts3session.awaiting_clientinit(mut s,6,identity) != .Stale { return false }
+    if ts3session.awaiting_clientinit(mut s,7,identity) != .Queued { return false }
+    let .Some(bytes) = ts3session.take_clientinit(mut s,7) else { return false }
+    let init = std.bytes.to_str(bytes) ?? { return false }
+    init.contains("client_version=3.?.?\\s[Build:\\s5680278000] client_platform=Linux") &&
+    init.contains("client_version_sign=Hjd+N58Gv3ENhoKmGYy2bNRBsNNgm5kpiaQWxOj5HN2DXttG6REjymSwJtpJ8muC2gSwRuZi0R+8Laan5ts5CQ==") &&
+    ts3session.generation(s) == 7 && !ts3session.ready(s) && ts3session.client_id(s) is .None &&
+    ts3session.take_command(mut s) is .None && ts3session.take_event(mut s) is .None
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host, wire.Native, voice.Audio, voice.Opus, std.Unsafe, Check } {
+        provide {std.sys.Threads.Live,std.os.Libc } {
+            let frame = r#"{"op":"connect","session":7,"name":"Local","address":"127.0.0.1:9987"}"#
+            let missing = ts3.run(frame,"")
+            if !missing.terminal_delivered || !missing.error.contains("pin") { return 1 }
+            let cancelled = ts3.run(frame.replace("\"session\":7","\"session\":8"),"0".repeat(64))
+            if cancelled.session != 8 || !cancelled.terminal_delivered || !cancelled.error.is_empty() { return 2 }
+            let other = frame.replace("\"session\":7","\"session\":9")
+            let invalid = ts3.run(other.replace("127.0.0.1","localhost"),"0".repeat(64))
+            if !invalid.error.contains("numeric") || !invalid.terminal_delivered { return 3 }
+            if !signed_login(frame) { return 4 }
+            0
+        }
+    }
+}

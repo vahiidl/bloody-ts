@@ -1,0 +1,199 @@
+namespace ts3session
+
+priv fn admin_peer(mut s: Session,kind: str) -> Request {
+    online(mut s,1)
+    receive(mut s,1,"notifyclientupdated clid=9 client_database_id=37 client_servergroups=8 client_channel_group_id=9",100)
+    let _ = next_event(mut s)
+    Request {op:"admin",session:1,id:18,kind:kind.clone(),ticket:1,room:4,target:"$PIN:$THEM"}
+}
+test "ban removal requires a confirmed list and consumes its exact row once" {
+    let s = new()
+    online(mut s,1)
+    assert helper(mut s,r#"{"op":"admin","session":1,"id":18,"kind":"bans","target":"","ticket":0,"room":0,"body":"","snapshot":0,"item":0}"#)
+    assert transmit(mut s,1) == "banlist return_code=18"
+    receive(mut s,1,"notifybanlist banid=4 lastnickname=Robin created=10 duration=600 invokername=Alex reason=Noise",100)
+    assert take_event(mut s) is .None
+    receive(mut s,1,OK,100)
+    let e = std.json.decode<AdminReply>(next_event(mut s))?
+    assert e.records.len() == 1 && e.records[0].title == "Robin" && e.records[0].note == "Noise"
+    let q = Request {op:"admin",session:1,id:19,kind:"unban",snapshot:17,item:1}
+    dispatch(mut s,q)
+    assert next_event(mut s).contains("changed") && take_command(mut s) is .None
+    q.snapshot = 18
+    q.id = 20
+    dispatch(mut s,q)
+    assert transmit(mut s,1) == "bandel banid=4 return_code=20"
+    receive(mut s,1,"error id=0 return_code=20",100)
+    let result = std.json.decode<AdminReply>(next_event(mut s))?
+    assert result.error.is_empty() && result.kind == "unban"
+    q.id = 21
+    dispatch(mut s,q)
+    assert next_event(mut s).contains("changed") && take_command(mut s) is .None
+}
+test "complaints use both account IDs and accept a list arriving after its receipt" {
+    let s = new()
+    online(mut s,1)
+    dispatch(mut s,Request {op:"admin",session:1,id:18,kind:"complaints"})
+    assert transmit(mut s,1) == "complainlist return_code=18"
+    receive(mut s,1,OK,100)
+    assert take_event(mut s) is .None
+    receive(mut s,1,"notifycomplainlist tcldbid=34 tname=Robin fcldbid=6 fname=Alex message=Noise timestamp=123",100)
+    let e = std.json.decode<AdminReply>(next_event(mut s))?
+    assert e.records[0].actor == "Alex" && e.records[0].title == "Robin"
+    dispatch(mut s,Request {op:"admin",session:1,id:19,kind:"dismiss",snapshot:18,item:1})
+    assert transmit(mut s,1) == "complaindel tcldbid=34 fcldbid=6 return_code=19"
+    receive(mut s,1,"error id=0 return_code=19",100)
+    assert next_event(mut s).contains("dismiss")
+}
+test "complaint text is escaped and only addressed to the live account" {
+    let s = new()
+    let q = admin_peer(mut s,"complain")
+    q.body = "Noise | here"
+    dispatch(mut s,q)
+    assert transmit(mut s,1) == "complainadd tcldbid=37 message=Noise\\s\\p\\shere return_code=18"
+    receive(mut s,1,OK,100)
+    assert next_event(mut s).contains("complain")
+    q.id = 19
+    q.ticket = 2
+    dispatch(mut s,q)
+    assert next_event(mut s).contains("available") && take_command(mut s) is .None
+}
+test "server groups add and remove confirmed members while channel groups change only in the captured room" {
+    for edit in ["add_group","remove_group","set_group"] {
+        let s = new()
+        let server = edit != "set_group"
+        let q = admin_peer(mut s,if server {"server_groups"} else {"channel_groups"})
+        dispatch(mut s,q)
+        let verb = if server {"servergrouplist"} else {"channelgrouplist"}
+        let key = if server {"sgid"} else {"cgid"}
+        assert transmit(mut s,1) == "$verb return_code=18"
+        receive(mut s,1,"notify$verb $key=5 name=Friends type=1|$key=8 name=Guests type=1|$key=9 name=Default type=1",100)
+        let _ = next_event(mut s)
+        receive(mut s,1,OK,100)
+        let info = std.json.decode<AdminReply>(next_event(mut s))?
+        assert info.records.len() == 3 && !info.records[0].selected && info.records[1].selected == server
+        assert info.records[2].disabled != server
+        q.id = 19
+        q.snapshot = 18
+        q.kind = edit.clone()
+        q.item = if edit == "remove_group" {2} else {1}
+        dispatch(mut s,q)
+        let cmd = match edit {
+            "add_group" => "servergroupaddclient sgid=5 cldbid=37",
+            "remove_group" => "servergroupdelclient sgid=8 cldbid=37",
+            _ => "setclientchannelgroup cgid=5 cid=4 cldbid=37"
+        }
+        assert transmit(mut s,1) == "$cmd return_code=19"
+        receive(mut s,1,"error id=0 return_code=19",100)
+        let result = std.json.decode<AdminReply>(next_event(mut s))?
+        assert result.error.is_empty() && result.kind == edit
+    }
+}
+test "missing list data and refusals do not create an editable snapshot" {
+    let s = new()
+    online(mut s,1)
+    dispatch(mut s,Request {op:"admin",session:1,id:18,kind:"bans"})
+    let _ = transmit(mut s,1)
+    receive(mut s,1,OK,100)
+    tick(mut s,1,100)
+    tick(mut s,1,1000000100)
+    assert next_event(mut s).contains("did not return") && ready(s)
+    dispatch(mut s,Request {op:"admin",session:1,id:19,kind:"complaints"})
+    let _ = transmit(mut s,1)
+    receive(mut s,1,"error id=2568 return_code=19",100)
+    assert next_event(mut s).contains("permission") && s.active.admin.snapshot == 0
+    dispatch(mut s,Request {op:"admin",session:1,id:20,kind:"bans"})
+    assert next_event(mut s).contains("Reconnect") && take_command(mut s) is .None
+    receive(mut s,1,"notifybanlist banid=2",100)
+    assert s.active.admin.snapshot == 0
+}
+test "duplicate list entries are never editable" {
+    let s = new()
+    online(mut s,1)
+    dispatch(mut s,Request {op:"admin",session:1,id:20,kind:"bans"})
+    let _ = transmit(mut s,1)
+    receive(mut s,1,"notifybanlist banid=2|banid=2",100)
+    receive(mut s,1,"error id=0 return_code=20",100)
+    assert next_event(mut s).contains("duplicate") && s.active.admin.snapshot == 0
+}
+test "privilege key acceptance never returns the submitted text" {
+    let s = new()
+    online(mut s,1)
+    run_action(mut s,"key","fixture",0)
+    assert transmit(mut s,1) == "privilegekeyuse token=fixture return_code=18"
+    receive(mut s,1,OK,100)
+    let e = next_event(mut s)
+    assert e.contains("action") && !e.contains("fixture")
+}
+test "channel group assignment refuses to replace a newly changed role" {
+    let s = new()
+    let q = admin_peer(mut s,"channel_groups")
+    dispatch(mut s,q)
+    let _ = transmit(mut s,1)
+    receive(mut s,1,"notifychannelgrouplist cgid=11 name=Guest type=1",100)
+    let _ = next_event(mut s)
+    receive(mut s,1,OK,100)
+    let _ = next_event(mut s)
+    receive(mut s,1,"notifyclientchannelgroupchanged clid=9 cgid=17",100)
+    let _ = next_event(mut s)
+    q.id = 19
+    q.snapshot = 18
+    q.kind = "set_group"
+    q.item = 1
+    dispatch(mut s,q)
+    assert next_event(mut s).contains("changed") && take_command(mut s) is .None
+}
+
+test "own groups require the current ticket and hide templates without enabling a self complaint" {
+    let s = new()
+    online(mut s,1)
+    receive(mut s,1,"notifyclientupdated clid=42 client_database_id=35 client_servergroups=6",100)
+    let _ = next_event(mut s)
+    let q = Request {op:"admin",session:1,id:18,kind:"server_groups",ticket:1,room:4,target:"$PIN:$ME"}
+    dispatch(mut s,q)
+    assert next_event(mut s).contains("changed") && take_command(mut s) is .None
+    q.id = 19
+    q.ticket = 2
+    q.kind = "complain"
+    q.body = "Text"
+    dispatch(mut s,q)
+    assert next_event(mut s).contains("available") && take_command(mut s) is .None
+    q.id = 20
+    q.kind = "server_groups"
+    q.body = ""
+    s.active.default_server_group = 8
+    dispatch(mut s,q)
+    assert transmit(mut s,1) == "servergrouplist return_code=20"
+    receive(mut s,1,"notifyservergrouplist sgid=5 name=Template type=0|sgid=6 name=Admin type=1|sgid=8 name=Guest type=1",100)
+    let _ = next_event(mut s)
+    receive(mut s,1,"error id=0 return_code=20",100)
+    let result = std.json.decode<AdminReply>(next_event(mut s))?
+    assert result.records.len() == 2 && result.records[0].selected && result.records[1].disabled
+    q.kind = "remove_group"
+    q.snapshot = 20
+    q.item = 1
+    q.id = 21
+    dispatch(mut s,q)
+    assert transmit(mut s,1) == "servergroupdelclient sgid=6 cldbid=35 return_code=21"
+}
+
+test "a held group change cannot overwrite a new role" {
+    let s = new()
+    let q = admin_peer(mut s,"channel_groups")
+    dispatch(mut s,q)
+    let _ = transmit(mut s,1)
+    receive(mut s,1,"notifychannelgrouplist cgid=11 name=Guest type=1",100)
+    let _ = next_event(mut s)
+    receive(mut s,1,OK,100)
+    let _ = next_event(mut s)
+    q.id = 19
+    q.snapshot = 18
+    q.kind = "set_group"
+    q.item = 1
+    dispatch(mut s,q)
+    assert take_command(mut s) is .Some(_) && channel_current(mut s,1)
+    receive(mut s,1,"notifyclientchannelgroupchanged clid=9 cgid=17",100)
+    let _ = next_event(mut s)
+    assert !channel_current(mut s,1) && !submitted(mut s,1)
+    assert next_event(mut s).contains("membership changed")
+}

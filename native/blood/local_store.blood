@@ -1,0 +1,116 @@
+namespace sonora
+// All SQL is fixed. SQLite takes a private copy of each bound UTF-8
+// parameter. File creation and permissions do not depend on the umask.
+extern service LocalDB {
+    @indirect fn open(fp: u64,file: std.ffi.CStr,mut db: u64,flags: i32,vfs: u64) -> i32;
+    @indirect fn close(fp: u64,db: u64) -> i32;
+    @indirect fn prepare(fp: u64,db: u64,sql: std.ffi.CStr,len: i32,mut stmt: u64,tail: u64) -> i32;
+    @indirect fn bind(fp: u64,stmt: u64,n: i32,value: std.ffi.CStr,size: i32,lifetime: u64) -> i32;
+    @indirect fn step(fp: u64,stmt: u64) -> i32;
+    @indirect fn done(fp: u64,stmt: u64) -> i32;
+    @indirect fn text(fp: u64,stmt: u64,n: i32) -> u64;
+    @indirect fn bytes(fp: u64,stmt: u64,n: i32) -> i32;
+    @indirect fn number(fp: u64,stmt: u64,n: i32) -> i64;
+    @indirect fn run(fp: u64,db: u64,sql: std.ffi.CStr,cb: u64,arg: u64,msg: u64) -> i32;
+}
+struct SQL {
+    handle: u64 = 0,
+    open: u64 = 0,
+    close: u64 = 0,
+    prepare: u64 = 0,
+    bind: u64 = 0,
+    step: u64 = 0,
+    done: u64 = 0,
+    text: u64 = 0,
+    bytes: u64 = 0,
+    number: u64 = 0,
+    run: u64 = 0,
+}
+struct SqlHandle {api: SQL = SQL {}, raw: u64 = 0}
+// One shared-object reference for the lifetime of the app. No database or
+// statement remains open between event-loop turns.
+priv fn load_sql() -> SQL needs {Native} {
+    let h = sql_library()
+    if h == 0 {return SQL {}}
+    let api = SQL {handle:h,
+        open:Native.symbol(h,c"sqlite3_open_v2"),
+        close:Native.symbol(h,c"sqlite3_close"),
+        prepare:Native.symbol(h,c"sqlite3_prepare_v2"),
+        bind:Native.symbol(h,c"sqlite3_bind_text"),
+        step:Native.symbol(h,c"sqlite3_step"),
+        done:Native.symbol(h,c"sqlite3_finalize"),
+        text:Native.symbol(h,c"sqlite3_column_text"),
+        bytes:Native.symbol(h,c"sqlite3_column_bytes"),
+        number:Native.symbol(h,c"sqlite3_column_int64"),
+        run:Native.symbol(h,c"sqlite3_exec")}
+    if api.open == 0 ||
+       api.close == 0 ||
+       api.prepare == 0 ||
+       api.bind == 0 ||
+       api.step == 0 ||
+       api.done == 0 ||
+       api.text == 0 ||
+       api.bytes == 0 ||
+       api.number == 0 ||
+       api.run == 0 {return SQL {}}
+    api
+}
+@derive(Copy) struct LocalError {}
+priv fn local_sql(db: SqlHandle,sql: std.ffi.CStr) needs {LocalDB} fails {LocalError} {
+    if LocalDB.run(db.api.run,db.raw,sql,0,0,0) != 0 {fail LocalError {}}
+}
+priv fn local_open(api: SQL,path: str) -> SqlHandle needs {LocalDB,std.os.Libc,std.sys.Fs} fails {LocalError} {
+    if !private_store(path) {fail LocalError {}}
+    let db = 0u64
+    provide {std.mem.Arena} {
+        let file = std.ffi.CStr.from_str(path) ?? {fail LocalError {}}
+        // SQLITE_OPEN_READWRITE | SQLITE_OPEN_NOFOLLOW
+        if LocalDB.open(api.open,file,mut db,0x01000002,0) != 0 {
+            if db != 0 {let _ = LocalDB.close(api.close,db)}
+            fail LocalError {}
+        }
+    }
+    SqlHandle {api:api.clone(),raw:db}
+}
+priv fn local_setup(db: SqlHandle,update: bool) needs {LocalDB} fails {LocalError} {
+    local_sql(db,c"PRAGMA foreign_keys=ON; PRAGMA trusted_schema=OFF; PRAGMA secure_delete=ON; PRAGMA temp_store=MEMORY; PRAGMA cache_size=-512;")?
+    // Schema creation, initial preferences and the first write belong to
+    // one transaction. Otherwise every table and index forces a disk sync.
+    if update {local_sql(db,c"BEGIN IMMEDIATE")?} else {local_sql(db,c"BEGIN")?}
+    local_sql(db,c"CREATE TABLE IF NOT EXISTS prefs(id INTEGER PRIMARY KEY, days INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY, owner TEXT NOT NULL, chat TEXT NOT NULL, seen INTEGER NOT NULL, saved INTEGER NOT NULL, words TEXT NOT NULL, record TEXT NOT NULL); CREATE INDEX IF NOT EXISTS recent ON messages(saved,id DESC); CREATE INDEX IF NOT EXISTS account ON messages(saved,owner,id DESC); CREATE INDEX IF NOT EXISTS conversation ON messages(saved,owner,chat,id DESC); CREATE INDEX IF NOT EXISTS expiry ON messages(saved,seen); CREATE INDEX IF NOT EXISTS marked ON messages(record) WHERE saved=1;")?
+    local_sql(db,c"CREATE TABLE IF NOT EXISTS recovery(id INTEGER PRIMARY KEY, owner TEXT NOT NULL, seen INTEGER NOT NULL, record TEXT NOT NULL)")?
+    local_sql(db,c"CREATE TABLE IF NOT EXISTS reactions(message INTEGER PRIMARY KEY REFERENCES messages(id) ON DELETE CASCADE, data TEXT NOT NULL)")?
+    if local_value(db,c"SELECT count(*) FROM prefs")? == 0 {local_sql(db,c"INSERT OR IGNORE INTO prefs VALUES(1,0)")?}
+}
+priv fn query_local(db: SqlHandle,sql: std.ffi.CStr,values: Vec<str>) -> SqlHandle needs {LocalDB} fails {LocalError} {
+    let st = SqlHandle {api:db.api.clone()}
+    if LocalDB.prepare(db.api.prepare,db.raw,sql,-1,mut st.raw,0) != 0 {fail LocalError {}}
+    for i in 0..values.len() {
+        provide {std.mem.Arena} {
+            let value = std.ffi.CStr.from_str(values[i]) ?? {let _ = LocalDB.done(st.api.done,st.raw);fail LocalError {}}
+            if LocalDB.bind(st.api.bind,st.raw,i.to_i32()+1,value,-1,std.u64.MAX) != 0 {let _ = LocalDB.done(st.api.done,st.raw);fail LocalError {}}
+        }
+    }
+    st
+}
+priv fn change_local(db: SqlHandle,sql: std.ffi.CStr,values: Vec<str>) needs {LocalDB} fails {LocalError} {
+    let st = query_local(db,sql,values)?
+    defer {let _ = LocalDB.done(st.api.done,st.raw)}
+    if LocalDB.step(st.api.step,st.raw) != 101 {fail LocalError {}}
+}
+priv fn local_value(db: SqlHandle,sql: std.ffi.CStr) -> u64 needs {LocalDB} fails {LocalError} {
+    let st = query_local(db,sql,[])?
+    defer {let _ = LocalDB.done(st.api.done,st.raw)}
+    if LocalDB.step(st.api.step,st.raw) != 100 {fail LocalError {}}
+    let n = LocalDB.number(st.api.number,st.raw,0)
+    if n < 0 {fail LocalError {}}
+    n.to_u64()
+}
+priv fn local_text(st: SqlHandle,index: i32) -> str needs {LocalDB,std.Unsafe} fails {LocalError} {
+    let p = LocalDB.text(st.api.text,st.raw,index)
+    let n = LocalDB.bytes(st.api.bytes,st.raw,index)
+    if p == 0 || n <= 0 || n > 131072 {fail LocalError {}}
+    let bytes = std.bytes.Bytes.new()
+    for i in 0..n.to_u64() {bytes.push_byte(byte_at(p+i))}
+    bytes.to_str() ?? {fail LocalError {}}
+}

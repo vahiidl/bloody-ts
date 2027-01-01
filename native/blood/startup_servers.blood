@@ -1,0 +1,40 @@
+namespace sonora
+
+priv const LOGIN_BATCH: i32 = 3
+priv fn toggle_startup(mut a: App,i: u64) {
+    if i >= a.chat.saved.len() {return}
+    a.chat.saved[i].startup = !a.chat.saved[i].startup
+    a.chat.save_due = true
+    a.home.revision += 1
+}
+
+// Run once before input starts. An explicit invitation takes priority.
+// Open in reverse order so the most recent server stays in front. Reuse
+// normal connection switching, pin checks and parked helper handling.
+priv fn connect_at_launch(mut a: App,mut helper: Helper,mut ready: SendReadiness,mut others: Vec<Background>,time: u64) {
+    if !a.chat.teamspeak || !a.home.page.is_empty() || a.chat.connecting || a.chat.connected {return}
+    let visited:Vec<str> = []
+    let i = a.chat.saved.len()
+    while i > 0 {
+        i -= 1
+        if !a.chat.saved[i].startup {continue}
+        let row = a.chat.saved[i].clone()
+        if !valid_server(row.address) || visited.contains(row.address) {continue}
+        visited.push(row.address.clone())
+        // Multiple saved addresses may be aliases of the same server.
+        // Prefer the most recent opted-in address with this verified pin.
+        if !row.pin.is_empty() && (for j in 0..i {
+            if a.chat.saved[j].profile == row.profile && a.chat.saved[j].startup && a.chat.saved[j].pin == row.pin && valid_server(a.chat.saved[j].address) {break true}
+        } else {false}) {continue}
+        // No remembered transmit choice can arm an automatic connection.
+        let j = a.deck.mics.len()
+        while j > 0 {
+            j -= 1
+            if a.deck.mics[j].address == row.address {let _ = a.deck.mics.try_remove(j)}
+        }
+        if !a.chat.connecting {choose_server(mut a,i,time);continue}
+        if !select_bookmark(mut a,i) {continue}
+        open_connection(mut a,row.address,if valid_nickname(row.name) {row.name} else {a.home.nickname})
+        let _ = connection_switch(mut a,mut helper,mut ready,mut others,time)
+    }
+}

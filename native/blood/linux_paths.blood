@@ -1,0 +1,16 @@
+namespace sonora
+
+priv fn absent(path: str) -> bool needs { Native,std.Unsafe } {
+    if path.is_empty() {return true}
+    provide { std.mem.Arena } {
+        let c = std.ffi.CStr.from_str(path) ?? {return false}
+        if Native.exists(c,0) == 0 {return false}
+        int_at(Native.error_ptr()) == 2
+    }
+}
+priv fn rename_unique(src: std.ffi.CStr,dst: std.ffi.CStr) -> bool needs {Native} {
+    Native.rename_new(-100,src,-100,dst,1) == 0
+}
+priv fn executable_path() -> Option<str> needs {std.sys.Fs} {
+    .Some(std.sys.Fs.read_link("/proc/self/exe") ?? {return .None})
+}

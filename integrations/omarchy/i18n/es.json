@@ -1,0 +1,25 @@
+{
+  "start": "Iniciar Bloody TS",
+  "offline": "Sin conexión",
+  "online": "Conectado",
+  "desktopMic": "Micro abierto desde el escritorio",
+  "micWarning": "El micro se cierra en menos de 10 segundos. Suelta y pulsa otra vez.",
+  "micClosed": "Micro cerrado. Pulsa otra vez para hablar.",
+  "micOff": "Micro apagado",
+  "soundOff": "Sonido silenciado",
+  "mic": "Micro",
+  "sound": "Sonido",
+  "talking": "Hablando",
+  "away": "Ausente",
+  "back": "Atrás",
+  "volume": "Volumen",
+  "open": "Abrir",
+  "leave": "Desconectar",
+  "recent": "Marcadores",
+  "empty": "Guarda un marcador en Bloody TS para conectarte aquí.",
+  "unread": {
+    "one": "%1 mensaje sin leer",
+    "many": "%1 de mensajes sin leer",
+    "other": "%1 mensajes sin leer"
+  }
+}

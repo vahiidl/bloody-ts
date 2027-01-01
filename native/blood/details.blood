@@ -1,0 +1,15 @@
+namespace sonora
+
+priv const DETAILS: u64 = 27
+
+priv fn duration_label(milliseconds: str) -> str {
+    let ms = std.num.parse_u64(milliseconds) ?? {return "Unknown"}
+    let seconds = ms/1000
+    "${seconds/3600}h ${seconds/60%60}m ${seconds%60}s"
+}
+
+priv fn profile_time(l:Language,milliseconds: str) -> str {
+    let ms = std.num.parse_u64(milliseconds) ?? {return "Unknown"}
+    let n = ms/60000
+    if n == 0 {tr(l,"<1 min")} else if n < 60 {unit_value(l,"{n} min","$n")} else {phrase(l,"{hours} h {minutes} min",["hours",number_text(l,n/60),"minutes",number_text(l,n%60)])}
+}

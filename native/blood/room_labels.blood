@@ -1,0 +1,72 @@
+namespace sonora
+
+// Keep both ends on grapheme boundaries. Width work is bounded by the
+// visible label (256 bytes for a directory name), independent of page count.
+priv fn middle_cut(name: str,stops: [u64],keep: u64) -> str {
+    let head = stops[keep/2]
+    let tail = stops[stops.len()-1-(keep+1)/2]
+    let text = name[0..head].clone()
+    text.push("…")
+    text.push(name[tail..name.len()])
+    text
+}
+priv fn room_label(fonts: [Font],name: str,bold: bool,width: i32) -> str needs { Native,std.Unsafe } {
+    if name.is_empty() || width <= 0 {return ""}
+    if shape_text(fonts,name,bold,true).width <= width {return name.clone()}
+    let stops = review_stops(name)
+    if stops.len() <= 3 {return name.clone()}
+    let low = 2u64
+    let high = stops.len()-2
+    while low < high {
+        let mid = (low+high+1)/2
+        if shape_text(fonts,middle_cut(name,stops,mid),bold,true).width <= width {low = mid}
+        else {high = mid-1}
+    }
+    middle_cut(name,stops,low)
+}
+priv fn path_component(name: str) -> str {
+    if !name.contains("/") && !name.contains("\"") {return name.clone()}
+    let out = "\""
+    for c in name.chars() {
+        if c == 34 {out.push("\"")}
+        out.push(std.text.from_scalar(c))
+    }
+    out.push("\"")
+    out
+}
+// Parent links are already validated and bounded at load. Only walk the
+// path of the visible hit. Room numbers stay separate even for identical
+// names, emoji variants, or siblings on another page.
+priv fn result_path(d: Directory,i: u64) -> str {
+    let parts: Vec<str> = []
+    let e: view Entry = d.entries[i]
+    let up = if e.room == i {e.ancestor} else {e.room}
+    while up != 50000 {
+        parts.push(path_component(d.entries[up].row.name))
+        up = d.entries[up].ancestor
+    }
+    parts.push(path_component(e.row.server))
+    parts.reverse()
+    std.text.join(parts," / ")
+}
+priv fn result_label(mut c: Canvas,d: Directory,i: u64,b: Area) needs {Native,std.Unsafe} {
+    let e: view Entry = d.entries[i]
+    let r: view Row = e.row
+    let person = !r.uid.is_empty()
+    let title = if r.alias.is_empty() {r.name.clone()} else {"${r.alias}  ·  ${r.name}"}
+    let s = density(c.ui.compact)
+    let y = b.y+(b.h-s.line-s.caption)/2
+    let name = room_label(c.fonts,title,true,b.w)
+    ui_text(mut c,area(b.x,y,b.w,s.line),name,s.body,true,c.theme.ink,false)
+    if name == title && !needs_code(d.known_names,r.name) {
+        let path = room_label(c.fonts,result_path(d,i),false,b.w)
+        ui_text(mut c,area(b.x,y+s.line,b.w,s.caption),path,s.small,false,c.theme.dim,false)
+        return
+    }
+    let tag = if person {badge(e.sid,r.uid)} else if d.servers.len() > 1 {"${e.sid}#${e.rid}"} else {"#${e.rid}"}
+    let width = least(b.w-s.indent,shape_text(c.fonts,tag,true,true).width+s.dot)
+    review_label(mut c,area(b.x,y+s.line,width,s.caption),tag,c.theme.ink,true,false)
+    let available = b.w-width-s.gap
+    let context = room_label(c.fonts,result_path(d,i),false,available)
+    ui_text(mut c,area(b.x+width+s.gap,y+s.line,available,s.caption),context,s.small,false,c.theme.dim,false)
+}

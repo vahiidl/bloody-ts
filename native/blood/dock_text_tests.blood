@@ -1,0 +1,88 @@
+namespace sonora
+test "dock status widths across catalogues and densities" {
+    provide { Native,std.Unsafe,std.sys.Host } {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let log = (std.os.env("BLOODY_TS_DOCK_WIDTHS") ?? "") == "1"
+        for family in ["Liberation Sans","JetBrainsMono Nerd Font"] {
+            for code in LOCALE_IDS {
+                let c = Canvas {library:lib,lang:language(code,0)}
+                defer close_fonts(c)
+                assert acquire_type(mut c,family,"",Type {body:14,title:26,line:20},800,760)
+                if missing_script(c) {continue}
+                let a = App {manager:true,d:Directory {},width:800,height:760,lang:c.lang.clone(),
+                    chat:Chat {teamspeak:true,session:11,joined:2,uid:"me"}}
+                for compact in [false,true] {
+                    a.compact = compact
+                    c.ui.compact = compact
+                    for side in [0i32,if compact {200} else {216}] {
+                        a.extra.side = side
+                        for state in ["offline","mic","sound","listening","talk","hold","held","whisper","pause","release","warning"] {
+                            a.chat.connected = state != "offline"
+                            a.audio = VoicePanel {room:2,session:11,sound:state != "sound"}
+                            if state == "listening" {a.audio.prefs.activation = true}
+                            if state == "talk" {a.audio.talking.push("me")}
+                            a.audio.mic = state == "hold" || state == "listening" || state == "talk"
+                            if state == "held" {a.audio.mute_hold = MuteHold {room:2,session:11,key:Chord {code:0x40000041,mods:0}}}
+                            if state == "whisper" || state == "pause" {
+                                a.audio.whisper.sending = "Friends"
+                                a.audio.whisper.key = Chord {code:0x40000040,mods:0}
+                                a.audio.whisper.empty = state == "pause"
+                            }
+                            a.audio.background = state == "release" || state == "warning"
+                            a.audio.warning = state == "warning"
+                            let text = dock_status(a)
+                            let width = column_width(mut c,text,sizes(a).small,false)
+                            a.columns.dock_status = width
+                            let available = if state == "hold" {talk_link(a).w} else {dock_profile(a).w}
+                            if log || width > available {std.sys.Stdio.eprintln("SLOT|$family|$code|$compact|$side|$state|$text|$width|$available")}
+                            assert width > 0 && width <= available
+                            if state == "hold" {
+                                a.audio.binding = "Ctrl+Shift+F6"
+                                let text = dock_status(a)
+                                a.columns.dock_status = column_width(mut c,text,sizes(a).small,false)
+                                let box = talk_link(a)
+                                assert box.x+box.w <= voice_button(a,0).x && box.x >= sizes(a).frame
+                                if a.columns.dock_status > box.w {
+                                    assert box == area(dock_profile(a).x,box.y,dock_profile(a).w,box.h)
+                                    review_label(mut c,box,text,0xffffff,false,false)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+test "Japanese headings differ from current activity and import rows keep stable kinds" {
+    provide { Native,std.Unsafe,Unicode } {
+        let l = language("ja",0)
+        assert tr(l,"Talking (heading)") == "通話" && tr(l,"Talking") == "発言中"
+        assert settings_title(l,PAGE_RECORD.to_u64()) == "録音" && tr(l,"Recording") == "録音中"
+        assert tr(l,shortcut_group(18)) == "録音"
+        assert settings_match(l,PAGE_RECORD,"録音") && settings_match(l,PAGE_RECORD,"recording")
+        assert settings_title(l,PAGE_WHISPER.to_u64()) == "ささやき" && tr(l,"Whisper") == "ささやき中"
+        assert tr(l,"Listening (heading)") != tr(l,"Listening")
+        assert settings_match(l,PAGE_VOICE,"受信音声") && settings_match(l,PAGE_VOICE,"listening")
+        let de = language("de",0)
+        for q in ["Ist:Sprechen","Ist:Spricht","is:talking"] {
+            let tokens = directory_tokens(de,q)
+            assert tokens.len() == 1 && tokens[0] == "is:talking"
+        }
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {library:lib,lang:l}
+        defer close_fonts(c)
+        assert acquire_type(mut c,"Liberation Sans","",Type {body:14,title:26,line:20},800,760)
+        let a = server_app()
+        for kind in ["Identity","Bookmark","Contact","Whisper"] {a.migration.rows.push(TransferRow {name:"Test",kind:kind.clone()})}
+        let f = sheet_flow(a,0,0,480)
+        migration_dialog(mut c,mut f,a)
+        let count = 0u64
+        for item in f.items {if item.slot == TS_ROW+count {count += 1}}
+        assert count == 4
+    }
+}

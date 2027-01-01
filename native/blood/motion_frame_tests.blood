@@ -1,0 +1,102 @@
+namespace sonora
+test "hover reverses from submitted colour while its neighbour keeps moving and both slots settle" {
+    provide { Native,std.Unsafe } {
+        let c = Canvas {width:160,height:80,pixels:Vec.filled<u32>(12800,0)}
+        let old = Native.zero(12800,4)
+        let out = Native.zero(12800,4)
+        assert old != 0 && out != 0
+        defer Native.free_text(old)
+        defer Native.free_text(out)
+        let first = area(0,0,80,40)
+        let second = area(80,0,80,40)
+        c.shm.frames = 2
+        rect(mut c,0,0,80,40,0xffffff)
+        tween(mut c,first,80,CROSS,0,0)
+        let left = 0u32
+        let right = 0u32
+        for i in 0..15 {
+            let time = 1+i*16000000
+            if i == 3 {
+                rect(mut c,0,0,80,40,0)
+                rect(mut c,80,0,80,40,0xffffff)
+                tween(mut c,first,120,CROSS,0,0)
+                tween(mut c,second,80,CROSS,0,0)
+            }
+            let active = step_tracks(mut c.shm,time)
+            let changes = write_slot(mut c.shm,old,out,c.pixels,160,80)
+            settle_tracks(mut c.shm,time)
+            let a = std.ffi.Ptr.from_raw<u32>(out).read() & 255
+            let b = std.ffi.Ptr.from_raw<u32>(out+320).read() & 255
+            if i < 3 {assert a > left && b == 0}
+            if i == 3 {assert left-a < 15 && b > 0 && b < 25 && c.shm.tracks.len() == 2}
+            if i >= 3 {assert a <= left && b >= right}
+            if i >= 11 {assert !active && Native.same_pixels(out,c.pixels,51200) == 0}
+            left = a;right = b
+            c.shm.previous = move changes
+            c.shm.frames += 1
+            let swap = old;old = out;out = swap
+        }
+        assert c.shm.tracks.is_empty()
+    }
+}
+test "a receiver change uses only its own title, including on the first frame" {
+    provide { Native,std.Unsafe } {
+        let c = Canvas {width:160,height:80,pixels:Vec.filled<u32>(12800,0x0000ff)}
+        let old = Native.zero(12800,4)
+        let out = Native.zero(12800,4)
+        assert old != 0 && out != 0
+        defer Native.free_text(old)
+        defer Native.free_text(out)
+        let _ = Native.solid(old,0xff0000,12800)
+        c.shm.frames = 2
+        tween(mut c,area(0,0,160,80),130,RISE,4,0)
+        assert step_tracks(mut c.shm,1)
+        let _ = write_slot(mut c.shm,old,out,c.pixels,160,80)
+        assert c.shm.tracks[0].saved == 0
+        for i in 0..12800 {assert (std.ffi.Ptr.from_raw<u32>(out+4*i).read() & 0xff0000) == 0}
+        retire_motion(mut c)
+        assert c.shm.tracks.is_empty() && c.motion.tick == 0
+    }
+}
+test "a compositor wake is accepted only while a motion is live" {
+    let c = Canvas {}
+    motion_event(mut c,FRAME_READY)
+    assert c.motion.tick == 0
+    c.motion.tick = 100000000
+    motion_event(mut c,FRAME_READY)
+    assert motion_wait(c.motion,100) == 0
+    motion_event(mut c,0x209)
+    motion_event(mut c,FRAME_READY)
+    assert motion_wait(c.motion,100) == -1
+}
+test "context clicks do not flash the primary pressed state" {
+    let c = Canvas {}
+    let e = [0u64;16]
+    e[0] = 0x401;e[3] = 3
+    let _ = ui_motion(mut c.ui,e)
+    assert !c.ui.down
+    e[3] = 1
+    assert ui_motion(mut c.ui,e) && c.ui.down
+}
+test "failed publication discards old scene ownership and cancels all tracks" {
+    provide { Native } {
+        let c = Canvas {width:160,height:80,presented_pixels:10}
+        c.shm.frames = 4;c.motion.tick = 20;c.motion.page = "find"
+        tween(mut c,area(0,0,120,40),120,GROW,0,0)
+        invalidate_motion(mut c)
+        assert c.shm.frames == 0 && c.presented_pixels == 0 && c.motion.page.is_empty()
+        assert c.motion.tick == 0 && c.shm.tracks.is_empty()
+    }
+}
+
+test "reversing a veil preserves old ink and can still fill untouched spans" {
+    let mask = Coverage {w:512,h:64,painted:[2u64].to_vec(),previous:[1u64].to_vec()}
+    let f = Fade {}
+    backdrop_tiles(mut f,mask)
+    let back = Fade {occupied:std.mem.take(mut f.occupied)}
+    mask.previous[0] = 2
+    mask.painted[0] = 4
+    backdrop_tiles(mut back,mask)
+    assert back.tiles.len() == 1 && back.tiles[0] == area(0,0,384,64)
+    assert back.flat.len() == 1 && back.flat[0] == area(384,0,128,64)
+}

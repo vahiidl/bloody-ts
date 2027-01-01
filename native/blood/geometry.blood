@@ -1,0 +1,120 @@
+namespace sonora
+@derive(Copy, Eq) struct Stop { at: u64, x: i32, y: i32, line: u64 = 0, side: i32 = 0, primary: bool = true, top: i32 = -1, end: i32 = -1, rtl_caret: bool = false }
+
+// Font runs can start in a combining sequence. Only the complete logical
+// value defines legal pointer and caret offsets.
+priv fn boundaries(value: str) -> Vec<u8> {
+    let mask = Vec.filled<u8>(value.len()+1,0)
+    let at = 0u64
+    mask[0] = 1
+    while at < value.len() {
+        at = std.text.next_grapheme(value,at)
+        mask[at] = 1
+    }
+    mask
+}
+
+// HarfBuzz cluster positions are UTF-8 byte offsets. Partition any
+// multi-grapheme ligature between legal editor stops, never within a mark.
+priv fn cluster(mut run: Run,s: view str,base: u64,start: u64,end: u64,left: i32,right: i32) {
+    if start >= end || end > s.len() { return }
+    let count = 1i32
+    let pos = std.text.next_grapheme(s,start)
+    while pos < end { count += 1; pos = std.text.next_grapheme(s,pos) }
+    pos = start
+    for i in 0..count.to_u64() {
+        let next = if count == 1 {end} else {std.text.next_grapheme(s,pos)}
+        let before = left+(right-left)*i.to_i32()/count
+        let after = left+(right-left)*(i.to_i32()+1)/count
+        run.cells.push(Cluster {start:base+pos,end:base+next,before,after})
+        pos = next
+    }
+}
+priv fn positions(mut c: Canvas,run: view Run,base: u64,x: i32,y: i32,w: i32,lo: u64,hi: u64,cursor: u64,legal: [u8],affinity: i32) -> i32 {
+    let origin = if run.rtl {x+std.num.max(0i32,w-run.width)} else {x}
+    row_positions(mut c,run,base,x,y,w,lo,hi,cursor,legal,affinity,origin,-1,-1,false)
+}
+// RTL field carets extend left from the pen. Reserve their width once,
+// before clipping, so a narrow final cell keeps its full advance.
+priv fn caret_column(pen: i32,x: i32,w: i32,rtl_caret: bool) -> i32 {
+    std.num.clamp(pen-if rtl_caret {2} else {0},x,x+w-2)
+}
+priv fn row_positions(mut c: Canvas,run: view Run,base: u64,x: i32,y: i32,w: i32,lo: u64,hi: u64,cursor: u64,legal: [u8],affinity: i32,origin: i32,top: i32,end: i32,rtl_caret: bool) -> i32 {
+    let bottom = end
+    let caret = caret_column(origin,x,w,rtl_caret)
+    let priority = -1i32
+    if run.cells.is_empty() && legal[base] != 0 { c.hits.push(Stop {at:base,x:caret,y,line:base,top,end:bottom,rtl_caret}) }
+    for cell in run.cells {
+        let start = base+cell.start
+        let end = base+cell.end
+        let first = origin+cell.before
+        let last = origin+cell.after
+        let side = if first <= last {1i32} else {-1i32}
+        let primary = (side < 0) == run.rtl
+        for edge in 0..2 {
+            let at = if edge == 0 {start} else {end}
+            if at >= legal.len() || legal[at] == 0 { continue }
+            let px = caret_column(if edge == 0 {first} else {last},x,w,rtl_caret)
+            c.hits.push(Stop {at,x:px,y,line:base,side:if edge == 0 {side} else {-side},primary,top,end:bottom,rtl_caret})
+            let rank = if px == affinity {2i32} else if primary {1i32} else {0i32}
+            if at == cursor && rank > priority { caret = px; priority = rank }
+        }
+        if lo < hi && start < hi && end > lo {
+            let from = most(x,std.num.min(first,last))
+            let to = std.num.min(x+w,std.num.max(first,last))
+            if to <= from { continue }
+            let n = c.ranges.len()
+            if n > 0 && c.ranges[n-1].x+c.ranges[n-1].w == from { c.ranges[n-1].w += to-from }
+            else { c.ranges.push(Area {x:from,y:y-14,w:to-from,h:18}) }
+        }
+    }
+    caret
+}
+// A click at a shared bidi edge prefers the paragraph direction. During
+// a drag choose the edge facing the selected visual interval at each end.
+priv fn hit(hits: [Stop],x: i32,y: i32,side: i32) -> Stop {
+    let point = Stop {at:0,x:0,y:0}
+    let distance = 2147483647i32
+    let best = -1i32
+    for s in hits {
+        let row = if s.top < 0 {s.y-5} else {std.num.clamp(y,s.top,s.end-1)}
+        let dy = most(y,row)-least(y,row)
+        // Both columns of the RTL field caret are clickable. Equal
+        // distance and rank keep the first emitted edge.
+        let right = s.x+if s.rtl_caret {1} else {0}
+        let dx = if x < s.x {s.x-x} else {most(0,x-right)}
+        let cost = dy*16384+dx
+        let rank = if side != 0 && s.side == side {2i32} else if s.primary {1i32} else {0i32}
+        if cost < distance || (cost == distance && rank > best) {
+            point = s; distance = cost; best = rank
+        }
+    }
+    point
+}
+priv fn nearest(hits: [Stop],x: i32,y: i32) -> u64 { hit(hits,x,y,0).at }
+priv fn pointer_edit(mut e: Editor,c: Canvas,x: i32,y: i32,drag: bool) {
+    if drag && !e.dragging { return }
+    // Name stops, the press and bidi affinity stay in the unscrolled
+    // line. Translate each event with the last presented offset.
+    let point = x
+    let named = e.owner == "home/subject" || e.owner.starts_with("home/form/") || e.owner == "name" || e.owner == "home/name" || e.owner == "home/password" || e.owner == "home/action" ||
+                e.owner == "home/alias" || e.owner == "home/file" || e.owner == "home/search"
+    if (named || e.owner == "address" || e.owner == "home/letter" || e.owner == "home/note" || e.owner == "home/local_name" || e.owner == "home/address" || e.owner == "home/quick") && c.start_controls.relay {
+        let clip = name_clip(c.bounds)
+        if !drag {point = std.num.clamp(x,clip.x,clip.x+clip.w-2)}
+        point += if named {c.start_controls.name_offset} else {c.start_controls.address_offset}
+    }
+    let side = if !drag || point == e.press_x {0i32} else if point > e.press_x {1i32} else {-1i32}
+    let end = hit(c.hits,point,y,-side)
+    if !drag {
+        e.press_x = point
+        e.press_y = y
+        e.viewport = c.view_start
+    }
+    let start = hit(c.hits,e.press_x,e.press_y,side)
+    e.caret = end.at
+    e.anchor = start.at
+    e.affinity = end.x
+    e.line = end.line
+    e.dragging = true
+}

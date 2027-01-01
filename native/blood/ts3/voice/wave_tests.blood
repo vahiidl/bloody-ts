@@ -1,0 +1,15 @@
+namespace voice
+test "WAV lengths are little endian and only authorized microphone samples enter the mix" {
+    let h = wave_header(1920)
+    assert h[4] == 164 && h[5] == 7 && h[40] == 128 && h[41] == 7
+    let w = Wave {mic:[30000i16;960],pending:true}
+    let b = [0u8;1920]
+    wave_samples(w,[-1i16;960],mut b)
+    assert b[0] == 255 && b[1919] == 255
+    w.include_mic = true
+    wave_samples(w,[10000i16;960],mut b)
+    assert b[0] == 255 && b[1919] == 127
+    w.pending = false
+    wave_samples(w,[0i16;960],mut b)
+    assert b[0] == 0 && b[1919] == 0
+}

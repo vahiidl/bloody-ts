@@ -1,0 +1,26 @@
+{
+  "start": "Uruchom Bloody TS",
+  "offline": "Nie połączono",
+  "online": "Połączono",
+  "desktopMic": "Mikrofon włączony przez pulpit",
+  "micWarning": "Mikrofon zamknie się za mniej niż 10 sekund. Puść i naciśnij ponownie.",
+  "micClosed": "Mikrofon zamknięty. Naciśnij ponownie, aby mówić.",
+  "micOff": "Mikrofon wył.",
+  "soundOff": "Dźwięk wyłączony",
+  "mic": "Mikrofon",
+  "sound": "Dźwięk",
+  "talking": "Mówi",
+  "away": "Zaraz wracam",
+  "back": "Wstecz",
+  "volume": "Głośność",
+  "open": "Otwórz",
+  "leave": "Rozłącz",
+  "recent": "Zakładki",
+  "empty": "Zapisz zakładkę w Bloody TS, aby łączyć się stąd.",
+  "unread": {
+    "one": "%1 nieprzeczytana wiadomość",
+    "few": "%1 nieprzeczytane wiadomości",
+    "many": "%1 nieprzeczytanych wiadomości",
+    "other": "%1 nieprzeczytanej wiadomości"
+  }
+}

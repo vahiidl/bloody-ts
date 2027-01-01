@@ -1,0 +1,333 @@
+namespace sonora
+
+priv fn voice_status(l:Language,v: VoicePanel) -> str {
+    if !v.error.is_empty() { return tr(l,v.error) }
+    if v.save_failed { return tr(l,"Could not save voice settings.") }
+    if !v.mic { return tr(l,"Mic off · F2 microphone   F3 sound   F4 voice settings") }
+    if v.prefs.activation { return tr(l,"Mic live · Voice activation stays on in the background") }
+    if v.timed_out { return tr(l,"Mic closed · Press again") }
+    if v.warning { return tr(l,"Mic live · Under 10 s left · Release and press again") }
+    if v.held { return tr(l,"Mic live · Release to stop") }
+    if v.desktop.manual[0] {return local_shortcut(l,v,0,talk_trigger(v.prefs))}
+    if !v.binding.is_empty() { return phrase(l,"Hold {key} to talk · All windows",["key",v.binding.clone()]) }
+    let key = talk_trigger(v.prefs)
+    if typing_key(v.prefs) { return phrase(l,"Esc to leave chat input · Hold {key} in this window",["key",key.clone()]) }
+    phrase(l,"Hold {key} to talk · Focused window only",["key",key])
+}
+
+priv fn press_voice_bar(mut a: App,x: i32,y: i32,double: bool) -> bool {
+    if !voice_controls(a) { return false }
+    for i in 0i32..3 {
+        if !voice_button(a,i).has(x,y) { continue }
+        if double || !a.focused { return true }
+        if i == 2 {
+            settings_open(mut a)
+        } else { voice_toggle(mut a.audio,i) }
+        return true
+    }
+    false
+}
+
+priv fn device_caption(name: str, list: Vec<str>, current: str) -> str {
+    if !name.is_empty() { return name.clone() }
+    if list.is_empty() { return "None found" }
+    automatic_label(current)
+}
+priv fn automatic_label(current: str) -> str {
+    if current.is_empty() || current.starts_with("System audio ") {"Automatic"} else {"Automatic ($current)"}
+}
+// Control numbers are internal. Navigation, pointer targets and keyboard
+// handling all use these names, never the sidebar's visual page indices.
+priv const V_INPUT: i32 = 0
+priv const V_OUTPUT: i32 = 1
+priv const V_PTT: i32 = 2
+priv const V_KEY: i32 = 3
+priv const V_THRESHOLD: i32 = 4
+priv const V_GLOBAL: i32 = 5
+priv const V_RETRY: i32 = 6
+priv const V_DONE: i32 = 7
+priv const V_APPEARANCE: i32 = 8
+priv const V_NOTIFICATIONS: i32 = 9
+priv const V_INPUT_GAIN: i32 = 10
+priv const V_OUTPUT_GAIN: i32 = 11
+priv const V_TEST: i32 = 12
+priv const V_NOISE: i32 = 13
+priv const V_LEVEL: i32 = 14
+priv const V_ACTIVATION: i32 = 15
+priv const V_SOUNDS: i32 = 16
+
+priv const V_PRIVACY: i32 = 20
+priv const V_WHISPER: i32 = 17
+priv const V_RECORD: i32 = 18
+priv const V_KEYS: i32 = 19
+priv const V_BOARD: i32 = 21
+priv const V_ECHO: i32 = 22
+priv const V_BACKUP: i32 = 23
+priv const V_ABOUT: i32 = 24
+priv const V_RELEASE:i32 = 25
+priv const V_FILTER:i32 = 26
+priv const V_EVEN:i32 = 27
+priv fn voice_order() -> [i32;28] {
+    [V_TEST,V_PTT,V_ACTIVATION,V_KEY,V_GLOBAL,V_RELEASE,V_THRESHOLD,
+     V_INPUT_GAIN,V_INPUT,V_OUTPUT_GAIN,V_OUTPUT,V_NOISE,V_LEVEL,V_ECHO,V_EVEN,V_RETRY,V_DONE,V_FILTER,
+     V_WHISPER,V_BOARD,V_RECORD,V_APPEARANCE,V_NOTIFICATIONS,V_SOUNDS,V_KEYS,V_PRIVACY,V_BACKUP,V_ABOUT]
+}
+
+priv fn voice_value(v: VoicePanel,i: i32) -> str {
+    if i == V_INPUT {return device_caption(v.prefs.input,v.inputs,v.auto_input)}
+    if i == V_OUTPUT {return device_caption(v.prefs.output,v.outputs,v.auto_output)}
+    if i == V_KEY {return if v.picking {"Key or side button…"} else {talk_trigger(v.prefs)}}
+    if v.prefs.activation {return "Voice activation stays on in other windows."}
+    if v.desktop.manual[0] {return hypr_info(v)}
+    if !v.desktop.error[0].is_empty() {return "${v.desktop.error[0]} · Only in Bloody TS"}
+    if !v.portal_note.is_empty() {return v.portal_note.clone()}
+    if !v.global_ready {return "Off · Keep Bloody TS in front to talk."}
+    if v.binding.is_empty() {return "Assign a key to Talk in your desktop shortcut settings."}
+    "Hold ${v.binding} to talk from other windows."
+}
+
+priv fn adjust_voice(mut a: App,i: i32,back: bool) {
+    if i == V_FILTER {a.guard.filtering = true;a.guard.match_page = 0;return}
+    if i == V_BOARD {
+        if voice_live(a) {board_open(mut a)}
+        else {
+            if a.audio.testing {mic_test(mut a.audio,false)}
+            voice_open(mut a)
+            a.extra.page = PAGE_BOARD
+            a.audio.board.page = true
+        }
+        return
+    }
+    if i == V_INPUT || i == V_OUTPUT {open_devices(mut a.audio,i);return}
+    if i == V_KEYS || i == V_BACKUP || i == V_ABOUT || i == V_PRIVACY || i == V_WHISPER || i == V_NOTIFICATIONS || i == V_SOUNDS || i == V_APPEARANCE || i == V_DONE {
+        if a.audio.testing {mic_test(mut a.audio,false)}
+        if i == V_KEYS {keys_open(mut a);return}
+        if i == V_ABOUT {
+            a.extra.page = PAGE_ABOUT
+            a.alerts.page = "about"
+            a.alerts.row = 0
+            a.alerts.about = About {}
+            return
+        }
+        if i == V_BACKUP {
+            a.extra.page = PAGE_BACKUP
+            a.alerts.page = "backup"
+            a.alerts.row = 0
+            return
+        }
+        if i == V_PRIVACY {
+            a.extra.page = PAGE_PRIVACY
+            a.guard.mode = "find"
+            a.finder = Finder {session:a.chat.session,connected:a.chat.connected,revision:a.finder.revision+1}
+            library_page(mut a,"privacy")
+            return
+        } else if i == V_WHISPER {
+            a.alerts.page = ""
+            a.extra.page = PAGE_WHISPER
+            a.audio.whisper.page = true
+            if !a.audio.whisper.editing || a.audio.whisper.draft.pin != a.chat.pin {
+                whisper_home(mut a.audio.whisper)
+            }
+            a.audio.row = i
+            return
+        }
+        if i == V_APPEARANCE {open_appearance(mut a);return}
+        if i == V_DONE {resume_editing(mut a);return}
+        if a.alerts.page.is_empty() {a.alerts.channel = a.chat.joined}
+        a.audio.row = i
+        a.extra.page = if i == V_NOTIFICATIONS {PAGE_NOTIFICATIONS} else {PAGE_SOUNDS}
+        a.alerts.page = if i == V_NOTIFICATIONS {"options"} else {"sounds"}
+        a.alerts.row = 0
+        if i == V_NOTIFICATIONS && a.alerts.pending_words {
+            a.alerts.editing = true
+            a.alerts.pending_words = false
+            a.alerts.row = 3
+        }
+        return
+    }
+    if i == V_RECORD {record_page(mut a);return}
+    if i == V_RETRY {
+        if a.audio.meter_failed {
+            a.audio.meter_failed = false
+            a.audio.refresh_devices = true
+        } else {voice_setup(mut a.audio)}
+        return
+    }
+    if i == V_TEST {
+        if a.audio.sound || a.audio.testing {mic_test(mut a.audio,!a.audio.testing)}
+        return
+    }
+    if i == V_KEY {
+        release_ptt(mut a.audio)
+        a.audio.key_error = ""
+        a.audio.picking = true
+        return
+    }
+    if i == V_NOISE || i == V_LEVEL || i == V_ECHO || i == V_EVEN {
+        if i == V_NOISE {a.audio.prefs.noise = !a.audio.prefs.noise}
+        else if i == V_EVEN {a.audio.prefs.tone.even = !a.audio.prefs.tone.even}
+        else if i == V_ECHO {a.audio.prefs.echo_cancel = !a.audio.prefs.echo_cancel}
+        else {a.audio.prefs.automatic_gain = !a.audio.prefs.automatic_gain}
+        a.audio.save = true
+        audio_command(mut a.audio,"gain",true)
+        return
+    }
+    if i == V_INPUT_GAIN || i == V_OUTPUT_GAIN {
+        let n = if i == V_INPUT_GAIN {a.audio.prefs.input_gain} else {a.audio.prefs.output_gain}
+        set_voice_slider(mut a.audio,i,n.to_i32()+if back {-2} else {2})
+        return
+    }
+    if i == V_RELEASE {
+        set_voice_slider(mut a.audio,i,a.audio.prefs.release_ms+if back {-10} else {10})
+        return
+    }
+    if i == V_THRESHOLD {
+        set_voice_slider(mut a.audio,i,a.audio.prefs.threshold.to_i32()+if back {-1} else {1})
+        return
+    }
+    release_ptt(mut a.audio)
+    if i == V_GLOBAL {
+        if voice_skip(a,V_GLOBAL) {return}
+        a.audio.desktop.error[0] = ""
+        a.audio.ask_talk = false
+        a.audio.prefs.asked_shortcut = true
+        a.audio.prefs.global_ptt = !a.audio.prefs.global_ptt && !back
+        if a.audio.prefs.global_ptt {a.audio.portal_note = "Waiting for desktop approval…"}
+        a.audio.reconnect = true
+    } else {
+        a.audio.reconnect = true
+        a.audio.prefs.activation = i == V_ACTIVATION
+        a.audio.ask_talk = false
+        audio_command(mut a.audio,"mode",true)
+    }
+    a.audio.save = true
+}
+
+priv fn set_voice_slider(mut v: VoicePanel,i: i32,value: i32) {
+    if i == V_RELEASE {
+        if v.prefs.activation {return}
+        v.prefs.release_ms = std.num.clamp(value,0,500)
+    } else if i == V_THRESHOLD {
+        if !v.prefs.activation {return}
+        v.prefs.threshold = std.num.clamp(value,1,100).to_u8()
+        audio_command(mut v,"mode",true)
+    } else {
+        let gain = std.num.clamp(value,0,200).to_u8()
+        if i == V_INPUT_GAIN {v.prefs.input_gain = gain} else {v.prefs.output_gain = gain}
+        audio_command(mut v,"gain",true)
+    }
+    v.save = true
+}
+priv fn drag_voice(mut a: App,x: i32) {
+    let i = a.audio.drag
+    if i < 0 {return}
+    if a.alerts.page == "equaliser" {band_drag(mut a,i,x);return}
+    if a.alerts.page == "sounds" {
+        let bar = sound_slider(a,i)
+        let level = std.num.clamp((x-bar.x)*100/most(1,bar.w-1),0,100)
+        if i == 10 {set_comfort(mut a,level)}
+        else {a.alerts.row = i;adjust_cue(mut a,level)}
+        return
+    }
+    let rail = voice_control(a,i)
+    let max_value = if i == V_THRESHOLD {100i32} else if i == V_RELEASE {500} else {200}
+    let value = (x-rail.x)*max_value/most(1,rail.w-1)
+    set_voice_slider(mut a.audio,i,value)
+}
+
+priv fn voice_click(mut a: App,x: i32,y: i32) {
+    if !a.audio.peer.is_empty() {speaker_click(mut a,x,y);return}
+    a.audio.picking = false
+    a.audio.drag = -1
+    a.audio.key_error = ""
+    if a.audio.menu >= 0 {
+        // A visible mute must always work on the first click. Dismissing a
+        // device menu can never grant capture or start a test.
+        if side_width(a) > 0 && (a.audio.want_mic || a.audio.testing) && voice_button(a,0).has(x,y) {
+            a.audio.menu = -1
+            voice_toggle(mut a.audio,0)
+        } else {device_click(mut a,x,y)}
+        return
+    }
+    if a.audio.board.quick {board_click(mut a,x,y);return}
+    if settings_navigation(mut a,x,y) {return}
+    if a.audio.board.page {board_click(mut a,x,y);return}
+    if a.audio.recorder.page {record_click(mut a,x,y);return}
+    if a.audio.whisper.page {whisper_click(mut a,x,y);return}
+    if !a.alerts.page.is_empty() {alert_click(mut a,x,y);return}
+    if y < sizes(a).header || y >= a.height-sizes(a).frame {return}
+    let global = voice_row(a,V_GLOBAL)
+    if global.has(x,y) && !voice_skip(a,V_GLOBAL) {
+        if a.audio.ask_talk {
+            if x >= global.x+global.w-150 {adjust_voice(mut a,V_GLOBAL,x < global.x+global.w-76)}
+            return
+        }
+        if !a.audio.desktop.lines[0].is_empty() && hypr_copy_box(a,global).has(x,y) {
+            if a.audio.desktop.config.is_empty() {a.keys.copy_line = a.audio.desktop.lines[0].clone()}
+            else {a.audio.desktop.edit = true}
+            return
+        }
+    }
+    a.audio.ask_talk = false
+    for i in voice_order() {
+        if i == V_BOARD || i == V_KEYS || i == V_BACKUP || i == V_ABOUT || i == V_PRIVACY || i == V_WHISPER || i == V_NOTIFICATIONS || i == V_SOUNDS || i == V_APPEARANCE {continue}
+        let b = voice_row(a,i)
+        let row = i == V_NOISE || i == V_LEVEL || i == V_ECHO || i == V_EVEN || i == V_KEY || (i == V_GLOBAL && !a.x11 && !a.audio.ask_talk)
+        let hit = if row {list_box(sizes(a),b)} else {b}
+        if !hit.has(x,y) || voice_skip(a,i) {continue}
+        a.audio.row = i
+        if i == V_THRESHOLD || i == V_RELEASE || i == V_INPUT_GAIN || i == V_OUTPUT_GAIN {
+            if !voice_control(a,i).has(x,y) {return}
+            a.audio.drag = i
+            drag_voice(mut a,x)
+        } else if i != V_TEST || voice_control(a,i).has(x,y) {adjust_voice(mut a,i,false)}
+        return
+    }
+}
+priv fn voice_key(mut a: App,key: str,shift: bool) {
+    if a.audio.ask_talk && a.audio.row == V_GLOBAL && key == "Escape" {a.audio.ask_talk = false;return}
+    if key == "Tab" {a.audio.ask_talk = false}
+    if key == "Space" && hypr_visible(a) {a.audio.desktop.edit = true;return}
+    if key == "Copy" && a.audio.row == V_GLOBAL && !a.audio.desktop.lines[0].is_empty() {
+        a.keys.copy_line = a.audio.desktop.lines[0].clone();return
+    }
+    if a.audio.board.page {board_key(mut a,key,shift);return}
+    if a.audio.recorder.page {record_key(mut a,key,shift);return}
+    if a.audio.whisper.page {whisper_key(mut a,key,shift);return}
+    if !a.alerts.page.is_empty() {alert_key(mut a,key,shift);return}
+    if !a.audio.peer.is_empty() {speaker_key(mut a,key,shift);return}
+    if a.audio.menu >= 0 {
+        if key == "Escape" {a.audio.menu = -1}
+        else if key == "PageDown" || key == "PageUp" {
+            let page = list_page(key,device_first(a),a.audio.choice,device_rows(a),device_count(a.audio))
+            a.audio.device_top = page.first
+            a.audio.choice = page.selected
+        }
+        else if key == "Return" {let n = a.audio.choice; choose_device(mut a.audio,n)}
+        else if key == "Up" || key == "Down" || key == "Tab" {device_move(mut a.audio,if key == "Up" || shift {-1} else {1})}
+        return
+    }
+    if key == "Escape" {resume_editing(mut a);return}
+    if key == "PageUp" || key == "PageDown" {
+        let d = a.height-sizes(a).header-setting_height(a)
+        voice_scroll(mut a,if key == "PageDown" {d} else {-d})
+        return
+    }
+    if key == "Tab" || key == "Up" || key == "Down" {
+        let order = voice_order()
+        let n = order.len()
+        let delta = if key == "Up" || (key == "Tab" && shift) {n-1} else {1u64}
+        let pos = n-1
+        for index in 0..order.len() {if order[index] == a.audio.row {pos = index}}
+        for _ in 0..n {
+            pos = (pos+delta)%n
+            a.audio.row = order[pos]
+            if !voice_skip(a,a.audio.row) {break}
+        }
+        reveal_voice(mut a,a.audio.row)
+    } else if key == "Return" || key == "Right" || key == "Left" {
+        let i = a.audio.row
+        if key != "Return" && i != V_RELEASE && i != V_THRESHOLD && i != V_INPUT_GAIN && i != V_OUTPUT_GAIN && i != V_GLOBAL {return}
+        if !voice_skip(a,i) {reveal_voice(mut a,i);adjust_voice(mut a,i,key == "Left")}
+    }
+}

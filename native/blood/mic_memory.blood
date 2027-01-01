@@ -1,0 +1,96 @@
+namespace sonora
+
+// Only an orderly shutdown writes this list. Claim it before accepting
+// a connection so a subsequent crash leaves no permission on disk.
+@derive(std.Json) struct MicChoice {address: str, pin: str, uid: str, activation: bool, input: str}
+priv fn claim_mics(path: str) -> Vec<MicChoice> needs {std.sys.Fs,Native} {
+    if path.is_empty() {return []}
+    let used = "$path.used-${now()}"
+    try {
+        std.sys.Fs.rename("$path.mics",used)?
+        let data = std.sys.Fs.read_regular_bounded(used,131072)?
+        std.sys.Fs.remove(used)?
+        std.json.decode_bytes<Vec<MicChoice>>(data) ?? []
+    } catch { std.sys.IoError { .. } => [] }
+}
+priv fn save_mics(lock: i32,path: str,choices: Vec<MicChoice>) -> bool needs {std.sys.Fs,std.os.Libc} {
+    if !upgrade_lock(lock) {return false}
+    if path.is_empty() || choices.is_empty() {return true}
+    let temp = "$path.mics.new"
+    try {
+        std.sys.Fs.write(temp,std.bytes.of_str(std.json.encode(choices)))?
+        std.sys.Fs.rename(temp,"$path.mics")?
+        true
+    } catch {std.sys.IoError { .. } => false}
+}
+priv fn take_mic(mut deck: Deck,h: Chat,prefs: VoicePrefs) -> bool {
+    for i in 0..deck.mics.len() {
+        if deck.mics[i].address != h.address {continue}
+        let choice = deck.mics.try_remove(i) ?? {return false}
+        return h.pin.len() == 64 && choice.pin == h.pin && !h.uid.is_empty() && choice.uid == h.uid &&
+            choice.input == prefs.input && choice.activation == prefs.activation
+    }
+    false
+}
+priv fn remember_mic(mut a: App) {
+    if !voice_live(a) {return}
+    remember_choice(mut a.deck,a.chat,a.audio)
+}
+priv fn remember_choice(mut deck: Deck,h: Chat,v: VoicePanel) {
+    let _ = take_mic(mut deck,h,v.prefs)
+    if v.want_mic && v.mic && !v.testing && h.pin.len() == 64 && !h.uid.is_empty() && deck.mics.len() < SERVER_LIMIT {
+        deck.mics.push(MicChoice {address:h.address.clone(),pin:h.pin.clone(),uid:h.uid.clone(),activation:v.prefs.activation,input:v.prefs.input.clone()})
+    }
+}
+// Only a selected, explicitly opened connection can use a choice. Wait
+// for the old helper to acknowledge parking. This file never authorizes a retry.
+priv fn select_mic(mut a: App,known: bool) {
+    a.deck.mic_session = 0
+    let take = false
+    if a.deck.sets.rows.is_empty() {take = take_mic(mut a.deck,a.chat,a.audio.prefs)}
+    else {
+        let i = destination_set(a,a.chat.address)
+        let p = if i < a.deck.sets.rows.len() {a.deck.sets.rows[i].prefs.clone()} else {default_audio(a)}
+        take = take_mic(mut a.deck,a.chat,p)
+    }
+    if take && known && voice_ready(a) {
+        a.deck.mic_session = a.chat.session
+        a.deck.mic_room = a.chat.joined
+    }
+}
+priv fn resume_mic(mut a: App) -> bool {
+    if a.deck.mic_session == 0 {return false}
+    if a.deck.mic_session != a.chat.session || a.deck.mic_room != a.chat.joined || !voice_ready(a) {
+        a.deck.mic_session = 0
+        return false
+    }
+    if !voice_live(a) {return false}
+    a.deck.mic_session = 0
+    if a.audio.want_mic || a.audio.testing || a.audio.session != a.chat.session || a.audio.room != a.chat.joined {return false}
+    voice_toggle(mut a.audio,0)
+    true
+}
+// The helper has closed its device. Carry only the confirmed choice
+// through automatic retries, never a held key or a media operation.
+// This is separate from the clean-shutdown file and dies with this retry.
+priv fn remember_retry_mic(mut a: App) {
+    if a.privacy || a.audio.mic_device.is_empty() || a.chat.retry.room == 0 || a.chat.retry.attempt != 0 || a.chat.uid.is_empty() ||
+       a.silent || !a.deck.listening.is_empty() || a.audio.session != a.chat.session ||
+       a.audio.room != a.chat.retry.room || !a.audio.want_mic || !a.audio.mic ||
+       a.audio.testing || !a.audio.error.is_empty() || !a.audio.whisper.sending.is_empty() ||
+       a.audio.board.playing >= 0 {return}
+    a.chat.retry.mic_uid = a.chat.uid.clone()
+    a.chat.retry.mic_device = a.audio.mic_device.clone()
+    a.chat.retry.input = a.audio.prefs.input.clone()
+    a.chat.retry.activation = a.audio.prefs.activation
+}
+
+// Check the final room before restore_channel consumes the retry. A
+// login in the lobby and a failed join must both leave capture closed.
+priv fn retry_mic(a: App) -> bool {
+    let r = a.chat.retry
+    !a.privacy && !r.mic_device.is_empty() && r.attempt != 0 && a.chat.connected && a.chat.pending.kind.is_empty() &&
+    a.chat.joined == r.room && a.chat.pin == r.pin && a.chat.address == r.address &&
+    a.chat.uid == r.mic_uid && !a.silent && a.deck.listening.is_empty() &&
+    a.audio.prefs.input == r.input && a.audio.prefs.activation == r.activation
+}

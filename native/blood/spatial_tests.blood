@@ -1,0 +1,22 @@
+namespace sonora
+test "placing another speaker retains mute and resetting removes the saved position" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        a.audio.peer = "one"
+        change_speaker(mut a,1,0)
+        place_speaker(mut a,60,-40)
+        speaker_key(mut a,"Left",false)
+        let l = selected_level(a.audio)
+        assert l.placed && l.muted && l.x == 50 && l.y == -40
+        assert !level_for(a.audio,"two").placed
+        change_speaker(mut a,2,0)
+        assert !selected_level(a.audio).placed
+    }
+}
+test "an unrelated server keeps its mono output when another profile has positions" {
+    let h = Chat {pin:"a".repeat(64)}
+    let q = VoiceCommand {session:1,room:1,on:true,action:"levels",
+        levels:[PeerLevel {uid:"b".repeat(64),placed:true},PeerLevel {uid:"a".repeat(64),muted:true}]}
+    set_levels(mut q,h)
+    assert q.levels.len() == 1 && q.levels[0].muted && !q.levels[0].placed
+}

@@ -1,0 +1,19 @@
+namespace ts3session
+
+test "pad permission requires a live membership and loses grants on move" {
+    let s = new()
+    online(mut s,1)
+    let i = peer_index(s.active,42)
+    let first = s.active.peers[i].ticket
+    assert may_broadcast(s,PIN,first)
+    assert !may_broadcast(s,"unrelated",first) && !may_broadcast(s,PIN,first+1)
+    receive(mut s,1,"notifychanneledited cid=4 channel_needed_talk_power=65",110)
+    assert !may_broadcast(s,PIN,first)
+    receive(mut s,1,"notifyclientupdated clid=42 client_talk_power=65",111)
+    assert may_broadcast(s,PIN,first)
+    receive(mut s,1,"notifyclientupdated clid=42 client_is_talker=1 client_talk_power=30",112)
+    assert may_broadcast(s,PIN,first)
+    receive(mut s,1,"notifyclientmoved clid=42 ctid=7 reasonid=4",113)
+    assert !s.active.peers[i].grant && s.active.peers[i].power == 0
+    assert !may_broadcast(s,PIN,first)
+}

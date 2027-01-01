@@ -1,0 +1,47 @@
+namespace sonora
+priv fn message_fixture() -> App needs {Unicode} fails {Invalid} {
+    let a = server_app()
+    begin_session(mut a.chat,1,1)
+    let e = server_welcome(a,TEST_PIN)
+    let _ = receive(mut a.chat,mut a.d,e)?
+    a.start.home = false
+    let scope = chat_scope(a.chat)
+    a.messages = MessageUI {session:1,scope:scope.clone()}
+    post(mut a.chat,Post {scope:scope.clone(),author:"Sam",body:"one 🚀",at:1})
+    post(mut a.chat,Post {scope:"other",author:"Sam",body:"private",at:1})
+    post(mut a.chat,Post {scope,author:"Sam",body:"two\nthree",at:2})
+    a
+}
+test "selection spans messages in both directions without including hidden or private posts" {
+    provide {Unicode} {
+        let a = message_fixture()?
+        let lo = MessagePoint {number:1,at:4}
+        let hi = MessagePoint {number:3,at:3}
+        a.messages.start = lo
+        a.messages.end = hi
+        a.messages.moved = true
+        assert selected_text(a) == "🚀\ntwo"
+        a.messages.start = hi
+        a.messages.end = lo
+        assert selected_text(a) == "🚀\ntwo"
+        a.chat.posts[0].hidden = true
+        assert selected_text(a).is_empty()
+        a.chat.posts[0].hidden = false
+        destination(mut a.chat,"server","")
+        assert selected_text(a).is_empty()
+    }
+}
+test "message menu cannot write a reply to a replacement conversation or edited draft" {
+    provide {Unicode,Native} {
+        let a = message_fixture()?
+        a.messages.start = MessagePoint {number:1}
+        message_modal(mut a,"chat_menu")
+        save_edit(mut a.chat,chat_scope(a.chat),"new")
+        message_command(mut a,"Reply")
+        assert a.chat.drafts.get(chat_scope(a.chat))? == "new"
+        message_modal(mut a,"chat_menu")
+        destination(mut a.chat,"server","")
+        message_command(mut a,"Reply")
+        assert a.chat.drafts.len() == 1 && a.chat.outbound.is_empty()
+    }
+}

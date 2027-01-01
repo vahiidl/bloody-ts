@@ -1,0 +1,25 @@
+{
+  "start": "Lancer Bloody TS",
+  "offline": "Non connecté",
+  "online": "Connecté",
+  "desktopMic": "Micro ouvert depuis le bureau",
+  "micWarning": "Le micro se ferme dans moins de 10 secondes. Relâche et appuie à nouveau.",
+  "micClosed": "Micro fermé. Appuie à nouveau pour parler.",
+  "micOff": "Micro coupé",
+  "soundOff": "Son coupé",
+  "mic": "Micro",
+  "sound": "Son",
+  "talking": "Parle",
+  "away": "Absent",
+  "back": "Retour",
+  "volume": "Volume",
+  "open": "Ouvrir",
+  "leave": "Se déconnecter",
+  "recent": "Favoris",
+  "empty": "Enregistre un favori dans Bloody TS pour te connecter ici.",
+  "unread": {
+    "one": "%1 message non lu",
+    "many": "%1 de messages non lus",
+    "other": "%1 messages non lus"
+  }
+}

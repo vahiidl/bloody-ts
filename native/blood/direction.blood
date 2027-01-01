@@ -1,0 +1,108 @@
+namespace sonora
+// Layout, hit targets and motion cues use distances from the leading edge.
+// Only pixel storage and the window system use physical coordinates.
+priv fn screen_x(c: Canvas,x: i32,w: i32) -> i32 {
+    if c.lang.rtl {c.width-x-w} else {x}
+}
+priv fn screen_area(c: Canvas,b: Area) -> Area {
+    if c.lang.rtl && b.w > 0 {area(c.width-b.x-b.w,b.y,b.w,b.h)} else {b}
+}
+// HarfBuzz dots stay in visual order. Carets and selection cells are layout coordinates.
+priv fn inline_direction(mut run: Run) {
+    if run.width > 0 {run.rtl = !run.rtl}
+    for i in 0..run.cells.len() {
+        run.cells[i].before = run.width-run.cells[i].before
+        run.cells[i].after = run.width-run.cells[i].after
+    }
+}
+
+// SDL3 puts mouseX one word later in wheel events than in button/motion events.
+priv fn mirror_pointer(mut ev:[u64],width:i32) {
+    let kind = ev[0]&0xffffffff
+    if kind < 0x400 || kind > 0x403 {return}
+    let i = if kind == 0x403 {4u64} else {3u64}
+    let x = coord((ev[i]>>32).to_u32())
+    ev[i] = (ev[i]&0xffffffff) | ((width-1-x).to_f32().to_bits().to_u64()<<32)
+}
+
+// Keep the arrow between the two names even when they use different scripts.
+priv fn move_path(source:str,destination:str) -> str {
+    let begin = std.text.from_scalar(0x2068)
+    let end = std.text.from_scalar(0x2069)
+    "$begin$destination$end ← $begin$source$end"
+}
+
+priv fn message_rtl(text:str) -> bool needs {Native} {
+    for (_,ch) in text.char_indices() {
+        let kind = Native.bidi_type(ch)
+        if (kind&0x100) != 0 {return (kind&1) != 0}
+    }
+    true
+}
+
+priv fn layout_key(a:App,code:u64,mods:u64) -> str {
+    let key = keyboard(code,mods)
+    if !a.lang.rtl {return key}
+    match key {
+        "Left" => "Right", "Right" => "Left", "WordLeft" => "WordRight", "WordRight" => "WordLeft",
+        "Alt+Left" => "Alt+Right", "Alt+Right" => "Alt+Left", _ => key.clone()
+    }
+}
+
+// Use the very same grapheme stops as pointer selection. The two sides of
+// a bidi boundary can share an offset but have different x coordinates.
+priv fn cursor_stop(stops:[Stop],at:u64,affinity:i32) -> Stop {
+    let found = Stop {at,x:-1,y:0}
+    for v in stops {
+        if v.at != at {continue}
+        if v.x == affinity {return v}
+        if found.x < 0 || v.primary {found = v}
+    }
+    found
+}
+priv fn visual_move(mut e:Editor,stops:[Stop],text:str,key:str,shift:bool) -> bool {
+    if key != "Left" && key != "Right" && key != "WordLeft" && key != "WordRight" {return false}
+    if stops.is_empty() {return false}
+    let legal = boundaries(text)
+    for v in stops {if v.at >= legal.len() || legal[v.at] == 0 {return false}}
+    let sign = if key.ends_with("Left") {-1i32} else {1i32}
+    let word = key.starts_with("Word")
+    let from = cursor_stop(stops,e.caret,e.affinity)
+    if from.x < 0 {return false}
+    let target = from
+    if !shift && !word && e.anchor != e.caret {
+        let other = cursor_stop(stops,e.anchor,-1)
+        if other.x < 0 {return false}
+        if (other.y-from.y)*sign > 0 || (other.y == from.y && (other.x-from.x)*sign > 0) {target = other}
+    } else {
+        let closest = 2147483647i32
+        let rank = -1i32
+        for v in stops {
+            if v.at > text.len() {continue}
+            let distance = (v.x-from.x)*sign
+            if v.y != from.y || distance <= 0 || distance > closest {continue}
+            if word && v.at > 0 && v.at < text.len() && word_class(text,std.text.prev_grapheme(text,v.at)) == word_class(text,v.at) {continue}
+            let score = if v.side == 0-sign {2i32} else if v.primary {1i32} else {0i32}
+            if distance < closest || score > rank {closest = distance;target = v;rank = score}
+        }
+        if closest == 2147483647 {
+            // At a physical edge, continue only if another row exists.
+            // A logical byte offset alone cannot distinguish the two ends.
+            let step = if from.rtl_caret {0-sign} else {sign}
+            for v in stops {
+                let distance = (v.y-from.y)*step
+                if distance <= 0 || distance > closest || v.at > text.len() {continue}
+                if distance < closest || (v.x-target.x)*sign < 0 {closest = distance;target = v}
+            }
+            if closest == 2147483647 {
+                let edge = if step > 0 {text.len()} else {0u64}
+                if !(for v in stops {if v.at == edge {break true}} else {false}) {return false}
+            }
+        }
+    }
+    e.caret = target.at
+    e.line = target.line
+    e.affinity = target.x
+    if !shift {e.anchor = e.caret}
+    true
+}

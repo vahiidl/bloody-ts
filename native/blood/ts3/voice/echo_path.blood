@@ -1,0 +1,93 @@
+namespace voice
+
+// Partitioned frequency-domain normalized LMS, after the multidelay
+// block filter of Soo & Pang (1990). Eight 5 ms partitions. Overlap-save
+// produces one estimate per input sample without buffering another frame.
+priv struct EchoPath {
+    table: Filter = Filter {}, block: u64 = 0,
+    prior: [f64;272] = [0.0;272],
+    xr: Vec<f64> = [], xi: Vec<f64> = [], wr: Vec<f64> = [], wi: Vec<f64> = []
+}
+priv fn echo_block(mut p: EchoPath,x: [f64],mut pcm: [i16],at: u64,score: f64) {
+    if p.xr.is_empty() {
+        prepare_filter(mut p.table)
+        p.xr = Vec.filled<f64>(4096,0.0)
+        p.xi = Vec.filled<f64>(4096,0.0)
+        p.wr = Vec.filled<f64>(4096,0.0)
+        p.wi = Vec.filled<f64>(4096,0.0)
+    }
+    let r = [0.0f64;512]
+    let m = [0.0f64;512]
+    let power = [1000000.0f64;512]
+    for i in 0..272 {r[i] = p.prior[i]}
+    for i in 0..240 {r[272+i] = x[at+i]}
+    for i in 0..272 {p.prior[i] = r[i+240]}
+    transform(p.table,mut r,mut m,-1.0)
+    let head = p.block%8
+    p.block += 1
+    for k in 0..512 {
+        p.xr[head*512+k] = r[k]
+        p.xi[head*512+k] = m[k]
+        r[k] = 0.0
+        m[k] = 0.0
+    }
+    for j in 0..8 {
+        let base = ((head+8-j)%8)*512
+        for k in 0..512 {
+            let u = p.xr[base+k]
+            let v = p.xi[base+k]
+            let a = p.wr[j*512+k]
+            let b = p.wi[j*512+k]
+            r[k] += a*u-b*v
+            m[k] += a*v+b*u
+            power[k] += u*u+v*v
+        }
+    }
+    transform(p.table,mut r,mut m,1.0)
+    let raw = 1.0
+    let error = 1.0
+    let prediction = 1.0
+    for i in 0..272 {r[i] = 0.0}
+    for i in 0..240 {
+        let observed = pcm[at+i].to_f64()
+        let estimate = r[272+i]/512.0
+        r[272+i] = observed-estimate
+        raw += observed*observed
+        prediction += estimate*estimate
+        error += r[272+i]*r[272+i]
+    }
+    // Never amplify an uncorrelated near speaker. Freeze during double
+    // talk unless the residual is small relative to the learned echo.
+    if error < raw {
+        for i in 0..240 {pcm[at+i] = saturate(std.num.clamp(r[272+i],-32768.0,32767.0).to_i32())}
+    }
+    if raw < 24000.0 || error > raw*1.5 || (score < 0.23 && error > prediction*0.12) {return}
+    if p.block > 40 && error > prediction*0.20 && score < 0.67 {return}
+    m = [0.0f64;512]
+    transform(p.table,mut r,mut m,-1.0)
+    for k in 0..512 {
+        let g = 0.55/power[k]
+        r[k] *= g
+        m[k] *= g
+    }
+    for j in 0..8 {
+        let base = ((head+8-j)%8)*512
+        for k in 0..512 {
+            let u = p.xr[base+k]
+            let v = p.xi[base+k]
+            let i = j*512+k
+            p.wr[i] = std.num.clamp(p.wr[i]+u*r[k]+v*m[k],-4.0,4.0)
+            p.wi[i] = std.num.clamp(p.wi[i]+u*m[k]-v*r[k],-4.0,4.0)
+        }
+    }
+    // Project one partition per hop back to a causal 240-tap response.
+    let offset = head*512
+    for k in 0..512 {r[k] = p.wr[offset+k];m[k] = p.wi[offset+k]}
+    transform(p.table,mut r,mut m,1.0)
+    for k in 0..512 {
+        r[k] = if k < 240 {r[k]/512.0} else {0.0}
+        m[k] = 0.0
+    }
+    transform(p.table,mut r,mut m,-1.0)
+    for k in 0..512 {p.wr[offset+k] = r[k];p.wi[offset+k] = m[k]}
+}

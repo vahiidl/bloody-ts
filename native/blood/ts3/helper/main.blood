@@ -1,0 +1,112 @@
+namespace ts3helper
+
+priv struct Pipes { auth: Secrets, input: Input, out: Output = Output {}, preflight: bool = true }
+@derive(std.Json) priv struct End {event: str = "disconnected", session: u64, error: str}
+
+priv fn check(mut p: Pipes) -> bool needs { std.os.Libc,std.sys.Clock } {
+    flush(mut p.out)
+    inspect(mut p.input,p.preflight)
+    p.preflight = false
+    p.input.stop || p.input.fault != 0 || p.out.broken || p.out.overflow
+}
+
+priv fn emit(mut p: Pipes, json: str) -> bool needs { wire.Native,std.sys.Env,std.sys.Fs,std.os.Libc,std.sys.Clock } {
+    let attempted = !p.auth.digest.is_empty()
+    let saved = settle(mut p.auth,json)
+    let c = std.json.Cursor.new(json)
+    let terminal = (c.str_or("event","") ?? "") == "disconnected"
+    let now = std.sys.Clock.now()
+    if terminal && (p.out.overflow || p.input.fault != 0) {
+        let why = if p.out.overflow { "Helper output limit reached" }
+            else if p.input.fault == 2 { "Invalid helper input" }
+            else { "Helper input unavailable" }
+        return enqueue(mut p.out,std.json.encode(End {session:p.input.generation,error:why}),true,now)
+    }
+    let error = c.str_or("error","") ?? ""
+    let wrong = attempted && (error == "TeamSpeak error 1028" || error == "TeamSpeak error 781")
+    if wrong { return enqueue(mut p.out,"${json[0..json.len()-1]},\"wrong\":true}",terminal,now) }
+    if !enqueue(mut p.out,json,terminal,now) { return false }
+    if !saved && !terminal {
+        return enqueue(mut p.out,"{\"event\":\"password_error\",\"session\":${p.input.generation}}",false,now)
+    }
+    true
+}
+
+// This mutex is local to one synchronous call on one thread. Never wait
+// for a lock, a pipe, or a child process inside a driver callback.
+priv layer Adapter(io: view Mutex<Pipes>): ts3.Helper needs { wire.Native,std.sys.Env,std.sys.Fs,std.os.Libc,std.sys.Clock } {
+    fn cancelled() -> bool { io.try_with({ mut p => check(mut p) }) ?? true }
+    fn request() -> Option<std.bytes.Bytes> {
+        let got: Option<Option<std.bytes.Bytes>> = io.try_with({ mut p =>
+            let .Some(frame) = next(mut p.input) else { return .None }
+            credentials(mut p.auth,mut frame,false)
+            .Some(move frame)
+        })
+        got ?? .None
+    }
+    fn event(json: str) -> bool { io.try_with({ mut p => emit(mut p,json) }) ?? false }
+}
+
+priv layer PipeWake(io: view Mutex<Pipes>): ts3.Wake {
+    fn input_fd() -> i32 {
+        io.try_with({ mut p =>
+            if p.input.partial.is_empty() && p.input.requests.is_empty() && p.out.lines.is_empty() {0i32} else {-1i32}
+        }) ?? -1
+    }
+}
+
+priv fn execute(move input: Input, pin: str) -> u8
+    needs {std.sys.Threads, std.sys.Env,std.sys.Fs,wire.Native, voice.Audio, voice.Opus, std.Unsafe,std.sys.Net,std.os.Libc,std.sys.Clock } {
+    let frame = std.mem.replace(mut input.first,std.bytes.Bytes.new())
+    let auth = Secrets {pin:pin.clone()}
+    credentials(mut auth,mut frame,true)
+    let io = Mutex.new(Pipes {input,auth})
+    let result = provide { Adapter(io), PipeWake(io) } { ts3.run_with_wake(frame,pin) }
+    let p = io.into_inner()
+    if !drain(mut p.out) || !result.terminal_delivered { return 4 }
+    if p.input.fault != 0 { return p.input.fault }
+    if !result.error.is_empty() { return 3 }
+    0
+}
+
+priv fn start(args: Vec<str>) -> u8
+    needs {std.sys.Process, std.sys.Threads, std.sys.Env,std.sys.Fs,Resolver,std.Unsafe,Signals,wire.Native, voice.Audio, voice.Opus,std.sys.Net,std.os.Libc,std.sys.Clock } {
+    if args.len() == 1 && args[0] == "--transfer" {
+        if !prepare_pipes() {return 4}
+        return transfer_main()
+    }
+    let profile = args.len() == 4 && args[3].len() == 32 && std.enc.is_lower_hex(args[3])
+    if (args.len() == 3 || profile) && args[0] == "--identity" && ((profile && (args[1] == "new" || args[1] == "delete")) || args[1] == "show" || args[1] == "import" || args[1] == "export") {
+        let reply = wire.manage_identity(args[1],args[2])
+        if !pipe_line(reply) {return 4}
+        return 0
+    }
+    // --server-pin is strict. --server also accepts host names and "first-use".
+    let named = (args.len() == 3 || profile) && args[1] == "--server"
+    if (args.len() != 3 && !profile) || args[0] != "--ts3" || (!named && args[1] != "--server-pin") ||
+       (!(named && args[2] == wire.FIRST_USE) && (args[2].len() != 64 || !std.enc.is_lower_hex(args[2]))) { return 2 }
+    if !prepare_pipes() || !async_pipes(true) {return 4}
+    let began = std.sys.Clock.now()
+    let input = Input {}
+    loop {
+        if expired(std.sys.Clock.now(),began,2*SECOND) { return 2 }
+        inspect(mut input,false)
+        if input.generation != 0 {
+            if named {
+                let error = locate(mut input.first)
+                if !error.is_empty() { return unresolved(input.generation,error) }
+            }
+            return execute(move input,args[2])
+        }
+        if input.fault != 0 { return input.fault }
+        if input.stop { return 0 }
+        if !wait_reader() {return 4}
+    }
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host,wire.Native, voice.Audio, voice.Opus,Signals,Resolver,std.Unsafe } {
+        let args = std.os.args()
+        provide {std.sys.Threads.Live,std.os.Libc } { return start(args) }
+    }
+}

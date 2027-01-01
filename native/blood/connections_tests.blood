@@ -1,0 +1,114 @@
+namespace sonora
+test "a rapid return cannot reclaim voice before the exact helper acknowledges stopping" {
+    provide {Unicode,Native} {
+        let a = server_app()
+        begin_session(mut a.chat,1,1)
+        let welcome = server_welcome(a,TEST_PIN)
+        assert receive(mut a.chat,mut a.d,welcome)?
+        joined_server(mut a)
+        a.start.home = false
+        sync_voice(mut a)
+        a.audio.mic = true
+        a.audio.want_mic = true
+        let first = a.chat.address.clone()
+        let helper = Helper {process:1,bytes:std.bytes.of_str("prior\n"),offset:2}
+        let others: Vec<Background> = []
+        let ready = SendReadiness {}
+        a.lang = language("de",0)
+        open_connection(mut a,"second.invalid","Morgan")
+        assert connection_switch(mut a,mut helper,mut ready,mut others,2)
+        assert a.lang.code == "de"
+        assert others[0].helper.park == 0 && others[0].helper.offset == 2
+        assert others[0].state.audio.want_mic && !others[0].state.audio.held
+        assert !route_voice(mut a,helper,mut others)
+        helper.process = 2
+        let second = server_welcome(a,"b".repeat(64))
+        assert receive(mut a.chat,mut a.d,second)?
+        assert !route_voice(mut a,helper,mut others)
+        a.deck.take_voice = true
+        assert route_voice(mut a,helper,mut others)
+        let token = others[0].helper.park
+        assert token != 0 && others[0].helper.offset == 2
+        assert others[0].helper.bytes[5] == 10 && others[0].helper.bytes.len() > 6
+        assert !others[0].state.audio.mic && others[0].state.audio.queue.is_empty()
+        assert !assign_voice(mut a,helper,others)
+        a.lang = language("nl",0)
+        open_connection(mut a,first,"")
+        assert connection_switch(mut a,mut helper,mut ready,mut others,3)
+        assert a.lang.code == "nl"
+        assert !assign_voice(mut a,helper,others) && !voice_live(a)
+        let line = std.bytes.Bytes.new()
+        for bad in [Notice {event:"parked",session:2,test_id:token},Notice {event:"parked",session:1,test_id:token+1},
+                    Notice {event:"parked",session:1,test_id:token,mic:true},Notice {event:"parked",session:1,test_id:token,testing:true},
+                    Notice {event:"parked",session:1,test_id:token,record_state:2}] {
+            assert !receive_pipe(mut line,mut a,std.bytes.of_str("${std.json.encode(bad)}\n"),mut helper.park,helper.generation)?
+            assert !assign_voice(mut a,helper,others)
+        }
+        let ack = Notice {event:"parked",session:1,test_id:token}
+        assert receive_pipe(mut line,mut a,std.bytes.of_str("${std.json.encode(ack)}\n"),mut helper.park,helper.generation)?
+        assert route_voice(mut a,helper,mut others) && !voice_live(a)
+        assert !a.audio.want_mic && voice_live(others[0].state) && others[0].state.audio.want_mic
+    }
+}
+
+test "rail order survives recency changes and ignores stale drops" {
+    let a = server_app()
+    a.chat.saved = [Saved {address:"one",name:"One"},Saved {address:"two",name:"Two"},Saved {address:"three",name:"Three"}]
+    reorder_rail(mut a,"three","one")
+    assert a.chat.save_due && rail_indices(a.chat) == [2u64,0,1]
+    a.chat.address = "two"
+    a.chat.pin = FIRST_VISIT
+    assert remember_server(mut a.chat,"$TEST_PIN:hello","Two")
+    assert a.chat.saved[0].address == "two" && rail_indices(a.chat) == [2u64,1,0]
+    reorder_rail(mut a,"three","gone")
+    assert rail_indices(a.chat) == [2u64,1,0]
+    reorder_rail(mut a,"three","two")
+    assert rail_indices(a.chat) == [1u64,0,2]
+}
+
+test "hidden session badges keep unread, mention, retry and draft state separate" {
+    provide {Unicode,Native} {
+        let h = server_app()
+        begin_session(mut h.chat,1,1)
+        let welcome = server_welcome(h,TEST_PIN)
+        assert receive(mut h.chat,mut h.d,welcome)?
+        let key = chat_scope(h.chat)
+        h.chat.mentions.insert(key.clone(),2)
+        h.chat.unread.insert(key,3)
+        let a = server_app()
+        a.chat.address = "elsewhere"
+        a.chat.saved = h.chat.saved.clone()
+        let others: Vec<Background> = [Background {state:h,helper:Helper {},ready:SendReadiness {}}]
+        refresh_badges(mut a,others)
+        let badge = rail_status(a,RAIL)
+        assert badge.online && badge.mentions == 2 && badge.unread && !a.deck.retained
+        others[0].state.chat.connected = false
+        others[0].state.chat.retry.room = 1
+        refresh_badges(mut a,others)
+        assert rail_status(a,RAIL).retry && !rail_status(a,RAIL).online
+        a.start.parked = true
+        a.d.drafts.insert("r/1","keep")
+        choose_server(mut a,0,4)
+        assert a.deck.target.is_empty() && !a.home.error.is_empty() && a.d.drafts.get("r/1")? == "keep"
+    }
+}
+
+test "hidden work requires fresh discard confirmation even with an empty current chat" {
+    provide {Native} {
+        let a = server_app()
+        a.deck.retained = true
+        request_close(mut a)
+        let button = exit_area(a,2)
+        guard_click(mut a,button.x+1,button.y+1)
+        assert !a.guard.quit && !a.guard.armed && !reviewable(a)
+        a.guard.close_shown = true
+        a.deck.change += 1
+        guard_click(mut a,button.x+1,button.y+1)
+        assert !a.guard.quit && !a.guard.armed
+        guard_click(mut a,button.x+1,button.y+1)
+        assert !a.guard.quit && !a.guard.close_shown && !a.guard.armed
+        a.guard.close_shown = true
+        guard_click(mut a,button.x+1,button.y+1)
+        assert a.guard.quit
+    }
+}

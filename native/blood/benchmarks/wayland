@@ -1,0 +1,423 @@
+#!/usr/bin/env python3
+"""Measure a built client on a private 1440p Sway output with fake helper records."""
+import argparse
+import contextlib
+import json
+import os
+from pathlib import Path
+import re
+import runpy
+import shutil
+import signal
+import statistics
+import subprocess as sp
+import tempfile
+import sys
+import time
+
+
+def interrupted(sig, frame):
+    raise SystemExit(128+sig)
+
+
+signal.signal(signal.SIGTERM, interrupted)
+signal.signal(signal.SIGHUP, interrupted)
+counting = os.getenv("BLOODY_TS_COUNT") == "1"
+bench = Path(__file__).resolve().parent
+busy = runpy.run_path(str(bench/"busy"))
+parent_guard = busy["parent_guard"]
+
+
+@contextlib.contextmanager
+def process(args, **kw):
+    p = sp.Popen(args, start_new_session=True, preexec_fn=parent_guard(), **kw)
+    try:
+        yield p
+    finally:
+        with contextlib.suppress(ProcessLookupError):
+            os.killpg(p.pid, signal.SIGKILL)
+        p.wait()
+
+
+def until(p, check):
+    limit = time.monotonic()+6
+    while not check():
+        if p.poll() is not None or time.monotonic() > limit:
+            raise RuntimeError(f"No response from {p.args}, exit {p.poll()}\n"+trace()[-1200:])
+        time.sleep(.005)
+
+
+def trace():
+    return Path("trace").read_text(errors="replace")
+
+
+def main_surface(log):
+    match = re.search(r"get_xdg_surface\([^,]+, (wl_surface#\d+)\)", log)
+    return match[1] if match else None
+
+
+def commits():
+    log = trace()
+    return log.count(f" -> {main_surface(log)}.commit()")
+
+
+def memory(p):
+    data = Path(f"/proc/{p.pid}/smaps_rollup").read_text()
+    rss, pss = [round(int(re.search("^"+k+r":\s+(\d+)", data, re.M)[1])/1024, 1)
+                for k in ("Rss", "Pss")]
+    maps = {}
+    for line in Path(f"/proc/{p.pid}/smaps").read_text().splitlines():
+        if re.match("[a-f0-9]+-", line):
+            key = line.split()[5] if len(line.split()) >= 6 else "anon"
+        if line.startswith("Rss:"):
+            maps[key] = maps.get(key, 0) + int(line.split()[1])
+    return dict(rss=rss, pss=pss, mib={k:round(v/1024, 1) for k,v in maps.items()
+                                      if v > 3000 or "Emoji" in k})
+
+
+def layout():
+    lines = re.findall(r"^layout (.*)$", trace(), re.M)
+    return dict(item.split("=") for item in lines[-1].split()) if lines else {}
+
+
+def measure(result, mode, args, keys, commands):
+    env = dict(os.environ, BLOODY_TS_BENCHMARK=result["density"], LD_PRELOAD=str(Path("inject.so").resolve()), WAYLAND_DEBUG="client")
+    with open("trace", "w") as log, process(["./bloody-ts", *args], env=env, stderr=log) as p:
+        until(p, lambda: "2560, 1440, 10240," in trace() and commits() >= 3)
+        time.sleep(.3)
+
+        assert layout().get("compact") == str(result["density"] == "compact").lower(), layout()
+        offset = len(trace())
+
+        def event(name, key, target=None, delta=0):
+            x, y = layout()[target].split(",")[:2] if target else (0, 0)
+            count = commits()
+            keys.write(f"{name} {key} {x} {y} {delta}\n".encode())
+            until(p, lambda: commits() > count)
+            time.sleep(.18 if counting and key in ("c","b","f") else .055)
+
+        def load(key, number):
+            commands.write(key)
+            until(p, lambda: f"records {number}\n" in trace())
+            time.sleep(.25)
+
+        if mode == "home":
+            result["home"] = memory(p)
+            for _ in range(5):
+                event("hover","h","browse")
+                event("hover","h","identity")
+            for _ in range(3):
+                event("menu","c","menu")
+                assert layout()["dialog"] == "true"
+                event("skip","b")
+                assert layout()["dialog"] == "false"
+            # Finish the closing transition before requesting the first
+            # output change. Its next frame can already see the new size.
+            time.sleep(.15)
+            for width in [2496,2560]*3:
+                sp.run(["swaymsg","output","*", "mode", f"{width}x1440@240Hz"],
+                       check=True, stdout=sp.DEVNULL)
+                time.sleep(.18)
+        elif mode == "sample":
+            for _ in range(4):
+                for name, state in [("room","selected"),("server","tree")]:
+                    for i in [1,0]:
+                        before = layout()
+                        target = name+str(i)
+                        expected = before[target].split(",")[2]
+                        assert before[state] != expected, before
+                        event(name,"c",target)
+                        assert layout()[state] == expected, layout()
+        else:
+            event("skip","e")
+            load(b"w",1)
+            assert layout().get("transcript") == result["density"], layout()
+            result["connected"] = memory(p)
+            load(b"m",2001)
+            result["history"] = memory(p)
+            load(b"z",2049)
+            result["emoji"] = memory(p)
+            for _ in range(12):
+                event("typing","t")
+            for _ in range(12):
+                event("scroll","w","history",1)
+            for _ in range(8):
+                event("roster","w","roster",-1)
+            # A second, paced stream catches input queuing that isolated
+            # events cannot show. Keep it separate from per-phase medians.
+            x, y = layout()["history"].split(",")
+            start = time.monotonic()
+            for i in range(48):
+                time.sleep(max(0,start+i/240-time.monotonic()))
+                keys.write(f"burst w {x} {y} 0.25\n".encode())
+            time.sleep(1)
+            start = busy["cpu"](p.pid)
+            count = commits()
+            time.sleep(1)
+            result["idle_ms"] = round((busy["cpu"](p.pid)-start)/1e6, 3)
+            result["idle_commits"] = commits()-count
+            result["end"] = memory(p)
+            event("skip","s")
+            keys.write(b"skip p 0 0 0\n")
+            until(p, lambda: "draft " + "x"*12 + "\n" in trace())
+            load(b"r",2050)
+            if not counting:
+                # A compositor frame callback in the middle of a real
+                # drag used to drop capture before the second motion.
+                def pointer(key, x, y):
+                    keys.write(f"skip {key} {x} {y} 0\n".encode())
+                    time.sleep(.09)
+                edge = int(layout()["edge"])
+                pointer("d",edge,400)
+                for distance in (18, 42):
+                    pointer("m",edge+distance,400)
+                    until(p,lambda: layout()["edge"] == str(edge+distance))
+                pointer("u",edge+42,400)
+                assert layout()["split"] == "0"
+                x,y = map(int,layout()["bar_tree"].split(","))
+                pointer("d",x,y)
+                pointer("m",x+200,y+160)
+                until(p,lambda: layout()["bar_tree"] == f"{x},{y+160}")
+                pointer("u",x+200,y+160)
+            event("find_open","f")
+            assert layout()["rows"] == "2500"
+            for i in range(6):
+                count = commits()
+                keys.write(f"find q {i} 0 0\n".encode())
+                until(p, lambda: commits() > count and layout().get("query") == str(i+1))
+                time.sleep(.055)
+            # "memebr" exercises a transposed pair as well as common prefixes.
+            assert layout()["matches"] == "2000", layout()
+            event("skip","b")
+            event("skip","k")
+            assert int(layout()["shortcuts"]) > 0, layout()
+            event("skip","b")
+        if "blood trap" in trace().lower() or p.poll() is not None:
+            raise RuntimeError(f"Client failed during {mode}\\n"+trace()[-1200:])
+        surface = main_surface(trace())
+        samples(result, trace()[offset:], surface)
+        if counting:
+            pattern = rf"^instructions {surface.split('#')[1]} (\w+) (\d+)$"
+            for name, value in re.findall(pattern, trace()[offset:], re.M):
+                result.setdefault("instructions", {}).setdefault(name, []).append(int(value))
+
+
+def samples(result, log, surface):
+    current = None
+    copy = None
+    burst = []
+    commits = []
+    read = 0
+    extra_frames = 0
+    lags = []
+    in_burst = False
+    for line in log.splitlines():
+        if line.startswith("bench "):
+            _, name, stamp = line.split()
+            t = int(stamp)
+            if name == "burst":
+                burst.append(t)
+                current = None
+                in_burst = True
+            elif name == "wheel_read":
+                read += 1
+            elif name == "copy":
+                copy = t
+            elif name == "surface":
+                copy = None
+                if current:
+                    times.append(t)
+            elif name == "convert":
+                convert = t
+            elif name == "upload":
+                upload = t
+            else:
+                in_burst = False
+                current, start, times, convert, upload = name, t, [], None, None
+        if f" -> {surface}." not in line:
+            continue
+        match = re.match(r"\[(\d+):(\d+):(\d+)\.(\d+)\].* -> wl_surface#\d+\.(attach|commit)\(", line)
+        if match and (in_burst or (current and len(times) >= 2)):
+            h, m, s, us = map(int, match.groups()[:4])
+            end = ((h*60+m)*60+s)*1000000+us
+            if match[5] == "attach":
+                if copy and current and current != "skip":
+                    result.setdefault("copy_ms", {}).setdefault(current, []).append((end-copy)/1000)
+                continue
+            if in_burst:
+                # One commit can present multiple events. A timer-only
+                # commit (for example mic hint expiry) presents none.
+                commits.append(end)
+                if read == len(lags):
+                    extra_frames += 1
+                while len(lags) < read:
+                    lags.append((end-burst[len(lags)])%86400000000/1000)
+                continue
+            if current != "skip":
+                result["events"].setdefault(current, []).append([
+                    (end-start)%86400000000/1000, (times[1]-times[0])/1000,
+                    (upload-convert)/1000 if convert else 0,
+                    (end-(upload or times[1]))/1000])
+            current = None
+    if burst:
+        if len(burst) != 48:
+            raise RuntimeError("Missing wheel events from input thread")
+        result["burst_frames"] = len(commits)
+        result["burst_extra_frames"] = extra_frames
+        if len(lags) != len(burst):
+            raise RuntimeError(f"Only {len(lags)} of {len(burst)} wheel samples reached a commit")
+        lags.sort()
+        result["burst_ms"] = dict(median=round(statistics.median(lags),3),p95=lags[-3],max=lags[-1])
+
+
+def check_ime(keys, commands):
+    """Drive the compositor, including the SDL text-input-v3 round trip."""
+    sp.run(["clang", str(bench/"ime.c"), "-o", "ime", "-lwayland-client"], check=True)
+    env = dict(os.environ, BLOODY_TS_BENCHMARK="default", WAYLAND_DEBUG="client",
+               LD_PRELOAD=str(Path("inject.so").resolve()))
+    args = ["./bloody-ts", "--server", "127.0.0.1:9987", "--name", "Member 0"]
+    with open("trace", "w") as log, process(args, env=env, stderr=log) as p:
+        until(p, lambda: layout() and commits() >= 3)
+        with process(["./ime"], stdin=sp.PIPE, bufsize=0) as peer:
+            def key(code):
+                keys.write(f"ime {code} 0 0 0\n".encode())
+                time.sleep(.15)
+
+            def compose(value):
+                peer.stdin.write((value+"\n").encode())
+                time.sleep(.2)
+                assert peer.poll() is None
+
+            def check(text):
+                begin = len(trace())
+                key("s")  # select all
+                key("p")  # copy
+                until(p, lambda: "draft "+text+"\n" in trace()[begin:])
+
+            time.sleep(.35)
+            key("e")
+            commands.write(b"w")
+            until(p, lambda: layout().get("online") == "true")
+            time.sleep(.5)
+            caret = re.compile(r"set_cursor_rectangle\((\d+),")
+            x = int(caret.findall(trace())[-1])
+            compose("p日本語")
+            assert 'preedit_string("日本語", 3, 3)' in trace()
+            assert int(caret.findall(trace())[-1]) > x
+            key("e")  # Enter must leave confirmation to the IME
+            compose("c日本語")
+            check("日本語")
+            compose("p候補")
+            key("b")  # Escape cancels preedit, preserving the selected draft
+            check("日本語")
+            key("f")  # Find
+            time.sleep(.25)
+            compose("p韓国語")
+            compose("c韓国語")
+            check("韓国語")
+            assert "blood trap" not in trace()
+    print("Wayland preedit, cursor, commit, cancellation and Find passed")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("binary", type=Path)
+    parser.add_argument("--scratch", type=Path, default=Path(tempfile.gettempdir()))
+    parser.add_argument("--instructions-against", type=Path, metavar="REFERENCE",
+                        help="fail if median user instructions grow over 5%% on this host")
+    parser.add_argument("--ime", action="store_true", help="test preedit and commit on a private Wayland seat")
+    args = parser.parse_args()
+    if args.instructions_against:
+        def run(exe):
+            return json.loads(sp.check_output([sys.executable,__file__,exe,"--scratch",args.scratch],
+                              preexec_fn=parent_guard(), env=dict(os.environ,BLOODY_TS_COUNT="1")))
+        before, after = run(args.instructions_against), run(args.binary)
+        failed = False
+        for size in ("default","compact"):
+            for action, need in dict(menu=3,find_open=1,find=6,typing=12,scroll=12,burst=40).items():
+                a,b = [r[size].get("instructions",{}).get(action,[]) for r in (before,after)]
+                if min(len(a),len(b)) < need or min(a+b) <= 0:
+                    raise RuntimeError(f"Insufficient instruction samples for {size} {action}")
+                x,y = statistics.median(a),statistics.median(b)
+                print(f"{size} {action} {x:.0f} -> {y:.0f} ({y/x-1:+.2%})")
+                failed |= y > x*1.05
+        raise SystemExit(int(failed))
+    exe = args.binary.resolve(strict=True)
+    with tempfile.TemporaryDirectory(dir=args.scratch, prefix="bloody-wayland.") as tmp:
+        os.chdir(tmp)
+        for key in ["DISPLAY","WAYLAND_DISPLAY","WAYLAND_SOCKET","SWAYSOCK","LD_PRELOAD"]:
+            os.environ.pop(key,None)
+        os.environ.update(HOME=tmp, TMPDIR=tmp, XDG_CONFIG_HOME=tmp+"/config",
+                          XDG_CACHE_HOME=tmp+"/cache", XDG_RUNTIME_DIR=tmp, XDG_STATE_HOME=tmp+"/state",
+                          DBUS_SESSION_BUS_ADDRESS="disabled:", GSETTINGS_BACKEND="keyfile",
+                          WLR_BACKENDS="headless", WLR_RENDERER="pixman", SDL_VIDEO_DRIVER="wayland",
+                          LIBGL_ALWAYS_SOFTWARE="true", LP_NUM_THREADS="2",
+                          __EGL_VENDOR_LIBRARY_FILENAMES="/usr/share/glvnd/egl_vendor.d/50_mesa.json")
+        sp.run(["clang","-shared","-fPIC","-O1",*(["-DCOUNT_INSTRUCTIONS"] if counting else []),str(bench/"wayland.c"),"-ldl","-pthread",
+                "-o","inject.so"],check=True)
+        for path in exe.parent.glob(exe.name+".*.png"):
+            shutil.copy(path,"bloody-ts"+path.name[len(exe.name):])
+        shutil.copy(exe,"bloody-ts")
+        shutil.copy(str(exe)+".demo.json","bloody-ts.demo.json")
+        helper = Path("bloody-ts-helper")
+        helper.write_text(busy["HELPER"])
+        helper.chmod(0o700)
+        busy["fixtures"]()
+        # Server sessions namespace peer ids by a 64-digit fingerprint.
+        for key in ("w","m"):
+            f = Path(key)
+            f.write_bytes(f.read_bytes().replace(busy["uid"](9999).encode(), b"a"*64))
+        roster = json.loads(Path("w").read_bytes())
+        rooms = [dict(id=i+1,name=f"Channel {i+1}",people=[]) for i in range(500)]
+        for i in range(2000):
+            rooms[i//4]["people"].append(dict(uid="a"*64+":"+busy["uid"](i),name=f"Member {i}"))
+        Path("r").write_text(json.dumps(dict(session=roster["session"], event="roster",
+                                           joined=1, rooms=rooms))+"\n")
+        rows = Path("m").read_bytes().splitlines(keepends=True)
+        Path("m").write_bytes(b"".join(rows[:2000]))
+        Path("z").write_bytes(b"".join(row.replace(b"Message", "🙂 🚀 Message".encode()) for row in rows[2000:]))
+        Path("sway.conf").write_text("output * mode 2560x1440@240Hz\ndefault_border none\nxwayland disable\n")
+        Path("trace").touch()
+        os.mkfifo("input")
+        os.mkfifo("commands")
+        results = {}
+        prefs = Path("config/bloody-ts/interface.json")
+        prefs.parent.mkdir(parents=True, exist_ok=True)
+        # Executing a file with capabilities clears the parent-death signal.
+        # The private pixman compositor needs none. Copy only its file data.
+        shutil.copyfile(shutil.which("sway"), "sway")
+        Path("sway").chmod(0o700)
+        with process(["./sway","-c",tmp+"/sway.conf"],stderr=sp.DEVNULL) as sway, \
+                open("input","r+b",buffering=0) as keys, open("commands","r+b",buffering=0) as commands:
+            until(sway,lambda: list(Path(".").glob("sway-ipc*.sock")))
+            os.environ.update(WAYLAND_DISPLAY="wayland-1",SWAYSOCK=str(next(Path(tmp).glob("sway-ipc*.sock"))))
+            time.sleep(.15)
+            with process(["wtype","-s","55000"]):
+                time.sleep(.1)
+                if args.ime:
+                    return check_ime(keys, commands)
+                for density in ("default","compact"):
+                    (prefs.parent/"servers.json").unlink(missing_ok=True)
+                    prefs.write_text(json.dumps(dict(compact=density == "compact")))
+                    result = results[density] = dict(events={}, density=density)
+                    result["mode"] = json.loads(sp.check_output(["swaymsg","-t","get_outputs","-r"]))[0]["current_mode"]
+                    for mode, flags in [("home",[]),("sample",["--preview"]),
+                                        ("chat",["--server","127.0.0.1:1","--name","Member 0"])]:
+                        if not counting or mode != "sample":
+                            measure(result,mode,flags,keys,commands)
+        for result in results.values():
+            assert result["mode"] == dict(width=2560, height=1440, refresh=240000)
+            counts = dict(find_open=1,find=6,typing=12,scroll=12,roster=8,hover=10,menu=3,resize=6)
+            if not counting:
+                counts.update(room=8,server=8)
+            for name, count in counts.items():
+                rows = result["events"][name]
+                if len(rows) != count:
+                    raise RuntimeError(f"{name} produced {len(rows)} commits, expected {count}")
+                result[name] = dict(zip(("commit_ms","draw_ms","convert_ms","upload_ms"),
+                                        (round(statistics.median(col),3) for col in zip(*rows))))
+        print(json.dumps(results, indent=2))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,72 @@
+namespace sonora
+priv fn kept_peer(h: Chat,item: Kept) -> str {
+    if !item.chat.starts_with("direct/") || item.owner != h.uid {return ""}
+    let uid = item.chat[7..item.chat.len()].clone()
+    if !person_key(uid) || !uid.starts_with("${h.pin}:") || uid == h.uid ||
+       !canonical_uid(uid[65..uid.len()]) || (item.sender != uid && item.sender != h.uid) {return ""}
+    uid
+}
+priv fn private_label(item: Kept) -> str {
+    if item.sender != item.owner {return item.author.clone()}
+    let place = item.place.clone()
+    if place.len() > 11 && place.starts_with("[") && (place.find("] ") ?? 0) == 9 {return place[11..place.len()].clone()}
+    place
+}
+priv fn saved_host(h:Chat,item:Kept) -> str {
+    if item.owner == h.uid {return display_host(h,item.server)}
+    for s in h.saved {
+        if !s.alias.is_empty() && !s.pin.is_empty() && item.owner.starts_with("${s.pin}:") {return s.alias.clone()}
+    }
+    item.server.clone()
+}
+priv fn hit_place(a: App,item: Kept) -> str {
+    let host = saved_host(a.chat,item)
+    if !item.chat.starts_with("direct/") {return phrase(a.lang,"{place} on {server}",["place",item.place.clone(),"server",host.clone()])}
+    let name = local_name(a.chat,kept_peer(a.chat,item),private_label(item))
+    let direction = if item.sender == item.owner {"To"} else {"From"}
+    "$direction $name · $host"
+}
+priv fn clear_restored(mut h: Chat) {
+    let n = h.threads.len()
+    for j in 0..n {
+        let i = n-1-j
+        if h.threads[i].restored {let _ = h.threads.try_remove(i);h.thread_revision += 1}
+    }
+}
+// Read one record per conversation, before this session's first write.
+// Keep current-session shortcuts above the restored ones.
+priv fn restore_threads(db: SqlHandle,mut h: Chat,bound: u64,cutoff: u64) needs {LocalDB,std.Unsafe} fails {LocalError} {
+    let st = query_local(db,c"SELECT record FROM messages WHERE id IN (SELECT max(id) FROM messages WHERE saved=0 AND owner=?1 AND chat GLOB 'direct/*' AND id<=?2 AND seen>?3 GROUP BY chat ORDER BY max(id) DESC LIMIT 128) ORDER BY id DESC",
+        [h.uid.clone(),"$bound","$cutoff"])?
+    defer {let _ = LocalDB.done(st.api.done,st.raw)}
+    let threads: Vec<Thread> = []
+    for _i in 0..128 {
+        let code = LocalDB.step(st.api.step,st.raw)
+        if code == 101 {break}
+        if code != 100 {fail LocalError {}}
+        let item = std.json.decode<Kept>(local_text(st,0)?) ?? {fail LocalError {}}
+        let uid = kept_peer(h,item)
+        if uid.is_empty() || relationship(h,uid) == "blocked" {continue}
+        let key = scope_key(h,"direct",uid)
+        let duplicate = for t in h.threads {if !t.restored && t.key == key && t.owner == h.uid {break true}} else {false}
+        if !duplicate {threads.push(Thread {online:h.live.contains(key),key,uid,name:private_label(item),owner:h.uid.clone(),restored:true})}
+    }
+    clear_restored(mut h)
+    for t in threads {
+        for i in 0..h.threads.len() {
+            if h.threads[i].uid == t.uid && h.threads[i].owner == h.uid {let _ = h.threads.try_remove(i);break}
+        }
+        if h.threads.len() == 128 {break}
+        h.threads.insert(0,t.clone()) ?? {fail LocalError {}}
+    }
+    h.thread_revision += 1
+}
+priv fn listed_private(h: Chat,key: str) -> bool {
+    if !h.teamspeak || !h.connected || !key.starts_with("direct/") {return false}
+    for t in h.threads {
+        if t.owner != h.uid {continue}
+        if t.key == key {return true}
+        if person_key(t.uid) && key.ends_with("/${t.uid}") {return true}
+    }
+    false
+}

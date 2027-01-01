@@ -1,0 +1,13 @@
+namespace wire
+priv fn open_datagram(addr:std.sys.SocketAddr) -> i32 needs {Native} {
+    provide {std.mem.Arena} {
+        let ip = std.ffi.CStr.from_str(addr.ip().text()) ?? {return -1}
+        Native.connect_udp(ip,addr.port())
+    }
+}
+priv fn close_datagram(fd:i32) needs {Native} {if fd == 0 {Native.disconnect_udp()}}
+priv fn wait_input(socket:i32,input:i32,ms:i32) -> bool needs {Native} {
+    socket == 0 && input == 0 && ms > 0 && Native.wait_udp(ms)
+}
+priv fn read_datagram(fd:i32,mut buf:[u8]) -> i64 needs {Native} {Native.read_udp(mut buf)}
+priv fn transmit(fd:i32,packet:[u8]) -> bool needs {Native} {Native.send_udp(packet)}

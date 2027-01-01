@@ -1,0 +1,45 @@
+namespace ts3helper
+
+test "terminal has its own byte and record budget" {
+    let o = Output {}
+    let full = "x".repeat(FRAME-1)
+    assert enqueue(mut o,full,false,0)
+    assert enqueue(mut o,full,false,0)
+    assert o.bytes == BUDGET
+    assert !enqueue(mut o,"x",false,0)
+    assert enqueue(mut o,"y".repeat(END_LIMIT-1),true,1)
+    assert o.bytes == BUDGET + END_LIMIT && o.lines.len() == 3
+    assert !enqueue(mut o,"x",true,1)
+    let other = Output {}
+    assert !enqueue(mut other,"x".repeat(END_LIMIT),true,1) && other.broken
+}
+
+test "partial progress cannot extend the absolute output deadline" {
+    let o = Output {}
+    assert enqueue(mut o,"abc",false,0)
+    assert !stalled(o,SECOND/2-1) && stalled(o,SECOND/2)
+    o.progress = 2*SECOND - 1
+    assert !stalled(o,2*SECOND - 1) && stalled(o,2*SECOND)
+    assert stalled(o,1) && expired(0,1,SECOND)
+}
+
+test "bounded requests, split frame and stale disconnect" {
+    let i = Input {}
+    let open = "{\"op\":\"connect\",\"session\":7,\"address\":\"127.0.0.1:9987\",\"name\":\"Local\"}"
+    assert feed(mut i,open,0) && i.generation == 0
+    assert feed(mut i,"\n{\"op\":\"disconnect\",\"session\":6}\n",1)
+    assert !i.stop && i.generation == 7
+    let join = "{\"op\":\"join\",\"session\":7,\"id\":1,\"room\":7}\n"
+    for _ in 0..16 { assert feed(mut i,join,2) }
+    assert !feed(mut i,join,3) && i.requests.len() == 16
+    assert feed(mut i,"{\"op\":\"disconnect\",\"session\":7}\n",4)
+    assert i.stop && next(mut i) is .None
+}
+
+test "latency queries need a matching open pipe" {
+    let i = Input {generation:7}
+    assert accept(mut i,std.bytes.Bytes.from_vec(std.bytes.of_str(std.json.encode(Header {op:"latency",session:6}))))
+    assert i.requests.is_empty()
+    assert accept(mut i,std.bytes.Bytes.from_vec(std.bytes.of_str(std.json.encode(Header {op:"latency",session:7}))))
+    assert i.requests.len() == 1 && !i.stop
+}

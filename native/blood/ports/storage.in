@@ -1,0 +1,46 @@
+namespace sonora
+@derive(Copy) struct LocalInfo {regular:bool,size:u64}
+priv fn mic_lock(path:str) -> i32 needs {Native} {Native.lock_path(std.bytes.of_str("$path.lock"),true)}
+priv fn upgrade_lock(lock:i32) -> bool needs {Native} {Native.upgrade(lock)}
+priv fn release_lock(lock:i32) needs {Native} {Native.unlock_path(lock)}
+priv fn private_store(path:str) -> bool needs {Native} {
+    let dir = std.path.parent(path) ?? {return false}
+    ensure_private_dir(dir) && Native.secure(std.bytes.of_str(path),false,true)
+}
+priv fn write_private(path:str,data:[u8],durable:bool) -> bool needs {Native} {
+    Native.write_new(std.bytes.of_str(path),data,durable)
+}
+priv fn safe_directory(dir:str) -> bool needs {Native} {Native.secure(std.bytes.of_str(dir),true,false)}
+priv fn link_file(src:str,dst:str) -> bool needs {Native} {Native.hardlink(std.bytes.of_str(src),std.bytes.of_str(dst))}
+priv fn replace_file(src:str,dst:str) -> bool needs {Native} {Native.publish(std.bytes.of_str(src),std.bytes.of_str(dst),true)}
+priv fn remove_file(path:str) needs {Native} {let _ = Native.erase(std.bytes.of_str(path))}
+priv fn file_exists(path:str,fallback:bool) -> bool needs {Native} {
+    let n = Native.file_size(std.bytes.of_str(path))
+    if n == -2 {fallback} else {n != -1}
+}
+priv fn local_info(path:str) -> Option<LocalInfo> needs {Native} {
+    let n = Native.file_size(std.bytes.of_str(path))
+    if n < 0 {return .None}
+    .Some(LocalInfo {regular:true,size:n.to_u64()})
+}
+priv fn readable_file(path:str) -> bool needs {Native} {Native.file_size(std.bytes.of_str(path)) >= 0}
+priv fn config_root() -> str needs {Native,std.sys.Env} {
+    let dir = std.os.env("LOCALAPPDATA") ?? {return ""}
+    if ensure_private_dir("$dir/bloody-ts") {dir} else {""}
+}
+priv fn staging_root() -> str needs {Native,std.sys.Env} {
+    let root = config_root()
+    if root.is_empty() {""} else {"$root/bloody-ts"}
+}
+priv fn ensure_private_dir(dir:str) -> bool needs {Native} {Native.secure(std.bytes.of_str(dir),true,true)}
+priv fn recording_path(name:str) -> str needs {ShortcutBus,std.Unsafe} {
+    let dir = bus_text(ShortcutBus.folder(4))
+    if dir.is_empty() {""} else {"$dir$name"}
+}
+priv fn download_folder() -> str needs {std.sys.Env} {
+    let home = std.os.env("USERPROFILE") ?? {return ""}
+    "$home/Downloads"
+}
+priv fn transport_path(folder:str,teamspeak:bool) -> str {
+    if teamspeak {"$folder/bloody-ts-helper.exe"} else {"$folder/bloody-ts-transport.exe"}
+}

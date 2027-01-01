@@ -1,0 +1,262 @@
+namespace sonora
+priv const TEST_PIN: str = "98e209a5cbffce5b0137da7981f3ff700cb7711fc4ed53c181b6d9e05d156196"
+priv fn server_app() -> App {
+    let a = App {manager:true,d:Directory {},height:740}
+    a.chat.teamspeak = true
+    a.chat.address = "ts.example.net:9987"
+    a.chat.name = "Riley"
+    init_home(mut a,"ts.example.net:9987")
+    focus_slot(mut a,SLOT_ADDRESS)
+    a
+}
+priv fn show_servers(mut a: App) {
+    a.shown_start = StartControls {valid:true,server:true,relay:true,enabled:!a.chat.connecting,session:a.chat.session,
+        address:Area {x:10,y:10,w:100,h:30},field:Area {x:10,y:50,w:100,h:30},primary:Area {x:10,y:90,w:100,h:30},
+        trust:Area {x:10,y:130,w:100,h:30},sample:Area {x:10,y:170,w:100,h:30},
+        saved:Area {x:10,y:210,w:100,h:80},saved_n:a.chat.saved.len().to_i32()}
+    a.home.hits = []
+    for slot in [SLOT_ADDRESS,SLOT_NAME,SLOT_CONNECT,SLOT_TRUST,SLOT_SAMPLE,CARD,CARD+2] {
+        let y = 10+a.home.hits.len().to_i32()*40
+        a.home.hits.push(HomeHit {slot,box:Area {x:10,y,w:100,h:30}})
+    }
+}
+priv fn server_welcome(a: App,pin: str) -> Notice {
+    Notice {event:"connected",session:a.chat.session,server:"Example",r#self:"$pin:AAAAAAAAAAAAAAAAAAAAAAAAAAA=",joined:1,
+        rooms:[Room {id:1,name:"Lobby"},Room {id:2,name:"Games",parent:1}]}
+}
+
+test "server addresses accept invitations and reject spaces" {
+    assert plain_address(" ts.example.net:9987 ") == "ts.example.net:9987"
+    assert plain_address("ts3server://ts.example.net?port=4000&nickname=x") == "ts.example.net:4000"
+    assert plain_address("ts3server://ts.example.net/") == "ts.example.net"
+    for bad in ["","a b","a/b","a%b","a\tb"] { assert !valid_server(bad) }
+    assert valid_server("[2001:db8::1]:9987")
+    assert !valid_nickname("ab") && valid_nickname("abc") && !valid_nickname("a".repeat(31)) && !valid_nickname(" a ")
+}
+
+test "Enter from a field connects once and remembers the verified identity" {
+    provide { Unicode } {
+        let a = server_app()
+        show_servers(mut a)
+        server_key(mut a,"Return",false,1)
+        assert a.chat.connecting && a.chat.pin == FIRST_VISIT && a.chat.outbound.contains("ts.example.net:9987")
+        let session = a.chat.session
+        show_servers(mut a)
+        server_key(mut a,"Return",false,2)
+        assert a.chat.session == session && a.chat.connecting
+        let e = server_welcome(a,TEST_PIN)
+        assert receive(mut a.chat,mut a.d,e)?
+        assert a.chat.connected && a.chat.save_due && a.chat.saved.len() == 1
+        assert a.chat.saved[0].pin == TEST_PIN && a.chat.status.contains("98e2 09a5 cbff ce5b")
+        offline(mut a.chat,"Disconnected.")
+        begin_session(mut a.chat,a.chat.session+1,3)
+        assert a.chat.pin == TEST_PIN
+    }
+}
+
+test "a changed identity is refused until it is trusted deliberately" {
+    provide { Unicode } {
+        let a = server_app()
+        a.chat.saved = [Saved {address:a.chat.address.clone(),name:"Riley",server:"Example",pin:TEST_PIN}]
+        show_servers(mut a)
+        server_click(mut a,20,140,false,1)
+        assert !a.chat.connecting
+        show_servers(mut a)
+        server_click(mut a,20,100,false,1)
+        assert a.chat.connecting && a.chat.pin == TEST_PIN
+        let end = Notice {event:"disconnected",session:a.chat.session,error:"Server authentication failed: identity changed"}
+        assert receive(mut a.chat,mut a.d,end)?
+        assert !a.chat.connecting && a.chat.changed && a.chat.status.contains("identity has changed")
+        assert a.chat.saved[0].pin == TEST_PIN
+        show_servers(mut a)
+        server_key(mut a,"Return",false,2)
+        assert a.chat.pin == TEST_PIN
+        offline(mut a.chat,"x")
+        a.chat.changed = true
+        a.chat.saved[0].follow = Following {selected:true,channels:[42]}
+        show_servers(mut a)
+        server_click(mut a,20,140,false,3)
+        assert a.chat.connecting && a.chat.pin == FIRST_VISIT && !a.chat.changed
+        assert !a.chat.follow.selected && !a.chat.outbound.contains("follow")
+    }
+}
+
+test "a pinned session never accepts another server's identity" {
+    provide { Unicode } {
+        let a = server_app()
+        a.chat.saved = [Saved {address:a.chat.address.clone(),name:"Riley",pin:TEST_PIN}]
+        begin_session(mut a.chat,1,1)
+        let e = server_welcome(a,"a".repeat(64))
+        let refused = try { let _ = receive(mut a.chat,mut a.d,e)?; false } catch { Invalid {..} => true }
+        assert refused && a.chat.saved[0].pin == TEST_PIN && !a.chat.save_due
+    }
+}
+
+test "missing details move focus to the field that needs them" {
+    let a = server_app()
+    a.home.name = "ab"
+    show_servers(mut a)
+    server_key(mut a,"Return",false,1)
+    assert !a.chat.connecting && a.home.error == NICKNAME_WARNING && owner(a) == "home/name"
+    a.home.address = ""
+    show_servers(mut a)
+    server_key(mut a,"Return",false,2)
+    assert a.home.error == ADDRESS_WARNING && owner(a) == "home/address"
+    for expected in [1u64,2,3,4,CARD,CARD+2,0] { server_key(mut a,"Tab",false,3); assert a.start.slot == expected }
+    server_key(mut a,"Tab",true,4)
+    assert a.start.slot == CARD+2
+}
+
+test "cancel ends a pending connection and a recent server reconnects" {
+    let a = server_app()
+    a.chat.saved = [Saved {address:"one.example",name:"Riley",pin:TEST_PIN},Saved {address:"two.example",name:"Robin"}]
+    show_servers(mut a)
+    server_click(mut a,20,260,false,1)
+    assert a.chat.connecting && a.chat.address == "two.example" && a.chat.name == "Robin"
+    show_servers(mut a)
+    server_click(mut a,20,100,true,2)
+    assert a.chat.connecting
+    server_click(mut a,20,100,false,2)
+    assert !a.chat.connecting && a.chat.status.is_empty() && a.chat.connect_error.is_empty()
+}
+
+test "leaving a server keeps its chat and offers the server page" {
+    provide { Unicode,Native } {
+        let a = server_app()
+        begin_session(mut a.chat,1,1)
+        let e = server_welcome(a,TEST_PIN)
+        a.start.home = false
+        assert receive(mut a.chat,mut a.d,e)? && !server_page(a)
+        offline(mut a.chat,"Kicked from the server")
+        assert !server_page(a)
+        let b = link_area(a)
+        chat_click(mut a,b.x+2,b.y+2,false,2)
+        assert server_page(a) && a.start.slot == SLOT_ADDRESS
+        show_servers(mut a)
+        server_key(mut a,"Escape",false,3)
+        assert !server_page(a) && !a.chat.connecting
+    }
+}
+
+test "legacy pinned rows survive bookmark and nickname edits" {
+    let a = server_app()
+    let legacy = "[{\"address\":\"example.invalid\",\"name\":\"Riley\",\"server\":\"Studio\",\"pin\":\"$TEST_PIN\"}]"
+    a.chat.saved = std.json.decode_bytes<Vec<Saved>>(std.bytes.of_str(legacy))?
+    assert a.chat.saved.len() == 1 && a.chat.saved[0].visited == 0
+    edit_saved(mut a,BOOKMARK)
+    a.home.name = "My studio"
+    edit_saved(mut a,RENAME)
+    a.home.name = "Robin"
+    edit_saved(mut a,NICK)
+    let data = std.bytes.of_str(std.json.encode(a.chat.saved))
+    a.chat.saved = std.json.decode_bytes<Vec<Saved>>(data)?
+    assert a.chat.saved[0].bookmark && a.chat.saved[0].last_name == "Riley"
+    assert a.chat.saved[0].name == "Robin" && a.chat.saved[0].alias == "My studio"
+    choose_server(mut a,0,10)
+    assert a.chat.pin == TEST_PIN && a.chat.name == "Robin"
+    a.chat.saved[0].group_owner = "$TEST_PIN:hello"
+    a.chat.saved[0].group_shortcut = 7
+    assert remember_server(mut a.chat,"$TEST_PIN:hello","New remote name")
+    assert a.chat.saved[0].group_owner == "$TEST_PIN:hello" && a.chat.saved[0].group_shortcut == 7
+    assert a.chat.saved[0].alias == "My studio" && a.chat.saved[0].bookmark
+    assert a.chat.saved[0].last_name == "Robin"
+}
+test "saving an invitation never stores its query or records an unverified visit" {
+    let a = server_app()
+    a.home.address = "ts3server://one.invalid/?port=9987&password=hidden&nickname=Someone"
+    edit_saved(mut a,SAVE_ONLY)
+    assert a.chat.saved[0].address == "one.invalid:9987" && a.chat.saved[0].name == "Riley"
+    assert a.chat.saved[0].pin.is_empty() && a.chat.saved[0].visited == 0
+    assert !std.json.encode(a.chat.saved).contains("hidden")
+    edit_saved(mut a,BOOKMARK)
+    assert a.chat.saved.is_empty()
+}
+test "a cancelled identity replacement retains the pin and is address bound" {
+    let a = server_app()
+    a.chat.saved = [Saved {address:a.chat.address.clone(),name:"Riley",pin:TEST_PIN}]
+    a.chat.changed = true
+    a.home.address = "different.invalid"
+    request_server(mut a,1,true)
+    assert !a.chat.connecting
+    a.home.address = a.chat.address.clone()
+    request_server(mut a,2,true)
+    assert a.chat.pin == FIRST_VISIT && a.chat.saved[0].pin == TEST_PIN
+    offline(mut a.chat,"Cancelled")
+    request_server(mut a,3,false)
+    assert a.chat.pin == TEST_PIN
+}
+test "rail switching freezes old room drafts and rejects stale notices" {
+    provide {Unicode,Native} {
+        let a = server_app()
+        begin_session(mut a.chat,1,1)
+        let welcome = server_welcome(a,TEST_PIN)
+        assert receive(mut a.chat,mut a.d,welcome)?
+        joined_server(mut a)
+        a.start.home = false
+        let old = chat_scope(a.chat)
+        save_edit(mut a.chat,old,"old draft")
+        a.chat.saved.push(Saved {address:"second.invalid",pin:"b".repeat(64),name:"Robin"})
+        let ready = SendReadiness {}
+        resolved_send(mut ready,a.chat,7)
+        publish_send(mut ready,a,true,8)
+        assert ready.shown == 8
+        show_home(mut a)
+        publish_send(mut ready,a,true,9)
+        assert ready.shown == 0 && !draft_visit(a) && !eligible(a)
+        show_servers(mut a)
+        a.home.hits = [HomeHit {slot:RAIL+1,box:Area {x:10,y:100,w:36,h:36}}]
+        server_click(mut a,24,112,false,10)
+        assert a.deck.target == "second.invalid" && a.chat.connected && a.chat.pending.kind.is_empty()
+        assert a.chat.outbound.is_empty()
+        let others: Vec<Background> = []
+        let helper = Helper {}
+        assert connection_switch(mut a,mut helper,mut ready,mut others,11)
+        assert others.len() == 1 && others[0].state.chat.connected && others[0].state.chat.session == 1
+        assert a.chat.session > 1 && a.chat.connecting && a.chat.pin == "b".repeat(64)
+        assert !receive(mut a.chat,mut a.d,welcome)?
+        let next = server_welcome(a,"b".repeat(64))
+        assert receive(mut a.chat,mut a.d,next)?
+        assert others[0].state.chat.drafts.get(old)? == "old draft" && !a.chat.drafts.contains(chat_scope(a.chat))
+        assert !send_visible(a.chat) && a.deck.retained
+        request_close(mut a)
+        assert !a.guard.quit && a.guard.mode == "close"
+        resume_editing(mut a)
+        open_connection(mut a,others[0].state.chat.address,"")
+        assert connection_switch(mut a,mut helper,mut ready,mut others,12)
+        assert a.chat.session == 1 && a.chat.connected && a.chat.drafts.get(old)? == "old draft"
+        assert ready.shown == 0 && a.editor.owner.is_empty() && others[0].state.chat.connected
+    }
+}
+test "pending messages and parked sample drafts prevent a destructive switch" {
+    let a = server_app()
+    a.chat.connected = true
+    a.chat.pending = Outgoing {kind:"send",body:"in flight"}
+    request_server(mut a,5,false)
+    assert !a.home.switching && a.chat.pending.body == "in flight"
+    a.chat.connected = false
+    a.start.parked = true
+    a.d.drafts.insert("r/1","keep")
+    request_server(mut a,6,false)
+    assert !a.chat.connecting && a.d.drafts.get("r/1")? == "keep"
+}
+test "public search is local and card actions retain the verified endpoint" {
+    let a = server_app()
+    let rows = public_servers()
+    assert matches_public(rows[0]," TEAMSpeak ") && matches_public(rows[1],"eu-east")
+    assert !matches_public(rows[0],"eu-east")
+    a.chat.saved = [Saved {name:"Robin",address:rows[1].address.clone(),pin:TEST_PIN}]
+    show_servers(mut a)
+    activate_server(mut a,CARD+2*(3*256+PUBLIC+1),1)
+    assert a.chat.address == rows[1].address && a.chat.pin == TEST_PIN && a.chat.name == "Robin"
+}
+
+test "prefilled addresses use their own nickname unless explicitly overridden" {
+    let a = server_app()
+    a.chat.saved = [Saved {address:"one.invalid",name:"Riley"},Saved {address:"two.invalid",name:"Jordan"}]
+    a.chat.name = ""
+    init_home(mut a,"two.invalid")
+    assert a.home.name == "Jordan" && a.home.nickname == "Riley"
+    a.chat.name = "Robin"
+    init_home(mut a,"two.invalid")
+    assert a.home.name == "Robin"
+}

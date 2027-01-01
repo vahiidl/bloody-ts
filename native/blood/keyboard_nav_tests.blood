@@ -1,0 +1,120 @@
+namespace sonora
+test "keyboard navigation visits server controls, menu, dock and leaves without sending a draft" {
+    provide {Unicode,Native,std.Unsafe} {
+        for compact in [false,true] {
+            let a = find_fixture()?
+            a.compact = compact
+            let _ = bind_editor(mut a)
+            replace_text(mut a,"stay here")
+            let scope = chat_scope(a.chat)
+            assert command_key(a,0x40000040,0) == "Areas"
+            assert command_key(a,0x40000043,1) == "Context"
+            let c = Canvas {}
+            let stops: Vec<str> = []
+            for _ in 0..area_stops(a).len()+1 {
+                move_area(mut a,false,false)
+                stops.push(a.nav.clone())
+                if a.nav == "options" {
+                    a.nav_shown = a.nav.clone()
+                    context_key(mut a)
+                    assert a.guard.mode == "menu" && a.guard.menu.keyboard
+                    menu_key(mut a,"Escape",false)
+                }
+                if stops.contains("self") && stops.contains("options") {break}
+            }
+            assert stops.contains("self") && stops.contains("options")
+            a.nav = "link"
+            a.nav_shown = ""
+            assert nav_key(mut a,"Return",false,false,10)
+            assert a.chat.outbound.is_empty()
+            let prior = suspend_display(mut c)
+            let _ = accept_display(mut a,c,prior,true)
+            assert nav_key(mut a,"Return",false,false,11)
+            assert a.chat.pending.kind == "disconnect" && a.chat.drafts.get(scope)? == "stay here"
+        }
+    }
+}
+test "keyboard menu refuses an unpublished roster and opens the exact published channel" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        open_rooms(mut a)
+        a.highlight = row_scope(a,0)
+        context_key(mut a)
+        assert a.guard.mode.is_empty()
+        a.published_rows = visible_rows(a)
+        context_key(mut a)
+        assert a.guard.mode == "menu" && a.guard.menu.keyboard && a.guard.menu.room == 1
+        a.chat.roster += 1
+        assert current_menu(a,a.guard.menu)
+        a.chat.room_epochs.insert("1",900)
+        assert !current_menu(a,a.guard.menu)
+    }
+}
+test "sidebar Find and Compact magnifier use the same search and protect read-only targets" {
+    provide {Native,Unicode} {
+        let a = find_fixture()?
+        for compact in [false,true] {
+            a.compact = compact
+            let b = find_control(a,plan(a))
+            chat_click(mut a,b.x+2,b.y+2,false,1)
+            assert a.guard.mode == "find"
+            find_query(mut a,"games")
+            find_accept(mut a,0,false,2)
+            assert a.chat.target == "2" && a.draft_focus && !send_visible(a.chat) && a.chat.outbound.is_empty()
+        }
+    }
+}
+test "moving to the latest message drops dock focus and archive Enter stays with history" {
+    provide {Unicode,Native} {
+        let a = find_fixture()?
+        a.nav = "link"
+        a.nav_shown = "link"
+        jump_latest(mut a)
+        assert a.nav.is_empty() && a.nav_shown.is_empty() && a.draft_focus
+        a.chat.kind = "past"
+        a.draft_focus = false
+        a.nav = "editor"; a.nav_shown = "editor"
+        assert !nav_key(mut a,"Return",false,false,10)
+    }
+}
+test "keyboard message actions require a published row from this conversation" {
+    provide {Unicode,Native} {
+        let a = message_fixture()?
+        a.home.page = ""
+        assert menu_ready(a) && viewed_post(a,1) is .Some(_)
+        a.messages.rows.push(MessageRow {number:1,base:0,box:area(400,200,300,20),origin:400,cells:[]})
+        a.nav = "post/1/0"
+        a.nav_shown = a.nav.clone()
+        a.draft_focus = false
+        context_key(mut a)
+        assert a.guard.mode == "chat_menu" && a.messages.start.number == 1
+        close_message(mut a)
+        destination(mut a.chat,"server","")
+        context_key(mut a)
+        assert a.guard.mode.is_empty() && a.chat.outbound.is_empty()
+    }
+}
+
+test "F7 rotates composer, channels, details and dock while arrows stay in a group" {
+    provide {Unicode,Native} {
+        let a = find_fixture()?
+        a.width = 1600
+        a.tree = false
+        a.draft_focus = true
+        assert nav_key(mut a,"Areas",false,false,1)
+        assert a.tree && a.nav.is_empty()
+        assert nav_key(mut a,"Areas",false,false,2)
+        assert a.nav == "close"
+        assert nav_key(mut a,"Down",false,false,3)
+        assert a.nav == "close"
+        assert nav_key(mut a,"Areas",false,false,4)
+        assert a.nav == "self"
+        assert nav_key(mut a,"Areas",false,false,5)
+        assert a.nav.is_empty() && a.draft_focus && !a.tree
+        assert nav_key(mut a,"Areas",true,false,6)
+        assert a.nav == "self"
+        a.nav = "emoji"
+        assert nav_key(mut a,"Down",false,false,7)
+        assert a.nav != "board" && a.chat.outbound.is_empty()
+    }
+}

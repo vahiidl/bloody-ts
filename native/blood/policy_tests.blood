@@ -1,0 +1,82 @@
+namespace sonora
+
+test "alert deferred action waits for Review without changing the draft and expires" {
+    provide {Unicode} {
+        let a = alert_app()?
+        let r = AlertTarget {kind:"direct",target:"one",session:1,scope:scope_key(a.chat,"direct","one")}
+        let n = Notifier {pending:.Some(r.clone()),until:300}
+        a.guard.mode = "review"
+        assert !open_pending(mut n,mut a,100) && a.chat.kind == "room"
+        a.guard.mode = ""
+        assert open_pending(mut n,mut a,200) && a.chat.target == "one" && !a.draft_focus
+        n.pending = .Some(r.clone())
+        assert !open_pending(mut n,mut a,300) && n.pending is .None
+    }
+}
+
+test "alert editing keywords still allows an immediate microphone mute" {
+    provide {Unicode,Native,std.Unsafe} {
+        let a = alert_app()?
+        sync_voice(mut a)
+        voice_open(mut a)
+        a.alerts.editing = true
+        a.audio.want_mic = true
+        let ev = [0u64;16]
+        ev[0] = 0x300
+        ev[3] = 0x4000003bu64 << 32
+        process_event(mut a,ev)
+        assert !a.audio.want_mic && a.alerts.buffer.is_empty()
+    }
+}
+
+test "alert rules use the verified server identity and channel id and can inherit" {
+    provide {Unicode,Native} {
+        let a = alert_app()?
+        assert notify_message(a,0,true) && !notify_message(a,1,false)
+        change_option(mut a,5,true)
+        assert notify_message(a,1,false) && notify_message(a,2,false)
+        change_option(mut a,7,false)
+        assert rule_channel(a) == 2 && a.chat.joined == 1
+        change_option(mut a,8,true)
+        assert !notify_message(a,2,true) && notify_message(a,1,true)
+        change_option(mut a,8,false)
+        assert notify_message(a,2,false)
+        change_option(mut a,9,false)
+        choose_alert(mut a,4);apply_quiet(mut a)
+        assert quiet(a,2) && !quiet(a,1)
+        let saved = std.json.encode(a.alerts.prefs)
+        a.alerts.prefs = std.json.decode<AlertPrefs>(saved)?
+        assert !notify_message(a,2,true) && notify_message(a,1,false)
+        a.chat.pin = "f".repeat(64)
+        assert notify_message(a,2,true) && !notify_message(a,1,false)
+        a.chat.pin = TEST_PIN
+        change_option(mut a,6,false)
+        choose_alert(mut a,4);apply_quiet(mut a)
+        assert quiet(a,1) && quiet(a,0)
+        change_option(mut a,6,false)
+        change_option(mut a,9,false)
+        change_option(mut a,5,false)
+        assert a.alerts.prefs.rules.is_empty()
+    }
+}
+
+test "alert do not disturb keeps highlights but suppresses sounds and desktop delivery" {
+    provide {Unicode,Native} {
+        let a = alert_app()?
+        a.focused = false
+        let e = Notice {event:"message",session:1,kind:"direct",target:"one",uid:"one",author:"Finn",body:"Hi Riley!"}
+        change_option(mut a,4,false)
+        choose_alert(mut a,4);apply_quiet(mut a)
+        assert receive(mut a.chat,mut a.d,e)?
+        incoming_alert(mut a,e)
+        queue_cue(mut a,ARRIVE)
+        assert active_mentions(a.chat) == 1 && a.alerts.popups.is_empty() && a.alerts.queue.is_empty()
+        stop_quiet(mut a,DND)
+        change_option(mut a,5,false)
+        incoming_alert(mut a,e)
+        assert a.alerts.popups.is_empty() && a.alerts.queue.is_empty()
+        change_option(mut a,5,true)
+        incoming_alert(mut a,e)
+        assert a.alerts.popups.len() == 1 && a.alerts.queue.len() == 1
+    }
+}

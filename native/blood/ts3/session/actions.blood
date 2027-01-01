@@ -1,0 +1,125 @@
+namespace ts3session
+
+@derive(std.Json) priv struct ActionResult { event: str = "action", session: u64, id: u64, error: str }
+
+// Don't address a second connection of the same identity or a replacement
+// that happened to inherit a transient client ID.
+priv fn recipient(a: Active,q: Request) -> Option<u16> {
+    let found = 0u16
+    for p in a.peers {
+        if p.hidden || scoped(a,p.uid) != q.target { continue }
+        if p.uid == a.uid || found != 0 || p.ticket != q.ticket {return .None}
+        found = p.id
+    }
+    if found == 0 {return .None}
+    .Some(found)
+}
+
+priv fn moderation(kind: str) -> bool {
+    kind == "move" || kind == "kick_channel" || kind == "kick_server" || kind == "ban"
+}
+
+priv fn action(mut s: Session,q: Request) {
+    if (q.room != 0 && q.kind != "channel" && q.kind != "move") || (!q.body.is_empty() && !label(q.body)) {
+        rejected(mut s,q.session,q.id,"Invalid action parameters.")
+        return
+    }
+    let indefinite = q.kind == "ban" && q.duration == 0
+    if q.confirmed != indefinite {
+        rejected(mut s,q.session,q.id,"Confirm the ban until removed.")
+        return
+    }
+    if q.kind == "ban" && !indefinite && q.duration != 60 && q.duration != 600 && q.duration != 3600 && q.duration != 86400 {
+        rejected(mut s,q.session,q.id,"Choose a supported temporary ban duration.")
+        return
+    }
+    let body = escape(q.body)
+    let peer = 0u16
+    let command = ""
+    if q.kind == "channel" && q.room != 0 && room_index(s.active,q.room) < s.active.rooms.len() {
+        command = "channelgetdescription cid=${q.room}"
+    } else if q.kind == "poke" || q.kind == "group_message" || q.kind == "person" || moderation(q.kind) {
+        peer = recipient(s.active,q) ?? {
+            rejected(mut s,q.session,q.id,"Person unavailable or connected more than once.")
+            return
+        }
+        if q.kind == "person" {
+            s.active.lookup_ticket = q.ticket
+            command = "getconnectioninfo clid=$peer"
+        } else if q.kind == "group_message" && body_ok(q.body) {
+            command = "sendtextmessage targetmode=1 target=$peer msg=$body"
+        } else if q.kind == "poke" {
+            command = "clientpoke clid=$peer msg=$body"
+        } else {
+            if q.body.len() > 80 {
+                rejected(mut s,q.session,q.id,"Enter a reason up to 80 bytes.")
+                return
+            }
+            let reason = if body.is_empty() {""} else if q.kind == "ban" {" banreason=$body"} else {" reasonmsg=$body"}
+            command = match q.kind {
+                "move" => {
+                    let i = peer_index(s.active,peer)
+                    if q.room == 0 || room_index(s.active,q.room) == s.active.rooms.len() || s.active.peers[i].room == q.room {
+                        rejected(mut s,q.session,q.id,"Choose another available channel.")
+                        return
+                    }
+                    "clientmove clid=$peer cid=${q.room}$reason"
+                },
+                "kick_channel" => "clientkick clid=$peer reasonid=4$reason",
+                "kick_server" => "clientkick clid=$peer reasonid=5$reason",
+                // Only a UID ban. Never include a name, IP or network mask.
+                "ban" => "banadd uid=${escape(q.target[65..q.target.len()])} time=${q.duration}$reason",
+                _ => ""
+            }
+        }
+    } else if q.target.is_empty() && q.ticket == 0 {
+        command = match q.kind {
+            "commander_on" => "clientupdate client_is_channel_commander=1",
+            "commander_off" => "clientupdate client_is_channel_commander=0",
+            "away" => "clientupdate client_away=1 client_away_message=$body",
+            "back" => "clientupdate client_away=0 client_away_message",
+            "nickname" => if label(q.body) {"clientupdate client_nickname=$body"} else {""},
+            "key" => if label(q.body) {"privilegekeyuse token=$body"} else {""},
+            _ => ""
+        }
+    }
+    if command.is_empty() { rejected(mut s,q.session,q.id,"Invalid action."); return }
+    s.active.pending = Pending {id:q.id,peer,action:true}
+    queue(mut s,"$command return_code=${q.id}")
+}
+
+// Never relay a raw command, key or server-supplied echo into the UI.
+priv fn action_error(r: Row,code: u64) -> str {
+    if code == 0 {return ""}
+    if code == 2568 || r.fields.contains("failed_permid") {
+        return "The server did not grant permission for this action (TeamSpeak $code)."
+    }
+    match code {
+        512 => "That person is no longer available.",
+        513 => "That nickname is already in use.",
+        516 | 1541 => "The server rejected that nickname.",
+        768 | 769 => "That channel is no longer available.",
+        770 => "Already in this channel.",
+        771 => "A channel with this name already exists.",
+        772 => "The channel still contains people.",
+        777 => "This channel is full.",
+        781 => "The channel needs a valid password.",
+        1794 => "The server did not grant permission for this action.",
+        3840 => "This privilege key is invalid or has already been used.",
+        _ => "The server rejected the action (TeamSpeak $code)."
+    }
+}
+
+priv fn poke(mut s: Session,r: Row,at: i64) fails { Invalid } {
+    if !ready(s) || !timestamp(at) {return}
+    let id = client(r,"invokerid") ?? {return}
+    let i = peer_index(s.active,id)
+    if i == s.active.peers.len() || id == s.active.clid {return}
+    let p: view Peer = s.active.peers[i]
+    let author = get(r,"invokername")
+    let body = get(r,"msg")
+    if p.hidden || get(r,"invokeruid") != p.uid || p.name != author || (!body.is_empty() && !label(body)) {return}
+    let event = std.json.encode(Message {event:"poke",session:generation(s),kind:"direct",target:scoped(s.active,p.uid),
+        uid:scoped(s.active,p.uid),author,body,at})
+    membership_event(mut s,event,false)?
+}

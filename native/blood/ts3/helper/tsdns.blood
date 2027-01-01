@@ -1,0 +1,34 @@
+namespace ts3helper
+// TSDNS is a single plain-text exchange in the connection helper. Never
+// send the login, pin, nickname or password to the name service.
+priv fn tsdns_answer(line:str) -> Option<Place> {
+    let target = split(line) ?? {return .None}
+    if !target.explicit {return .None}
+    let _ = std.sys.SocketAddr.parse_ip(target.host,target.port.to_u16()) ?? {return .None}
+    .Some(target)
+}
+priv fn ask_tsdns(host:str,port:u64,name:str) -> Option<Place> needs {Resolver,std.Unsafe,std.os.Libc} {
+    let ip = numeric(host) ?? {return .None}
+    let address = std.sys.SocketAddr.parse_ip(ip,port.to_u16()) ?? {return .None}
+    tsdns_answer(name_reply(address,name) ?? {return .None})
+}
+priv fn tsdns(name:str) -> Option<Place> needs {Resolver,std.Unsafe,std.os.Libc} {
+    if !name.contains(".") {return .None}
+    let domain = name.clone()
+    for _ in 0..4 {
+        let records = discover("_tsdns._tcp.$domain")
+        if !records.is_empty() {
+            let r = records[route(records,route_ticket())]
+            if r.host.is_empty() {return .None}
+            return ask_tsdns("${r.host}.",r.port,name)
+        }
+        let dot = domain.find(".") ?? {break}
+        if !domain[dot+1..].contains(".") {break}
+        domain = domain[dot+1..].clone()
+    }
+    ask_tsdns("$domain.",41144,name)
+}
+test "TSDNS accepts explicit numeric targets and rejects errors" {
+    assert tsdns_answer("127.0.0.1:9987\r\n") is .Some(_)
+    assert tsdns_answer("404") is .None && tsdns_answer("other.example:80") is .None
+}

@@ -1,0 +1,450 @@
+namespace sonora
+
+// Only preferences cross launches. Never serialize a grant to capture.
+@derive(std.Json) struct VoicePrefs {
+    release_ms: i32 = 200, fixed_server: str = "", fixed_room: u64 = 0,
+    desktop_mutes: u8 = 0, asked_shortcut: bool = false, mini: bool = false, corner: u8 = 0,
+    pads: Vec<Pad> = [], board_volume: u8 = 40,
+    lists: Vec<WhisperList> = [], policy: u8 = 0,
+    input: str = "", output: str = "", sound: bool = true,
+    tone: clips.Tone = clips.Tone {},
+    comfort:bool = false, comfort_level:u8 = 50, echo_cancel: bool = false, noise: bool = false, automatic_gain: bool = false,
+    input_gain: u8 = 100, output_gain: u8 = 100,
+    activation: bool = false, threshold: u8 = 13, key: u8 = 6,
+    code: u32 = 0, mods: u8 = 0, global_ptt: bool = false, levels: Vec<PeerLevel> = []
+}
+@derive(std.Json) struct VoiceCommand {
+    hold_id: u64 = 0,
+    resume_device: str = "", server_gain: u8 = 100, streams: u64 = 1,
+    board_id: u64 = 0, clip: u8 = 0, volume: u8 = 40, pin: str = "", ticket: u64 = 0,
+    record_id: u64 = 0, path: str = "", include_mic: bool = false, tracks: bool = false,
+    targets: Vec<WhisperTarget> = [], policy: u8 = 0, friends: Vec<str> = [],
+    blocked: Vec<str> = [], test_id: u64 = 0,
+    op: str = "voice", session: u64, room: u64, action: str, on: bool,
+    input: str = "", output: str = "", sound: bool = true,
+    tone: clips.Tone = clips.Tone {},
+    comfort:bool = false, comfort_level:u8 = 50, echo_cancel: bool = false, noise: bool = false, automatic_gain: bool = false,
+    input_gain: u8 = 100, output_gain: u8 = 100,
+    activation: bool = false, threshold: u8 = 13,
+    background: bool = false, levels: Vec<PeerLevel> = []
+}
+struct VoicePanel {
+    page_offset:i32 = 0,
+    audition: bool = false,
+    measuring:bool = false, meter_failed:bool = false,
+    tail_at: u64 = 0, ask_talk: bool = false, retry_desktop:bool = false, offer_desktop: bool = false, desktop_yes:bool = false,
+    desktop: DesktopStatus = DesktopStatus {},
+    watching: bool = false, quality: QualityPanel = QualityPanel {},
+    mute_hold: MuteHold = MuteHold {}, inhibit: bool = false,
+    desktop_keys: [str;4] = ["","","",""], triggers: [str;4] = ["","","",""],
+    hint: MicHint = MicHint {},
+    resume_scan: u32 = 0, pin: str = "", moving: bool = false, mic_device: str = "",
+    board: Soundboard = Soundboard {},
+    recorder: Recorder = Recorder {},
+    whisper: WhisperPanel = WhisperPanel {},
+    prefs: VoicePrefs = VoicePrefs {}, save: bool = false, save_failed: bool = false,
+    session: u64 = 0, room: u64 = 0, mic: bool = false, sound: bool = false,
+    portal_available: bool = false, global_ready: bool = false, binding: str = "", portal_note: str = "", reconnect: bool = false,
+    picking: bool = false, key_error: str = "", peer: str = "", peer_name: str = "",
+    hold_id: u64 = 0, stop_until: u64 = 0, rearm: bool = false, check_return: bool = false,
+    scan: u32 = 0, background: bool = false, since: u64 = 0, pulse: u64 = 0, warning: bool = false, timed_out: bool = false,
+    held: bool = false, focused: bool = false, want_mic: bool = false,
+    testing: bool = false, confirmed: bool = false, test_id: u64 = 0, menu: i32 = -1, device_top: i32 = -1, choice: i32 = 0, drag: i32 = -1,
+    refresh_devices: bool = false, monitor: bool = false, level: u8 = 0, row: i32 = 0, error: str = "",
+    auto_input: str = "", auto_output: str = "", inputs: Vec<str> = [], outputs: Vec<str> = [], talking: Vec<str> = [],
+    queue: Vec<VoiceCommand> = []
+}
+
+priv fn voice_path(a: App) -> str {
+    let dir = std.path.parent(a.start.store) ?? { return "" }
+    if !std.path.is_abs_in(std.path.host_flavor(),dir) { return "" }
+    "$dir/voice.json"
+}
+
+priv fn load_voice(path: str) -> VoicePrefs needs { std.sys.Fs } {
+    let data = std.sys.Fs.read_regular_bounded(path,2097152) ?? { return VoicePrefs {} }
+    let p = std.json.decode_bytes<VoicePrefs>(data) ?? { return VoicePrefs {} }
+    check_voice(move p)
+}
+priv fn check_voice(move p:VoicePrefs) -> VoicePrefs {
+    if p.input.len() > 1024 || p.output.len() > 1024 || p.key < 5 || p.key > 12 ||
+        p.key == 8 || p.threshold < 1 || p.threshold > 100 { return VoicePrefs {} }
+    p.release_ms = std.num.clamp(p.release_ms,0,500)
+    if p.tone.preset > 4 {p.tone.preset = 0}
+    if p.comfort_level > 100 {p.comfort_level = 50}
+    if p.input_gain > 200 || p.output_gain > 200 {return VoicePrefs {}}
+    if p.board_volume > 100 || p.pads.len() > 216 {return VoicePrefs {}}
+    for pad in p.pads {
+        if pad.slot >= 27 || pad.name.len() > 80 || (pad.hidden && pad.slot >= 3) || pad.path.contains("\0") || pad.path.len() > 4096 || pad.pin.len() != 64 || (pad.key.code != 0 && !allowed_chord(pad.key)) {return VoicePrefs {}}
+    }
+    if p.policy > 2 || p.lists.len() > 24 {return VoicePrefs {}}
+    for l in p.lists {if l.slot >= 8 || l.targets.len() > 16 || (l.key.code != 0 && !allowed_chord(l.key)) {return VoicePrefs {}}}
+    if p.levels.len() > 256 || p.mods > 15 || (p.code != 0 && !suitable_key(p.code,p.mods)) { return VoicePrefs {} }
+    for item in p.levels {
+        if item.x < -100 || item.x > 100 || item.y < -100 || item.y > 100 || !person_key(item.uid) || item.volume > 200 || !valid(item.uid) || item.uid.contains("\"") || item.uid.contains("\\") { return VoicePrefs {} }
+    }
+    p
+}
+
+priv fn store_voice(path: str, p: VoicePrefs) -> bool needs { std.sys.Fs } {
+    if path.is_empty() { return false }
+    let dir = std.path.parent(path) ?? { return false }
+    let temp = "$path.new"
+    try {
+        std.sys.Fs.make_dir_all(dir)?
+        std.sys.Fs.write(temp,std.bytes.of_str(std.json.encode(p)))?
+        std.sys.Fs.rename(temp,path)?
+        true
+    } catch { std.sys.IoError { .. } => false }
+}
+
+priv fn voice_live(a: App) -> bool {
+    !a.silent && (voice_ready(a) || (a.chat.pending.kind == "join" && a.chat.connected &&
+        a.chat.retry.room == 0 && a.audio.room != 0 && a.audio.session == a.chat.session))
+}
+priv fn voice_ready(a: App) -> bool {
+    a.manager && a.chat.teamspeak && a.chat.retry.room == 0 && a.chat.connected && a.chat.joined != 0 &&
+    a.chat.pending.kind != "disconnect" && a.chat.pending.kind != "join"
+}
+
+// Coalesce each action only before it has entered the pipe. A release
+// replaces any unsent press. The chat outbox and its receipts stay separate.
+priv fn audio_command(mut v: VoicePanel, action: str, on: bool) {
+    if v.room == 0 { return }
+    if action == "mic" || action == "setup" || action == "mode" {v.mute_hold = MuteHold {};v.resume_scan = 0}
+    let cancel_pad = v.board.playing >= 0 && (action == "mic" || (action == "sound" && !on) || action == "test" || action == "whisper" || action == "ptt" || action == "mode" || action == "setup" || (action == "focus" && !on))
+    for i in 0..v.queue.len() {
+        if v.queue[i].action == action { let _ = v.queue.try_remove(i); break }
+    }
+    let q = VoiceCommand {session:v.session,room:v.room,action:action.clone(),on}
+    if action == "mic" && !on {
+        for pending in mut v.queue {pending.resume_device = ""}
+    }
+    if action == "mic" && on {q.input = v.mic_device.clone()}
+    if action == "setup" {
+        v.mic_device = ""
+        q.input = v.prefs.input.clone()
+        q.output = v.prefs.output.clone()
+        q.sound = v.prefs.sound
+    }
+    if action == "setup" || action == "levels" { q.levels = v.prefs.levels.clone() }
+    q.board_id = v.board.id
+    q.record_id = v.recorder.id
+    if action == "record" && on {
+        q.path = v.recorder.path.clone()
+        q.include_mic = v.recorder.include_mic
+        q.tracks = v.recorder.tracks
+    }
+    q.policy = v.prefs.policy
+    q.test_id = v.test_id
+    q.comfort = v.prefs.comfort
+    q.tone = v.prefs.tone
+    q.comfort_level = v.prefs.comfort_level
+    q.echo_cancel = v.prefs.echo_cancel
+    q.noise = v.prefs.noise
+    q.automatic_gain = v.prefs.automatic_gain
+    q.input_gain = v.prefs.input_gain
+    q.output_gain = v.prefs.output_gain
+    if (action == "ptt" || action == "renew") && v.whisper.sending.is_empty() {q.hold_id = v.hold_id}
+    q.background = action == "ptt" && on && v.background
+    q.activation = v.prefs.activation
+    q.threshold = v.prefs.threshold
+    v.queue.push(move q)
+    // Mute and whisper atomically cancel the clip in the helper. Putting
+    // board-off first could reopen activation for one tick on the old room.
+    if cancel_pad {stop_board(mut v)}
+}
+
+priv fn release_ptt(mut v: VoicePanel) {
+    if v.held || v.tail_at != 0 {
+        v.tail_at = 0
+        v.held = false
+        if !v.whisper.sending.is_empty() {
+            v.whisper.sending = ""
+            v.whisper.empty = false
+            audio_command(mut v,"whisper",false)
+        } else {audio_command(mut v,"ptt",false)}
+    }
+    v.check_return = false
+    v.background = false
+    v.scan = 0
+    v.since = 0
+    v.pulse = 0
+    v.warning = false
+}
+priv fn mic_test(mut v: VoicePanel,on: bool) {
+    release_ptt(mut v)
+    v.want_mic = false
+    v.level = 0
+    v.test_id += 1
+    v.confirmed = false
+    v.testing = on
+    // Also revoke a queued unmute if start and stop coalesce in one turn.
+    audio_command(mut v,"mic",false)
+    audio_command(mut v,"test",on)
+}
+priv fn voice_focus(mut v: VoicePanel, focused: bool) {
+    if !focused {
+        if !v.mute_hold.global {v.mute_hold = MuteHold {}}
+        if v.testing {mic_test(mut v,false)}
+        v.whisper.picking = false
+        v.board.picking = -1
+        v.board.menu = -1
+        v.board.rename = -1
+        v.menu = -1
+        v.drag = -1
+        if !v.background { release_ptt(mut v) }
+        v.picking = false
+    }
+    if v.focused != focused {
+        v.check_return = focused && v.background
+        v.focused = focused
+        audio_command(mut v,"focus",focused)
+    }
+}
+// Do not open an activation gate in a new room mid-whisper.
+priv fn private_scan(v: VoicePanel) -> u32 {
+    if !v.whisper.sending.is_empty() {v.scan} else {v.resume_scan}
+}
+priv fn restore_talk(mut v: VoicePanel,scan: u32) {
+    if v.prefs.activation && scan != 0 {v.want_mic = true;v.resume_scan = scan}
+    else {voice_toggle(mut v,0)}
+}
+priv fn voice_setup(mut v: VoicePanel) {
+    v.resume_scan = 0
+    if v.room == 0 {v.refresh_devices = true}
+    v.queue.clear()
+    v.hint = MicHint {}
+    stop_board(mut v)
+    v.board = Soundboard {id:v.board.id}
+    v.recorder = Recorder {id:v.recorder.id}
+    v.whisper = WhisperPanel {}
+    v.testing = false
+    v.confirmed = false
+    v.menu = -1
+    v.drag = -1
+    v.mic = false
+    v.want_mic = false
+    v.held = false
+    v.tail_at = 0
+    v.background = false
+    v.scan = 0
+    v.since = 0
+    v.pulse = 0
+    v.warning = false
+    v.timed_out = false
+    v.stop_until = 0
+    v.rearm = false
+    v.sound = false
+    v.level = 0
+    v.talking.clear()
+    v.error = ""
+    audio_command(mut v,"setup",v.focused)
+    if v.monitor { audio_command(mut v,"meter",true) }
+}
+
+priv fn sync_voice(mut a: App) {
+    if a.guard.mode == "quality" || a.audio.watching {sync_quality(mut a)}
+    if !voice_live(a) {
+        if a.audio.room != 0 {
+            a.audio = VoicePanel {prefs:std.mem.replace(mut a.audio.prefs,VoicePrefs {}),save:a.audio.save}
+            if a.guard.mode == "voice" { resume_editing(mut a) }
+        }
+        return
+    }
+    // The helper closes the previous media route during a join, even on
+    // denial. Only confirmed membership in this very session can reopen it.
+    if a.chat.pending.kind == "join" {
+        a.audio.moving = true
+        if a.audio.whisper.sending.is_empty() {release_ptt(mut a.audio)}
+        return
+    }
+    let changed = !a.deck.sets.rows.is_empty() && a.deck.sets.owner != a.chat.address && switch_set(mut a,a.chat.address.clone())
+    if changed || a.audio.moving || a.audio.session != a.chat.session || a.audio.room != a.chat.joined {
+        if a.audio.board.quick {resume_editing(mut a)}
+        let resume = !changed && a.audio.session == a.chat.session && a.audio.room != 0 &&
+            a.audio.want_mic && !a.audio.testing
+        let scan = private_scan(a.audio)
+        let device = a.audio.mic_device.clone()
+        a.audio.moving = false
+        a.audio.pin = a.chat.pin.clone()
+        a.audio.session = a.chat.session
+        a.audio.room = a.chat.joined
+        a.audio.focused = a.focused
+        voice_setup(mut a.audio)
+        if resume {
+            a.audio.mic_device = device
+            if scan == 0 && !a.audio.mic_device.is_empty() {
+                a.audio.queue[0].resume_device = a.audio.mic_device.clone()
+                a.audio.want_mic = true
+            } else {restore_talk(mut a.audio,scan)}
+        }
+    }
+    voice_focus(mut a.audio,a.focused)
+    let monitor = a.guard.mode == "voice"
+    if !monitor || !a.alerts.page.is_empty() || !a.audio.peer.is_empty() {
+        if a.audio.testing {mic_test(mut a.audio,false)}
+        if !monitor || (a.alerts.page != "sounds" && a.alerts.page != "equaliser") || !a.audio.peer.is_empty() {a.audio.drag = -1}
+        a.audio.menu = -1
+    }
+    if !monitor || !a.audio.board.page {leave_board(mut a.audio.board)}
+    if a.guard.mode.is_empty() && a.audio.recorder.state == 0 {a.audio.recorder.include_mic = false}
+    if !monitor { a.audio.recorder.page = false; a.audio.recorder.editing = false; a.audio.whisper.picking = false; a.audio.picking = false; a.audio.peer = "" }
+    let meter = meter_visible(a)
+    if a.audio.monitor != meter {
+        a.audio.monitor = meter
+        a.audio.level = 0
+        if !meter && a.audio.testing {mic_test(mut a.audio,false)}
+        audio_command(mut a.audio,"meter",meter)
+        if meter { audio_command(mut a.audio,"devices",true) }
+    }
+}
+
+priv fn voice_notice(mut v: VoicePanel, e: Notice) -> bool {
+    if e.session != v.session || e.room != v.room || v.room == 0 { return false }
+    if e.stopped_hold != 0 && e.stopped_hold == v.hold_id && v.background {close_desktop_hold(mut v)}
+    if e.event == "devices" {
+        let changed = v.auto_input != e.auto_input || v.auto_output != e.auto_output
+        v.auto_input = e.auto_input.clone()
+        v.auto_output = e.auto_output.clone()
+        if v.inputs == e.inputs && v.outputs == e.outputs {return changed}
+        v.menu = -1
+        v.inputs = e.inputs.clone()
+        v.outputs = e.outputs.clone()
+    } else if e.event == "level" {
+        if !v.monitor || v.measuring || v.level == e.level { return false }
+        v.level = e.level
+    } else {
+        if e.board_id == v.board.id && !e.playing {
+            v.board.playing = -1
+            if !e.board_message.is_empty() {v.board.note = e.board_message.clone()}
+        }
+        if e.record_id == v.recorder.id {
+            if v.recorder.state != 0 && e.record_state == 0 && e.record_frames > 0 && e.record_message.is_empty() {
+                v.recorder.saved = finished_file(v.recorder)
+                v.recorder.hidden = false
+                v.recorder.hide_at = 0
+                v.recorder.length = e.record_frames
+                v.recorder.suggest = true
+                v.recorder.include_mic = false
+            }
+            v.recorder.frames = e.record_frames
+            v.recorder.paused = e.record_paused
+            v.recorder.state = e.record_state
+            v.recorder.message = e.record_message.clone()
+        }
+        if e.event == "whisper_empty" && !v.whisper.last.is_empty() {
+            v.whisper.empty = !v.whisper.sending.is_empty()
+            v.whisper.missed = std.mem.take(mut v.whisper.last)
+        }
+        for uid in e.whispers {
+            if !v.whisper.incoming.contains(uid) {v.whisper.reply = uid.clone()}
+        }
+        v.whisper.incoming = e.whispers.clone()
+        v.mic_device = e.mic_device.clone()
+        v.mic = e.mic
+        v.sound = e.sound
+        v.error = e.error.clone()
+        if v.testing && e.test_id == v.test_id {
+            v.confirmed = e.testing && !e.mic
+            if !v.confirmed {mic_test(mut v,false)}
+        }
+        if e.event == "device_lost" && v.testing {mic_test(mut v,false)}
+        if !v.error.is_empty() && !v.mic { v.mute_hold = MuteHold {}; v.want_mic = false; release_ptt(mut v) }
+        v.talking = e.talking.clone()
+    }
+    true
+}
+
+priv fn voice_toggle(mut v: VoicePanel, index: i32) {
+    if v.testing {
+        mic_test(mut v,false)
+        if index == 0 {return}
+    }
+    if index == 0 {
+        v.timed_out = false
+        v.want_mic = !v.want_mic && v.mute_hold.room == 0
+        if !v.want_mic { release_ptt(mut v) }
+        audio_command(mut v,"mic",v.want_mic)
+    } else {
+        v.prefs.sound = !v.prefs.sound
+        v.save = true
+        audio_command(mut v,"sound",v.prefs.sound)
+    }
+}
+
+priv fn voice_open(mut a: App) {
+    a.audio.page_offset = 0
+    a.guard.suspend_meter = false
+    a.audio.offer_desktop = false
+    a.audio.retry_desktop = false
+    a.audio.ask_talk = false
+    release_ptt(mut a.audio)
+    seal_input(mut a.input)
+    disarm(mut a)
+    if a.audio.portal_note == SHORTCUT_MISSING {a.audio.reconnect = true}
+    a.guard.mode = "voice"
+    a.alerts.choice = AlertChoice {}
+    a.alerts.page = ""
+    if a.alerts.editing {a.alerts.pending_words = true;a.alerts.editing = false}
+    leave_board(mut a.audio.board)
+    a.audio.recorder.page = false
+    a.audio.recorder.editing = false
+    a.audio.whisper.field = -1
+    a.audio.whisper.page = false
+    a.audio.whisper.picking = false
+    a.audio.row = V_TEST
+    a.audio.menu = -1
+    a.audio.drag = -1
+    a.audio.peer = ""
+    a.audio.picking = false
+    a.audio.key_error = ""
+}
+
+priv fn voice_input(mut a: App, code: u64, mods: u64, repeat: bool) -> bool {
+    if !voice_controls(a) || !a.focused { return false }
+    // Never let an IME preedit or modal prevent turning the microphone off.
+    if code == 0x4000003b && (a.audio.want_mic || a.audio.mute_hold.room != 0) && !repeat {
+        voice_toggle(mut a.audio,0)
+        return true
+    }
+    let modal = a.guard.mode == "voice"
+    if can_adjust_voice(a) && !modal && !at_start(a) && a.guard.mode.is_empty() && !repeat && code == 0x4000003a && a.tree && a.chat.preedit.is_empty() {
+        return speaker_highlight(mut a)
+    }
+    if modal && a.audio.picking {
+        if !repeat { pick_key(mut a.audio,code.to_u32(),mods) }
+        return true
+    }
+    if !modal && !a.guard.mode.is_empty() { return false }
+    if code == talk_code(a.audio.prefs).to_u64() && key_mods(mods) == a.audio.prefs.mods &&
+        !a.audio.prefs.activation && a.audio.binding.is_empty() {
+        if typing_key(a.audio.prefs) && !modal && (at_start(a) || a.draft_focus || !a.chat.preedit.is_empty()) { return false }
+        if !repeat && !modal && !a.audio.prefs.asked_shortcut && !a.audio.prefs.global_ptt {
+            a.audio.offer_desktop = true
+            a.audio.desktop_yes = false
+            a.audio.prefs.asked_shortcut = true
+            a.audio.save = true
+        }
+        if !repeat && !modal && !a.audio.want_mic && !a.audio.mic {a.audio.hint = MicHint {requested:true}}
+        if !repeat && !a.audio.held && a.audio.want_mic {
+            start_hold(mut a.audio,false)
+        }
+        return true
+    }
+    if code < 0x4000003b || code > 0x4000003d { return false }
+    if repeat || !a.chat.preedit.is_empty() { return true }
+    if code == 0x4000003d {
+        if modal { resume_editing(mut a) } else { voice_open(mut a);a.extra.page = PAGE_VOICE }
+    } else { voice_toggle(mut a.audio,if code == 0x4000003b { 0 } else { 1 }) }
+    true
+}
+
+priv fn voice_hotkey(a: App,code: u64) -> bool {
+    if a.audio.board.picking >= 0 {return true}
+    for pad in a.audio.prefs.pads {if pad.pin == a.chat.pin && pad.key.code.to_u64() == code && code != 0 {return true}}
+    if voice_live(a) && a.audio.whisper.picking {return true}
+    for l in a.audio.prefs.lists {if l.pin == a.chat.pin && code == l.key.code.to_u64() && code != 0 {return true}}
+    voice_controls(a) && (a.audio.picking || (code >= 0x4000003a && code <= 0x4000003d) ||
+        code == talk_code(a.audio.prefs).to_u64())
+}

@@ -1,0 +1,533 @@
+namespace sonora
+test "release belongs to the same shown control, pointer and target" {
+    let a = App {manager:true,d:Directory {}}
+    let c = Canvas {}
+    c.ui.items.push(area(10,60,44,40))
+    let g = Gesture {}
+    let down = [0x401u64,9000000,1,(0x42000000u64 << 32)|0x10001,0x42a80000]
+    let up = down;up[0] = 0x402
+    assert press_action(mut g,a,c,down)
+    assert release_matches(g,a,c.ui,up)
+    up[2] = 2
+    assert !release_matches(g,a,c.ui,up)
+    up[2] = 1;up[4] = 0x43000000
+    assert !gesture_inside(g,up)
+    up[4] = down[4]
+    a.chat.session += 1
+    assert !release_matches(g,a,c.ui,up)
+}
+test "outside cancellation never confirms a dangerous action or abandons edited text" {
+    provide { Native,std.Unsafe,Unicode } {
+        let a = App {manager:true,d:Directory {}}
+        a.guard.mode = "close";a.guard.armed = true
+        dismiss_layer(mut a)
+        assert !a.guard.quit && a.guard.mode.is_empty()
+        a.chat.teamspeak = true;init_home(mut a,"localhost");a.home.name = "Keep this";a.unsaved = true
+        dismiss_layer(mut a)
+        dismiss_layer(mut a)
+        assert a.discard && a.home.name == "Keep this" && a.home.page == "add"
+        key_event(mut a,"Escape",false,false,true,1)
+        assert !a.discard && a.home.name == "Keep this" && a.home.page == "add"
+        dismiss_layer(mut a)
+        key_event(mut a,"Tab",false,false,true,2)
+        key_event(mut a,"Return",false,false,true,3)
+        assert a.home.page.is_empty()
+    }
+}
+test "only painted tiles are cleared and a resized page drops its previous mask" {
+    let c = Canvas {width:530,height:66,pixels:Vec.filled<u32>(530*132,0)}
+    c.shm.service = 1
+    base_canvas(mut c)
+    rect(mut c,250,60,40,6,0xff00ff)
+    assert c.shm.coverage.painted[0] == 6 && c.shm.coverage.painted[1] == 6
+    base_canvas(mut c)
+    for i in 0..530*66 {assert c.pixels[i] == c.theme.canvas}
+    c.height = 132
+    base_canvas(mut c)
+    rect(mut c,529,131,1,1,1)
+    assert c.shm.coverage.painted[2] == 16
+    c.width = 410
+    base_canvas(mut c)
+    rect(mut c,50,45,300,45,1)
+    c.width = 530
+    base_canvas(mut c)
+    for i in 0..530*132 {assert c.pixels[i] == c.theme.canvas}
+}
+test "interrupted and hidden transitions stop scheduling frames" {
+    let c = Canvas {}
+    c.motion.tick = 12345678;c.motion.tip = 90000000
+    assert motion_wait(c.motion,12345678) == 0
+    assert remaining(0,0,96) == 256 && remaining(48,0,96) == 64 && remaining(96,0,96) == 0
+    motion_event(mut c,0x209)
+    assert motion_wait(c.motion,12345678) == -1 && c.motion.tick == 0
+}
+
+test "draft word selection and undo follow the current receiver and revision" {
+    provide {Unicode,Native,std.Unsafe} {
+        let a = find_fixture()?
+        let _ = bind_editor(mut a)
+        replace_text(mut a,"blue green test")
+        let scope = chat_scope(a.chat)
+        assert current_text(a) == "blue green test"
+        assert edit_key(mut a,keyboard(8,192),false) && current_text(a) == "blue green "
+        assert edit_key(mut a,"Undo",false) && current_text(a) == "blue green test"
+        a.editor.caret = 7
+        select_word(mut a,2)
+        assert a.editor.anchor == 5 && a.editor.caret == 10
+        replace_text(mut a,"red")
+        assert current_text(a) == "blue red test"
+        assert can_undo(a,false)
+        assert nav_key(mut a,"Tab",false,false,10) && a.nav == "emoji"
+        assert nav_key(mut a,"Tab",false,false,11) && a.nav == "send"
+        assert nav_key(mut a,"Return",false,false,12) && a.chat.outbound.is_empty()
+        a.chat.session += 1
+        assert !can_undo(a,false)
+        undo_edit(mut a)
+        assert a.chat.drafts.get(scope)? == "blue red test"
+    }
+}
+test "keyboard travel only visits rooms on this server" {
+    provide {Unicode,Native} {
+        let a = find_fixture()?
+        assert command_key(a,49,192) == "Rail1"
+        assert command_key(a,9,192) == "NextServer"
+        let room = a.chat.target.clone()
+        assert nav_key(mut a,command_key(a,0x40000051,768),false,false,10)
+        assert a.chat.target != room && a.chat.kind == "room"
+        assert nav_key(mut a,command_key(a,0x40000052,768),false,false,20)
+        assert a.chat.target == room && a.chat.outbound.is_empty()
+    }
+}
+test "panel edges clamp, persist and reset without opening a row" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        let edge = border(a,1).x+6
+        let ev = [0x401u64,0,9,(edge.to_f32().to_bits().to_u64()<<32)|0x10001,0x42a80000]
+        assert panel_drag(mut a,ev) && a.extra.split == 1
+        ev[0] = 0x400;ev[3] = (0x44480000u64<<32)|1
+        assert panel_drag(mut a,ev) && a.extra.side == 400
+        ev[0] = 0x402
+        assert panel_drag(mut a,ev) && a.extra.split == 0 && saved_interface(a).side == 400
+        ev[0] = 0x401;ev[3] = (side_width(a).to_f32().to_bits().to_u64()<<32)|0x20001
+        assert panel_drag(mut a,ev) && a.extra.side == 0 && side_width(a) == edge
+    }
+}
+test "short fields only replace a selection on valid input and keep one undo" {
+    provide {Unicode,Native,std.Unsafe} {
+        let a = find_fixture()?
+        a.alerts.buffer = "green"
+        keyword_key(mut a,97u64<<32,192,false)
+        assert a.extra.selected
+        keyword_key(mut a,8u64<<32,0,false)
+        assert a.alerts.buffer.is_empty()
+        keyword_key(mut a,122u64<<32,192,false)
+        assert a.alerts.buffer == "green"
+    }
+}
+
+test "draft history keeps 64 steps, branches and refuses a changed revision" {
+    provide {Unicode,Native,std.Unsafe} {
+        let a = find_fixture()?
+        let _ = bind_editor(mut a)
+        for _ in 0..68 {replace_text(mut a,"ä")}
+        for _ in 0..64 {assert edit_key(mut a,"Undo",false)}
+        assert current_text(a) == "ääää" && !can_undo(a,false)
+        for _ in 0..55 {assert edit_key(mut a,"Redo",false)}
+        assert current_text(a).len() == 118 && can_undo(a,true)
+        replace_text(mut a,"x")
+        assert !can_undo(a,true)
+        let value = current_text(a)
+        assert save_words(mut a.chat,value)
+        assert !can_undo(a,false)
+    }
+}
+test "short fields select words, replace and travel across independent edits" {
+    provide {Unicode,Native,std.Unsafe} {
+        let a = find_fixture()?
+        let v = "small field"
+        assert short_key(mut a,mut v,"keywords","WordLeft",false,true)
+        short_insert(mut a,mut v,"one",256)
+        assert v == "small one"
+        short_insert(mut a,mut v,"!",256)
+        assert short_key(mut a,mut v,"keywords","Undo",false,false) && v == "small one"
+        assert short_key(mut a,mut v,"keywords","Undo",false,false) && v == "small field"
+        assert short_key(mut a,mut v,"keywords","Redo",false,false) && v == "small one"
+    }
+}
+test "an empty letter cannot undo into a different recipient" {
+    provide {Unicode,Native,std.Unsafe} {
+        let a = find_fixture()?
+        a.home.page = "tools"
+        a.home.tools.kind = "mail"
+        a.home.tools.mail.letter.uid = "first"
+        a.editor.owner = "home/letter"
+        log_step(mut a,history_key(a),"private","",0,7,0,0)
+        assert can_undo(a,false)
+        a.home.tools.mail.letter.uid = "second"
+        assert !can_undo(a,false)
+    }
+}
+priv fn center_event(b: Area) -> Vec<u64> {
+    let x = (b.x+b.w/2).to_f32().to_bits().to_u64()
+    let y = (b.y+b.h/2).to_f32().to_bits().to_u64()
+    [0x401u64,9000000,1,(x<<32)|0x10001,y].to_vec()
+}
+test "a post and an unrelated roster update between down and up keep message search" {
+    provide {Unicode,Native,std.Unsafe} {
+        let a = find_fixture()?
+        let c = Canvas {}
+        let b = message_search_button(a,plan(a))
+        c.ui.items.push(b)
+        let g = Gesture {}
+        let ev = center_event(b)
+        assert press_action(mut g,a,c,ev)
+        a.chat.roster += 1
+        a.copy_post += 1
+        ev[0] = 0x402
+        assert release_matches(g,a,c.ui,ev)
+        c.ui.items[0].x += 1
+        assert !release_matches(g,a,c.ui,ev)
+        c.ui.items[0] = b
+        process_event(mut a,g.event)
+        assert search_window(a) && find_tab(a) == 0
+    }
+}
+test "an unchanged person survives a roster update but a replacement ticket or row cancels" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        let c = Canvas {}
+        let b = chat_row(a,1)
+        c.ui.items.push(b)
+        let g = Gesture {}
+        let ev = center_event(b)
+        assert press_action(mut g,a,c,ev)
+        a.chat.roster += 1
+        ev[0] = 0x402
+        assert release_matches(g,a,c.ui,ev)
+        let i = a.d.roster_rows[1]
+        a.d.entries[i].ticket += 1
+        assert !release_matches(g,a,c.ui,ev)
+        a.d.entries[i].ticket -= 1
+        a.d.roster_rows[1] = a.d.roster_rows[0]
+        assert !release_matches(g,a,c.ui,ev)
+    }
+}
+priv fn type_step(mut a: App,text: str,t: u64) needs {Unicode} {
+    for ch in text.chars() {
+        a.extra.batch = EditBatch {kind:"type",stamp:t}
+        text_event(mut a,std.text.from_scalar(ch),false)
+        a.extra.batch = EditBatch {}
+    }
+}
+test "typing, pause, deletion, paste, emoji and replacement have separate undo boundaries" {
+    provide {Unicode,Native,std.Unsafe} {
+        let a = find_fixture()?
+        let _ = bind_editor(mut a)
+        type_step(mut a,"Café two",100)
+        type_step(mut a,"more",900000000)
+        assert edit_key(mut a,"Backspace",false)
+        assert edit_key(mut a,"Backspace",false)
+        assert current_text(a) == "Café twomo"
+        replace_text(mut a,"p")
+        type_step(mut a,"🙂a",950000000)
+        a.editor.anchor -= 1
+        type_step(mut a,"b",950000001)
+        for text in ["Café twomop🙂a","Café twomop🙂","Café twomop","Café twomo","Café twomore","Café two","Café ",""] {
+            undo_edit(mut a)
+            assert current_text(a) == text
+        }
+        for text in ["Café ","Café two","Café twomore","Café twomo","Café twomop","Café twomop🙂","Café twomop🙂a","Café twomop🙂b"] {
+            restore_edit(mut a,true)
+            assert current_text(a) == text
+        }
+    }
+}
+test "forward deletes group by word in short settings fields" {
+    provide {Native,std.Unsafe} {
+        let a = server_app()
+        let field = "Hello world"
+        assert short_key(mut a,mut field,"record","Home",false,false)
+        for _ in 0..6 {assert short_key(mut a,mut field,"record","Delete",false,false)}
+        assert field == "world"
+        assert short_key(mut a,mut field,"record","Undo",false,false)
+        assert field == " world"
+        assert short_key(mut a,mut field,"record","Undo",false,false)
+        assert field == "Hello world"
+    }
+}
+test "settings tabs survive a roster change and search rejects a reused room number" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        let c = Canvas {}
+        let g = Gesture {}
+        let b = message_search_button(a,plan(a))
+        c.ui.items.push(b)
+        let ev = center_event(b)
+        assert press_action(mut g,a,c,ev)
+        assert a.chat.kind == "room"
+        let next = (a.chat.room_epochs.get(a.chat.target) ?? 0)+1
+        a.chat.room_epochs.insert(a.chat.target.clone(),next)
+        ev[0] = 0x402
+        assert !release_matches(g,a,c.ui,ev)
+        open_appearance(mut a)
+        b = settings_tab(a,PAGE_KEYS)
+        c.ui.items.push(b)
+        ev = center_event(b)
+        assert press_action(mut g,a,c,ev)
+        a.chat.roster += 1
+        ev[0] = 0x402
+        assert release_matches(g,a,c.ui,ev)
+    }
+}
+test "an audio failure cannot turn a release intended to mute into unmute" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        let c = Canvas {}
+        let g = Gesture {}
+        let b = voice_button(a,0)
+        c.ui.items.push(b)
+        let ev = center_event(b)
+        a.audio.want_mic = true
+        assert press_action(mut g,a,c,ev)
+        ev[0] = 0x402
+        a.chat.roster += 1
+        assert release_matches(g,a,c.ui,ev)
+        a.audio.want_mic = false
+        assert !release_matches(g,a,c.ui,ev)
+    }
+}
+test "nearby tabs receive separate presses even when SDL groups them" {
+    provide {Unicode,Native,std.Unsafe} {
+        for compact in [false,true] {
+            let a = find_fixture()?
+            a.compact = compact
+            let series = ClickSeries {}
+            let c = Canvas {}
+            keys_open(mut a)
+            for i in [PAGE_SOUNDS,PAGE_NOTIFICATIONS,PAGE_SOUNDS] {
+                let ev = center_event(settings_tab(a,i))
+                ev[3] += 0x10000
+                count_click(mut series,a,c,mut ev)
+                assert ((ev[3]>>16)&255) == 1
+                process_event(mut a,ev)
+                assert a.extra.page == i
+            }
+        }
+    }
+}
+test "only a repeated click on the same roster target can join" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        let c = Canvas {}
+        let series = ClickSeries {}
+        let ev = center_event(chat_row(a,0))
+        count_click(mut series,a,c,mut ev)
+        ev = center_event(chat_row(a,2))
+        ev[3] += 0x10000
+        count_click(mut series,a,c,mut ev)
+        assert series.count == 1
+        ev[3] += 0x10000
+        count_click(mut series,a,c,mut ev)
+        assert series.count == 2
+        a.chat.room_epochs.insert("2",9)
+        count_click(mut series,a,c,mut ev)
+        assert series.count == 1
+    }
+}
+test "shortcut wheel moves pixels without changing selection and pages overlap one row" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        keys_open(mut a)
+        let selected = a.guard.focus
+        wheel_input(mut a,0,0,-1.0,false,true,100)
+        assert key_offset(a) == 12 && a.guard.focus == selected
+        assert glide_tick(mut a,112000100)
+        assert key_offset(a) == 100 && a.guard.focus == selected
+        wheel_input(mut a,0,0,-0.25,false,false,130000000)
+        assert key_offset(a) == 104 && a.extra.glide.next == 0
+        keys_key(mut a,"Home",false)
+        keys_key(mut a,"PageDown",false)
+        assert a.keys.first == least(key_capacity(a)-1,key_count()-key_capacity(a)) && a.guard.focus == a.keys.first
+        keys_key(mut a,"PageUp",false)
+        assert a.keys.first == 0 && a.guard.focus == 0
+    }
+}
+test "mute double press is still a mute and an intervening different button resets the count" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        let c = Canvas {}
+        let series = ClickSeries {}
+        let ev = center_event(voice_button(a,0))
+        count_click(mut series,a,c,mut ev)
+        ev[3] += 0x10000
+        count_click(mut series,a,c,mut ev)
+        assert series.count == 2
+        ev = center_event(voice_button(a,1))
+        ev[3] += 0x10000
+        count_click(mut series,a,c,mut ev)
+        assert series.count == 1
+    }
+}
+test "a picker interruption requires repair even on a pointer-only workspace switch" {
+    let c = Canvas {}
+    motion_event(mut c,0x20d)
+    assert !c.motion.repair
+    c.motion.picker = true
+    motion_event(mut c,0x20d)
+    assert c.motion.repair
+    motion_event(mut c,0x203)
+    assert c.motion.hidden && c.motion.tick == 0
+    motion_event(mut c,0x204)
+    assert c.motion.repair && !c.motion.hidden
+}
+test "an unrelated queued update cannot swallow Enter or cross a recipient boundary" {
+    provide {Unicode,Native,std.Unsafe} {
+        let a = find_fixture()?
+        let _ = bind_editor(mut a)
+        type_step(mut a,"answer",100)
+        a.editor.active = true;a.editor.shown_since = 1
+        let shown = target(a)
+        let revision = draft_version(a)
+        let g = Gate {actions:1,background_enter:true}
+        a.chat.roster += 1;a.copy_post += 1
+        assert enter_after_background(a,g,shown,revision,9000000,10000000)
+        assert !enter_after_background(a,Gate {actions:1},shown,revision,9000000,10000000)
+        assert !enter_after_background(a,g,shown,revision+1,9000000,10000000)
+        assert !enter_after_background(a,g,shown,revision,9000000,110000000)
+        a.chat.session += 1
+        assert !enter_after_background(a,g,shown,revision,9000000,10000000)
+        a.chat.session -= 1
+        key_event(mut a,"Return",false,false,true,10000000)
+        assert a.chat.pending.body == "answer" && a.chat.pending.target == shown.dest
+    }
+}
+test "member drag follows the person across unrelated updates but rechecks both tickets" {
+    provide {Unicode,Native,std.Unsafe} {
+        let a = find_fixture()?
+        let c = Canvas {}
+        let g = Gesture {}
+        let down = center_event(chat_row(a,1))
+        assert press_action(mut g,a,c,down) && g.uid == "Kai"
+        a.chat.roster += 1
+        let ev = center_event(chat_row(a,2))
+        ev[0] = 0x400
+        assert drag_member(mut a,mut g,ev,1) && g.room == 2
+        a.copy_post += 1
+        ev[0] = 0x402
+        let i = a.d.roster_rows[1]
+        a.d.entries[i].ticket += 1
+        assert !drag_member(mut a,mut g,ev,1)
+        a.d.entries[i].ticket -= 1
+        g.room_epoch += 1
+        assert !drag_member(mut a,mut g,ev,1)
+        g.room_epoch -= 1
+        assert drag_member(mut a,mut g,ev,1) && a.home.tools.kind == "move" && a.chat.pending.kind.is_empty()
+    }
+}
+test "stationary pointer cannot click through the details close into a new control" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        let b = person_toggle(a,plan(a))
+        let ev = center_event(b)
+        let u = Ui {x:b.x+b.w/2,y:b.y+b.h/2}
+        let p = UnderPointer {}
+        u.items.push(b)
+        a.guard.mode = "person"
+        remember_pointer(mut p,a,u,1)
+        assert !moved_under_pointer(p,ev)
+        a.guard.mode = ""
+        remember_pointer(mut p,a,u,2)
+        assert moved_under_pointer(p,ev)
+        ev[1] = 300000002
+        assert !moved_under_pointer(p,ev)
+        ev[1] = 9000000
+        u.y += 16
+        remember_pointer(mut p,a,u,3)
+        assert !moved_under_pointer(p,ev)
+    }
+}
+test "one post owns its wrapped lines and the raised toolbar over a different post" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        for compact in [false,true] {
+            a.compact = compact
+            let scope = chat_scope(a.chat)
+            for body in ["old","one\ntwo"] {post(mut a.chat,Post {scope:scope.clone(),body:body.clone(),author:"Kai",at:1})}
+            let i = a.chat.posts.len()-1
+            let rows = [LineRef {index:i,start:4,end:7,header:false},LineRef {index:i,start:0,end:3,header:false},
+                        LineRef {index:i-1,start:0,end:3,header:false}]
+            let c = Canvas {clip_bottom:300}
+            let b = area(40,20,600,200)
+            c.ui.x = 100;c.ui.y = 101
+            let first = hovered_post(mut c,a,b,rows,80,4,20,20)
+            c.ui.y = 123
+            let last = hovered_post(mut c,a,b,rows,80,4,20,20)
+            assert first.post == i && first.box == last.box && first.box.h == 40
+            c.message_rows.push(MessageRow {box:first.box,ink_end:318,number:a.chat.posts[i].number,base:0,origin:80,cells:[]})
+            let bar = local_actions(c,a,first,b)
+            assert bar.x == 330 && bar.x+bar.w <= b.x+b.w
+            c.ui.x = bar.x+4;c.ui.y = bar.y+3
+            a.messages.hits.push(ReactionHit {number:a.chat.posts[i].number,name:"@more",box:bar,toolbar:true})
+            assert hovered_post(mut c,a,b,rows,80,4,20,20).post == i
+            c.message_rows[0].ink_end = 620
+            let more = local_actions(c,a,first,b)
+            assert more.x == b.x && more.w == if compact {24} else {32}
+            c.message_rows[0].origin = b.x
+            assert local_actions(c,a,first,b).w == 0
+            a.messages.hits.clear()
+        }
+    }
+}
+test "moving off the toolbar cancels even a matching chip for the same post" {
+    provide {Unicode,Native} {
+        let a = find_fixture()?
+        let b = area(145,62,24,24)
+        a.messages.hits.push(ReactionHit {number:3,name:"heart",toolbar:true,box:b})
+        assert reaction_press(mut a,150,67,true)
+        let ev = center_event(area(208,28,30,30))
+        ev[0] = 0x400
+        let _ = message_pointer(mut a,ev)
+        assert a.messages.pressed == 0
+        assert reaction_press(mut a,150,67,true)
+        a.messages.hits[0].toolbar = false
+        assert reaction_press(mut a,150,67,false) && a.signals.queued.id == 0
+    }
+}
+
+test "backdrop clicks preserve edited reminder times and filenames" {
+    provide {Native,std.Unsafe,Unicode} {
+        let a = find_fixture()?
+        a.guard.mode = "chat_reminder"
+        a.deck.reminders.text = "12:45"
+        a.guard.focus = 3
+        a.messages.session = a.chat.session
+        a.messages.scope = chat_scope(a.chat)
+        a.messages.start = MessagePoint {number:8}
+        a.focused = false
+        disarm_surface(mut a)
+        publish_messages(mut a,Canvas {})
+        assert a.guard.focus == 3 && a.messages.start.number == 8
+        a.focused = true
+        dismiss_layer(mut a)
+        reminder_click(mut a,0,0)
+        assert a.guard.mode == "chat_reminder" && a.deck.reminders.text == "12:45"
+        reminder_key(mut a,"Escape",false)
+        a.guard.mode = "chat_filename"
+        a.shares.items = [Share {id:7,path:"/draft",name:"drawing.png"}]
+        a.shares.edit = 7
+        a.shares.value = "proof.png"
+        dismiss_layer(mut a)
+        assert a.guard.mode == "chat_filename" && a.shares.value == "proof.png"
+        a.focused = false
+        publish_messages(mut a,Canvas {})
+        assert a.guard.mode == "chat_filename"
+        a.chat.session += 1
+        publish_messages(mut a,Canvas {})
+        assert a.guard.mode.is_empty() && a.messages.start.number == 0
+        a.focused = true
+        a.guard.mode = "chat_filename"
+        a.shares.value = "drawing.png"
+        dismiss_layer(mut a)
+        assert a.guard.mode.is_empty()
+    }
+}

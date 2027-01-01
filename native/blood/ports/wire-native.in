@@ -1,0 +1,10 @@
+    fn connect_udp(host:std.ffi.CStr,port:u16) -> i32 = "btw_connect_udp";
+    fn disconnect_udp() = "btw_disconnect_udp";
+    fn wait_udp(ms:i32) -> bool = "btw_wait_udp";
+    fn read_udp(mut buf:[u8]) -> i64 = "btw_receive";
+    fn send_udp(data:[u8]) -> bool = "btw_transmit";
+    fn async_io(output:bool) -> bool = "btw_async";
+    fn pipe_in(mut buf:[u8]) -> i64 = "btw_read";
+    fn pipe_out(data:[u8]) -> i64 = "btw_write";
+    fn pause_io() = "btw_pause";
+    fn load_private(path:[u8],secret:bool,mut buf:[u8]) -> i32 = "btw_load";

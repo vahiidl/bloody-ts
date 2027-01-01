@@ -1,0 +1,92 @@
+namespace ts3
+
+priv struct Recording {
+    tracks: bool = false, paused: bool = false, frames: u64 = 0, closed: bool = false,
+    id: u64 = 0, state: u8 = 0, path: str = "", mic: bool = false,
+    stop_since: u64 = 0, deadline: u64 = 0, token: str = "", message: str = ""
+}
+
+priv fn finish_file(mut v: voice.Session,mut a: Controls,why: str) needs {std.os.Libc} {
+    if a.rec.state == 0 || a.rec.state == 3 {return}
+    if a.rec.state == 2 {a.rec.frames = voice.recorded_frames(v)}
+    let saved = voice.finish_recording(mut v)
+    a.rec.message = if !saved {"Could not finish the WAV. Check free space."} else {why.clone()}
+    a.rec.path = ""
+    a.rec.state = 3
+    a.rec.deadline = 0
+    a.changed = true
+}
+
+priv fn record_request(mut v: voice.Session,mut c: wire.Connection,mut a: Controls,q: VoiceRequest,now: u64) needs {std.os.Libc} {
+    a.rec.id = q.record_id
+    if !q.on {finish_file(mut v,mut a,"");return}
+    if a.rec.state == 3 {
+        a.rec.message = "The previous recording is stopping. Try again once it stops."
+        return
+    }
+    if a.rec.state != 0 {return}
+    if !voice.active(v) || voice.testing(v) {a.rec.message = "Check your audio and stop the mic test first.";return}
+    let token = "rec_$now"
+    if !wire.send(mut c,"clientupdate client_is_recording=1 return_code=$token") {
+        a.rec.message = "Could not tell the server. Recording cancelled."
+        return
+    }
+    a.rec = Recording {id:q.record_id,state:1,tracks:q.tracks,path:q.path.clone(),mic:q.include_mic,token,deadline:now+5000000000}
+}
+
+// Run before the next audio frame. Retry a busy command queue without
+// delaying the local stop. A room change never carries recording across.
+priv fn service_recording(mut v: voice.Session,mut c: wire.Connection,s: ts3session.Session,mut a: Controls,now: u64)
+    needs {std.sys.Threads,std.os.Libc} {
+    if a.rec.state == 0 {return}
+    if !voice.active(v) || !voice.current(v,s) || voice.testing(v) {
+        finish_file(mut v,mut a,"Audio changed. Recording stopped.")
+    }
+    if a.rec.state == 1 {
+        let reply = ts3session.record_reply(s,a.rec.token)
+        if !(reply ?? true) && !ts3session.marked_recording(s) {
+            a.rec.state = 0
+            a.rec.path = ""
+            a.rec.message = "The server refused recording."
+            a.changed = true
+        } else if now >= a.rec.deadline || !(reply ?? true) {
+            finish_file(mut v,mut a,"The server did not confirm recording.")
+        } else if (reply ?? false) && ts3session.marked_recording(s) {
+            if voice.begin_tracks(mut v,a.rec.path,a.rec.mic,if a.rec.tracks {.Separate} else {.Mix}) {a.rec.state = 2;a.changed = true}
+            else {finish_file(mut v,mut a,"Choose a new WAV file in a writable folder.")}
+        }
+    }
+    if a.rec.state == 2 && (!voice.recording(v) || !ts3session.marked_recording(s)) {
+        finish_file(mut v,mut a,"Recording stopped. Check the file and server status.")
+    }
+    if a.rec.state == 2 {
+        let frames = voice.recorded_frames(v)
+        if frames/50 != a.rec.frames/50 {a.changed = true}
+        a.rec.frames = frames
+    }
+    if a.rec.state != 3 {return}
+    if !a.rec.closed && voice.flushed(mut v) is .Some(ok) {
+        a.rec.closed = true
+        if !ok {a.rec.message = "Recording failed. Check the file name and free space.";a.rec.frames = 0}
+    }
+    if a.rec.stop_since == 0 {a.rec.stop_since = now}
+    if now-a.rec.stop_since >= 15000000000 && a.rec.closed {
+        a.rec.state = 0
+        a.rec.message = "File closed. Server status uncertain. Reconnect to clear it."
+        a.changed = true
+    } else if a.rec.deadline != 0 && (ts3session.record_reply(s,a.rec.token) ?? false) && !ts3session.marked_recording(s) {
+        if a.rec.closed {a.rec.state = 0;a.changed = true}
+    } else if now >= a.rec.deadline {
+        let token = "rec_off_$now"
+        if wire.send(mut c,"clientupdate client_is_recording=0 return_code=$token") {
+            a.rec.token = token
+            a.rec.deadline = now+5000000000
+        }
+    }
+}
+
+priv fn park_controls(mut v: voice.Session,mut a: Controls) needs {voice.Audio,std.os.Libc} {
+    drop_hold(mut v,mut a.hold)
+    finish_file(mut v,mut a,"Switched servers. Recording stopped.")
+    a = Controls {rec:std.mem.replace(mut a.rec,Recording {})}
+}

@@ -1,0 +1,126 @@
+namespace sonora
+struct EditPopup {
+    box: Area = area(0,0,0,0), selected: i32 = -1, owner: str = "", revision: u64 = 0,
+    session: u64 = 0, mode: str = "", paste: bool = false
+}
+const EDIT_KEYS: [str;6] = ["Undo","Redo","Cut","Copy","Paste","Select"]
+priv fn word_class(text: str,i: u64) -> i32 {
+    let v = text.byte(i)
+    if v <= 32 {0} else if (v >= 48 && v <= 57) || (v >= 65 && v <= 90) || (v >= 97 && v <= 122) || v == 95 || v >= 128 {1} else {2}
+}
+priv fn word_edge(text: str,at: u64,back: bool,skip: bool) -> u64 {
+    let n = at
+    if back {
+        if skip {while n > 0 && word_class(text,std.text.prev_grapheme(text,n)) == 0 {n = std.text.prev_grapheme(text,n)}}
+        if n == 0 {return 0}
+        n = std.text.prev_grapheme(text,n)
+        let k = word_class(text,n)
+        while n > 0 {
+            let prev = std.text.prev_grapheme(text,n)
+            if word_class(text,prev) != k {break}
+            n = prev
+        }
+    } else if n < text.len() {
+        let k = word_class(text,n)
+        while n < text.len() && word_class(text,n) == k {n = std.text.next_grapheme(text,n)}
+        if skip {while n < text.len() && word_class(text,n) == 0 {n = std.text.next_grapheme(text,n)}}
+    }
+    n
+}
+priv fn word_range(text: str,at: u64) -> Area {
+    if text.is_empty() || at > text.len() {return area(0,0,0,0)}
+    let start = if at == text.len() || (at > 0 && word_class(text,at) == 0) {std.text.prev_grapheme(text,at)} else {at}
+    let end = word_edge(text,start,false,false)
+    let first = word_edge(text,end,true,false)
+    area(first.to_i32(),0,(end-first).to_i32(),0)
+}
+priv fn select_word(mut a: App,count: u64) {
+    let value = current_text(a)
+    let range = word_range(value,a.editor.caret)
+    a.editor.anchor = if count >= 3 {0u64} else {range.x.to_u64()}
+    a.editor.caret = if count >= 3 {value.len()} else {(range.x+range.w).to_u64()}
+    a.editor.dragging = false
+}
+priv fn word_command(mut a: App,key: str,shift: bool) needs {Unicode} {
+    let text = current_text(a)
+    let back = key == "WordLeft" || key == "WordBackspace"
+    let pos = word_edge(text,a.editor.caret,back,true)
+    if key == "WordBackspace" || key == "WordDelete" {
+        if a.editor.anchor == a.editor.caret {a.editor.anchor = pos}
+        replace_text(mut a,"")
+    } else {
+        a.editor.caret = pos
+        if !shift {a.editor.anchor = pos}
+    }
+}
+priv fn editing_command(a: App,i: i32) -> bool {
+    if i == 0 || i == 1 {return can_undo(a,i == 1)}
+    if i == 2 || i == 3 {return a.editor.anchor != a.editor.caret && a.editor.owner != "home/password"}
+    if i == 4 {return a.extra.menu.paste}
+    !current_text(a).is_empty()
+}
+priv fn same_editor_menu(a: App) -> bool {
+    let m: view EditPopup = a.extra.menu
+    a.focused && !a.privacy && !m.owner.is_empty() && m.owner == owner(a) && a.editor.owner == m.owner &&
+        m.revision == draft_version(a) && m.session == a.chat.session && m.mode == a.guard.mode &&
+        a.chat.preedit.is_empty() && !paused_input(a)
+}
+priv fn edit_menu_row(a: App,i: i32) -> Area {
+    let b = inset(a.extra.menu.box,sizes(a).menu_pad)
+    area(b.x,b.y+i*(b.h/6),b.w,b.h/6)
+}
+priv fn paint_edit_menu(mut c: Canvas,a: App) needs {Native,std.Unsafe} {
+    let names = [tr(c.lang,"Undo"),tr(c.lang,"Redo"),tr(c.lang,"Cut"),tr(c.lang,"Copy"),tr(c.lang,"Paste"),tr(c.lang,"Select all")]
+    let keys = ["Ctrl+Z","Ctrl+Shift+Z","Ctrl+X","Ctrl+C","Ctrl+V","Ctrl+A"]
+    let s = sizes(a)
+    ui_begin(mut c.ui)
+    ui_menu(mut c,a.extra.menu.box)
+    for i in 0i32..6 {
+        let b = edit_menu_row(a,i)
+        let enabled = editing_command(a,i)
+        if enabled {ui_row(mut c,b,c.theme.floating,i == a.extra.menu.selected,false)}
+        let label = area(b.x+s.gap,b.y,b.w-2*s.gap,b.h)
+        ui_text(mut c,label,names[i.to_u64()],s.body,false,if enabled {c.theme.ink} else {c.theme.faint},false)
+        ui_aligned(mut c,label,keys[i.to_u64()],s.small,false,c.theme.dim,false,true)
+    }
+}
+priv fn edit_menu_event(mut a: App,c: Canvas,ev: [u64],key: str) -> bool needs {Native,std.Unsafe,Unicode} {
+    let k = ev[0]&0xffffffff
+    let x = coord((ev[3]>>32).to_u32())
+    let y = coord((ev[4]&0xffffffff).to_u32())
+    if a.extra.menu.owner.is_empty() {
+        if a.privacy || a.editor.owner.is_empty() || a.editor.owner == "picker" || c.bounds.w <= 0 ||
+            (!a.guard.mode.is_empty() && a.guard.mode != "find" && a.guard.mode != "files") {return false}
+        // The quick-connect editor remains bound while tabbing through the
+        // server list. Its edit menu belongs only to the actual field.
+        let keyboard = k == 0x300 && key == "Context" && a.nav.is_empty() && !a.tree &&
+            (a.editor.owner != "home/quick" || a.start.slot == SLOT_ADDRESS)
+        if !keyboard && !(k == 0x401 && (ev[3]&255) == 3 && c.bounds.has(x,y)) {return false}
+        if !a.chat.preedit.is_empty() || paused_input(a) || !a.focused {return true}
+        let s = sizes(a)
+        let w = least(a.width-12,most(s.menu,216))
+        let h = 2*s.menu_pad+6*s.menu_row
+        let box = area(std.num.clamp(if keyboard {c.caret_x} else {x},6,a.width-w-6),
+            std.num.clamp(if keyboard {c.caret_y} else {y},6,a.height-h-6),w,h)
+        a.extra.menu = EditPopup {box,owner:a.editor.owner.clone(),mode:a.guard.mode.clone(),revision:draft_version(a),session:a.chat.session,paste:Native.has_clipboard() || (a.editor.owner.starts_with("chat/") && (clipboard_files() || Native.has_data(c"image/png") || Native.has_data(c"image/jpeg")))}
+        a.editor.dragging = false
+        return true
+    }
+    if k != 0x401 && k != 0x300 && k != 0x403 {return false}
+    let i = a.extra.menu.selected
+    if k == 0x300 && (key == "Down" || key == "Up" || key == "Tab") {
+        for _ in 0..6 {
+            i = (i+if key == "Up" {5} else {1})%6
+            if editing_command(a,i) {a.extra.menu.selected = i;break}
+        }
+        return true
+    }
+    if k == 0x401 {
+        i = -1
+        for n in 0i32..6 {if edit_menu_row(a,n).has(x,y) && (ev[3]&255) == 1 {i = n}}
+    } else if key != "Return" {i = -1}
+    let run = i >= 0 && same_editor_menu(a) && editing_command(a,i)
+    a.extra.menu = EditPopup {}
+    if run {let _ = edit_key(mut a,EDIT_KEYS[i.to_u64()],false)}
+    true
+}

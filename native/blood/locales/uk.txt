@@ -1,0 +1,2125 @@
+# English source, tab, translation. Keep every {placeholder}.
+@name	Українська
+    Search	    Пошук
+  ·  TS3 default	  ·  Типово для TS3
+ · Cancelling…	 · Скасування…
+ · Checking…	 · Перевірка…
+ · Connecting	 · Підключення
+ · Listening	 · Ви слухаєте
+ · Mic here	 · Мікрофон тут
+ · Not listening	 · Не слухаєте
+ · Offline	 · Не в мережі
+ · Queued	 · У черзі
+ · Server muted	 · Сервер заглушено
+ · Text kept	 · Текст збережено
++ Add sound	+ Додати звук
++10 min · {time}	+10 хв · {time}
+1 day	1 день
+1 for yes, 0 for no	1 = так, 0 = ні
+1 hour	1 година
+1 hour later	На 1 годину пізніше
+1 min	1 хв
+10 min	10 хв
+10 min later	На 10 хв пізніше
+15 minutes	15 хвилин
+18:00 has passed. Choose another time.	18:00 уже минула. Виберіть інший час.
+3 to 30 characters	Від 3 до 30 символів
+3D sound	3D-звук
+8 hours	8 годин
+8 KiB limit	Ліміт 8 КіБ
+# Unread badge for more than 99 messages
+99+	99+
+<1 min	<1 хв
+<1 ms	<1 мс
+A privilege key can grant a group on this server. Most keys work once.	Ключ привілеїв може дати вам групу на цьому сервері. Більшість ключів спрацьовує один раз.
+A server address is required	Введіть адресу сервера
+A time alone sets the next occurrence.	Якщо вказати лише час, спрацює найближчого разу.
+A transfer is in progress.	Триває передавання файлу.
+About	Про програму
+Absolute path	Повний шлях
+Accent	Акцент
+Accepted later	Прийнято пізніше
+Access	Доступ
+Across the entire server	На всьому сервері
+Action accepted.	Сервер прийняв дію.
+Action not confirmed.	Дію не підтверджено.
+Action refused.	Сервер відхилив дію.
+Action unavailable	Дія недоступна
+Active	Активно
+Add	Додати
+Add bookmark	Додати закладку
+Add contact or note	Додати контакт або нотатку
+Add emoji	Додати емодзі
+Add friend	Додати в друзі
+Add list	Додати список
+Add people from their menu on a server.	Додавайте людей через їхнє меню на сервері.
+Add server	Додати сервер
+Add sound	Додати звук
+Add WAV…	Додати WAV…
+Add words	Додати слова
+Add {name} to {title}?	Додати {name} до {title}?
+Adjust speech volume automatically.	Автоматично підлаштовувати гучність мовлення.
+After	Після
+Alert output unavailable.	Немає пристрою виведення для сповіщень.
+Alert settings full. Reset another channel first.	Місце для налаштувань сповіщень закінчилося. Спершу скиньте інший канал.
+alerts quiet keywords desktop channel do not disturb	сповіщення тиша ключові слова робочий стіл канал не турбувати
+All	Усі
+All channels	Усі канали
+All except blocked	Усі, крім заблокованих
+All off	Усе вимкнено
+all servers	усі сервери
+All shortcuts	Усі сполучення клавіш
+All {number} messages	Усі повідомлення ({number})
+All {total} {ascii_lower_str}	Показати всі: {ascii_lower_str} ({total})
+Allow	Дозволити
+Allow in desktop dialog…	Дозволити в системному вікні…
+Allow request…	Дозволити запит…
+Allow to talk…	Дозволити говорити…
+Allow whispers	Дозволити шепіт
+Allow {name} to talk in {name2}.	Дозволити говорити: {name}, канал {name2}.
+Already in Hyprland settings	Уже є в налаштуваннях Hyprland
+Already in Transfers. Resume or remove it there.	Уже є в «Передаваннях». Продовжте або видаліть там.
+Also on	Також на
+Always show pictures	Завжди показувати картинки
+An invitation includes the password. Share it only with your guests.	У запрошенні є пароль. Діліться ним лише зі своїми гостями.
+Answer last whisper	Відповісти на останній шепіт
+App	Програма
+Appearance	Вигляд
+Applause	Оплески
+April	квітня
+as {name}	як {name}
+Ask a moderator for permission to talk in {name}.	Попросіть модератора дозволити вам говорити в каналі {name}.
+Ask first. Others can see you record.	Спершу запитайте. Інші бачать, що ви записуєте.
+Ask to talk	Попросити слово
+Ask to talk?	Попросити слово?
+Assign	Призначити
+Assign a key to Talk in your desktop shortcut settings.	Призначте клавішу дії «Говорити» в системних налаштуваннях сполучень клавіш.
+Assign {title} to {name} in {name2}?	Призначити {title} для {name} на {name2}?
+At least 10 characters	Щонайменше 10 символів
+At the top	На самому верху
+Attempt {number} · {reason}	Спроба {number} · {reason}
+Audio error · F4	Помилка звуку · F4
+Audio unavailable	Звук недоступний
+August	серпня
+Automatic	Автоматично
+Automatic ({device})	Автоматично ({device})
+# Presence status
+Away	Не на місці
+Away message	Повідомлення про відсутність
+B	Б
+# Return to previous view
+Back	Назад
+Back to chat	Назад до чату
+Back to files	Назад до файлів
+Back to Inbox	Назад до «Вхідних»
+Back to reply	Назад до відповіді
+Back to results	Назад до результатів
+Back to review	Назад до перевірки
+Back to servers	Назад до серверів
+Back to Sounds	Назад до звуків
+Back to speakers  ‹	Назад до мовців  ‹
+Background noise	Фоновий шум
+Backup	Резервна копія
+Backup file	Файл резервної копії
+Backup password	Пароль резервної копії
+Backup saved.	Резервну копію збережено.
+Backups include bookmarks, folders, settings, profiles and contacts. Messages, saved passwords and media files stay on this computer.	Резервна копія містить закладки, папки, налаштування, профілі й контакти. Повідомлення, збережені паролі та медіафайли лишаються на цьому комп’ютері.
+Balance voices before per-person volume.	Вирівнювати голоси до гучності окремих людей.
+Ban	Забанити
+Ban accepted.	Бан видано.
+Ban lifted.	Бан знято.
+Ban until removed	Бан до зняття
+Ban {name}?	Забанити {name}?
+Banned from the server	У вас бан на цьому сервері
+Banner image URL	URL картинки банера
+Banner link	Посилання банера
+Banner unavailable	Банер недоступний
+Bans	Бани
+Bans and complaints	Бани та скарги
+Before	До
+Behind	Ззаду
+Below	Знизу
+Bind	Призначити
+Bind {key} in Hyprland · {command}	Призначити {key} у Hyprland · {command}
+# Local contact action
+Block	Заблокувати
+Blocked	Заблоковані
+Bloody TS and Blood use the MIT licence. The licences folder includes the Blood runtime notices, Unicode licence and tsdeclarations notice.	Bloody TS і Blood поширюються за ліцензією MIT. У папці з ліцензіями є примітки середовища Blood, ліцензія Unicode та примітка tsdeclarations.
+Bloody TS needs a text font. Install Liberation Sans or Noto Sans and reopen the app.	Для Bloody TS потрібен текстовий шрифт. Установіть Liberation Sans або Noto Sans і відкрийте програму знову.
+Bloody TS {release_version}	Bloody TS {release_version}
+Bloody TS · Channel message	Bloody TS · Повідомлення в каналі
+Bloody TS · Mention	Bloody TS · Згадка
+Bloody TS · MIC LIVE	Bloody TS · МІКРОФОН УВІМКНЕНО
+Bloody TS · MIC LIVE · Under 10 s left	Bloody TS · МІКРОФОН УВІМКНЕНО · Лишилося менш ніж 10 с
+Bloody TS · Poke	Bloody TS · Штурхан
+Bloody TS · Private message	Bloody TS · Приватне повідомлення
+Bloody TS · Reminder	Bloody TS · Нагадування
+Bloody TS · Server message	Bloody TS · Повідомлення сервера
+Bloody TS · Voice	Bloody TS · Голос
+# A saved server
+Bookmark	Закладка
+Bookmarks	Закладки
+Bookmarks changed. Review them again.	Закладки змінилися. Перевірте їх ще раз.
+Bookmarks without a matching imported identity use Bloody TS Default.	Закладки без відповідної імпортованої ідентичності використовують типову ідентичність Bloody TS.
+Bright	Яскравий
+Browse	Огляд
+Browse public servers	Огляд публічних серверів
+Bubbles	Бульбашки
+Busy. Wait for confirmation.	Зайнято. Дочекайтеся підтвердження.
+Button image URL	URL картинки кнопки
+Button link	Посилання кнопки
+Button tooltip	Підказка кнопки
+# Administrator who set a ban
+By {name}	Автор: {name}
+Cancel	Скасувати
+Cancel and switch servers to review.	Скасувати й змінити сервер для перевірки.
+Cancel file	Скасувати файл
+Cancel to keep uploading.	Натисніть «Скасувати», щоб надсилання тривало.
+Cancel · Esc	Скасувати · Esc
+Cancelled	Скасовано
+Cancelled. Original kept.	Скасовано. Оригінал збережено.
+Cannot create Downloads. Choose a different folder.	Не вдається створити папку «Завантаження». Виберіть іншу папку.
+Cannot open the folder.	Не вдається відкрити папку.
+Cannot paste picture. Choose a PNG or JPEG up to 16 MB.	Не вдається вставити картинку. Виберіть PNG або JPEG до 16 МБ.
+Cannot read directory	Не вдається прочитати каталог
+Cannot read partial file.	Не вдається прочитати недозавантажений файл.
+Cannot read this backup.	Не вдається прочитати цю резервну копію.
+Cannot read this file. Check its permissions.	Не вдається прочитати цей файл. Перевірте права доступу до нього.
+Cannot read this picture.	Не вдається прочитати цю картинку.
+Cannot restore. Check the file, private keys option and folder permissions.	Не вдається відновити. Перевірте файл, параметр закритих ключів і права доступу до папки.
+Cannot resume this file.	Не вдається продовжити цей файл.
+Cannot run the identity helper.	Не вдається запустити програму для роботи з ідентичностями.
+Cannot show this picture. Use a PNG or JPEG up to 16 MB.	Не вдається показати цю картинку. Використайте PNG або JPEG до 16 МБ.
+Cannot start bloody-ts-helper. Reinstall Bloody TS.	Не вдається запустити bloody-ts-helper. Перевстановіть Bloody TS.
+Cannot start bloody-ts-transport.	Не вдається запустити bloody-ts-transport.
+Cannot start the picture upload.	Не вдається почати надсилання картинки.
+Cannot start the transfer helper.	Не вдається запустити програму передавання файлів.
+Can’t access message storage. Check permissions and disk space.	Немає доступу до сховища повідомлень. Перевірте права й місце на диску.
+Can’t read this sound. Choose a short WAV file.	Не вдається прочитати цей звук. Виберіть короткий WAV-файл.
+Can’t save chat preferences.	Не вдається зберегти налаштування чату.
+Can’t stay on top here.	Тут вікно не може лишатися поверх інших.
+Can’t tell repeated messages apart.	Не вдається розрізнити повторювані повідомлення.
+Change	Змінити
+Change group	Змінити групу
+Change nickname	Змінити нік
+Change reminder	Змінити нагадування
+Change the audio shortcut for {name} first.	Спершу змініть сполучення клавіш звуку {name}.
+Change time	Змінити час
+Change time or remove reminder	Змінити час або прибрати нагадування
+Changing channel or server stops recording.	Зміна каналу чи сервера зупинить запис.
+Channel	Канал
+Channel #{id}	Канал #{id}
+Channel access denied	Доступ до каналу заборонено
+Channel alerts	Сповіщення каналу
+Channel Commander	Channel Commander
+Channel Commander off.	Channel Commander вимкнено.
+Channel Commander on.	Channel Commander увімкнено.
+Channel Commanders	Channel Commanders
+Channel created.	Канал створено.
+Channel creator group	Група творця каналу
+Channel deleted.	Канал видалено.
+Channel details	Відомості про канал
+Channel family	Родина каналів
+Channel files	Файли каналу
+Channel full	Канал заповнений
+Channel group	Група каналу
+Channel group changed.	Групу каналу змінено.
+Channel groups	Групи каналу
+Channel join	Вхід у канал
+Channel kick accepted.	Вигнання з каналу виконано.
+Channel leave	Вихід із каналу
+Channel moved.	Канал переміщено.
+Channel name	Назва каналу
+Channel password	Пароль каналу
+Channel password required	Потрібен пароль каналу
+Channel playback unavailable.	Відтворення в канал недоступне.
+Channel saved.	Канал збережено.
+Channel unavailable	Канал недоступний
+Channel {related}	Канал {related}
+Channel {room} · {server}	Канал {room} · {server}
+Channel · {channel}	Канал · {channel}
+Channel · {name}	Канал · {name}
+Channels	Канали
+Channels changed. Refresh first.	Канали змінилися. Спершу оновіть список.
+Channels {count}	Канали {count}
+Channels, people and servers	Канали, люди й сервери
+Chat	Чат
+Chat and privacy	Чат і приватність
+Chat drafts will stay.	Чернетки чату залишаться.
+Chat preferences changed for this run only.	Налаштування чату змінено лише до закриття програми.
+Chat {count_label}	Чат {count_label}
+Chat · {target}	Чат · {target}
+Check access and the input device.	Перевірте доступ і пристрій введення.
+Check audio devices	Перевірити звукові пристрої
+Check mic access and the selected device.	Перевірте доступ до мікрофона та вибраний пристрій.
+Check pending messages and local copies.	Перевірте повідомлення в очікуванні та локальні копії.
+Check speakers	Перевірити динаміки
+Check the channel password and try again.	Перевірте пароль каналу й спробуйте ще раз.
+Check the destination and draft before replying.	Перед відповіддю перевірте одержувача й чернетку.
+Check the invitation link.	Перевірте посилання-запрошення.
+Check the password and backup file. Decryption requires libsodium.	Перевірте пароль і файл резервної копії. Для розшифрування потрібен libsodium.
+Check the server address or invitation.	Перевірте адресу сервера або запрошення.
+Check the server password and try again.	Перевірте пароль сервера й спробуйте ще раз.
+Check this group’s permissions. New members may gain or lose access.	Перевірте права цієї групи. Нові учасники можуть отримати або втратити доступ.
+Check your destination and draft before adding emoji.	Перед додаванням емодзі перевірте одержувача й чернетку.
+Check your microphone	Перевірте мікрофон
+Check your name and note.	Перевірте ім’я та нотатку.
+Check your playback device.	Перевірте пристрій відтворення.
+Check your server address.	Перевірте адресу сервера.
+Check your settings and identities before exporting.	Перед експортом перевірте налаштування та ідентичності.
+Checking desktop shortcuts…	Перевірка системних сполучень клавіш…
+Checking microphone	Перевірка мікрофона
+Checking upload…	Перевірка надсилання…
+Choose	Вибрати
+Choose a channel	Виберіть канал
+Choose a different name.	Виберіть інше ім’я.
+Choose a duration or use × to end quiet mode.	Виберіть термін або натисніть ×, щоб вимкнути тихий режим.
+Choose a fixed channel in Shortcuts.	Виберіть постійний канал у «Сполученнях клавіш».
+Choose a folder with WAV files or drop it here.	Виберіть папку з WAV-файлами або перетягніть її сюди.
+Choose a free function key or Ctrl or Alt shortcut.	Виберіть вільну функціональну клавішу або сполучення з Ctrl чи Alt.
+Choose a free shortcut.	Виберіть вільне сполучення клавіш.
+Choose a group	Виберіть групу
+Choose a group for {room}	Виберіть групу для {room}
+Choose a local file or enter its full path.	Виберіть локальний файл або введіть повний шлях до нього.
+Choose a local WAV file.	Виберіть локальний WAV-файл.
+Choose a name, key and recipients.	Виберіть назву, клавішу й одержувачів.
+Choose a new file in a writable folder.	Виберіть новий файл у папці, доступній для запису.
+Choose a new name in this folder.	Виберіть нове ім’я в цій папці.
+Choose a person	Виберіть людину
+Choose a picture up to 8 MB.	Виберіть картинку до 8 МБ.
+Choose a PNG or JPEG within the size limits.	Виберіть PNG або JPEG дозволеного розміру.
+Choose a recipient	Виберіть одержувача
+Choose a regular file.	Виберіть звичайний файл.
+Choose a server group	Виберіть групу сервера
+Choose a shortcut in your Server groups.	Виберіть сполучення клавіш у «Групах сервера».
+Choose a shortcut with Shift free to move back.	Виберіть сполучення без Shift: він потрібен для переходу назад.
+Choose a valid filename.	Виберіть допустиме ім’я файлу.
+Choose an available channel.	Виберіть доступний канал.
+Choose an available identity.	Виберіть доступну ідентичність.
+Choose an earlier After date or a later Before date.	Виберіть ранішу дату «Після» або пізнішу дату «До».
+Choose another picture	Вибрати іншу картинку
+Choose file	Вибрати файл
+Choose file to send	Вибрати файл для надсилання
+Choose how long {name} must stay off the server.	Виберіть, на який термін закрити доступ до сервера: {name}.
+Choose local files to share.	Виберіть локальні файли, щоб поділитися.
+Choose location	Вибрати місце
+Choose picture	Вибрати картинку
+Choose Remind me on a message.	Виберіть «Нагадати» біля повідомлення.
+Choose Save message in a message’s menu.	Виберіть «Зберегти повідомлення» в меню повідомлення.
+Choose Save to keep the name or Esc to discard.	Натисніть «Зберегти», щоб лишити ім’я, або Esc, щоб не зберігати.
+Choose Send file to share a file here.	Натисніть «Надіслати файл», щоб поділитися файлом тут.
+Choose Set to keep the time or Esc to discard.	Натисніть «Задати», щоб лишити час, або Esc, щоб не зберігати.
+Choose sound folder	Вибрати папку зі звуками
+Choose sound · {clip}	Виберіть звук · {clip}
+Choose up to 16 recipients.	Виберіть до 16 одержувачів.
+Choose WAV sound	Вибрати WAV-звук
+Choose what to import…	Виберіть, що імпортувати…
+Choose who hears you when you hold a list’s shortcut.	Виберіть, хто чує вас, поки ви тримаєте клавішу списку.
+Choose who will hear you.	Виберіть, хто вас чутиме.
+Choose your current channel	Виберіть свій поточний канал
+Classic	Класичний
+Clean up my voice	Очищати мій голос
+Clear all	Очистити все
+Clear all filters	Скинути всі фільтри
+Clear dates	Скинути дати
+Clear search	Очистити пошук
+Clear selection	Зняти виділення
+Clear the new password before removing the old one.	Зітріть новий пароль, перш ніж видаляти старий.
+Clear voices	Чіткі голоси
+Click a sound or press its key. Everyone here hears it, including you.	Натисніть на звук або його клавішу. Його почують усі тут, і ви теж.
+Click the field.	Натисніть на поле.
+Click the map or use arrow keys to position this voice.	Натисніть на карту або скористайтеся стрілками, щоб розмістити цей голос.
+Click to stop · {joined}	Натисніть, щоб зупинити · {joined}
+Client identity	Ідентичність клієнта
+clips pads	кліпи звуки кнопки
+Close	Закрити
+Close Bloody TS?	Закрити Bloody TS?
+Close chat	Закрити чат
+Close folder	Закрити папку
+Close search	Закрити пошук
+Close settings	Закрити налаштування
+Close · Esc	Закрити · Esc
+Closed	Закрито
+Closing stops the upload.	Якщо закрити, надсилання зупиниться.
+Closing stops uploads and discards unsent text.	Якщо закрити, надсилання зупиниться, а ненадісланий текст пропаде.
+Collapse	Згорнути
+Collapse channel	Згорнути канал
+Collecting	Збирання даних
+Colour	Колір
+Compact	Компактно
+Complaint removed.	Скаргу видалено.
+Complaint sent.	Скаргу надіслано.
+Complaints	Скарги
+Confirm discard	Підтвердити видалення
+Connect	Підключитися
+Connect and move voice to	Підключитися й перенести голос на
+Connect to a server to see its channels and people.	Підключіться до сервера, щоб побачити його канали й людей.
+Connect to choose a channel.	Підключіться, щоб вибрати канал.
+Connect to test relay	Підключитися до тестового ретранслятора
+Connect to use keys in other apps.	Підключіться, щоб клавіші працювали в інших програмах.
+Connect when Bloody TS starts	Підключатися під час запуску Bloody TS
+Connected	Підключено
+Connected as {name}	Підключено як {name}
+Connected to test relay	Підключено до тестового ретранслятора
+Connected · {name}	Підключено · {name}
+Connecting	Підключення
+Connecting to test relay…	Підключення до тестового ретранслятора…
+Connecting to {address}…	Підключення до {address}…
+Connection cancelled.	Підключення скасовано.
+Connection lost	Зв’язок втрачено
+Connection lost · Drafts kept	Зв’язок втрачено · Чернетки збережено
+Connection lost · Drafts kept in Review	Зв’язок втрачено · Чернетки в «Перевірці»
+Connection quality	Якість зв’язку
+Connection timed out.	Час очікування підключення минув.
+Connection timeout	Час очікування минув
+Connection to the server lost	Зв’язок із сервером втрачено
+Contact	Контакт
+Contact actions	Дії з контактом
+Contact changed. Open it again.	Контакт змінився. Відкрийте його знову.
+Contact options	Параметри контакту
+Contacts	Контакти
+Contacts and notes stay on this computer.	Контакти й нотатки лишаються на цьому комп’ютері.
+Contacts for this identity	Контакти цієї ідентичності
+Contacts updated.	Контакти оновлено.
+Context	Контекст
+Copied	Скопійовано
+Copied message.	Повідомлення скопійовано.
+Copied. No personal data included.	Скопійовано. Без особистих даних.
+Copies the group permissions without adding members.	Копіює права групи без додавання учасників.
+Copy	Копіювати
+Copy address	Копіювати адресу
+Copy all	Копіювати все
+Copy binding · Ctrl+C	Копіювати прив’язку · Ctrl+C
+Copy bottom message   Ctrl+C	Копіювати нижнє повідомлення   Ctrl+C
+Copy channel link	Копіювати посилання на канал
+Copy current	Копіювати поточну
+Copy details	Копіювати відомості
+Copy details for a bug report	Копіювати відомості для звіту про помилку
+Copy failed	Не вдалося скопіювати
+Copy full ID	Копіювати повний ID
+Copy group	Копіювати групу
+Copy invite link	Копіювати посилання-запрошення
+Copy kept in {chord_label} until you close.	Копія зберігається під {chord_label}, поки ви не закриєте програму.
+Copy key	Копіювати ключ
+Copy link	Копіювати посилання
+Copy text	Копіювати текст
+Could not connect	Не вдалося підключитися
+Could not copy. Refresh the list.	Не вдалося скопіювати. Оновіть список.
+Could not disconnect. Try again.	Не вдалося відключитися. Спробуйте ще раз.
+Could not load a PNG or JPEG up to 2 MB.	Не вдалося завантажити PNG або JPEG до 2 МБ.
+Could not load contacts. Saved blocks are unavailable.	Не вдалося завантажити контакти. Збережені блокування недоступні.
+Could not open link. Copy it instead.	Не вдалося відкрити посилання. Скопіюйте його.
+Could not open {folder}	Не вдалося відкрити {folder}
+Could not prepare this picture.	Не вдалося підготувати цю картинку.
+Could not read voice profiles.	Не вдалося прочитати голосові профілі.
+Could not save alerts.	Не вдалося зберегти сповіщення.
+Could not save appearance.	Не вдалося зберегти вигляд.
+Could not save contacts. Changes apply only until you quit.	Не вдалося зберегти контакти. Зміни діють лише до виходу.
+Could not save reminders. Check local storage.	Не вдалося зберегти нагадування. Перевірте локальне сховище.
+Could not save servers or identities.	Не вдалося зберегти сервери або ідентичності.
+Could not save shortcuts.	Не вдалося зберегти сполучення клавіш.
+Could not save the password privately.	Не вдалося безпечно зберегти пароль.
+Could not save voice profiles.	Не вдалося зберегти голосові профілі.
+Could not save voice settings.	Не вдалося зберегти налаштування голосу.
+Could not save your identity list.	Не вдалося зберегти список ідентичностей.
+Could not send the request.	Не вдалося надіслати запит.
+Could not update Hyprland · Check your config	Не вдалося оновити Hyprland · Перевірте конфігурацію
+Couldn’t read messages on this computer	Не вдалося прочитати повідомлення на цьому комп’ютері
+Country	Країна
+Create	Створити
+Create a backup	Створити резервну копію
+Create a list	Створити список
+Create a one-use key granting {name}?	Створити одноразовий ключ для групи {name}?
+Create a single-use key for a group	Створити одноразовий ключ для групи
+Create channel	Створити канал
+Create folder	Створити папку
+Create group	Створити групу
+Create sub-channel…	Створити підканал…
+Creating	Створення
+Ctrl+R   Reconnect	Ctrl+R   Перепідключитися
+current channel	поточний канал
+Current channel	Поточний канал
+Custom	Власне
+Cut	Вирізати
+Cyan	Блакитний
+Dark	Темна
+December	грудня
+# Standard interface size
+Default	Типово
+Default already has a bookmark for {name}.	Типова ідентичність уже має закладку для {name}.
+Default groups	Типові групи
+Delete	Видалити
+Delete a list before adding another.	Видаліть один зі списків, перш ніж додати новий.
+Delete channel	Видалити канал
+Delete channel?	Видалити канал?
+Delete everything	Видалити все
+Delete everything kept	Видалити все збережене
+Delete group	Видалити групу
+Delete history older than 7 days?	Видалити історію, старшу за 7 днів?
+Delete history, saves and reminders?	Видалити історію, збережені повідомлення та нагадування?
+Delete identity	Видалити ідентичність
+Delete {current}?	Видалити {current}?
+Delete {name} from this channel?	Видалити {name} із цього каналу?
+Delete {name}? The server will refuse if someone is still in the channel.	Видалити {name}? Сервер відмовить, якщо в каналі хтось є.
+Delete “{title}” from this server?	Видалити «{title}» із цього сервера?
+Deleted	Видалено
+Deleting a group cannot be undone. You or other members may lose access to this server.	Видалення групи не можна скасувати. Ви або інші учасники можете втратити доступ до цього сервера.
+Delivery unconfirmed. Check the original message.	Доставку не підтверджено. Перевірте початкове повідомлення.
+Delivery unknown	Доставка невідома
+Delivery unknown. Check before retrying.	Доставка невідома. Перевірте, перш ніж повторювати.
+Denoise	Шумозаглушення
+Describe what happened.	Опишіть, що сталося.
+Description	Опис
+Desktop	Робочий стіл
+Desktop alerts	Системні сповіщення
+Desktop alerts appear when the window is in the background.	Системні сповіщення з’являються, коли вікно у фоні.
+Desktop did not assign this key	Система не призначила цю клавішу
+Desktop microphone live	Мікрофон увімкнено через систему
+Desktop permission refused	Система відмовила в дозволі
+Desktop shortcut request failed	Не вдалося запитати системне сполучення клавіш
+Desktop shortcut service unavailable	Служба системних сполучень клавіш недоступна
+Desktop shortcuts unsupported	Системні сполучення клавіш не підтримуються
+Destination unavailable.	Одержувач недоступний.
+Destination unavailable. Draft kept.	Одержувач недоступний. Чернетку збережено.
+Destination unknown · Copy to use this text	Одержувач невідомий · Скопіюйте, щоб використати текст
+Destination · {name}	Одержувач · {name}
+Details include version, platform, interface size and protocol.	Відомості містять версію, платформу, розмір інтерфейсу та протокол.
+Details requested.	Відомості запитано.
+Devices	Пристрої
+Dialog and disconnect	Вікно й відключення
+Direct	Приватне
+Direct   /   {recipient}	Приватне   /   {recipient}
+Direct unavailable	Приватний чат недоступний
+Discard	Видалити
+Discard all	Видалити все
+Discard all held text?	Видалити весь відкладений текст?
+Discard and close	Видалити й закрити
+Discard changes?	Скасувати зміни?
+Discard copy?	Видалити копію?
+Discard draft?	Видалити чернетку?
+Discard everything and close?	Видалити все й закрити?
+Discard held text?	Видалити відкладений текст?
+Discard message?	Видалити повідомлення?
+Discard text?	Видалити текст?
+Disconnect	Відключитися
+Disconnect all servers and finish your drafts before restoring.	Перед відновленням відключіться від усіх серверів і завершіть чернетки.
+Disconnect before removing this server.	Відключіться, перш ніж видаляти цей сервер.
+Disconnect from {name} before switching bookmarks.	Відключіться від {name}, перш ніж змінювати закладку.
+Disconnected	Немає підключення
+Disconnected · Drafts kept here	Немає підключення · Чернетки зберігаються тут
+Disconnected. Delivery unknown.	Зв’язок втрачено. Доставка невідома.
+Disconnected. Draft kept.	Зв’язок втрачено. Чернетку збережено.
+Disconnected. Drafts are in Review.	Зв’язок втрачено. Чернетки в «Перевірці».
+Disconnecting	Відключення
+Dismiss	Закрити
+Dismiss all	Закрити всі
+Display name	Показуване ім’я
+Do not disturb	Не турбувати
+Do not disturb is on.	Режим «Не турбувати» увімкнено.
+Do not disturb silences sounds and desktop alerts.	«Не турбувати» вимикає звуки й системні сповіщення.
+Do not disturb until {stamp}	Не турбувати до {stamp}
+Done	Готово
+# Group action result. The first number counts successes.
+Done · {done} of {total}	Готово · {done} із {total}
+Double knock	Подвійний стук
+Down	Униз
+Download	Завантажити
+Downloading {name}	Завантажується {name}
+Downloads resume where they stopped. Uploads restart.	Завантаження триває з місця зупинки. Надсилання починається спочатку.
+Draft	Чернетка
+Draft storage full	Сховище чернеток заповнене
+Draft storage full. Edit rejected.	Сховище чернеток заповнене. Зміну відхилено.
+Draft · {position} of {count} · {address}	Чернетка · {position} із {count} · {address}
+Drafts and handled copies will be lost.	Чернетки й оброблені копії пропадуть.
+Drafts stay on this device.	Чернетки лишаються на цьому пристрої.
+Drag to move · Scroll to zoom	Тягніть, щоб рухати · Коліщатко змінює масштаб
+Drop a picture here or paste with Ctrl+V.	Перетягніть картинку сюди або вставте її через Ctrl+V.
+Due · {date}	Термін · {date}
+Each identity has its own contacts and messages. Keep exported keys private.	Кожна ідентичність має свої контакти й повідомлення. Нікому не передавайте експортовані ключі.
+Each person receives a private message.	Кожна людина отримає приватне повідомлення.
+Earlier chat. Esc opens Channels.	Попередній чат. Esc відкриває «Канали».
+Earlier messages	Попередні повідомлення
+Earlier {origin}	Раніше {origin}
+Earlier {origin} #{number}	Раніше {origin} #{number}
+Earlier {origin} · Channel	Раніше {origin} · Канал
+Earlier {origin} · Server	Раніше {origin} · Сервер
+Edit	Змінити
+Edit bookmark	Змінити закладку
+Edit channel	Змінити канал
+Edit contact and note	Змінити контакт і нотатку
+Edit contact…	Змінити контакт…
+Edit direct rules	Змінити особисті права
+Edit filename	Змінити ім’я файлу
+Edit folder…	Змінити папку…
+Edit message	Змінити повідомлення
+Edit refused. Maximum 8192 bytes.	Зміну відхилено. Не більше 8192 байтів.
+Edit {server_title}	Змінити {server_title}
+Emoji does not fit in the draft.	Емодзі не вміщається в чернетку.
+Emoji usage could not be saved.	Не вдалося зберегти часті емодзі.
+Empty rooms	Порожні канали
+Enable microphone	Увімкнути мікрофон
+Enable sound	Увімкнути звук
+Ends {visit_time}, {stamp}	Кінець: {visit_time}, {stamp}
+Enter   Review original	Enter   Перевірити оригінал
+Enter   Send	Enter   Надіслати
+Enter   Send    Shift+Enter   New line	Enter   Надіслати    Shift+Enter   Новий рядок
+Enter   Send    Shift+Enter   New line    Ctrl+U   Review	Enter   Надіслати    Shift+Enter   Новий рядок    Ctrl+U   Перевірити
+Enter a backup password of at least 10 characters.	Введіть пароль резервної копії щонайменше з 10 символів.
+Enter a channel name up to 40 bytes.	Введіть назву каналу до 40 байтів.
+Enter a description up to 128 bytes.	Введіть опис до 128 байтів.
+Enter a display name up to 64 bytes.	Введіть показуване ім’я до 64 байтів.
+Enter a file name without slashes.	Введіть ім’я файлу без скісних рисок.
+Enter a folder name.	Введіть назву папки.
+Enter a full path	Введіть повний шлях
+Enter a full path ending in .wav.	Введіть повний шлях, який закінчується на .wav.
+Enter a group name up to 30 bytes.	Введіть назву групи до 30 байтів.
+Enter a message.	Введіть повідомлення.
+Enter a password up to 64 bytes.	Введіть пароль до 64 байтів.
+Enter a password.	Введіть пароль.
+Enter a server address, such as ts.example.com or 192.0.2.1:9987.	Введіть адресу сервера, наприклад ts.example.com або 192.0.2.1:9987.
+Enter a server name up to 64 bytes.	Введіть назву сервера до 64 байтів.
+Enter a server name.	Введіть назву сервера.
+Enter a short identity name.	Введіть коротку назву ідентичності.
+Enter a short profile name.	Введіть коротку назву профілю.
+Enter a subject up to 128 bytes and a message up to 1024 bytes.	Введіть тему до 128 байтів і повідомлення до 1024 байтів.
+Enter a valid value.	Введіть допустиме значення.
+Enter a whole number from 1 to 65535.	Введіть ціле число від 1 до 65535.
+Enter a whole number from −2147483648 to 2147483647.	Введіть ціле число від −2147483648 до 2147483647.
+Enter a whole number.	Введіть ціле число.
+Enter again	Ще раз Enter
+Enter chats   Ctrl+Enter details	Enter: чат   Ctrl+Enter: відомості
+Enter opens   Ctrl+Enter joins	Enter: відкрити   Ctrl+Enter: увійти
+Enter opens conversation	Enter відкриває розмову
+Enter opens message	Enter відкриває повідомлення
+Enter opens server	Enter відкриває сервер
+Enter searches messages	Enter шукає в повідомленнях
+Enter sends files	Enter надсилає файли
+Enter shows person	Enter показує людину
+Enter the full path to a file.	Введіть повний шлях до файлу.
+Enter the full path, including a filename.	Введіть повний шлях разом з ім’ям файлу.
+Enter the original password	Введіть початковий пароль
+Enter to change a shortcut	Enter змінює сполучення клавіш
+Enter valid text.	Введіть допустимий текст.
+Entire server	Увесь сервер
+Equaliser	Еквалайзер
+Esc to leave chat input · Hold {key} in this window	Esc, щоб вийти з поля чату · Тримайте {key} у цьому вікні
+Esc to show again	Esc, щоб показати знову
+Esc to stop · Mic off	Esc, щоб зупинити · Мікрофон вимкнено
+Esc to type	Esc, щоб друкувати
+Even out loud and quiet	Вирівнювати гучне й тихе
+Even out voices	Вирівнювати голоси
+Everyone	Усі
+Everyone here can read your message.	Ваше повідомлення можуть прочитати всі тут.
+Everyone in this channel can read this	Це можуть прочитати всі в цьому каналі
+Everyone on this server	Усі на цьому сервері
+Everyone on this server can read this	Це можуть прочитати всі на цьому сервері
+Everything	Усе
+Expand	Розгорнути
+Expand channel	Розгорнути канал
+Experimental · Reduce speaker feedback.	Експериментально · Зменшує відлуння від динаміків.
+Expiry unknown	Термін невідомий
+Explore offline sample	Переглянути офлайн-приклад
+Explore rooms and write a local draft. Nothing is sent. Back or Esc returns here.	Перегляньте канали й напишіть локальну чернетку. Нічого не надсилається. «Назад» або Esc поверне вас сюди.
+Explore TeamSpeak test servers.	Перегляньте тестові сервери TeamSpeak.
+Export	Експорт
+Export backup	Експорт резервної копії
+Export identity	Експорт ідентичності
+export restore	експорт відновлення резервна копія
+Exported. Keep the file private.	Експортовано. Нікому не передавайте цей файл.
+Extra text not held. {keys}	Зайвий текст не збережено. {keys}
+F1 on a person · Volume and mute	F1 на людині · Гучність і заглушення
+Faces	Смайлики
+Failed	Помилка
+Family limit	Ліміт із підканалами
+Favorites	Вибране
+February	лютого
+Fewer options	Менше параметрів
+File not found. Check the full path.	Файл не знайдено. Перевірте повний шлях.
+File picker unavailable. Type or paste a path.	Вікно вибору файлу недоступне. Введіть або вставте шлях.
+File picker unavailable. Use built-in sounds.	Вікно вибору файлу недоступне. Користуйтеся вбудованими звуками.
+File removed	Файл видалено
+File transfers	Передавання файлів
+File unavailable.	Файл недоступний.
+Filename	Ім’я файлу
+Files in {title}	Файли в {title}
+Files removed	Файли видалено
+Files unavailable	Файли недоступні
+Fill in readable passwords at the next sign-in	Підставити читабельні паролі під час наступного входу
+Filter by person	Фільтр за людиною
+Filter servers	Фільтр серверів
+Find	Знайти
+Find a setting	Знайти налаштування
+Find an emoji	Знайти емодзі
+Find by name or address	Пошук за назвою або адресою
+Find by name or ID	Пошук за ім’ям або ID
+Find in saved messages	Пошук у збережених повідомленнях
+Find people and channels	Знайти людей і канали
+Find someone	Знайти людину
+Finish the current action and choose a bookmark again.	Завершіть поточну дію і знову виберіть закладку.
+Finish typing first	Спершу додрукуйте
+Finish your drafts and disconnect before changing identity.	Завершіть чернетки й відключіться, перш ніж змінювати ідентичність.
+Finish your drafts and disconnect first.	Спершу завершіть чернетки й відключіться.
+Finish your drafts before changing identity.	Завершіть чернетки, перш ніж змінювати ідентичність.
+Flat	Рівний
+Folder	Папка
+Folder created.	Папку створено.
+Folder name	Назва папки
+Follow	Стежити
+Food	Їжа
+For	Термін
+For Arabic text, install Noto Sans Arabic and reopen the app.	Для арабського тексту встановіть Noto Sans Arabic і відкрийте програму знову.
+For example, Headset	Наприклад, «Навушники»
+Forget	Забути
+Forget contact…	Забути контакт…
+Forget this contact? This also removes the local name, note and any block.	Забути цей контакт? Локальне ім’я, нотатка й блокування теж видаляться.
+Formatting exceeds 1024 bytes. Shorten to send.	З форматуванням понад 1024 байти. Скоротіть, щоб надіслати.
+Found {bookmarks} and {identities}	Знайдено: {bookmarks} і {identities}
+Found {count} items @one	Знайдено {count} елемент
+Found {count} items @few	Знайдено {count} елементи
+Found {count} items @many	Знайдено {count} елементів
+Found {count} items @other	Знайдено {count} елемента
+Found {items}	Знайдено: {items}
+Friday rehearsal	Репетиція в п’ятницю
+Friend	Друг
+Friends	Друзі
+Friends only	Лише друзі
+From	Від
+From a person	Від людини
+From TeamSpeak 3	З TeamSpeak 3
+# Who filed a complaint
+From {name}	Від: {name}
+From {name} · {date}, {time}	Від: {name} · {date}, {time}
+From {sender_label}	Від: {sender_label}
+Front	Спереду
+Full path	Повний шлях
+GB	ГБ
+Give a reason	Укажіть причину
+Give permission to talk?	Дозволити говорити?
+Global key	Глобальна клавіша
+Go to message	До повідомлення
+Go to original message	До початкового повідомлення
+Go to servers	До серверів
+Good	Добра
+Group changed. Choose a group again.	Група змінилася. Виберіть групу знову.
+Group copied.	Групу скопійовано.
+Group created.	Групу створено.
+Group deleted.	Групу видалено.
+Group name	Назва групи
+Group renamed.	Групу перейменовано.
+Group shortcut assigned	Сполучення для групи призначено
+Group shortcut removed	Сполучення для групи видалено
+Group whisper	Шепіт групі
+Groups	Групи
+Groups and permissions	Групи й права
+Groups for {name}	Групи: {name}
+Guest password	Гостьовий пароль
+Guest password created.	Гостьовий пароль створено.
+Guest password removed.	Гостьовий пароль видалено.
+Guest passwords	Гостьові паролі
+Guest passwords are no longer available.	Гостьові паролі більше недоступні.
+Handle	Обробити
+Handle this to clear the warning.	Обробіть це, щоб прибрати попередження.
+Handle this to write again.	Обробіть це, щоб знову писати.
+Handled copies are deleted on close.	Оброблені копії видаляються під час закриття.
+Handled locally	Оброблено локально
+Has	Є
+Has link	Є посилання
+Hear myself	Чути себе
+Hear · {server_title_for}	Слухати · {server_title_for}
+Held text	Відкладений текст
+Held text full. Extra text not kept.	Місце для відкладеного тексту закінчилося. Зайвий текст не збережено.
+Held text full. Extra text not kept. {keys}	Місце для відкладеного тексту закінчилося. Зайвий текст не збережено. {keys}
+Held text {count}	Відкладений текст {count}
+Held text · {keys}	Відкладений текст · {keys}
+Held {keys}	Відкладено {keys}
+Held · {held}	На паузі · {held}
+Held. Esc to continue.	Відкладено. Esc, щоб продовжити.
+HH:MM or YYYY-MM-DD HH:MM	HH:MM або YYYY-MM-DD HH:MM
+Hidden	Приховано
+Hide banner	Приховати банер
+Hide now	Приховати зараз
+Hide private details	Приховати приватні дані
+History is off. Only messages from this session are available.	Історію вимкнено. Доступні лише повідомлення цього сеансу.
+history messages typing reactions hide	історія повідомлення набір реакції приховати
+History unavailable. Install SQLite 3 and restart.	Історія недоступна. Установіть SQLite 3 і перезапустіть програму.
+History · {history}    Saved · {saved}    Reminders · {reminders}	Історія · {history}    Збережено · {saved}    Нагадування · {reminders}
+Hold a key while you speak	Тримайте клавішу, поки говорите
+Hold to mute	Тримати, щоб вимкнути звук
+Hold {binding}	Тримайте {binding}
+Hold {key} to talk from other windows.	Тримайте {key}, щоб говорити з інших вікон.
+Hold {key} to talk · All windows	Тримайте {key}, щоб говорити · Усі вікна
+Hold {key} to talk · Focused window only	Тримайте {key}, щоб говорити · Лише активне вікно
+# Server list
+Home	Головна
+Host message	Повідомлення хоста
+How you talk	Як ви говорите
+ID · {id}	ID · {id}
+Identities	Ідентичності
+# TeamSpeak identity
+Identity	Ідентичність
+Identity list full.	Список ідентичностей заповнений.
+Identity name	Назва ідентичності
+Identity operation timed out. Check the file before retrying.	Час на дію з ідентичністю минув. Перевірте файл, перш ніж повторювати.
+Identity options	Параметри ідентичності
+Identity unavailable	Ідентичність недоступна
+Identity unavailable. Edit this bookmark.	Ідентичність недоступна. Змініть цю закладку.
+Idle	Бездіяльність
+Import	Імпорт
+Import folder	Імпорт папки
+Import from TeamSpeak 3	Імпорт із TeamSpeak 3
+Import identity	Імпорт ідентичності
+Import WAV folder	Імпорт папки WAV
+Imported {count} items from TeamSpeak 3. @one	Імпортовано {count} елемент із TeamSpeak 3.
+Imported {count} items from TeamSpeak 3. @few	Імпортовано {count} елементи з TeamSpeak 3.
+Imported {count} items from TeamSpeak 3. @many	Імпортовано {count} елементів із TeamSpeak 3.
+Imported {count} items from TeamSpeak 3. @other	Імпортовано {count} елемента з TeamSpeak 3.
+Imported · {done}    Skipped · {skipped} (duplicates or unavailable)	Імпортовано · {done}    Пропущено · {skipped} (повтори або недоступне)
+In	У
+In 1 hour	Через 1 годину
+In 10 minutes	Через 10 хвилин
+In a conversation	У розмові
+In a dialog	У діалоговому вікні
+In chat, hold the list key to whisper.	У чаті тримайте клавішу списку, щоб шепотіти.
+In other apps	В інших програмах
+In server chat	У чаті сервера
+In your channel	У вашому каналі
+In {room}	У каналі {room}
+in {room}	у каналі {room}
+In-app alerts only	Лише сповіщення в програмі
+Inbox	Вхідні
+Inbox · {due} due	Вхідні · Чекають: {due}
+Include my sent voice	Додати й мій надісланий голос
+Include private keys	Додати закриті ключі
+Incorrect password. Try again or ask an administrator for the password.	Неправильний пароль. Спробуйте ще раз або запитайте пароль в адміністратора.
+Input during focus change. Copy to use it.	Введено під час зміни вікна. Скопіюйте, щоб використати.
+Input too large. Draft unchanged.	Забагато тексту. Чернетку не змінено.
+Inside	Усередині
+Install libsodium to protect private keys.	Установіть libsodium, щоб захистити закриті ключі.
+Interface settings	Налаштування інтерфейсу
+Interface size	Розмір інтерфейсу
+Invalid backup.	Недійсна резервна копія.
+Invalid directory	Недійсний каталог
+Invalid measurements	Недійсні вимірювання
+Invalid message	Недійсне повідомлення
+Invalid or duplicate identity	Недійсна або повторна ідентичність
+Invalid or duplicate server	Недійсний або повторний сервер
+Invalid page	Недійсна сторінка
+Invalid session	Недійсний сеанс
+Invitation copied. Share it privately.	Запрошення скопійовано. Передайте його особисто.
+Invitation queued · Waiting: {count}	Запрошення в черзі · Чекають: {count}
+Invitation {invite_index} of {invite_total}	Запрошення {invite_index} із {invite_total}
+It may still have arrived.	Можливо, усе ж дійшло.
+I’ll meet you in the lobby.	Зустрінемося в лобі.
+January	січня
+# Enter a voice channel
+Join	Увійти
+Join a channel to share files.	Увійдіть у канал, щоб ділитися файлами.
+Join a server to add friends from their menus.	Увійдіть на сервер, щоб додавати друзів через їхнє меню.
+Join a server to make a whisper list.	Увійдіть на сервер, щоб створити список для шепоту.
+Join a TeamSpeak 3 server.	Увійдіть на сервер TeamSpeak 3.
+Join a voice channel to play sounds.	Увійдіть у голосовий канал, щоб відтворювати звуки.
+Join before sending	Увійдіть, перш ніж надсилати
+Join channel	Увійти в канал
+Join fixed channel	Увійти в постійний канал
+Join next channel	Увійти в наступний канал
+Join not confirmed.	Вхід не підтверджено.
+Join or leave chosen group	Увійти до вибраної групи або вийти з неї
+Join previous channel	Увійти в попередній канал
+Join the original channel first.	Спершу увійдіть у початковий канал.
+Join this channel first.	Спершу увійдіть у цей канал.
+Join to send	Увійдіть, щоб надіслати
+Join to send · To	Увійдіть, щоб надіслати · Кому
+Join {channel_title} to read and write here	Увійдіть у {channel_title}, щоб читати й писати тут
+Join {title}	Увійти в {title}
+Is	Статус
+Joined	У каналі
+Joined the server	Вхід на сервер
+Joined   {joined}	У каналі   {joined}
+Joined room	Вхід у канал виконано
+Joined room unavailable	Канал, у якому ви перебуваєте, недоступний
+Joining	Вхід
+Joins	Входи
+July	липня
+June	червня
+KB	КБ
+Keep	Залишити
+Keep 7 days	Зберігати 7 днів
+Keep current password	Залишити поточний пароль
+Keep editing	Продовжити редагування
+Keep hidden	Залишити прихованим
+Keep in bookmarks	Залишити в закладках
+Keep leaves the original in Review.	«Залишити» зберігає оригінал у «Перевірці».
+Keep listening here	Далі слухати тут
+Keep messages after closing	Зберігати повідомлення після закриття
+Keep running in the bar when closed	Після закриття лишатися на панелі
+Keep the mic open after release	Не закривати мікрофон одразу після відпускання
+Keep them for	Зберігати
+Keep your current choices for saving messages and how long to keep them.	Залишити поточний вибір: чи зберігати повідомлення і як довго.
+Keep your password safe. It can’t be recovered.	Бережіть пароль. Відновити його неможливо.
+Kept in {origin}	Збережено в {origin}
+Kept on {title} until deleted.	Зберігається на {title} до видалення.
+# Keyboard binding
+Key	Клавіша
+Key already in use	Клавіша вже зайнята
+Key copied. Share it privately.	Ключ скопійовано. Передайте його особисто.
+Key created.	Ключ створено.
+Key or side button…	Клавіша або бічна кнопка…
+Key removed.	Ключ видалено.
+keyboard keys bindings hotkeys	клавіатура клавіші прив’язки гарячі клавіші
+Keys	Клавіші
+Keys work only in Bloody TS.	Клавіші працюють лише в Bloody TS.
+Keywords	Ключові слова
+Kick	Вигнати
+Kick from channel…	Вигнати з каналу…
+Kick from server…	Вигнати із сервера…
+Kick selection ({count})	Вигнати вибраних ({count})
+Kick {name} from channel?	Вигнати {name} із каналу?
+Kick {name} from server?	Вигнати {name} із сервера?
+Kicked from channel	Вигнання з каналу
+Kicked from server	Вигнання із сервера
+Kicks	Вигнання
+Kind	Тип
+Language	Мова
+language theme size text compact motion window font	мова тема розмір текст компактно анімація вікно шрифт
+Last joined	Останній вхід
+Last messages	Останні повідомлення
+Last minute	Остання хвилина
+Last visit	Останні відвідини
+Last week	Останній тиждень
+Late press ignored. Press Enter again.	Запізніле натискання не враховано. Натисніть Enter ще раз.
+Latest	Найновіші
+Latest   Ctrl+J	Найновіші   Ctrl+J
+Latest message	Останнє повідомлення
+Leave offline message	Залишити офлайн-повідомлення
+Leave unchanged	Залишити без змін
+Leave {voice_host}	Покинути {voice_host}
+Leaves	Виходи
+Left	Ліворуч
+Left the server	Вихід із сервера
+Left {voice_host}	Відключено: {voice_host}
+Less bass	Менше басів
+Let others see when I’m typing	Показувати іншим, коли я друкую
+Lift ban	Зняти бан
+Lift the ban on {title}?	Зняти бан із {title}?
+Light	Світла
+Limit	Ліміт
+Limit 8192 bytes	Ліміт 8192 байти
+Limit reached. Reset another person first.	Досягнуто ліміту. Спершу скиньте іншу людину.
+Lines {range}	Рядки {range}
+Link	Посилання
+Links	Посилання
+Links must start with https:// or http://.	Посилання мають починатися з https:// або http://.
+List changed. Choose the entry again.	Список змінився. Виберіть запис знову.
+List name	Назва списку
+List name and shortcut	Назва й сполучення клавіш списку
+List storage full. Clear a list first.	Місце для списків закінчилося. Спершу очистьте один із них.
+List {number}	Список {number}
+Listen only · Moderated channel	Лише слухати · Модерований канал
+Listen to {name}	Слухати {name}
+Listeners	Слухачі
+# Settings heading or page name. Use a noun, not an activity in progress.
+Listening (heading)	Прослуховування
+# Current listening status in the voice dock.
+Listening	Слухаєш
+Listening to {name}	Ви слухаєте {name}
+lists recipients	списки одержувачі
+Loading	Завантаження
+Loading banner	Завантаження банера
+Loading files	Завантаження файлів
+Loading picture	Завантаження картинки
+Local chat	Локальний чат
+Local draft	Локальна чернетка
+Local draft only	Лише локальна чернетка
+Local draft only · Nothing sent	Лише локальна чернетка · Нічого не надіслано
+Local draft · {channel_title}	Локальна чернетка · {channel_title}
+Local only	Лише локально
+Local relay	Локальний ретранслятор
+Local test · Mic off	Локальна перевірка · Мікрофон вимкнено
+Local tests only.	Лише локальні перевірки.
+Local time · {reminder_label}	Місцевий час · {reminder_label}
+Lock	Заблокувати
+Login nickname	Нік для входу
+Louder	Гучніше
+Lowering the limit may prevent people from reconnecting.	Якщо знизити ліміт, люди можуть не зуміти підключитися знову.
+Manage	Керування
+March	березня
+Mark all read	Позначити все прочитаним
+Mark as read	Позначити прочитаним
+Mark handled	Позначити обробленим
+Mark handled?	Позначити обробленим?
+Mark mentions read	Позначити згадки прочитаними
+Mark this conversation read	Позначити цю розмову прочитаною
+Mark unread from here	Позначити непрочитаним звідси
+Marked as read.	Позначено прочитаним.
+Maximum people	Максимум людей
+May	травня
+MB	МБ
+Measuring	Вимірювання
+Measuring voice…	Вимірюємо голос…
+Mentions	Згадки
+Mentions includes private messages and pokes.	До згадок належать приватні повідомлення та штурхани.
+Menu	Меню
+Message	Повідомлення
+Message actions	Дії з повідомленням
+Message deleted.	Повідомлення видалено.
+Message history	Історія повідомлень
+Message history unavailable	Історія повідомлень недоступна
+Message on {name}	Повідомлення на {name}
+Message previews	Попередній перегляд повідомлень
+Message privately	Написати приватно
+Message saved on this computer.	Повідомлення збережено на цьому комп’ютері.
+Message selected…	Написати вибраним…
+Message selection ({count})	Написати вибраним ({count})
+Message spacing	Відстань між повідомленнями
+Message text · {size} px	Текст повідомлень · {size} px
+Message unavailable.	Повідомлення недоступне.
+Message {recipient_label}	Повідомлення для {recipient_label}
+Message {recipient_label} privately	Приватне повідомлення для {recipient_label}
+Messages	Повідомлення
+Mic	Мікрофон
+Mic closed · Press again	Мікрофон закрито · Натисніть знову
+Mic closed. Press again to talk.	Мікрофон закрито. Натисніть знову, щоб говорити.
+Mic closes in under 10 seconds. Release and press again.	Мікрофон закриється менш ніж за 10 секунд. Відпустіть і натисніть знову.
+Mic live	Мікрофон увімкнено
+Mic live · Desktop	Мікрофон увімкнено · Система
+Mic live · Release to stop	Мікрофон увімкнено · Відпустіть, щоб закінчити
+Mic live · Under 10 s	Мікрофон увімкнено · Менш ніж 10 с
+Mic live · Under 10 s left · Release and press again	Мікрофон увімкнено · Лишилося менш ніж 10 с · Відпустіть і натисніть знову
+Mic live · Voice activation stays on in the background	Мікрофон увімкнено · Активація голосом працює і у фоні
+Mic may resume · {chord_label} to mute	Мікрофон може знову ввімкнутися · {chord_label}, щоб вимкнути
+Mic off	Мікр. вимк.
+Mic off · F2 mic  F3 sound  F4 settings	Мікрофон вимкнено · F2 мікрофон  F3 звук  F4 налаштування
+Mic off · F2 microphone   F3 sound   F4 voice settings	Мікрофон вимкнено · F2 мікрофон   F3 звук   F4 налаштування голосу
+Mic on	Мікрофон увімкнено
+Mic paused	Мікр. на паузі
+Mic · {owner}	Мікрофон · {owner}
+Microphone	Мікрофон
+Microphone check paused	Перевірка мікрофона на паузі
+Microphone level	Рівень мікрофона
+microphone mic speakers device volume noise echo input output push to talk activation release key	мікрофон динаміки пристрій гучність шум відлуння введення виведення рація активація відпускання клавіша
+Microphone unavailable	Мікрофон недоступний
+More	Ще
+More actions	Ще дії
+More details	Докладніше
+More options	Ще параметри
+Move	Перемістити
+Move accepted.	Переміщення виконано.
+Move between areas	Переходити між частинами вікна
+Move channel	Перемістити канал
+Move down	Перемістити вниз
+Move selected…	Перемістити вибраних…
+Move selection ({count})	Перемістити вибраних ({count})
+Move server down	Перемістити сервер униз
+Move server up	Перемістити сервер угору
+Move the files from {name} or return there first.	Перенесіть файли з {name} або спершу поверніться туди.
+Move to channel…	Перемістити в канал…
+Move to {name}	Перемістити в {name}
+Move up	Перемістити вгору
+Move {count} files to {channel_title} @one	Перенести {count} файл у {channel_title}
+Move {count} files to {channel_title} @few	Перенести {count} файли у {channel_title}
+Move {count} files to {channel_title} @many	Перенести {count} файлів у {channel_title}
+Move {count} files to {channel_title} @other	Перенести {count} файла у {channel_title}
+Move {name}	Перемістити {name}
+Moved from {name}	Раніше: {name}
+Moves	Переміщення
+Moves your voice	Переносить ваш голос
+Moves your voice to {title}	Переносить ваш голос на {title}
+Moving a band switches to Custom.	Зсув смуги вмикає «Власне».
+Mute all servers	Заглушити всі сервери
+Mute microphone	Вимкнути мікрофон
+Mute sound	Вимкнути звук
+Mute this server	Заглушити цей сервер
+Mute voice for me	Заглушити цей голос для мене
+Muted while held · {held}	Без звуку, поки тримаєте · {held}
+My groups…	Мої групи…
+My picture	Моя картинка
+My profile	Мій профіль
+# Display name
+Name	Ім’я
+Name limit is 64 bytes.	Ім’я не довше за 64 байти.
+Name shown here	Ім’я, яке видно тут
+Names	Імена
+Names, addresses, IDs and chat are hidden.	Імена, адреси, ID і чат приховано.
+Nature	Природа
+# Permission flag
+Negate	Заперечення
+Neutral	Нейтрально
+New	Нове
+New connection. Chat unverified.	Нове підключення. Чат не перевірено.
+New folder	Нова папка
+New group	Нова група
+New guest password	Новий гостьовий пароль
+New identity	Нова ідентичність
+New mentions will appear here.	Нові згадки з’являться тут.
+New message	Нове повідомлення
+New messages will appear here.	Нові повідомлення з’являться тут.
+New name	Нове ім’я
+New password	Новий пароль
+New profile name	Нова назва профілю
+New server folder…	Нова папка серверів…
+Newer	Новіші
+Next	Далі
+Next day	Наступний день
+Next page	Наступна сторінка
+Next results	Наступні результати
+Next sounds	Наступні звуки
+Nickname	Нік
+Nickname changed.	Нік змінено.
+Nickname taken · Connected as {name}	Нік зайнятий · Підключено як {name}
+Night	Ніч
+No	Ні
+No active guest passwords.	Немає чинних гостьових паролів.
+No activity yet	Поки немає активності
+No alerts	Без сповіщень
+No available targets.	Немає доступних одержувачів.
+No channels found	Каналів не знайдено
+No complaints.	Скарг немає.
+No days between these dates	Між цими датами немає жодного дня
+No emoji found	Емодзі не знайдено
+No expiry	Безстроково
+No files yet	Файлів поки немає
+No groups available.	Немає доступних груп.
+No incoming speech yet	Поки ніхто не говорив
+No key	Немає клавіші
+No longer connected	Підключення більше немає
+No matches	Нічого не знайдено
+No matches this session	У цьому сеансі нічого не знайдено
+No matches this session. Message history is off.	У цьому сеансі нічого не знайдено. Історію повідомлень вимкнено.
+No matches. Try another name or address.	Нічого не знайдено. Спробуйте інше ім’я або адресу.
+No matching activity	Немає відповідної активності
+No matching assignments. Turn off Set only to see all permissions.	Немає відповідних призначень. Вимкніть «Лише задані», щоб побачити всі права.
+No matching channels, people or servers	Немає відповідних каналів, людей чи серверів
+No matching contacts.	Немає відповідних контактів.
+No matching permissions.	Немає відповідних прав.
+No matching servers	Немає відповідних серверів
+No matching settings	Немає відповідних налаштувань
+No messages found	Повідомлень не знайдено
+No messages yet	Повідомлень поки немає
+No names or addresses	Без імен та адрес
+No offline messages.	Немає офлайн-повідомлень.
+No other channels available.	Інших доступних каналів немає.
+No other people or saved contacts.	Немає інших людей чи збережених контактів.
+No people found	Нікого не знайдено
+No readable passwords found. Encrypted passwords stay behind.	Читабельних паролів не знайдено. Зашифровані паролі не переносяться.
+No recent speech	Останнім часом ніхто не говорив
+No reminders	Нагадувань немає
+No results	Немає результатів
+No saved messages	Немає збережених повідомлень
+No saved servers	Немає збережених серверів
+No server storage available.	Сховище сервера недоступне.
+No supported items found. Close TeamSpeak 3 and try again.	Підтримуваних елементів не знайдено. Закрийте TeamSpeak 3 і спробуйте ще раз.
+No topic	Без теми
+No transfers yet.	Передавань поки немає.
+No unread mentions	Немає непрочитаних згадок
+No unsent text remains.	Ненадісланого тексту не лишилося.
+No unused keys to show.	Немає невикористаних ключів.
+No upload permission reported.	Сервер не повідомив про право надсилати файли.
+No visible rooms	Немає видимих каналів
+No whisper lists	Немає списків для шепоту
+Nobody	Ніхто
+Nobody is banned.	Ніхто не має бану.
+Nobody is in {name} now	У каналі {name} зараз нікого немає
+Nobody online · mic paused	Нікого немає в мережі · мікрофон на паузі
+None	Немає
+None found	Нічого не знайдено
+Not available	Недоступно
+Not confirmed	Не підтверджено
+Not connected	Не підключено
+Not followed	Не відстежується
+Not followed · Follow channel	Не відстежується · Стежити за каналом
+Not sent	Не надіслано
+Not sent   ·   {failure_reason}	Не надіслано   ·   {failure_reason}
+Not sent. Copy to use this text.	Не надіслано. Скопіюйте, щоб використати цей текст.
+Not testing	Перевірка не триває
+Not visible	Не видно
+Not visible · {title}	Не видно · {title}
+Note	Нотатка
+Notifications	Сповіщення
+November	листопада
+October	жовтня
+Off	Вимк.
+Off by default. Stored only on this computer.	Типово вимкнено. Зберігається лише на цьому комп’ютері.
+Off · Keep Bloody TS in front to talk.	Вимк. · Щоб говорити, тримайте вікно Bloody TS активним.
+# Connection state
+Offline	Не в мережі
+Offline directory	Офлайн-каталог
+Offline directory   ·   Local draft only	Офлайн-каталог   ·   Лише локальна чернетка
+Offline draft	Офлайн-чернетка
+Offline draft · {name}	Офлайн-чернетка · {name}
+Offline message	Офлайн-повідомлення
+Offline message sent.	Офлайн-повідомлення надіслано.
+Offline messages	Офлайн-повідомлення
+Offline messages fit 1024 bytes. Shorten this draft first.	Офлайн-повідомлення вміщає 1024 байти. Спершу скоротіть цю чернетку.
+Offline or not visible	Не в мережі або не видно
+Offline sample	Офлайн-приклад
+Offline · {title}	Не в мережі · {title}
+Older	Старіші
+Older messages. Join to see new ones.	Старіші повідомлення. Увійдіть, щоб побачити нові.
+Omarchy bar	Панель Omarchy
+Omarchy bar unavailable	Панель Omarchy недоступна
+On	Увімк.
+On server	На сервері
+On this server · {real}	На цьому сервері · {real}
+One file per person instead of one for all.	Окремий файл на кожного замість одного спільного.
+One WAV per speaker in a .tracks folder.	По одному WAV на мовця в папці .tracks.
+Online	У мережі
+Online elsewhere	У мережі деінде
+Online on	У мережі на
+Only Bloody TS users see reactions	Реакції бачать лише користувачі Bloody TS
+Only Bloody TS users see reactions and channel typing.	Реакції та набір тексту в каналі бачать лише користувачі Bloody TS.
+Only events seen while connected appear here.	Тут лише події за час підключення.
+Only followed channels show people	Людей показують лише відстежувані канали
+Only one login per address. Saving turns off startup for {server} ({name}).	Лише один вхід на адресу. Якщо зберегти, автопідключення вимкнеться для {server} ({name}).
+Only when your microphone transmits.	Лише коли ваш мікрофон передає звук.
+Only you	Лише ви
+Only you hear the test.	Перевірку чуєте лише ви.
+Only you see this name and note. They follow this TeamSpeak ID.	Це ім’я та нотатку бачите лише ви. Вони прив’язані до цього TeamSpeak ID.
+Only you see this.	Це бачите лише ви.
+Only you · {pad_label}	Лише ви · {pad_label}
+# Switch to an already connected server or open an item
+Open	Відкрити
+Open a private draft · Ctrl+Enter	Відкрити приватну чернетку · Ctrl+Enter
+Open at	Поріг увімкнення
+Open channel files	Відкрити файли каналу
+Open chat	Відкрити чат
+Open Client identity to create your first key before including keys.	Відкрийте «Ідентичність клієнта» і створіть перший ключ, перш ніж додавати ключі до копії.
+Open draft	Відкрити чернетку
+Open folder	Відкрити папку
+Open licences	Відкрити ліцензії
+Open link	Відкрити посилання
+Open menu	Відкрити меню
+Open picture	Відкрити картинку
+Open sample	Відкрити приклад
+Open server	Відкрити сервер
+Open someone’s menu and choose Add friend.	Відкрийте меню людини й виберіть «Додати в друзі».
+Open the original chat first.	Спершу відкрийте початковий чат.
+Open this address?	Відкрити цю адресу?
+Open this identity first.	Спершу відкрийте цю ідентичність.
+Opened	Відкрито
+Opened the licences folder.	Папку з ліцензіями відкрито.
+Opened · {date}	Відкрито · {date}
+Opens when you speak	Відкривається, коли ви говорите
+Optional	Необов’язково
+Or start here	Або почніть тут
+Or type a name, such as :joy:	Або введіть назву, наприклад :joy:
+Orange	Помаранчевий
+Organize servers	Упорядкувати сервери
+Original chat unavailable. Copy the draft to keep it.	Початковий чат недоступний. Скопіюйте чернетку, щоб зберегти її.
+Original message unavailable.	Початкове повідомлення недоступне.
+Original unavailable. Showing the kept copy.	Оригінал недоступний. Показано збережену копію.
+Original unavailable. Showing the kept excerpt.	Оригінал недоступний. Показано збережений уривок.
+Other	Інше
+Other contacts	Інші контакти
+Out	Вихід
+Outgoing voice loss is not available.	Немає даних про втрати вихідного голосу.
+Outgoing voice loss not available. Incoming loss uses gaps in server voice packet IDs.	Немає даних про втрати вихідного голосу. Вхідні втрати рахуються за пропусками в ID голосових пакетів сервера.
+Over 1024 bytes. Shorten to send.	Понад 1024 байти. Скоротіть, щоб надіслати.
+Overdue	Прострочено
+Overdue · {date}	Прострочено · {date}
+Overview	Загальне
+P to preview · Enter to turn a sound on or off	P: прослухати · Enter: увімкнути або вимкнути звук
+P to preview · Space to choose a sound	P: прослухати · Пробіл: вибрати звук
+Parent channel	Батьківський канал
+Parent folder	Батьківська папка
+Participant {count}	Учасник {count}
+Password	Пароль
+Paste	Вставити
+Paste exceeds 8192 bytes.	Вставлений текст перевищує 8192 байти.
+Pause	Пауза
+Pause or resume recording	Призупинити або продовжити запис
+Paused	На паузі
+Paused while muted	На паузі, поки звук вимкнено
+Pending	Очікує
+Pending server confirmation	Очікує підтвердження сервера
+People	Люди
+People  {count}	Люди  {count}
+People and channels	Люди й канали
+People and mail	Люди й пошта
+People in your channel can hear you.	Люди у вашому каналі чують вас.
+People watching will see names and messages.	Глядачі побачать імена й повідомлення.
+Permanent	Постійний
+Permanent · Stays until deleted	Постійний · Лишається до видалення
+Permission denied	Немає прав
+Permission removed.	Право видалено.
+Permission saved.	Право збережено.
+Permission to talk granted.	Говорити дозволено.
+Permissions	Права
+Permissions in this person’s channel at the time of lookup.	Права в каналі цієї людини на момент запиту.
+Person	Людина
+Person details	Відомості про людину
+Person no longer available.	Ця людина більше недоступна.
+Person volume	Гучність людини
+Picture file	Файл картинки
+Picture preview	Попередній перегляд картинки
+Picture removed.	Картинку видалено.
+Picture updated.	Картинку оновлено.
+Picture was removed	Картинку було видалено
+Ping	Пінг
+Ping good	Хороший пінг
+Ping poor	Поганий пінг
+Ping unavailable	Немає даних про пінг
+Ping unstable	Нестабільний пінг
+Ping variation	Коливання пінгу
+Ping {latency}	Пінг {latency}
+Pink	Рожевий
+Games and sports	Ігри та спорт
+Play	Відтворити
+Play to {room}	Відтворити в {room}
+Play {name} to {room}	Відтворити {name} у {room}
+Playing	Грає
+Playing {name}	Грає {name}
+Playing {name} · You hear it too	Грає {name} · Ви теж це чуєте
+Playing · {name}	Грає · {name}
+Please wait for the current transfer and try again.	Дочекайтеся кінця поточного передавання і спробуйте ще раз.
+Please wait…	Зачекайте…
+PNG or JPEG · Max 8 MB and 4096×4096	PNG або JPEG · До 8 МБ і 4096×4096
+# Send an attention request
+Poke	Штурхнути
+Poke sent to {name}	Штурхан надіслано: {name}
+Poke {name}	Штурхнути: {name}
+Poor	Погана
+Preset	Пресет
+Press a key	Натисніть клавішу
+Press a key combination. Esc cancels.	Натисніть сполучення клавіш. Esc скасовує.
+Press a key. Backspace clears it.	Натисніть клавішу. Backspace стирає її.
+Press again	Натисни ще раз
+Press Enter again.	Натисніть Enter ще раз.
+Press Enter to save or Esc to discard.	Enter зберігає, Esc скасовує зміну.
+Press Enter to save the name.	Enter зберігає ім’я.
+Press keys	Натисніть клавіші
+Preview	Попередній перегляд
+Preview hidden	Попередній перегляд приховано
+Preview locally	Прослухати лише для себе
+Preview sound	Прослухати звук
+Preview {name} · Only you	Проба: {name} · Лише ви
+Preview · Only you	Проба · Лише ви
+Preview · Only you hear {pad_label}	Проба · {pad_label} чуєте лише ви
+Preview · Voice in {name}	Попередній перегляд · Голос на {name}
+Previous chat	Попередній чат
+Previous page	Попередня сторінка
+Previous results	Попередні результати
+Previous sounds	Попередні звуки
+Priority speaker for me	Пріоритетний голос для мене
+Privacy	Приватність
+Private	Приватно
+Private details hidden	Приватні дані приховано
+Private draft · {name} · {address}	Приватна чернетка · {name} · {address}
+Private message	Приватне повідомлення
+Private messages	Приватні повідомлення
+Private test build	Закрита тестова збірка
+Private to	Приватно для
+Private · Ctrl+Enter	Приватно · Ctrl+Enter
+Private · Not visible	Приватно · Не видно
+Private · Offline	Приватно · Не в мережі
+Private · Only the two of you can read this	Приватно · Це можете прочитати лише ви двоє
+Privilege key	Ключ привілеїв
+Privilege key accepted.	Ключ привілеїв прийнято.
+Privilege keys	Ключі привілеїв
+# User profile
+Profile	Профіль
+Programs you run can read these files.	Програми, які ви запускаєте, можуть читати ці файли.
+Public servers	Публічні сервери
+Purple	Фіолетовий
+Push to talk	Режим рації
+Push to talk works in other apps. Click to change.	Режим рації працює в інших програмах. Натисніть, щоб змінити.
+Push to talk works only in Bloody TS. Click for settings.	Режим рації працює лише в Bloody TS. Натисніть, щоб відкрити налаштування.
+Push to talk works only while Bloody TS is in front.	Режим рації працює, лише коли вікно Bloody TS активне.
+Put back	Повернути
+Quality must be between 0 and 10.	Якість має бути від 0 до 10.
+Quality {value}	Якість {value}
+Quality · 0 to 10	Якість · від 0 до 10
+Queued	У черзі
+Quiet channel	Тиша для каналу
+Quiet now · {len}	Зараз тихо · {len}
+Quiet private chat	Тиша для приватного чату
+Quiet server	Тиша для сервера
+Quiet stops alerts. Voice and unread counts stay on.	Тиша вимикає лише сповіщення. Голос і лічильники непрочитаного лишаються.
+Quiet until turned off	Тиша до вимкнення
+# Mute notifications until a local time
+Quiet until {stamp}	Тиша до {stamp}
+Quit	Вийти
+Quote does not fit in the draft.	Цитата не вміщається в чернетку.
+# TeamSpeak identity security level and number of attempts
+Raising identity level · {level} of {goal} · Attempts {attempts}	Підвищуємо рівень ідентичності · {level} із {goal} · Спроб: {attempts}
+React	Реакція
+React with emoji	Реакція емодзі
+React · :{name}:	Реакція · :{name}:
+Reaction limit reached. Remove a reaction first.	Досягнуто ліміту реакцій. Спершу приберіть одну.
+Reactions	Реакції
+Reactions and typing	Реакції та набір тексту
+Read mentions	Прочитати згадки
+Read only. Esc opens Channels.	Лише читання. Esc відкриває «Канали».
+Ready for another round?	Ну що, ще катку?
+Reason	Причина
+Reason (optional)	Причина (необов’язково)
+Reason · {len} / 80 bytes	Причина · {len} / 80 байтів
+Reassign & delete	Передати й видалити
+Reassign {count} to {name} before deleting this identity.	Передайте {count} до {name}, перш ніж видаляти цю ідентичність.
+Recent	Нещодавнє
+Recent activity	Нещодавня активність
+Recent activity · {server}	Нещодавня активність · {server}
+Recent and suggested	Нещодавні та рекомендовані
+Recipient ID · {uid}	ID одержувача · {uid}
+Reconnect	Перепідключитися
+Reconnect stopped.	Перепідключення зупинено.
+Reconnect stopped. Drafts kept.	Перепідключення зупинено. Чернетки збережено.
+Reconnect to continue browsing files.	Перепідключіться, щоб і далі переглядати файли.
+Reconnect to open this inbox.	Перепідключіться, щоб відкрити ці вхідні.
+Reconnect to the original server or copy the draft.	Перепідключіться до початкового сервера або скопіюйте чернетку.
+Reconnect to {voice_host}	Перепідключитися до {voice_host}
+Reconnected	Зв’язок відновлено
+Reconnected · Microphone off	Зв’язок відновлено · Мікрофон вимкнено
+Reconnected. Previous channel unavailable.	Зв’язок відновлено. Попередній канал недоступний.
+Reconnecting in {seconds} s	Перепідключення через {seconds} с
+Reconnecting · Attempt {number}	Перепідключення · Спроба {number}
+Record conversation…	Записати розмову…
+Record · {recording_server}	Записати · {recording_server}
+# Settings heading or page name. Use a noun, not an activity in progress.
+Recording (heading)	Запис
+# Live status on a person who is recording.
+Recording	Записує
+Recording controls · {recording_server}	Керування записом · {recording_server}
+Recording · Stop	Запис · Зупинити
+Recording · {state}	Запис · {state}
+Recovered draft · {name}	Відновлена чернетка · {name}
+Redo	Повернути
+Reduce background noise	Зменшувати фоновий шум
+Reduce echo	Зменшувати відлуння
+Reduce motion	Менше анімації
+Refresh	Оновити
+Refresh the list to copy this key.	Оновіть список, щоб скопіювати цей ключ.
+Registering with Hyprland…	Реєстрація в Hyprland…
+Rejected	Відхилено
+# Time the microphone stays on after key-up
+Release delay	Затримка після відпускання
+Release the talk key first.	Спершу відпустіть клавішу розмови.
+Release to return to your usual talk mode.	Відпустіть, щоб повернутися до звичного режиму розмови.
+Release to stop	Відпусти
+Release {chord_label}	Відпустіть {chord_label}
+Release {chord_label} to stop	Відпустіть {chord_label}, щоб закінчити
+Reload settings	Перезавантажити налаштування
+Remember on this computer	Запам’ятати на цьому комп’ютері
+Remind me	Нагадати
+Reminder cleared	Нагадування прибрано
+Reminder set · Inbox	Нагадування задано · Вхідні
+Reminder · {author} · {place}	Нагадування · {author} · {place}
+Reminders	Нагадування
+Remove	Видалити
+Remove #{name}. Channel no longer exists.	Приберіть #{name}. Каналу більше немає.
+Remove #{name}. Channel renamed.	Приберіть #{name}. Канал перейменовано.
+Remove a contact first. Limit 256.	Спершу видаліть один із контактів. Ліміт — 256.
+Remove a shortcut or sound first.	Спершу видаліть сполучення клавіш або звук.
+Remove an older handled copy first.	Спершу видаліть старішу оброблену копію.
+Remove finished transfers first.	Спершу приберіть завершені передавання.
+Remove friend	Видалити з друзів
+Remove from folder	Прибрати з папки
+Remove from list	Прибрати зі списку
+Remove from saved	Прибрати зі збережених
+Remove guest password?	Видалити гостьовий пароль?
+Remove my priority	Зняти мій пріоритет
+Remove password	Видалити пароль
+Remove permission	Видалити право
+Remove picture	Видалити картинку
+Remove quote	Прибрати цитату
+Remove server?	Видалити сервер?
+Remove server…	Видалити сервер…
+Remove these people from this server?	Вигнати цих людей із цього сервера?
+Remove this key for {name}?	Прибрати цю клавішу для {name}?
+Remove {actor}’s complaint about {title}?	Видалити скаргу на {title}? (автор: {actor})
+Remove {label}	Прибрати {label}
+Remove {name} from {name2}.	Вигнання з {name2}: {name}.
+Remove {name} from {title}?	Прибрати {name} із {title}?
+Rename	Перейменувати
+Rename group	Перейменувати групу
+Rename identity	Перейменувати ідентичність
+Rename server	Перейменувати сервер
+Rename sound · Enter to save	Перейменувати звук · Enter зберігає
+Rename {name}	Перейменувати {name}
+Renamed	Перейменовано
+Repair the contacts file before editing contacts.	Виправте файл контактів, перш ніж змінювати контакти.
+Replace	Замінити
+Replace the existing local file?	Замінити наявний локальний файл?
+Reply	Відповісти
+Replying to {colon}	Відповідь для {colon}
+Report {name}	Поскаржитися: {name}
+Request	Запит
+Request limit reached.	Досягнуто ліміту запитів.
+Request rejected.	Запит відхилено.
+Request sent.	Запит надіслано.
+Requested	Запитано
+Required	Обов’язково
+Resend is off.	Повторне надсилання вимкнено.
+Resend original	Надіслати оригінал знову
+Resending may create a duplicate.	Повторне надсилання може створити дублікат.
+Reserved key. Press another key or Esc.	Клавіша зайнята системою. Натисніть іншу або Esc.
+Reset	Скинути
+Resolve delivery before editing.	Розберіться з доставкою, перш ніж редагувати.
+Resolve this chat’s previous message first.	Спершу розберіться з попереднім повідомленням цього чату.
+Restore	Відновити
+Restore and close	Відновити й закрити
+Restore backup	Відновити з копії
+Restore defaults	Повернути типові
+Restore private keys	Відновити закриті ключі
+Restore the identities file before editing identities.	Відновіть файл ідентичностей, перш ніж змінювати їх.
+Restored	Відновлено
+Restored the key for {name}.	Ключ для {name} відновлено.
+Restoring replaces settings and closes Bloody TS. Only open a file you trust.	Відновлення замінить налаштування й закриє Bloody TS. Відкривайте лише файл, якому довіряєте.
+Results	Результати
+Resume	Продовжити
+Resume offline sample	Продовжити офлайн-приклад
+Resume sample	Продовжити приклад
+Resume the sample and clear its drafts before connecting.	Продовжте приклад і очистьте його чернетки, перш ніж підключатися.
+Retry	Повторити
+Retry audio	Повторити звук
+Retry picture	Повторити картинку
+Retry · Space	Повторити · Пробіл
+Return from away	Зняти «Не на місці»
+Returning to channel…	Повертаємося в канал…
+Review	Перевірка
+Review invitation	Перевірити запрошення
+Review messages to free space.	Перевірте повідомлення, щоб звільнити місце.
+Review resend	Перевірити повторне надсилання
+Review unsent messages	Перевірити ненадіслані повідомлення
+Review · {delivery_title}	Перевірка · {delivery_title}
+Right	Праворуч
+Roster unavailable	Список людей недоступний
+Same as system	Як у системі
+# Keep changes
+Save	Зберегти
+Save a bookmark in Bloody TS to connect here.	Збережіть закладку в Bloody TS, щоб підключатися звідси.
+Save as	Зберегти як
+Save bookmark	Зберегти закладку
+Save keywords	Зберегти ключові слова
+Save message	Зберегти повідомлення
+Save permission	Зберегти право
+Save recording	Зберегти запис
+Save to	Зберегти в
+Saved	Збережено
+Saved messages	Збережені повідомлення
+Saved messages do not expire.	Збережені повідомлення не мають терміну дії.
+Saved to {path}	Збережено в {path}
+Saved until you remove them	Зберігаються, поки ви їх не видалите
+Saved · {amount}	Збережено · {amount}
+Saved · {label}	Збережено · {label}
+Scroll  ·  Line {start1} of {len}	Прокручування  ·  Рядок {start1} із {len}
+Scroll · {start1} of {len}	Прокручування · {start1} із {len}
+Search	Пошук
+Search channels, people, messages and servers	Пошук каналів, людей, повідомлень і серверів
+Search limit is 64 characters.	У пошуку не більше 64 символів.
+Search people and channels	Пошук людей і каналів
+Search permissions	Пошук прав
+Search · {chord_label}	Пошук · {chord_label}
+Searching	Шукаємо
+Searching messages	Шукаємо в повідомленнях
+See the licences folder beside the app.	Дивіться папку з ліцензіями поруч із програмою.
+Select	Вибрати
+Select all	Вибрати все
+Select another person.	Виберіть іншу людину.
+Selected channels	Вибрані канали
+Selected · {name}	Вибрано · {name}
+Selecting a channel here only changes its alerts.	Вибір каналу тут змінює лише його сповіщення.
+Selection changed. Choose the target again.	Вибір змінився. Виберіть одержувача знову.
+Selection changed. Open the menu again.	Вибір змінився. Відкрийте меню знову.
+Selection no longer available.	Вибране більше недоступне.
+Semi-perm.	Напівпост.
+Semi-permanent	Напівпостійний
+Semi-permanent · Until server restart	Напівпостійний · До перезапуску сервера
+Send	Надіслати
+Send a complaint to the server administrators.	Надіслати скаргу адміністраторам сервера.
+Send a private message below.	Надішліть приватне повідомлення нижче.
+Send complaint	Надіслати скаргу
+Send file	Надіслати файл
+Send file to {channel_title}	Надіслати файл у {channel_title}
+Send file to {title} · {path}	Надіслати файл у {title} · {path}
+Send files · Enter	Надіслати файли · Enter
+Send message	Надіслати повідомлення
+Send or cancel files before adding more.	Надішліть або скасуйте файли, перш ніж додавати нові.
+Send text only	Надіслати лише текст
+Sending as {name} · {voice_host}	Ви пишете як {name} · {voice_host}
+Sending {name}	Надсилається {name}
+Sent messages cannot be recalled.	Надіслані повідомлення не можна відкликати.
+Sent {file}.	Надіслано: {file}.
+Separate tracks	Окремі доріжки
+Separate with commas · Enter saves · Esc cancels	Через кому · Enter зберігає · Esc скасовує
+September	вересня
+Server	Сервер
+Server  Draft	Сервер  Чернетка
+Server  {count_label}	Сервер  {count_label}
+Server accepted	Сервер прийняв
+Server address	Адреса сервера
+Server address not found	Адресу сервера не знайдено
+Server address or invite link	Адреса сервера або посилання-запрошення
+Server alerts	Сповіщення сервера
+Server changed. Open the bookmark again.	Сервер змінився. Відкрийте закладку знову.
+Server chat	Чат сервера
+Server default	Типово для сервера
+Server details	Відомості про сервер
+Server folder	Папка серверів
+Server group	Група сервера
+Server group added.	Групу сервера додано.
+Server group changed.	Групу сервера змінено.
+Server group removed.	Групу сервера видалено.
+Server groups	Групи сервера
+Server invitation	Запрошення на сервер
+Server kick accepted.	Вигнання із сервера виконано.
+Server list full. Remove a server first.	Список серверів заповнений. Спершу видаліть один із них.
+Server name	Назва сервера
+Server not found. Check the address and spelling.	Сервер не знайдено. Перевірте, чи немає помилки в адресі.
+Server options	Параметри сервера
+Server password	Пароль сервера
+Server removed · Ctrl+Z to undo	Сервер видалено · Ctrl+Z, щоб скасувати
+Server settings	Налаштування сервера
+Server settings saved.	Налаштування сервера збережено.
+Server stopped	Сервер зупинено
+Server volume	Гучність сервера
+Server volume · Double-click to reset	Гучність сервера · Подвійне натискання скидає
+Server welcome	Вітання сервера
+Server · {server}	Сервер · {server}
+Servers	Сервери
+Servers {number}	Сервери {number}
+Session	Сеанс
+Session limit reached.	Досягнуто ліміту сеансів.
+Session timed out	Час сеансу минув
+# Apply the value
+Set	Задати
+Set away	Позначити «Не на місці»
+Set away message	Задати повідомлення про відсутність
+Set key	Задати клавішу
+Set only	Лише задані
+Set talk power above 0 to moderate.	Щоб увімкнути модерацію, задайте Talk Power понад 0.
+Settings	Налаштування
+Settings could not be saved	Не вдалося зберегти налаштування
+Settings folder unavailable.	Папка налаштувань недоступна.
+Shift+Up/Down	Shift+вгору/вниз
+Shift+↑ ↓	Shift+↑ ↓
+Shortcut already in use.	Сполучення клавіш уже зайняте.
+Shortcut changed · Left your config alone	Сполучення змінено · Вашу конфігурацію не чіпали
+Shortcut was edited · Check Hyprland settings	Сполучення відредаговано · Перевірте налаштування Hyprland
+Shortcuts	Сполучення клавіш
+Shorten the message to 1024 bytes.	Скоротіть повідомлення до 1024 байтів.
+Shorten the reason to 80 bytes.	Скоротіть причину до 80 байтів.
+Shorten the topic or description.	Скоротіть тему або опис.
+Show details	Показати відомості
+Show host message	Показати повідомлення хоста
+Show less	Показати менше
+Show more	Показати більше
+Show on click only	Показувати лише після натискання
+Show once	Показати один раз
+Show picture	Показати картинку
+Show preview	Показати попередній перегляд
+Show private details?	Показати приватні дані?
+Show server banner	Показувати банер сервера
+Show typing notices	Показувати, хто друкує
+Side buttons are available for Push to talk.	У режимі рації можна використовувати бічні кнопки.
+Signs	Знаки
+# Permission flag
+Skip	Пропуск
+Skip interface animations.	Не показувати анімацію інтерфейсу.
+Skip · Negate	Пропуск · Заперечення
+Small voice window	Мале голосове вікно
+Small voice window off	Мале голосове вікно вимкнено
+Small voice window on when you switch apps	Мале голосове вікно з’явиться, коли ви перейдете в іншу програму
+Snooze 1 hour	Відкласти на 1 годину
+Snooze 10 min	Відкласти на 10 хв
+Snooze or mark done	Відкласти або позначити готовим
+So your last word is not cut off.	Щоб останнє слово не обрізалося.
+Soft	М’який
+Soften fans, keyboards and street noise.	Приглушує вентилятори, клавіатури й вуличний шум.
+Softer	Тихіше
+Some data couldn’t be read	Не вдалося прочитати частину даних
+Some emoji are missing. Install Noto Color Emoji and reopen the app.	Бракує деяких емодзі. Установіть Noto Color Emoji і відкрийте програму знову.
+Some may already have arrived.	Можливо, частина вже дійшла.
+Some TeamSpeak 3 data couldn’t be read. Close TeamSpeak 3 and try again. Locked or unsupported items stay behind.	Не вдалося прочитати частину даних TeamSpeak 3. Закрийте TeamSpeak 3 і спробуйте ще раз. Заблоковані та непідтримувані елементи не переносяться.
+# Playback
+Sound	Звук
+Sound is off · {chord_label} to enable	Звук вимкнено · {chord_label}, щоб увімкнути
+Sound louder	Звук гучніше
+Sound name	Назва звуку
+Sound off	Звук вимкнено
+Sound options	Параметри звуку
+Sound removed · Ctrl+Z to undo	Звук видалено · Ctrl+Z, щоб скасувати
+Sound restored.	Звук відновлено.
+Sound set	Набір звуків
+sound set cues background noise comfort volume	набір звуків сигнали фоновий шум комфорт гучність
+Sound softer	Звук тихіше
+Sound unavailable · Using the built-in cue	Звук недоступний · Використовується вбудований сигнал
+Sound · {level}%	Звук · {level} %
+# Audio clips
+Soundboard	Звукова панель
+Soundboard settings	Налаштування звукової панелі
+Soundboard · Open {listener_title} to play	Звукова панель · Відкрийте {listener_title}, щоб відтворювати звуки
+Sounds	Звуки
+Sounds · {count} · Choose a sound to preview it.	Звуки · {count} · Виберіть звук, щоб прослухати.
+Space to retry · Enter to change key	Пробіл: повторити · Enter: змінити клавішу
+Space to use this channel · Enter to change key	Пробіл: використати цей канал · Enter: змінити клавішу
+Speak above this level to open the mic.	Мікрофон відкриється, якщо говорити гучніше за цей рівень.
+Speak to check your level.	Скажіть щось, щоб перевірити рівень.
+Speak to check your level. Only you see this meter.	Скажіть щось, щоб перевірити рівень. Цей індикатор бачите лише ви.
+Speakers	Динаміки
+Speaking	Говорять
+Start Bloody TS	Запустити Bloody TS
+Start channel	Початковий канал
+Start in	Починати в
+Start recording	Почати запис
+Starting recording…	Запис починається…
+Stop	Зупинити
+Stop channel playback before previewing.	Зупиніть відтворення в канал, перш ніж прослуховувати.
+Stop listening to {name}	Не слухати {name}
+Stop preview	Зупинити прослуховування
+Stop reconnecting	Зупинити перепідключення
+Stop recording	Зупинити запис
+Stop test	Зупинити перевірку
+Stopping recording…	Запис зупиняється…
+Subchannels	Підканали
+Subject	Тема
+Switch talk mode	Змінити режим розмови
+Switch voice	Перемкнути голос
+Switch voice from {source}?	Перемкнути голос із {source}?
+System	Система
+Tab   Message	Tab   Повідомлення
+Tab changes the filter	Tab змінює фільтр
+# Voice action
+Talk	Говорити
+Talk here · {name}	Говорити тут · {name}
+Talk here · {server_title_for}	Говорити тут · {server_title_for}
+Talk power	Talk Power
+Talk power must be between 0 and 75.	Talk Power має бути від 0 до 75.
+Talk power · 0 to 75	Talk Power · від 0 до 75
+Talk with friends on any TeamSpeak 3 server.	Спілкуйтеся з друзями на будь-якому сервері TeamSpeak 3.
+# Settings heading or page name. Use a noun, not an activity in progress.
+Talking (heading)	Розмова
+# Active speaker status in the dock, Find and the desktop bar.
+Talking	Говорить
+Talking in {channel}	Розмова в {channel}
+Talking with you	Говорить із вами
+Target unavailable or busy.	Одержувач недоступний або зайнятий.
+Teal	Бірюзовий
+TeamSpeak can’t send pictures in private chats. Send one in a channel.	TeamSpeak не вміє надсилати картинки в приватних чатах. Надішліть її в каналі.
+TeamSpeak connections are unavailable in this build.	У цій збірці не можна підключитися до TeamSpeak.
+TeamSpeak error {code}	Помилка TeamSpeak {code}
+TeamSpeak identity	Ідентичність TeamSpeak
+TeamSpeak identity file	Файл ідентичності TeamSpeak
+TeamSpeak is unavailable. Local tests only. Voice is off.	TeamSpeak недоступний. Лише локальні перевірки. Голос вимкнено.
+TeamSpeak only shows messages sent while you’re here.	TeamSpeak показує лише повідомлення, надіслані, поки ви тут.
+TeamSpeak sends no earlier messages.	TeamSpeak не надсилає попередніх повідомлень.
+TeamSpeak test servers	Тестові сервери TeamSpeak
+TeamSpeak unavailable.	TeamSpeak недоступний.
+TeamSpeak’s short name service is not answering. Try again in a few minutes, or use the full server address.	Служба коротких імен TeamSpeak не відповідає. Спробуйте за кілька хвилин або введіть повну адресу сервера.
+Tell them why	Поясніть чому
+Temporary	Тимчасовий
+Temporary · Disappears when empty	Тимчасовий · Зникає, коли порожніє
+Test	Перевірити
+Test relay	Тестовий ретранслятор
+Test relay   ·   Local messages only	Тестовий ретранслятор   ·   Лише локальні повідомлення
+Test relay   ·   Only clients on this computer receive messages.	Тестовий ретранслятор   ·   Повідомлення отримують лише клієнти на цьому комп’ютері.
+Test relay   ·   Voice off	Тестовий ретранслятор   ·   Голос вимкнено
+Test relay  {address}	Тестовий ретранслятор  {address}
+Test sound	Перевірити звук
+Test your audio locally.	Перевірте звук локально.
+Testing locally	Локальна перевірка
+Testing locally · Mic off on server	Локальна перевірка · Мікрофон на сервері вимкнено
+Text and copies here will be lost.	Текст і копії звідси пропадуть.
+Text kept here will be lost.	Збережений тут текст пропаде.
+Text on other servers will be lost.	Текст на інших серверах пропаде.
+Text size	Розмір тексту
+That address is too long.	Ця адреса задовга.
+That file does not exist.	Такого файлу немає.
+That nickname is in use. Choose another nickname.	Цей нік зайнятий. Виберіть інший.
+The channel list changed. Open the menu again.	Список каналів змінився. Відкрийте меню знову.
+The connection changed. Cancel and try again.	Підключення змінилося. Скасуйте й спробуйте ще раз.
+The connection changed. Reopen this page from the server.	Підключення змінилося. Відкрийте цю сторінку знову із сервера.
+The destination or draft changed. Emoji not inserted.	Одержувач або чернетка змінилися. Емодзі не вставлено.
+The file changed. Download it again.	Файл змінився. Завантажте його знову.
+The file size changed. Download it again.	Розмір файлу змінився. Завантажте його знову.
+The file transfer stopped unexpectedly.	Передавання файлу несподівано зупинилося.
+The invitation will stop working.	Запрошення перестане працювати.
+The newer draft stays unchanged.	Новіша чернетка лишиться без змін.
+The server cannot find that path.	Сервер не знаходить цього шляху.
+The server controls who can read and send files.	Хто може читати й надсилати файли, вирішує сервер.
+The server did not answer. Check the address and port, then try again.	Сервер не відповів. Перевірте адресу й порт і спробуйте ще раз.
+The server does not allow this file operation.	Сервер не дозволяє цю дію з файлами.
+The server has not confirmed the upload. Refresh to check.	Сервер не підтвердив отримання файлу. Оновіть, щоб перевірити.
+The server is full. Try again when someone leaves.	Сервер заповнений. Спробуйте ще раз, коли хтось вийде.
+The server refused that nickname. Choose another nickname.	Сервер відхилив цей нік. Виберіть інший.
+The server refused the connection. Ask its administrator about the error below.	Сервер відхилив підключення. Запитайте в його адміністратора про помилку нижче.
+The server refused this request.	Сервер відхилив цей запит.
+The server refused your picture change. {reason}	Сервер відхилив зміну вашої картинки. {reason}
+The server rejected this identity	Сервер відхилив цю ідентичність
+The server returned an invalid name.	Сервер повернув недопустиме ім’я.
+Theme	Тема
+There are no changes to save.	Немає змін для збереження.
+Things	Предмети
+This affects every server. You cannot undo it.	Це вплине на всі сервери. Скасувати не можна.
+This can change your own access. Make sure another administrator can restore it.	Це може змінити ваш власний доступ. Переконайтеся, що інший адміністратор зможе його повернути.
+This can turn message history on or off and change how long messages are kept.	Це може ввімкнути або вимкнути історію повідомлень і змінити термін їх зберігання.
+This can’t be undone.	Це не можна скасувати.
+This changes their permissions on the server.	Це змінить права цієї людини на сервері.
+This changes who can connect. Check the password before saving.	Це змінить, хто може підключатися. Перевірте пароль перед збереженням.
+This changes your permissions on the server.	Це змінить ваші права на сервері.
+This channel	Цей канал
+This channel changed. Cancel and select it again.	Цей канал змінився. Скасуйте й виберіть його знову.
+This channel doesn’t allow uploads.	Цей канал не дозволяє надсилати файли.
+This channel is full.	Цей канал заповнений.
+This channel may not allow uploads.	Можливо, цей канал не дозволяє надсилати файли.
+This chat	Цей чат
+this chat	цей чат
+This connection only    Tab  Filter	Лише це підключення    Tab  Фільтр
+This destination is offline.	Цей одержувач не в мережі.
+This evening · 18:00	Сьогодні ввечері · 18:00
+This forgets the bookmark, visit history and saved identity for this address.	Закладку, історію відвідин і збережену ідентичність для цієї адреси буде забуто.
+This identity is already in your list.	Ця ідентичність уже є у вашому списку.
+This is {channel_title}	Це {channel_title}
+this list	цей список
+This may already have arrived.	Можливо, це вже дійшло.
+This mode disconnects people after showing the host message.	У цьому режимі після показу повідомлення хоста зв’язок розривається.
+This name is in use.	Ця назва вже зайнята.
+This only clears the warning here.	Це прибере попередження лише тут.
+This permanently deletes the private key. Without a backup you will lose access to your server groups, permissions and local conversations.	Закритий ключ буде видалено назавжди. Без резервної копії ви втратите доступ до своїх груп сервера, прав і локальних розмов.
+This person is no longer available on that server.	Ця людина більше недоступна на тому сервері.
+This person moved.	Ця людина перейшла в інше місце.
+This server	Цей сервер
+this server	цей сервер
+This server sent something Bloody TS does not understand yet, so the connection was closed.	Цей сервер надіслав те, чого Bloody TS поки не розуміє, тому підключення закрито.
+This server’s identity has changed. It may have been reinstalled, or someone may be intercepting the connection.	Ідентичність цього сервера змінилася. Можливо, сервер перевстановили або хтось перехоплює підключення.
+This session   Tab  Filter   Enter  Person   Ctrl+Enter  Channel	Цей сеанс   Tab  Фільтр   Enter  Людина   Ctrl+Enter  Канал
+This session and up to {days} days back	Цей сеанс і минулі дні (до {days})
+This session only	Лише цей сеанс
+This site will see your IP address.	Цей сайт побачить вашу IP-адресу.
+This text will be deleted.	Цей текст буде видалено.
+Time unknown	Час невідомий
+To	Кому
+To keep your server permissions on another computer, include your private keys and protect the backup with a password.	Щоб зберегти права на серверах на іншому комп’ютері, додайте до копії закриті ключі й захистіть її паролем.
+To {name}	Кому: {name}
+Today	Сьогодні
+Today {stamp}	Сьогодні {stamp}
+Tomorrow	Завтра
+Tomorrow · 09:00	Завтра · 09:00
+Too many messages	Забагато повідомлень
+Top matches	Найкращі збіги
+Topic	Тема
+tracks wav	доріжки wav
+Traffic in	Вхідний трафік
+Traffic out	Вихідний трафік
+Transfers	Передавання
+Transfers · {len}	Передавання · {len}
+Trust new identity and connect	Довіряти новій ідентичності й підключитися
+Try again	Ще раз
+Try another name or a shorter search.	Спробуйте інше ім’я або коротший запит.
+Try another name or filter.	Спробуйте інше ім’я або фільтр.
+Try another word or fewer filters.	Спробуйте інше слово або менше фільтрів.
+Try searching after a few messages.	Спробуйте пошукати, коли з’явиться кілька повідомлень.
+ts.example.com or ts3server://…	ts.example.com або ts3server://…
+TS3 default	Типово для TS3
+Turn off	Вимкнути
+Turn off Channel Commander	Вимкнути Channel Commander
+Turn off history and delete it?	Вимкнути історію та видалити її?
+Turn off in other apps · Space	Вимкнути в інших програмах · Пробіл
+Turn off voice activation first.	Спершу вимкніть активацію голосом.
+Turn on	Увімкнути
+Turn on ({chord_label})	Увімкнути ({chord_label})
+Turn on sound first.	Спершу ввімкніть звук.
+Turn on sound to listen.	Увімкніть звук, щоб слухати.
+Turn on sound to preview.	Увімкніть звук, щоб прослухати.
+Turn on the mic to play to the channel.	Увімкніть мікрофон, щоб відтворювати звуки в канал.
+Turn sound on to hear yourself.	Увімкніть звук, щоб чути себе.
+Turn your mic on to play to the channel. Previews work without it.	Увімкніть мікрофон, щоб відтворювати звуки в канал. Прослуховування працює і без нього.
+Turn your sound on to use the soundboard.	Увімкніть звук, щоб користуватися звуковою панеллю.
+Type a message first.	Спершу напишіть повідомлення.
+Type a name and press Enter.	Введіть ім’я та натисніть Enter.
+Type a new password	Введіть новий пароль
+Type a reply first.	Спершу напишіть відповідь.
+Type or click the field.	Друкуйте або натисніть на поле.
+Type or paste a WAV path	Введіть або вставте шлях до WAV
+Typing is held. Press Esc to continue.	Введення призупинено. Натисніть Esc, щоб продовжити.
+Unassigned	Не призначено
+Unassigned input	Текст без одержувача
+Unassigned keys work only in Bloody TS.	Непризначені клавіші працюють лише в Bloody TS.
+Unavailable	Недоступно
+Unavailable · in-app alerts only	Недоступно · лише сповіщення в програмі
+Unbind	Прибрати прив’язку
+Unblock	Розблокувати
+Unblock this person before sending a message.	Розблокуйте цю людину, перш ніж писати їй.
+Uncommitted input	Непідтверджене введення
+Unconfirmed. Copy lost on close.	Не підтверджено. Після закриття копія пропаде.
+Undo	Скасувати
+Undo old key · {binding}	Скасувати стару клавішу · {binding}
+Unexpected file response.	Неочікувана відповідь про файл.
+Unfollow	Не стежити
+Unfollowed channels hide names and counts.	Невідстежувані канали приховують імена й кількість людей.
+Ungroup servers	Розгрупувати сервери
+Unknown	Невідомо
+Unknown date · Type YYYY-MM-DD or {yesterday}	Невідома дата · Введіть YYYY-MM-DD або {yesterday}
+Unknown person	Невідома людина
+Unknown sender	Невідомий відправник
+Unknown server	Невідомий сервер
+Unlimited	Без обмежень
+Unlock	Розблокувати
+Unmute voice for me	Увімкнути цей голос для мене
+Unmute {server_title_for}	Увімкнути звук: {server_title_for}
+Unofficial   ·   Voice off	Неофіційно   ·   Голос вимкнено
+Unofficial client for TeamSpeak servers	Неофіційний клієнт для серверів TeamSpeak
+Unofficial Linux client for TeamSpeak 3. No affiliation with TeamSpeak.	Неофіційний клієнт TeamSpeak 3 для Linux. Не пов’язаний із TeamSpeak.
+Unread	Непрочитане
+Unsent	Ненадіслане
+Unsent draft	Ненадіслана чернетка
+Unsent text and copies will be lost.	Ненадісланий текст і копії пропадуть.
+Unsent text will be lost.	Ненадісланий текст пропаде.
+Unsent text, including offline mail, will be lost.	Ненадісланий текст, зокрема офлайн-повідомлення, пропаде.
+Unset	Не задано
+Unstable	Нестабільна
+Unsupported operation	Дія не підтримується
+Until I turn it off	Поки не вимкну
+Until removed	До видалення
+Until tomorrow	До завтра
+Until turned off	До вимкнення
+Until {stamp}	До {stamp}
+Up Down	Вгору Вниз
+Updating your picture	Оновлюємо вашу картинку
+Upload first, then send	Спершу передати файл, потім надіслати
+Upload first, then send · Enter	Спершу передати файл, потім надіслати · Enter
+Upload in progress	Триває надсилання файлу
+Upload unconfirmed.	Отримання файлу не підтверджено.
+Use a function key or a free Ctrl or Alt shortcut.	Використайте функціональну клавішу або вільне сполучення з Ctrl чи Alt.
+Use a nickname of 3 to 30 characters.	Використайте нік від 3 до 30 символів.
+Use a shorter server name.	Використайте коротшу назву сервера.
+Use a shorter value without extra lines.	Використайте коротше значення без зайвих рядків.
+Use a single file or folder name.	Використайте одне ім’я файлу або папки.
+Use a single line up to 128 bytes.	Використайте один рядок до 128 байтів.
+Use a single line.	Використайте один рядок.
+Use a whole number or leave the limit empty.	Введіть ціле число або лишіть ліміт порожнім.
+Use backup’s history settings	Використати налаштування історії з копії
+Use bloody-ts control status, watch, show, hide, mic, sound, volume, ptt, away, dnd, join, connect, disconnect or quit.	Використайте bloody-ts control із командою status, watch, show, hide, mic, sound, volume, ptt, away, dnd, join, connect, disconnect або quit.
+Use bloody-ts omarchy install or remove.	Використайте bloody-ts omarchy install або remove.
+Use current	Використати поточний
+Use HH:MM or a future YYYY-MM-DD HH:MM.	Використайте HH:MM або майбутнє YYYY-MM-DD HH:MM.
+Use in games and other apps	Використовувати в іграх та інших програмах
+Use in offline message	Використати в офлайн-повідомленні
+Use in other apps	Використовувати в інших програмах
+Use in other apps · Space	Використовувати в інших програмах · Пробіл
+Use key	Використати ключ
+Use one line up to {count} characters.	Використайте один рядок, не більше символів: {count}.
+Use picture	Використати картинку
+Use privilege key	Використати ключ привілеїв
+Use server setting	Як на сервері
+Use {key} in games and other apps too?	Використовувати {key} ще й в іграх та інших програмах?
+Use {key} in other apps?	Використовувати {key} в інших програмах?
+Used by a whisper list or sound.	Зайнято списком для шепоту або звуком.
+Used by sound · {name}	Зайнято звуком · {name}
+Used by the desktop talk shortcut.	Зайнято системним сполученням для розмови.
+Used by whisper · {name}	Зайнято шепотом · {name}
+# A shortcut is already in use
+Used by {name}.	Уже зайнято: {name}.
+Used often	Часті
+Valid for	Термін дії
+Value	Значення
+version licences	версія ліцензії
+View chat	Показати чат
+View poke	Показати штурхан
+View reminders	Показати нагадування
+Viewing {name}	Ви дивитеся {name}
+# Settings page for microphone and playback
+Voice	Голос
+Voice activation	Активація голосом
+Voice activation stays on in other windows.	Активація голосом працює і в інших вікнах.
+Voice in {name}	Голос на {name}
+Voice in {owner}	Голос на {owner}
+Voice loss · in	Втрати голосу · вхідний
+Voice lost	Голос перервався
+Voice off	Голос вимкнено
+Voice profile	Голосовий профіль
+Voice settings	Налаштування голосу
+Volume	Гучність
+Volume for you	Гучність для вас
+Wait	Зачекайте
+Wait a moment before reacting again.	Зачекайте трохи перед новою реакцією.
+Wait before speaking…	Зачекайте, перш ніж говорити…
+Wait for confirmation.	Дочекайтеся підтвердження.
+Wait for the current transfer.	Дочекайтеся кінця поточного передавання.
+Wait for the previous request, then refresh.	Дочекайтеся відповіді на попередній запит і оновіть.
+Wait for the previous selection to finish.	Дочекайтеся, поки завершиться попередній вибір.
+Wait for the server and try again.	Дочекайтеся сервера й спробуйте ще раз.
+Wait for the server.	Дочекайтеся сервера.
+Waiting for desktop approval…	Чекаємо на дозвіл системи…
+Waiting for the server…	Чекаємо на сервер…
+Waiting for your last session to end…	Чекаємо на завершення минулого сеансу…
+# Previous nickname
+Was {name}	Раніше: {name}
+Welcome message	Вітальне повідомлення
+Welcome to Bloody TS	Вітаємо в Bloody TS
+What happened?	Що сталося?
+When voice moves here, switch devices, levels, talk mode, shortcuts and sounds.	Коли голос переходить сюди, перемикати пристрої, рівні, режим розмови, сполучення клавіш і звуки.
+When you switch away · {chord_label}	Коли ви перемикаєтеся · {chord_label}
+# Settings heading or page name. Use a noun, not an activity in progress.
+Whisper (heading)	Шепіт
+# Badge when a person is whispering to you.
+Whisper	Шепоче
+Whisper from {recipient_name}	Шепіт від {recipient_name}
+Whisper keys · known servers only	Клавіші шепоту · лише відомі сервери
+Whisper · {sending}	Шепіт · {sending}
+Whispering	Шепіт
+Whispering to {name}	Ви шепочете: {name}
+Whispering to {name} · {detail}	Ви шепочете: {name} · {detail}
+Who may whisper to you	Хто може вам шепотіти
+Whole number	Ціле число
+# Shortcut group for app windows.
+Windows	Вікна
+Without keys, your server permissions won’t move.	Без ключів ваші права на серверах не перенесуться.
+Word	Слово
+Working	Виконується
+Working on {name}	Виконується: {name}
+Working · {done} of {total}	Виконується · {done} із {total}
+Write a local draft	Написати локальну чернетку
+Write a message	Написати повідомлення
+Yes	Так
+Yesterday	Учора
+# Label next to your name
+You	Ви
+You are already connected to this server with this identity.	Ви вже підключені до цього сервера з цією ідентичністю.
+You are away.	Статус «Не на місці» увімкнено.
+You are back.	Статус «Не на місці» знято.
+You are banned from this server. Contact its administrator.	У вас бан на цьому сервері. Зверніться до його адміністратора.
+You are in	Ви перебуваєте в
+You are in {room} on {host}.	Ви перебуваєте в {room} на {host}.
+You are muted.	Ваш голос вимкнено.
+You can review and remember each password at sign-in.	Кожен пароль можна перевірити й запам’ятати під час входу.
+You can write again in this chat.	У цьому чаті знову можна писати.
+You don’t have permission to do this.	У вас немає прав на цю дію.
+You don’t have permission to make this change.	У вас немає прав на цю зміну.
+You don’t have permission to read offline messages.	У вас немає прав читати офлайн-повідомлення.
+You don’t have permission to send offline messages.	У вас немає прав надсилати офлайн-повідомлення.
+You don’t have permission to view this list.	У вас немає прав переглядати цей список.
+You have reminders waiting.	На вас чекають нагадування.
+You listen here	Ви слухаєте тут
+You may need another administrator to restore your access.	Можливо, повернути вам доступ зможе лише інший адміністратор.
+You talk in	Ви говорите в
+You talk in {room}	Ви говорите в {room}
+You talk in {room} on {host}.	Ви говорите в {room} на {host}.
+You were moved	Вас перемістили
+You whisper to	Ви шепочете
+Your account cannot change settings on this server.	Ваш обліковий запис не може змінювати налаштування на цьому сервері.
+your channel	ваш канал
+Your contacts	Ваші контакти
+Your data	Ваші дані
+Your desktop reduces motion.	Ваша система зменшує анімацію.
+Your effective permissions here and where they come from.	Ваші чинні права тут і звідки вони беруться.
+Your identity level is too low. Retry to raise it or ask the server administrator for help.	Рівень вашої ідентичності занизький. Повторіть, щоб підвищити його, або попросіть допомоги в адміністратора сервера.
+Your local draft is kept until you close the app. Nothing is sent. Back or Esc returns here.	Локальна чернетка зберігається, поки ви не закриєте програму. Нічого не надсилається. «Назад» або Esc поверне вас сюди.
+Your microphone is off.	Ваш мікрофон вимкнено.
+Your microphone works	Ваш мікрофон працює
+Your name for them	Ваше ім’я для цієї людини
+Your previous keys stay in the profile folder.	Попередні ключі лишаються в папці профілю.
+Your saved messages will stay on this computer.	Збережені повідомлення лишаться на цьому комп’ютері.
+Your servers	Ваші сервери
+Your whisper lists	Ваші списки для шепоту
+You’re all caught up	Усе прочитано
+You’re here with {count} other people. Say hello. @one	Тут із вами ще {count} людина. Привітайтеся.
+You’re here with {count} other people. Say hello. @few	Тут із вами ще {count} людини. Привітайтеся.
+You’re here with {count} other people. Say hello. @many	Тут із вами ще {count} людей. Привітайтеся.
+You’re here with {count} other people. Say hello. @other	Тут із вами ще {count} людини. Привітайтеся.
+You’re here with {first} and {second}. Say hello.	Тут із вами {first} і {second}. Привітайтеся.
+You’re here with {name}. Say hello.	Тут із вами {name}. Привітайтеся.
+You’re in this channel.	Ви в цьому каналі.
+You’re the first one here. Invite a friend.	Поки тут лише ви. Запросіть друга.
+Zoom	Масштаб
+{caption} · {config} · {hint} · Ctrl+C to copy	{caption} · {config} · {hint} · Ctrl+C копіює
+{channel_title} visible again · {stamp}	{channel_title} знову видно · {stamp}
+{codec}, quality {value}	{codec}, якість {value}
+{count_label} new   Ctrl+J	Нових: {count_label}   Ctrl+J
+{count} bookmarks @one	{count} закладка
+{count} bookmarks @few	{count} закладки
+{count} bookmarks @many	{count} закладок
+{count} bookmarks @other	{count} закладки
+{count} days @one	{count} день
+{count} days @few	{count} дні
+{count} days @many	{count} днів
+{count} days @other	{count} дня
+{count} drafts @one	{count} чернетка
+{count} drafts @few	{count} чернетки
+{count} drafts @many	{count} чернеток
+{count} drafts @other	{count} чернетки
+{count} found	Знайдено: {count}
+{count} held items @one	{count} відкладений елемент
+{count} held items @few	{count} відкладені елементи
+{count} held items @many	{count} відкладених елементів
+{count} held items @other	{count} відкладеного елемента
+{count} identities @one	{count} ідентичність
+{count} identities @few	{count} ідентичності
+{count} identities @many	{count} ідентичностей
+{count} identities @other	{count} ідентичності
+{count} messages @one	{count} повідомлення
+{count} messages @few	{count} повідомлення
+{count} messages @many	{count} повідомлень
+{count} messages @other	{count} повідомлення
+{count} new	Нових: {count}
+{count} of 16 selected	Вибрано {count} із 16
+{count} people @one	{count} людина
+{count} people @few	{count} людини
+{count} people @many	{count} людей
+{count} people @other	{count} людини
+{count} results @one	{count} результат
+{count} results @few	{count} результати
+{count} results @many	{count} результатів
+{count} results @other	{count} результату
+{count} selected	Вибрано: {count}
+{count} selected · Right-click for actions	Вибрано: {count} · Дії правою кнопкою
+{count} servers @one	{count} сервер
+{count} servers @few	{count} сервери
+{count} servers @many	{count} серверів
+{count} servers @other	{count} сервера
+{count} unread messages @one	{count} непрочитане повідомлення
+{count} unread messages @few	{count} непрочитані повідомлення
+{count} unread messages @many	{count} непрочитаних повідомлень
+{count} unread messages @other	{count} непрочитаного повідомлення
+{day} {month}	{day} {month}
+{done} of {total}	{done} із {total}
+{error} · Only in Bloody TS	{error} · Лише в Bloody TS
+{filter} · Choose a date or type YYYY-MM-DD	{filter} · Виберіть дату або введіть YYYY-MM-DD
+{flag} · Draft	{flag} · Чернетка
+{found} · All servers · {coverage}	{found} · Усі сервери · {coverage}
+{group} in subchannels will hear you.	Вас почують: {group} у підканалах.
+{group} in the parent channel will hear you.	Вас почують: {group} у батьківському каналі.
+{group} in this channel family will hear you.	Вас почують: {group} у цій родині каналів.
+{group} in this channel will hear you.	Вас почують: {group} у цьому каналі.
+{group} on this server will hear you.	Вас почують: {group} на цьому сервері.
+{hours} h {minutes} min	{hours} год {minutes} хв
+{key} works in Bloody TS only.	{key} працює лише в Bloody TS.
+{label} · By name	{label} · За ім’ям
+{label} · Private	{label} · Приватно
+{lead} {room}. You also hear {hear}.	{lead} {room}. Ви також чуєте: {hear}.
+{len} more  ·  Next ›	Ще {len}  ·  Далі ›
+{len} quiet · Next ends {stamp}	Тихо: {len} · Найближче закінчення {stamp}
+{link_host} will see your IP	{link_host} побачить вашу IP-адресу
+{mark} Draft	{mark} Чернетка
+{name} (channel group)	{name} (група каналу)
+{name} (server group)	{name} (група сервера)
+{name} (you)	{name} (ви)
+{name} can come back unless you ban them.	{name} може повернутися, якщо не видати бан.
+{name} is typing…	{name} друкує…
+{name} is typing…  ·  Bloody TS	{name} друкує…  ·  Bloody TS
+{name} poked you	{name} штурхає вас
+{name} will be disconnected and cannot return until someone removes the ban.	{name} втратить зв’язок і не зможе повернутися, поки хтось не зніме бан.
+{name} will see your message at once.	{name} одразу побачить ваше повідомлення.
+{name} · {count} online	{name} · У мережі: {count}
+{n} B/s	{n} Б/с
+{n} dB	{n} дБ
+{n} kB/s	{n} кБ/с
+{n} min	{n} хв
+{n} ms	{n} мс
+{n} px	{n} px
+{n} s collected	Зібрано {n} с
+{n}%	{n} %
+{people}  ·  Bloody TS	{people}  ·  Bloody TS
+{place} on {server}	{place} на {server}
+{prefix}Files to {channel_title}	{prefix}Файли в {channel_title}
+{reason} · Stayed in {name}	{reason} · Ви лишилися в {name}
+{state} · {done} of {total}	{state} · {done} із {total}
+{summary}. TS3 files stay unchanged.	{summary}. Файли TS3 не змінюються.
+{tip}  ·  Only Bloody TS users see reactions	{tip}  ·  Реакції бачать лише користувачі Bloody TS
+{title} · Assigned	{title} · Призначено
+{title} · Unavailable	{title} · Недоступно
+{title} · You	{title} · Ви
+{verb} {chord_label} to join or leave	{verb} {chord_label} для входу або виходу
+← → Tabs   ↑ ↓ Move   Enter Open   Tab Actions	← → Вкладки   ↑ ↓ Рух   Enter Відкрити   Tab Дії
+↑ ↓  Choose    Enter  Apply    Esc  Cancel	↑ ↓  Вибрати    Enter  Застосувати    Esc  Скасувати
+↑ ↓  Select     Enter  Open message	↑ ↓  Вибрати     Enter  Відкрити повідомлення
+✓ Remove password	✓ Видалити пароль

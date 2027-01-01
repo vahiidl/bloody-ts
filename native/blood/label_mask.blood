@@ -1,0 +1,51 @@
+namespace sonora
+// A plain UI label uses one ink. Cache its coverage and signed offsets
+// in four bytes per sample, leaving color glyphs and large bearings alone.
+priv fn pack_label(mut run: Run) {
+    for d in run.dots {
+        if d.rgb != 0xffffffff || d.alpha > 255 || d.x < -32768 || d.x > 32767 || d.y < -128 || d.y > 127 {return}
+    }
+    let mask = Vec.filled<u32>(run.dots.len(),0)
+    for i in 0..run.dots.len() {
+        let d = run.dots[i]
+        mask[i] = ((d.x+32768).to_u32()<<16) | ((d.y+128).to_u32()<<8) | d.alpha
+    }
+    run.ink = ink_box(run)
+    run.mask = move mask
+    run.dots = []
+}
+priv fn inside_ink(b: Area,x: i32,y: i32,left: i32,top: i32,right: i32,bottom: i32) -> bool {
+    b.w > 0 && x+b.x >= left && y+b.y >= top && x+b.x+b.w <= right && y+b.y+b.h <= bottom
+}
+priv fn draw_label(mut c: Canvas,logical: i32,y: i32,bounds: Area,ink: u32,run: view Run) {
+    if run.mask.is_empty() {draw_run_in(mut c,logical,y,bounds,ink,run);return}
+    let x = screen_x(c,logical,run.width)
+    let b = screen_area(c,bounds)
+    c.glyphs += run.glyphs
+    c.missing += run.missing
+    let left = most(0,b.x)
+    let top = most(c.clip_top,b.y)
+    let right = least(c.width,b.x+b.w)
+    let bottom = least(least(c.clip_bottom,c.height),b.y+b.h)
+    if c.ranges.is_empty() && inside_ink(run.ink,x,y,left,top,right,bottom) {
+        cover_pixels(mut c,area(x+run.ink.x,y+run.ink.y,run.ink.w,run.ink.h))
+        let base = (y-128)*c.width+x-32768
+        for p in run.mask {
+            let at = (base+((p>>8)&255).to_i32()*c.width+(p>>16).to_i32()).to_u64()
+            c.pixels[at] = blend(c.pixels[at],ink,p&255)
+        }
+        return
+    }
+    let x0 = right;let x1 = left;let y0 = bottom;let y1 = top
+    for p in run.mask {
+        let dx = x+(p>>16).to_i32()-32768
+        let dy = y+((p>>8)&255).to_i32()-128
+        if dx < left || dx >= right || dy < top || dy >= bottom {continue}
+        x0 = least(dx,x0);x1 = most(dx,x1);y0 = least(dy,y0);y1 = most(dy,y1)
+        let at = (dy*c.width+dx).to_u64()
+        let color = ink
+        for r in c.ranges {if r.has(screen_x(c,dx,1),dy) {color = c.theme.on_selection;break}}
+        c.pixels[at] = blend(c.pixels[at],color,p&255)
+    }
+    if x0 <= x1 {cover_pixels(mut c,area(x0,y0,x1-x0+1,y1-y0+1))}
+}

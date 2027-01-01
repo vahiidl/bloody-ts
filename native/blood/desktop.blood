@@ -1,0 +1,360 @@
+namespace sonora
+priv fn initials(s: str) -> str {
+    let v = ""
+    let n = 0u64
+    for part in s.split_whitespace() {
+        for c in part.chars() {
+            if std.text.is_alphanumeric(c) {v.push(std.text.from_scalar(c)); n += 1}
+            break
+        }
+        if n == 2 { break }
+    }
+    if v.is_empty() {
+        for c in s.chars() {
+            if std.text.is_alphanumeric(c) {return std.text.from_scalar(c)}
+        }
+    }
+    v
+}
+priv fn speaker(mut c: Canvas,x: i32,y: i32,color: u32) {
+    rect(mut c,x,y-2,4,5,color)
+    for i in 0..4 {
+        let v = i.to_i32()
+        rect(mut c,x+3+v,y-2-v,1,5+2*v,color)
+    }
+    for k in 0..2 {
+        let n = 2+k.to_i32()*2
+        for j in 0..(2*n+1).to_u64() {
+            let v = j.to_i32()-n
+            rect(mut c,x+7+n-v*v/6,y+v,1,1,color)
+        }
+    }
+}
+priv fn stamp(seconds: u64) -> str needs { Native } {
+    let date = Vec.filled<i32>(9,0)
+    if seconds > 9223372036 || !Native.local_time(seconds.to_i64()*1000000000,mut date.items.slice_mut(0,9),true) { return "—" }
+    let h = date[3]
+    let m = date[4]
+    let hh = if h < 10 {"0$h"} else {"$h"}
+    let mm = if m < 10 {"0$m"} else {"$m"}
+    "$hh:$mm"
+}
+priv fn desktop(mut c: Canvas,a: App) needs { Native,std.Unsafe } {
+    c.ui.last_toggle = c.ui.toggle;c.ui.prior = c.ui.state
+    ui_begin(mut c.ui)
+    c.panel = PanelView {}
+    c.start_controls = StartControls {}
+    c.home_hits.clear()
+    c.ears.clear()
+    c.caret_x = -1; c.caret_y = -1; c.caret_h = 17
+    c.review_page = ReviewPage {}; c.view_start = 0
+    c.bounds = Area {x:0,y:0,w:0,h:0}
+    c.hits = []
+    c.message_rows.clear()
+    c.message_heads.clear()
+    c.reaction_hits.clear()
+    c.link_end = 0
+    c.reply_version = 0
+    c.copy_post = 0
+    c.shown = 0
+    c.shown_scope = ""
+    c.more_earlier = false
+    c.anchored = false
+    c.shift = 0
+    c.used_scroll = a.scroll
+    c.shm.row_damage = c.shm.roster != a.chat.roster
+    c.shm.roster = a.chat.roster
+    let finding = a.guard.mode == "find"
+    c.shm.patch = area(0,0,0,0)
+    // The cached search backdrop can change before the dismissing frame.
+    if !finding && c.motion.page.starts_with("find/") {
+        // The veil already marks the whole canvas for clearing. Keep its
+        // ink mask for the closing blend on both display buffers.
+        if !c.shm.coverage.dark {c.shm.coverage = Coverage {}}
+        c.shm.patch = area(0,0,c.width,c.height)
+        // Never blend stale snippets into a different conversation.
+        if !c.motion.dark {c.motion.layer = area(0,0,0,0)}
+    }
+    if a.privacy {
+        c.backdrop = Backdrop {}
+        c.shm.coverage = Coverage {}
+        privacy_screen(mut c,a)
+        if a.guard.mode == "close" {close_screen(mut c,a)}
+        return
+    }
+    if finding && a.finder.messages.page == "saved" {
+        c.backdrop = Backdrop {}
+        base_canvas(mut c)
+        saved_messages_page(mut c,a)
+        ui_tooltip(mut c,a)
+        return
+    }
+    if finding && a.finder.messages.page == "privacy" {
+        c.backdrop = Backdrop {}
+        base_canvas(mut c)
+        library_privacy(mut c,a)
+        ui_tooltip(mut c,a)
+        return
+    }
+    if finding && !inbox_active(a) && restore_backdrop(mut c,a) {
+        c.motion.veiled = true
+        c.home_hits = a.home.hits.clone()
+        c.ears = a.deck.ears.clone()
+        let prior = c.backdrop.box
+        find_screen(mut c,a)
+        // Only a restored, unchanged dialog rectangle can limit damage.
+        // Opening dims every tile. A background change or tooltip needs a full scan.
+        if prior.w == 0 {c.shm.patch = area(0,0,c.width,c.height)}
+        else if !c.ui.tips {
+            let b = c.backdrop.box
+            let x = least(b.x,prior.x)
+            let y = least(b.y,prior.y)
+            c.shm.patch = area(x,y,most(b.x+b.w,prior.x+prior.w)-x,most(b.y+b.h,prior.y+prior.h)-y)
+            if c.backdrop.retained && !c.shm.fade.quick_veil {c.shm.patch.h = search_header(a)}
+        }
+        ui_tooltip(mut c,a)
+        return
+    }
+    c.backdrop = Backdrop {}
+    // Shortcuts covers the whole content area. Keep the rail and skip
+    // shaping the hidden transcript or Home page.
+    if a.guard.mode == "keys" {
+        base_canvas(mut c)
+        c.panel = a.panel
+        server_rail(mut c,a)
+        ui_begin(mut c.ui)
+        keys_screen(mut c,a)
+        ui_tooltip(mut c,a)
+        return
+    }
+    if a.manager { chat_screen(mut c,a) } else { offline_screen(mut c,a) }
+
+    if a.manager && a.chat.teamspeak && !at_start(a) { server_rail(mut c,a) }
+    if a.chat.connected && a.deck.left.until != 0 && a.guard.mode.is_empty() && !at_start(a) {rejoin_notice(mut c,a)}
+    if !a.guard.mode.is_empty() {ui_begin(mut c.ui)}
+    if a.guard.mode == "welcome" {greeting_screen(mut c,a)}
+    if a.guard.mode == "quality" {quality_screen(mut c,a)}
+    if a.guard.mode == "review" { review_screen(mut c,a) }
+    if a.guard.mode == "close" { close_screen(mut c,a) }
+    if a.guard.mode == "appearance" {appearance_screen(mut c,a)}
+    if a.guard.mode == "channel" {channel_screen(mut c,a)}
+    if a.guard.mode == "person" {person_screen(mut c,a)}
+    if a.guard.mode == "voice" { voice_screen(mut c,a) }
+    message_overlay(mut c,a)
+    if finding {ui_veil(mut c);find_screen(mut c,a)}
+    else if a.guard.mode.is_empty() && !has_poke(a) && c.ui.tip.is_empty() {c.backdrop = Backdrop {plain:true,w:c.width,h:c.height}}
+    if a.guard.mode == "files" {files_screen(mut c,a)}
+    if a.guard.mode == "menu" {context_screen(mut c,a)}
+    nav_ring(mut c,a)
+    if a.audio.hint.until != 0 {draw_mic_card(mut c,a)}
+    if a.audio.offer_desktop {draw_desktop_offer(mut c,a)}
+    if has_poke(a) {poke_screen(mut c,a)}
+    else if !a.suggest.rows.is_empty() {suggestion_panel(mut c,a)}
+    ui_tooltip(mut c,a)
+}
+priv fn offline_find(a: App) -> Area { Area {x:a.width-96,y:10,w:84,h:36} }
+// Only home-entered samples have a manager to return to. Keep the whole
+// painted target in the header, using an arrow when the label cannot fit.
+priv fn sample_back(mut c: Canvas,a: App) -> Area needs { Native,std.Unsafe } {
+    let narrow = a.width < 720
+    let size = shape_text(c.fonts,tr(c.lang,"Back"),true,true).width
+    let w = std.num.clamp(size+12,48,56)
+    let h = std.num.clamp(a.metrics.line+10,36,40)
+    let x = if narrow {offline_find(a).x-6-w} else {(68-w)/2}
+    let y = if narrow {28-h/2} else {31-h/2}
+    let b = Area {x,y,w,h}
+    let t = c.theme
+    if can_park(a) {c.start_controls.back = b}
+    if size+10 <= w && a.metrics.line <= h-4 {
+        control(mut c,b,tr(c.lang,"Back"),"neutral",false)
+    } else {
+        control(mut c,b,"","neutral",false)
+        let left = x+w/2-10
+        let mid = y+h/2
+        rect(mut c,left,mid-1,21,3,t.ink)
+        for i in 0..9 {
+            let step = i.to_i32()
+            rect(mut c,left+step,mid-step-1,3,3,t.ink)
+            rect(mut c,left+step,mid+step-1,3,3,t.ink)
+        }
+    }
+    b
+}
+priv fn narrow_directory(mut c: Canvas,a: App) needs { Native,std.Unsafe } {
+    let l = layout(a)
+    let room: view Entry = a.d.entries[a.d.current]
+    let t = c.theme
+    if a.sample && a.start.from_home {sample_heading(mut c,a,room)}
+    else {
+        label(mut c,12,22,a.width-120,room.row.name,t.ink,true)
+        label(mut c,12,42,a.width-120,actor(room.sid,"",room.row.server),t.dim,false)
+        control(mut c,offline_find(a),tr(c.lang,"Search"),"neutral",false)
+        label(mut c,12,75,a.width-24,tr(c.lang,"Offline directory   ·   Local draft only"),t.warn,true)
+    }
+    held_notice(mut c,a,preview_notice(a))
+    transcript(mut c,a,preview_chat(a))
+    let edit = a.focused && a.draft_focus && !a.search.open
+    rounded(mut c,12,l.draft.y,a.width-24,l.draft.h,8,t.raised)
+    let draft = a.d.drafts.get("r/${room.row.key}") ?? ""
+    composer_rows(mut c,l.draft,a.editor,draft,edit,if edit {a.chat.preedit.clone()} else {""},tr(c.lang,"Write a local draft"))
+    if !a.editor.error.is_empty() { draft_caption(mut c,a,l.draft,tr(c.lang,a.editor.error),true) }
+    if a.search.open { popup(mut c,a) }
+}
+priv fn draft_caption(mut c: Canvas,a: App,b: Area,text: str,error: bool) needs {Native,std.Unsafe} {
+    let color = if error {c.theme.alert} else {c.theme.dim}
+    if a.metrics.line <= 23 {
+        label(mut c,b.x,b.y-if error && a.width >= 720 {5} else {10},b.w,text,color,error)
+        return
+    }
+    let lane = Area {x:b.x,y:b.y-caption_depth(a)+2,w:b.w,h:caption_depth(a)-4}
+    let run = shape_text(c.fonts,text,error,false)
+    let ink = ink_box(run)
+    let y = lane.y+(lane.h-ink.h)/2-ink.y
+    if ink.h > lane.h {
+        fitted_label(mut c,lane,lane.y,lane.y+lane.h,text,text,color)
+    } else {draw_run_in(mut c,if c.lang.rtl {b.x} else {run_origin(b.x,b.w,run)},y,lane,color,run)}
+}
+priv fn offline_screen(mut c: Canvas,a: App) needs { Native,std.Unsafe } {
+    let l = layout(a)
+    c.glyphs = 0
+    c.missing = 0
+    base_canvas(mut c)
+    if a.width < 720 { narrow_directory(mut c,a); return }
+    rect(mut c,0,0,68,l.h,c.theme.canvas)
+    rect(mut c,68,0,251,l.h,c.theme.side)
+    rect(mut c,l.roster-1,62,1,l.h-62,c.theme.line)
+    rect(mut c,0,61,l.w,1,c.theme.line)
+    let room: view Entry = a.d.entries[a.d.current]
+    if a.sample && a.start.from_home {let _ = sample_back(mut c,a)}
+    else {logo_at(mut c,area(18,15,32,32),c.theme.ink)}
+    label(mut c,88,36,151,actor(room.sid,"",room.row.server),c.theme.ink,true)
+    if !a.d.previous.is_empty() { label(mut c,248,35,20,"‹",c.theme.dim,false) }
+    if !a.d.next.is_empty() { label(mut c,285,35,20,"›",c.theme.dim,false) }
+    speaker(mut c,341,31,c.theme.dim)
+    label(mut c,367,36,l.roster-378,room.row.name,c.theme.ink,true)
+    label(mut c,l.w-78,35,25,if room.row.starred {"★"} else {"☆"},c.theme.accent,true)
+    let base = server_start(a)
+    for i in base..std.num.min(base+l.server_count,a.d.servers.len()) {
+        let area = server_area(i-base)
+        let y = area.y
+        let server: view Entry = a.d.entries[a.d.servers[i]]
+        let active = room.tree == i
+        rounded(mut c,area.x,y,area.w,area.h,13,if active {c.theme.accent} else {c.theme.raised})
+        if active { rect(mut c,0,y+11,3,21,c.theme.accent) }
+        label(mut c,23,y+25,25,initials(server.row.server),if active {c.theme.canvas} else {c.theme.ink},true)
+    }
+    rounded(mut c,80,78,226,36,10,c.theme.raised)
+    label(mut c,99,100,147,tr(c.lang,"    Search"),c.theme.dim,false)
+    label(mut c,260,100,46,"Ctrl K",c.theme.dim,false)
+    let actions = [tr(c.lang,"Recent"),tr(c.lang,"Friends"),tr(c.lang,"Favorites")]
+    for i in 0..3 {
+        let y = 148+i.to_i32()*36
+        label(mut c,125,y,166,actions[i],c.theme.ink,false)
+        if i == 2 { label(mut c,92,y,20,"☆",c.theme.dim,false) }
+        else { rounded(mut c,96,y-8,8,8,3,c.theme.dim); rounded(mut c,97,y-7,6,6,2,c.theme.canvas) }
+    }
+    rect(mut c,80,l.room_top-38,226,1,c.theme.line)
+    let tree: view Vec<u64> = a.d.visible[room.tree]
+    label(mut c,90,l.room_top-15,212,tr(c.lang,"Rooms"),c.theme.dim,true)
+    let start = first(a)
+    for k in start..std.num.min(start+l.room_count,tree.len()) {
+        let i = tree[k]
+        let r: view Entry = a.d.entries[i]
+        let area = room_area(l,k-start)
+        let y = area.y
+        let x = 107+std.num.min(3u64,r.depth).to_i32()*13
+        if i == a.d.current { rounded(mut c,area.x,y,area.w,area.h,10,c.theme.chosen); if a.focused && !a.draft_focus && !a.search.open { rect(mut c,area.x,y+6,3,area.h-12,c.theme.accent) } }
+        let color = if i == a.d.current { c.theme.accent } else { c.theme.ink }
+        if !r.children.is_empty() { label(mut c,x-18,y+23,16,if r.collapsed {">"} else {"v"},c.theme.dim,false) }
+        speaker(mut c,x,y+19,if i == a.d.current {c.theme.accent} else {c.theme.dim})
+        label(mut c,x+24,y+23,231-x,r.row.name,color,i == a.d.current || r.row.unread > 0)
+        if r.row.talking { label(mut c,261,y+23,16,"≈",c.theme.accent,true) }
+        if r.row.roster_known && r.row.count > 0 { label(mut c,282,y+23,23,"${r.row.count}",c.theme.dim,false) }
+    }
+    rect(mut c,80,l.h-65,226,1,c.theme.line)
+    label(mut c,91,l.h-28,204,if a.sample {tr(c.lang,"Offline sample")} else {tr(c.lang,"Offline directory")},c.theme.dim,false)
+    let header = 98+l.banner
+    label(mut c,341,header,90,tr(c.lang,"Room chat"),c.theme.ink,true)
+    if room.row.unread > 0 {
+        rounded(mut c,435,header-13,46,19,9,c.theme.accent)
+        label(mut c,441,header+1,36,"${room.row.unread}",c.theme.canvas,true)
+    }
+    if l.people_count > 0 {
+    label(mut c,l.roster+23,94,164,if room.row.roster_known {phrase(c.lang,"People  {count}",["count","${room.row.count}"])} else {tr(c.lang,"Roster unavailable")},c.theme.dim,true)
+    let people = people_start(a)
+    for i in people..std.num.min(room.row.count,people+l.people_count) {
+        let p: view Row = a.d.entries[a.d.current+1+i].row
+        let area = friend_area(l,i-people)
+        let y = area.y+1
+        if p.uid == a.member { rounded(mut c,l.roster+8,y-8,l.w-l.roster-16,54,9,c.theme.chosen) }
+        avatar(mut c,p.name,l.roster+22,y,p.talking)
+        let width = area.x-l.roster-72
+        label(mut c,l.roster+70,y+14,width,if p.alias.is_empty() {p.name.clone()} else {p.alias.clone()},c.theme.ink,true)
+        label(mut c,l.roster+70,y+32,width,badge(room.sid,p.uid),if p.talking {c.theme.accent} else {c.theme.dim},false)
+        label(mut c,area.x+15,y+22,20,if p.contact {"★"} else {"+"},if p.contact {c.theme.accent} else {c.theme.dim},true)
+    }
+    }
+    let thread_key = "r/${room.row.key}"
+    held_notice(mut c,a,preview_notice(a))
+    transcript(mut c,a,preview_chat(a))
+    let box = l.draft
+    if !a.search.open && !a.editor.error.is_empty() {draft_caption(mut c,a,box,tr(c.lang,a.editor.error),true)}
+    else {draft_caption(mut c,a,box,"Room draft   ·   ${actor(room.sid,"",room.row.server)} / ${room.row.name}    ·    Local only",false)}
+    let edit = a.focused && a.draft_focus && !a.search.open
+    rounded(mut c,box.x,box.y,box.w,box.h,9,if edit {c.theme.chosen} else {c.theme.raised})
+    let draft = a.d.drafts.get(thread_key) ?? ""
+    composer_rows(mut c,box,a.editor,draft,edit,if edit {a.chat.preedit.clone()} else {""},tr(c.lang,"Write a local draft"))
+    if a.search.open { popup(mut c,a) }
+}
+priv fn popup(mut c: Canvas,a: App) needs { Native,std.Unsafe } {
+    let v: view Search = a.search
+    let l = layout(a)
+    let p = l.panel
+    let s = sizes(a)
+    let t = c.theme
+    ui_begin(mut c.ui)
+    ui_veil(mut c)
+    ui_dialog(mut c,p)
+    let field = area(p.x+s.pad,l.close.y+(l.close.h-s.field)/2,l.close.x-p.x-s.pad-s.gap,s.field)
+    ui_field(mut c,field,a.focused,!a.editor.error.is_empty(),true)
+    composer_text(mut c,field,a.editor,v.query,a.focused,a.chat.preedit,tr(c.lang,"Find a room or person"))
+    ui_icon(mut c,l.close,"close",tr(c.lang,"Close"),"",false)
+    let tabs = [tr(c.lang,"All"),tr(c.lang,"Recent"),tr(c.lang,"Friends"),tr(c.lang,"Favorites"),tr(c.lang,"Speaking"),tr(c.lang,"Empty rooms")]
+    for i in 0..tabs.len() {
+        let tab = tab_area(l,i)
+        ui_row(mut c,tab,t.floating,a.filter == i,false)
+        review_label(mut c,inset(tab,s.tight),tabs[i],t.ink,a.filter == i,true)
+    }
+    let start = popup_start(a)
+    let results = l.results
+    for k in start..start+(results.h/s.result_h).to_u64() {
+        let b = area(results.x,results.y+(k-start).to_i32()*s.result_h,results.w,s.result_h)
+        let r: view Row = a.d.entries[v.page.rows[k]].row
+        let selected = k.to_i32() == v.selected
+        ui_row(mut c,b,t.floating,selected,false)
+        let face = area(b.x+s.face_gap,b.y+(b.h-s.message)/2,s.message,s.message)
+        if r.uid.is_empty() {
+            icon_at(mut c,"volume",face.x+(face.w-s.large_icon)/2,b.y+(b.h-s.large_icon)/2,s.large_icon.to_u64(),t.dim)
+        } else {picture(mut c,face,r.name,r.talking,false,if selected {t.chosen} else {t.floating},uid_tint(r.uid))}
+        let x = face.x+s.message+s.face_gap
+        result_label(mut c,a.d,v.page.rows[k],area(x,b.y,b.x+b.w-x-s.gap,b.h))
+    }
+    if v.page.total == 0 {page_prompt(mut c,a,results,"search",tr(c.lang,"No matches"),tr(c.lang,"Try another name or filter."))}
+    let pages = (v.page.total+95)/96
+    let current = if pages == 0 {0u64} else {v.page.number+1}
+    let y = l.footer
+    rect(mut c,results.x,y,results.w,s.hair,t.line)
+    let footer = area(p.x+s.pad,y,p.w-2*s.pad,l.previous.h)
+    if !a.editor.error.is_empty() {
+        footer.w = most(0,l.previous.x-footer.x)
+        if pages <= 1 {footer.w = p.w-2*s.pad}
+        ui_text(mut c,footer,tr(c.lang,a.editor.error),s.small,false,t.alert,false)
+    } else if pages <= 1 {
+        ui_text(mut c,footer,counted(c.lang,v.page.total,"{count} result","{count} results"),s.small,false,t.dim,true)
+    }
+    if pages <= 1 {return}
+    if current > 1 {ui_icon(mut c,l.previous,"left",tr(c.lang,"Previous results"),"",false)}
+    if current < pages {ui_icon(mut c,l.next,"right",tr(c.lang,"Next results"),"",false)}
+    let x = l.previous.x+l.previous.w
+    ui_text(mut c,area(x,y,l.next.x-x,l.previous.h),"$current / $pages",s.small,false,t.dim,true)
+}

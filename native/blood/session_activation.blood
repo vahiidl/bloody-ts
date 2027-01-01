@@ -1,0 +1,63 @@
+namespace sonora
+
+// Only request the activation global when another process supplies a
+// compositor token. Use a private registry queue so SDL keeps its own events.
+priv fn wayland_activate(win: u64,token: str) -> bool needs {Native,std.Unsafe} {
+    let surface = window_surface(win)
+    let display = Native.prop(Native.props(win),c"SDL.window.wayland.display",0)
+    if display == 0 || surface == 0 || token.is_empty() {return false}
+    let q = Native.queue(display)
+    if q == 0 {return false}
+    defer Native.close_queue(q)
+    let p = Native.zero(1,176)
+    if p == 0 {return false}
+    defer Native.free_text(p)
+    let wrapper = Native.wrap_proxy(display)
+    if wrapper == 0 {return false}
+    Native.assign(wrapper,q)
+    let reg = Native.request(wrapper,1,Native.registry_type().raw(),1,0,[0u64])
+    Native.free_wrapper(wrapper)
+    if !hook(reg,p,q,6) {return false}
+    defer clear_slot(p)
+    if Native.roundtrip(display,q) < 0 || ptr(p+8) == 0 {return false}
+    // wl_interface followed by three wl_message entries and argument types.
+    let iface = p+24
+    let msg = p+64
+    let types = p+136
+    put(iface,Native.dupstr(c"xdg_activation_v1"))
+    put(iface+8,1+(3u64<<32))
+    put(iface+16,msg)
+    put(types+8,Native.surface_type().raw())
+    message(msg,c"destroy",c"",types)
+    message(msg+24,c"get_activation_token",c"n",types)
+    message(msg+48,c"activate",c"so",types)
+    defer free_activation(iface,msg)
+    if ptr(iface) == 0 {return false}
+    for i in 0..3 {if ptr(msg+i*24) == 0 || ptr(msg+i*24+8) == 0 {return false}}
+    provide {std.mem.Arena} {
+        let cstr = std.ffi.CStr.from_str(token) ?? {return false}
+        let text = Native.dupstr(cstr)
+        if text == 0 {return false}
+        defer Native.free_text(text)
+        let service = Native.request(reg,0,iface,1,0,[ptr(p+8),ptr(iface),1u64,0u64])
+        if service == 0 {return false}
+        let _ = Native.request(service,2,0,1,0,[text,surface])
+        let _ = Native.request(service,0,0,1,1,[0u64])
+        let _ = Native.flush(display)
+        true
+    }
+}
+priv fn free_activation(iface: u64,msg: u64) needs {Native,std.Unsafe} {
+    for i in 0..3 {
+        Native.free_text(ptr(msg+i*24))
+        Native.free_text(ptr(msg+i*24+8))
+    }
+    Native.free_text(ptr(iface))
+}
+priv fn activate_window(win: u64,token: str) needs {Native,ShortcutBus,std.Unsafe} {
+    let _ = ShortcutBus.show(win)
+    let _ = ShortcutBus.restore(win)
+    // SDL requests _NET_ACTIVE_WINDOW on X11, or a fresh token with the
+    // last seat serial when the Wayland launcher supplied none.
+    if !wayland_activate(win,token) {let _ = ShortcutBus.raise_window(win)}
+}

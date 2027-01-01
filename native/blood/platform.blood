@@ -1,0 +1,99 @@
+namespace sonora
+priv fn ptr(addr: u64) -> u64 needs { std.Unsafe } { std.ffi.Ptr.from_raw<u64>(addr).read() }
+priv fn int_at(addr: u64) -> i32 needs { std.Unsafe } { std.ffi.Ptr.from_raw<i32>(addr).read() }
+priv fn byte_at(addr: u64) -> u8 needs { std.Unsafe } { std.ffi.Ptr.from_raw<u8>(addr).read() }
+priv fn present(win: u64,mut c: Canvas) -> bool needs { Native,std.Unsafe } {
+    if !c.lang.rtl {return present_frame(win,mut c)}
+    let logical = c.shm.patch
+    c.shm.patch = screen_area(c,logical)
+    let ok = present_frame(win,mut c)
+    c.shm.patch = logical
+    ok
+}
+priv fn present_frame(win: u64,mut c: Canvas) -> bool needs { Native,std.Unsafe } {
+    if c.shm.service != 0 {
+        let n = (c.width*c.height).to_u64()
+        if n > c.pixels.len() {return false}
+        return submit_pixels(mut c.shm,win,c.pixels[0..n],c.width,c.height)
+    }
+    let prior = c.presented_pixels
+    c.presented_pixels = 0
+    let surface = Native.surface(win)
+    if surface == 0 || int_at(surface+8) != c.width || int_at(surface+12) != c.height || ptr(surface+24) == 0 { return false }
+    if c.x11_surface && int_at(surface+4) == 0x16161804 && int_at(surface+16) == c.width*4 {
+        let out = ptr(surface+24)
+        if !x11_present(win,out,c.pixels,c.width,c.height,out == prior,mut c.shm) {return false}
+        c.presented_pixels = out
+        return true
+    }
+    Native.convert(c.width,c.height,0x16161804,c.pixels,c.width*4,int_at(surface+4).to_u32(),ptr(surface+24),int_at(surface+16)) && Native.update(win)
+}
+priv fn resize(mut a: App,mut c: Canvas,win: u64) -> bool needs { Native,std.Unsafe } {
+    let w = 0i32
+    let h = 0i32
+    if c.shm.service != 0 {
+        if !Native.pixel_size(win,mut w,mut h) {return false}
+    } else {
+        let surface = Native.surface(win)
+        if surface == 0 { return false }
+        w = int_at(surface+8)
+        h = int_at(surface+12)
+    }
+    if w < 320 || h < 360 || w > 8192 || h > 8192 || w*h > 33554432 { return false }
+    if a.lang.code != c.lang.code || (c.lang.labels.is_empty() && !a.lang.labels.is_empty()) {
+        if c.lang.rtl != a.lang.rtl {
+            retire_motion(mut c)
+            c.shm.coverage = Coverage {}
+            c.motion.page = ""
+            c.motion.layer = area(0,0,0,0)
+            a.editor.affinity = -1
+            a.extra.short.affinity = -1
+            c.ui.x = -1;c.ui.y = -1
+        }
+        let rematch = cjk_region(c.lang.code) != cjk_region(a.lang.code)
+        c.lang = a.lang.clone()
+        if rematch && !c.family.is_empty() {
+            let family = c.family.clone()
+            let include = c.font_include.clone()
+            let request = c.appearance.requested
+            if !acquire_type(mut c,family,include,request,w,h) {return false}
+        }
+        readable_labels(mut c,mut a)
+        c.motion.warm = 0
+        a.columns = ColumnWidths {}
+        c.backdrop = Backdrop {}
+        invalidate_text(mut c)
+    }
+    if !fit_surface(mut c,w,h) { return false }
+    a.metrics = effective_type(c)
+    sync_chat_type(mut c,a)
+    measure_columns(mut a,c)
+    if a.audio.hint.until != 0 && !c.fonts.is_empty() {
+        let hint = mic_card(a)
+        if hint.w > 0 {a.columns.unmute = column_width(mut c,mic_action(a,hint),sizes(a).body,true)}
+    }
+    if !c.fonts.is_empty() {
+        a.columns.dock_status = column_width(mut c,dock_status(a),density(a.compact).small,false)
+    }
+    if a.chat.connected && !c.fonts.is_empty() {
+        a.columns.dock_name = column_width(mut c,dock_name(a),density(a.compact).body,true)
+    }
+    let n = (w*h).to_u64()
+    if c.width != w || c.height != h || c.pixels.len() < n {
+        c.presented_pixels = 0
+        c.transcript_wraps = TranscriptWraps {}
+        if !a.manager && a.scroll > 0 { a.scroll_byte = c.read_index; a.anchor_char = c.read_char }
+        keep_draft_visible(mut a,w)
+        let follow_row = tree_visible(a)
+        c.width = w; c.height = h
+        // The entire active rectangle is repainted by desktop().
+        if c.shm.service == 0 || !fits_pixels(c.pixels.len(),n) {c.shm.coverage = Coverage {};c.pixels = Vec.filled<u32>(n,0)}
+        a.width = w; a.height = h
+        if follow_row { restore_cursor(mut a,true) }
+    }
+    true
+}
+
+priv fn is_x11(driver: u64) -> bool needs { Native } {
+    driver != 0 && Native.equalstr(driver,c"x11") == 0
+}

@@ -1,0 +1,101 @@
+namespace wire
+
+// TS3 client INI interchange, documented in tsdeclarations §4.5. The
+// fixed mask is part of the encoding. Treat exports as private key files.
+priv const INI_MASK: str = "b9dfaa7bee6ac57ac7b65f1094a1c155e747327bc2fe5d51c512023fe54a280201004e90ad1daaae1075d53b7d571c30e063"
+priv fn mask(mut data: [u8]) {
+    for i in 0..std.num.min(data.len(),100) { data[i] = data[i] ^ INI_MASK.byte(i) }
+}
+priv fn mask_header(mut data: [u8]) {
+    let end = std.bytes.find_byte(data,20,data.len(),0)
+    let digest = std.crypto.sha1(data[20..end])
+    for i in 0..20 { data[i] = data[i] ^ digest[i] }
+}
+
+// OpenSSL's named-curve SEC1 encoding for a P-256 key and uncompressed point.
+priv fn sec1(scalar: [u8],point: [u8]) -> std.bytes.Bytes {
+    let key = bytes([48u8,119,2,1,1,4,32])
+    key.push_bytes(scalar)
+    key.push_bytes([160u8,10,6,8,42,134,72,206,61,3,1,7,161,68,3,66,0])
+    key.push_bytes(point)
+    key
+}
+priv fn private_der(point: [u8],scalar: [u8]) -> std.bytes.Bytes {
+    let der = omega(point)
+    put_integer(mut der,scalar)
+    let n = der.len()-2
+    let h = der.slice_mut(0,6)
+    h[1] = n.to_u8()
+    h[5] = 128
+    der
+}
+priv fn packed(id: Identity) -> str needs { Native } {
+    if id.secret.len() != 121 { return "" }
+    let raw: [u8] = id.secret
+    let der = private_der(raw[56..],raw[7..39])
+    let data = std.bytes.of_str(b64(der))
+    erase(mut der)
+    mask(mut data)
+    mask_header(mut data)
+    let result = "${id.offset}V${b64(data)}"
+    Native.wipe(mut data)
+    result
+}
+priv fn unpack_der(mut id: Identity,der: [u8]) -> bool needs { Native } {
+    if der.len() < 18 || der.len() > 114 { return false }
+    let values = [0u8;96]
+    let at = 9u64
+    for part in 0..3 {
+        if at+2 > der.len() { return false }
+        let count = der[at+1].to_u64()
+        at += 2
+        if count == 0 || count > 33 || at+count > der.len() { return false }
+        let width = std.num.min(count,32)
+        for i in 0..width { values[part*32+32-width+i] = der[at+count-width+i] }
+        at += count
+    }
+    let point = bytes([4u8])
+    point.push_bytes(values[..64])
+    let check = private_der(point,values[64..])
+    let canonical = check.len() == der.len() && std.bytes.common_prefix_len(check,der) == der.len()
+    erase(mut check)
+    if !canonical { Native.wipe(mut values); return false }
+    id.secret = sec1(values[64..],point)
+    Native.wipe(mut values)
+    // Reject malformed scalars, off-curve points and mismatched pairs.
+    if !Native.check_pair(id.secret) { erase(mut id.secret); return false }
+    id.encoded = b64(omega(point))
+    id.uid = b64(std.crypto.sha1(id.encoded))
+    true
+}
+priv fn unpack(mut id: Identity,value: str) -> bool needs { Native } {
+    let cut = value.find("V") ?? { return false }
+    let offset = std.num.parse_u64(value[0..cut]) ?? { return false }
+    if "$offset" != value[0..cut] || value.len() > 320 { return false }
+    let data = decode(value[cut+1..value.len()]) ?? { return false }
+    if data.len() < 20 { return false }
+    mask_header(mut data)
+    mask(mut data)
+    let text = std.bytes.to_str(data) ?? { Native.wipe(mut data); return false }
+    let der = decode(text) ?? { Native.wipe(mut data); return false }
+    Native.wipe(mut data)
+    let ok = unpack_der(mut id,der)
+    Native.wipe(mut der)
+    id.offset = offset
+    ok
+}
+priv fn read_export(mut id: Identity,text: str) -> bool needs { Native } {
+    let value = ""
+    for line in text.split("\n") {
+        let row = line.trim()
+        if row.starts_with("identity=") {
+            if !value.is_empty() || row.len() <= 9 { return false }
+            value = row[9..row.len()].trim().clone()
+            if value.len() >= 2 && value.starts_with("\"") && value.ends_with("\"") {
+                value = value[1..value.len()-1].clone()
+            }
+            if value.is_empty() { return false }
+        }
+    }
+    unpack(mut id,if value.is_empty() {text.trim().clone()} else {value})
+}

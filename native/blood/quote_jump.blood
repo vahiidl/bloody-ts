@@ -1,0 +1,90 @@
+namespace sonora
+// TeamSpeak transmits only a plain-text excerpt. Search backwards in
+// display order (stored rows have descending IDs) and reject ties.
+priv fn quote_original(h: Chat,i: u64) -> u64 {
+    let reply: view Post = displayed_post(h,i)
+    if reply.quote == 0 {return NO_SLOT}
+    let line = reply.body[0..reply.quote].clone()
+    let target = "> $line"
+    let found = NO_SLOT
+    for j in 0..i {
+        let p: view Post = displayed_post(h,i-1-j)
+        if p.hidden || p.scope != reply.scope {continue}
+        if !p.nickname.is_empty() && !line.starts_with(p.nickname) && !p.nickname.contains("[") && !p.nickname.contains("]") {continue}
+        if quote_line(p) != target || relationship(h,p.sender) == "blocked" {continue}
+        if found != NO_SLOT {return NO_SLOT}
+        found = i-1-j
+    }
+    found
+}
+priv fn quote_jump(mut a: App,n: u64) needs {Native} {
+    let i = viewed_post(a,n) ?? {return}
+    let j = quote_original(a.chat,i)
+    if j == NO_SLOT {feedback(mut a,"Original message unavailable.");return}
+    let scope = chat_scope(a.chat)
+    let number = displayed_post(a.chat,j).number
+    if !a.jump.quote {
+        a.extra.quote_search = std.mem.replace(mut a.jump,SearchJump {})
+        a.extra.quote_return = reading(a)
+        if a.extra.quote_return.index == 0 {a.extra.quote_return.index = n}
+    }
+    a.jump = SearchJump {quote:true,session:a.chat.session,scope:scope.clone(),origin:scope,number,until:now()+2000000000}
+    a.scroll_byte = number
+    a.anchor_char = 0
+    a.wheel_delta = 0.0
+}
+priv fn back_to_reply(mut a: App) {
+    let r = a.extra.quote_return
+    a.scroll = r.scroll
+    a.scroll_byte = r.index
+    a.anchor_char = r.byte
+    a.wheel_delta = r.delta
+    a.jump = std.mem.replace(mut a.extra.quote_search,SearchJump {})
+}
+// Painting a reply must not rescan the entire conversation on every
+// pointer motion. Cache only the position, never a name or picture. A click
+// always resolves the excerpt afresh, including subsequently loaded history.
+@derive(Copy) struct QuoteFace {index:u64, earlier:u64, original:u64, number:u64}
+priv fn quote_face(mut c: Canvas,h: Chat,index: u64) -> str {
+    let n = displayed_post(h,index).number
+    if c.transcript_wraps.faces.lookup(n) is .Some(entry) && entry.index == index && entry.earlier == h.earlier.rows.len() {
+        if entry.original == NO_SLOT {return ""}
+        let p: view Post = displayed_post(h,entry.original)
+        if p.number == entry.number && !p.hidden && relationship(h,p.sender) != "blocked" {return p.sender.clone()}
+    }
+    let j = quote_original(h,index)
+    if c.transcript_wraps.faces.len() >= 128 {c.transcript_wraps.faces.clear()}
+    c.transcript_wraps.faces.insert(n,QuoteFace {index,earlier:h.earlier.rows.len(),original:j,number:if j == NO_SLOT {0} else {displayed_post(h,j).number}})
+    if j == NO_SLOT {""} else {displayed_post(h,j).sender.clone()}
+}
+priv fn quote_strip(mut c: Canvas,a: App,p: Post,index: u64,b: Area) needs {Native,std.Unsafe} {
+    let clip = area(b.x,most(b.y,c.clip_top),b.w,least(b.y+b.h,c.clip_bottom)-most(b.y,c.clip_top))
+    if clip.h <= 0 {return}
+    let s = sizes(a)
+    let t = c.theme
+    let uid = quote_face(mut c,a.chat,index)
+    let colon = p.body.find(": ") ?? {return}
+    let name = p.body[0..colon].clone()
+    let d = least(b.h-2,message_px(a)+3)
+    let face = area(b.x+2*s.tight,b.y+(b.h-d)/2,d,d)
+    let x = face.x+d+s.tight
+    if a.guard.mode.is_empty() && hot(mut c,clip,tr(c.lang,"Go to original message")) {
+        fill(mut c,clip,s.row_radius,t.hover)
+        c.ui.text = false
+    }
+    rect(mut c,clip.x,clip.y,s.marker,clip.h,t.accent)
+    if face.y >= clip.y && face.y+d <= clip.y+clip.h {
+        picture(mut c,face,name,false,false,t.canvas,person_tint(a,uid,name))
+        if !uid.is_empty() {draw_portrait(mut c,a,uid,face)}
+    }
+    let text = p.body[0..p.quote].clone()
+    let width = most(1,b.x+b.w-x-s.tight)
+    let px = emoji_size(18,c.text_px)
+    let run = if (!a.compact || c.text_px != 0) && c.styles.len() > 3 {clipped_run(c.styles[3],text,false,width,true,px)} else {clipped_run(c.fonts,text,false,width,true,px)}
+    if c.lang.rtl {inline_direction(mut run)}
+    let origin = run_origin(x,width,run)
+    let y = b.y+b.h/2+message_px(a)*5/14
+    highlight_message(mut c,a.messages,run,p.number,0,origin,clip)
+    draw_run_in(mut c,origin,y,clip,t.dim,run)
+    c.message_rows.push(MessageRow {box:clip,number:p.number,base:0,origin,cells:run.cells.clone(),quote:true})
+}

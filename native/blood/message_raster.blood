@@ -1,0 +1,56 @@
+namespace sonora
+// A cached chat sample needs 12 bytes including the result on the usual
+// background. Keep source ink for overlaps, highlights and theme changes.
+@derive(Copy) struct SampleInk {xy: u32, rgb: u32, painted: u32}
+struct MessageRaster {run: Run, samples: Vec<SampleInk> = [], paper: u32 = 0, pen: u32 = 0}
+
+priv fn message_raster(move run: Run,paper: u32,pen: u32) -> MessageRaster {
+    for d in run.dots {
+        if d.alpha > 255 || d.x < -32768 || d.x > 32767 || d.y < -128 || d.y > 127 {return MessageRaster {run}}
+    }
+    let samples = Vec.filled<SampleInk>(run.dots.len(),SampleInk {xy:0,rgb:0,painted:0})
+    for i in 0..run.dots.len() {
+        let d = run.dots[i]
+        let xy = ((d.x+32768).to_u32()<<16) | ((d.y+128).to_u32()<<8) | d.alpha
+        let painted = blend(paper,if d.rgb == 0xffffffff {pen} else {d.rgb},d.alpha)
+        samples[i] = SampleInk {xy,rgb:d.rgb,painted}
+    }
+    run.dots = []
+    MessageRaster {run,samples,paper,pen}
+}
+
+priv fn draw_message_raster(mut c: Canvas,logical: i32,y: i32,bounds: Area,ink: u32,r: view MessageRaster) {
+    if r.samples.is_empty() {draw_run_in(mut c,logical,y,bounds,ink,r.run);return}
+    let x = screen_x(c,logical,r.run.width)
+    let b = screen_area(c,bounds)
+    c.glyphs += r.run.glyphs
+    c.missing += r.run.missing
+    let left = most(0,b.x)
+    let top = most(c.clip_top,b.y)
+    let right = least(c.width,b.x+b.w)
+    let bottom = least(least(c.clip_bottom,c.height),b.y+b.h)
+    let box = r.run.ink
+    cover_pixels(mut c,area(x+box.x,y+box.y,box.w,box.h))
+    if r.pen == ink && c.ranges.is_empty() && inside_ink(box,x,y,left,top,right,bottom) {
+        let base = (y-128)*c.width+x-32768
+        for d in r.samples {
+            let at = (base+((d.xy>>8)&255).to_i32()*c.width+(d.xy>>16).to_i32()).to_u64()
+            let old = c.pixels[at]
+            c.pixels[at] = if old == r.paper {d.painted} else {blend(old,if d.rgb == 0xffffffff {ink} else {d.rgb},d.xy&255)}
+        }
+        return
+    }
+    for d in r.samples {
+        let dx = x+(d.xy>>16).to_i32()-32768
+        let dy = y+((d.xy>>8)&255).to_i32()-128
+        if dx < left || dx >= right || dy < top || dy >= bottom {continue}
+        let at = (dy*c.width+dx).to_u64()
+        let color = if d.rgb == 0xffffffff {ink} else {d.rgb}
+        if d.rgb > 0xffffff {
+            for a in c.ranges {
+                if a.has(screen_x(c,dx,1),dy) {color = if (d.rgb & 0xff000000) == CODE_FILL {c.theme.selection} else {c.theme.on_selection};break}
+            }
+        }
+        c.pixels[at] = blend(c.pixels[at],color,d.xy&255)
+    }
+}

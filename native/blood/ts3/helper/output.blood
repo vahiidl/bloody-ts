@@ -1,0 +1,92 @@
+namespace ts3helper
+
+priv const END_LIMIT: u64 = 1024
+priv struct Output {
+    lines: Vec<std.bytes.Bytes> = [], bytes: u64 = 0, offset: u64 = 0,
+    terminal: bool = false, overflow: bool = false, broken: bool = false,
+    progress: u64 = 0, head: u64 = 0
+}
+
+// Match the fields themselves, wherever new ones are added around them. Quotes
+// inside a name are escaped, so no name can imitate this. A roster that tags
+// a join or carries an explanation ends differently and keeps its place.
+priv fn superseded(json: str) -> bool {
+    json.trim().ends_with("],\"error\":\"\"}") && json.contains(",\"event\":\"roster\",\"session\":")
+}
+
+priv fn replaceable(previous: str, next: str) -> bool {
+    if superseded(next) { return superseded(previous) }
+    if !next.starts_with("{\"event\":\"voice\"") || !previous.starts_with("{\"event\":\"voice\"") { return false }
+    let old = std.json.Cursor.new(previous)
+    let fresh = std.json.Cursor.new(next)
+    (old.u64_or("session",0) ?? 0) == (fresh.u64_or("session",0) ?? 0) &&
+    (old.u64_or("room",0) ?? 0) == (fresh.u64_or("room",0) ?? 0)
+}
+
+priv fn enqueue(mut out: Output, json: str, terminal: bool, now: u64) -> bool {
+    if out.broken || out.terminal { return false }
+    let size = json.len() + 1
+    // A newer roster replaces one the reader has not started to receive. A
+    // tagged roster also confirms a join and must keep its place.
+    let last = out.lines.len()
+    if !terminal && !out.overflow && last > 1 && replaceable(out.lines[last-1].to_str() ?? "",json) &&
+       json.len() <= FRAME && out.bytes - out.lines[last-1].len() + size <= BUDGET {
+        out.bytes -= out.lines[last-1].len()
+        let line = std.bytes.Bytes.new()
+        line.push_str(json)
+        line.push_byte(10)
+        out.bytes += size
+        out.lines[last-1] = line
+        return true
+    }
+    // Transient meter readings must never evict a command or a roster.
+    if !terminal && json.starts_with("{\"event\":\"level\"") && last != 0 { return true }
+    if terminal {
+        if size > END_LIMIT { out.broken = true; return false }
+        out.terminal = true
+    } else if out.overflow || out.lines.len() >= 15 || json.len() > FRAME || out.bytes + size > BUDGET {
+        out.overflow = true
+        return false
+    }
+    let line = std.bytes.Bytes.new()
+    line.push_str(json)
+    line.push_byte(10)
+    if out.lines.is_empty() { out.head = now; out.progress = now }
+    out.bytes += size
+    out.lines.push(line)
+    true
+}
+
+priv fn stalled(out: Output, now: u64) -> bool {
+    !out.lines.is_empty() && (expired(now,out.progress,SECOND/2) || expired(now,out.head,2*SECOND))
+}
+
+// One nonblocking write. A partial head is never replaced by a terminal.
+priv fn flush(mut out: Output) needs { std.os.Libc,std.sys.Clock } {
+    if out.lines.is_empty() || out.broken { return }
+    let now = std.sys.Clock.now()
+    if stalled(out,now) { out.broken = true; return }
+    let len = out.lines[0].len()
+    let data: [u8] = out.lines[0]
+    let n = pipe_write(data[out.offset..len])
+    if n == -1 { return }
+    if n <= 0 { out.broken = true; return }
+    out.offset += n.to_u64()
+    out.progress = now
+    if out.offset == len {
+        let _ = out.lines.remove(0) ?? { out.broken = true; return }
+        out.bytes -= len
+        out.offset = 0
+        out.head = now
+    }
+}
+
+priv fn drain(mut out: Output) -> bool needs { std.os.Libc,std.sys.Clock } {
+    let start = std.sys.Clock.now()
+    while !out.lines.is_empty() {
+        if out.broken || expired(std.sys.Clock.now(),start,SECOND) { return false }
+        flush(mut out)
+        if !out.lines.is_empty() && !out.broken && !wait_writer() { return false }
+    }
+    out.terminal && !out.overflow && !out.broken
+}

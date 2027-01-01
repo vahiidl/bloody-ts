@@ -1,0 +1,62 @@
+namespace ts3session
+priv fn policy_data(mut s: Session,cmd: Command) {
+    let p = s.active.pending
+    if !p.admin || outstanding(s.active) || !s.active.admin.error.is_empty() {return}
+    let kind = s.active.admin.kind.clone()
+    let verb = policy_command(kind)
+    if verb.is_empty() || (cmd.verb != "notify$verb" && cmd.verb != verb && !(kind == "settings" && cmd.verb == "notifyserverupdated")) {return}
+    let token = get(cmd.rows[0],"return_code")
+    if !token.is_empty() && token != "${p.id}" {return}
+    // Native list replies often lack return_code. Require a target on
+    // the first row before allowing the remaining rows to inherit it.
+    if !s.active.admin.data {s.active.admin.revision = s.active.policy.revision}
+    let target = s.active.admin.database
+    let opt = match kind {"server_rules" => "sgid","channel_rules" => "cgid","room_rules" => "cid",_ => "cldbid"}
+    if rule_list(kind) && token.is_empty() && (positive(cmd.rows[0],opt) ?? 0) != target {
+        s.active.admin.error = "The reply did not identify this target. Refresh and try again."
+        s.active.admin.data = true
+        if p.accepted {admin_done(mut s,"")}
+        return
+    }
+    let seen = Set.new<u64>()
+    for r in s.active.admin.records {let _ = seen.insert(r.key)}
+    if overview(kind) {overview_data(mut s.active,cmd)}
+    else if kind == "settings" {
+        s.active.admin.records = settings_rows(s.active.policy)
+    } else if role_list(kind) {
+        s.active.admin.records = if kind == "server_roles" {s.active.policy.server.clone()} else {s.active.policy.channel.clone()}
+    } else {
+        for row in cmd.rows {
+            let id = 0u64
+            let item = AdminItem {key:0,title:""}
+            if kind == "catalog" {
+                // The native protocol prefixes section boundaries and then
+                // numbers names implicitly from one, in wire order.
+                if row.fields.contains("group_id_end") {continue}
+                let name = get(row,"permname")
+                if !identifier(name) {s.active.admin.error = "Missing permission name.";break}
+                id = positive(row,"permid") ?? (s.active.admin.records.len()+1)
+                item.title = name
+                item.actor = admin_label(row,"permdesc","")
+                item.note = s.active.policy.rights.get(id) ?? ""
+            } else {
+                if row.fields.contains(opt) && (positive(row,opt) ?? 0) != target {s.active.admin.error = "The selected target changed.";break}
+                id = positive(row,"permid") ?? 0
+                if id == 0 && row.fields.contains(opt) && row.fields.len() == 1 {continue}
+                let value = get(row,"permvalue")
+                if id == 0 || !signed_rule(value) {s.active.admin.error = "Incomplete permission data.";break}
+                item.title = s.active.policy.names.get(id) ?? "Permission $id"
+                item.note = value
+                // Permission list rows carry Skip and Negate in the two
+                // flag slots shared with the group membership lists.
+                item.selected = get(row,"permskip") == "1"
+                item.disabled = get(row,"permnegated") == "1"
+            }
+            if !seen.insert(id) || seen.len() > 1024 {s.active.admin.error = "Duplicate or oversized permission list.";break}
+            item.key = id
+            s.active.admin.records.push(item)
+        }
+    }
+    s.active.admin.data = true
+    if p.accepted {admin_done(mut s,"")}
+}

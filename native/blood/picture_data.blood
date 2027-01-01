@@ -1,0 +1,71 @@
+namespace sonora
+// Never send server data to a general-purpose document or SVG loader.
+// Dimensions are bounded before allocation, even for small compressed files.
+priv fn decoded_image(bytes: [u8],limit: u64) -> Option<Image> needs {Native,JPEG} {
+    if bytes.len() < 12 {return .None}
+    if bytes[0] == 255 && bytes[1] == 216 {return jpeg(bytes,limit)}
+    if bytes[0] != 137 || bytes[1] != 80 || bytes[2] != 78 || bytes[3] != 71 {return .None}
+    let info = [0u64;13]
+    info[1] = 1
+    if Native.begin_png(mut info,bytes) == 0 {return .None}
+    defer Native.free_png(mut info)
+    let w = info[1] >> 32
+    let h = info[2] & 0xffffffff
+    if w == 0 || h == 0 || w > limit || h > limit || w*h > 16777216 {return .None}
+    info[2] = h | (3u64 << 32)
+    let n = w*h*4
+    let pixels = Vec.filled<u8>(n,0)
+    if Native.finish_png(mut info,0,mut pixels.items.slice_mut(0,n),0,0) == 0 {return .None}
+    .Some(Image {pixels,w,h})
+}
+// libturbojpeg uses an unsigned long for the source length on Linux.
+priv fn jpeg(bytes: [u8],limit: u64) -> Option<Image> needs {Native,JPEG} {
+    let lib = jpeg_library()
+    if lib == 0 {return .None}
+    defer Native.unload(lib)
+    let init = Native.symbol(lib,c"tjInitDecompress")
+    let size = Native.symbol(lib,c"tjDecompressHeader3")
+    let decode = Native.symbol(lib,c"tjDecompress2")
+    let drop = Native.symbol(lib,c"tjDestroy")
+    if init == 0 || size == 0 || decode == 0 || drop == 0 {return .None}
+    let obj = JPEG.jpeg_new(init)
+    if obj == 0 {return .None}
+    defer {let _ = JPEG.jpeg_drop(drop,obj)}
+    let w = 0i32
+    let h = 0i32
+    let subs = 0i32
+    let colors = 0i32
+    if JPEG.jpeg_size(size,obj,bytes,mut w,mut h,mut subs,mut colors) != 0 ||
+        w < 1 || h < 1 || w.to_u64() > limit || h.to_u64() > limit || w.to_u64()*h.to_u64() > 16777216 {return .None}
+    let n = w.to_u64()*h.to_u64()*4
+    let pixels = Vec.filled<u8>(n,0)
+    if JPEG.jpeg_decode(decode,obj,bytes,mut pixels.items.slice_mut(0,n),w,0,h,7,8192) != 0 {return .None}
+    .Some(Image {pixels,w:w.to_u64(),h:h.to_u64()})
+}
+// Read at most 128 KiB per event-loop turn. EOF and would-block differ.
+priv fn read_picture(mut p: Helper,limit: u64) -> i32 needs {Child} {
+    for _ in 0..8 {
+        let n = Child.read(p.output,mut p.buffer.items.slice_mut(0,16384))
+        if n == 0 {
+            let status = Child.status(p.output)
+            return if status == 3 {0} else if status == 2 {1} else {-1}
+        }
+        if p.line.len()+n > limit {return -1}
+        p.line.push_bytes(p.buffer[0..n])
+    }
+    0
+}
+priv fn write_picture_request(mut p: Helper) -> bool needs {Child} {
+    if p.bytes.is_empty() {return true}
+    let n = Child.write(p.input,p.bytes[p.offset..p.bytes.len()])
+    if n == 0 && Child.status(p.input) != 3 {return false}
+    p.offset += n
+    if p.offset == p.bytes.len() {p.bytes.clear();p.offset = 0}
+    true
+}
+extern service JPEG {
+    @indirect fn jpeg_new(fp: u64) -> u64;
+    @indirect fn jpeg_size(fp: u64,obj: u64,bytes: [u8],mut w: i32,mut h: i32,mut subs: i32,mut colors: i32) -> i32;
+    @indirect fn jpeg_decode(fp: u64,obj: u64,bytes: [u8],@ptr mut out: [u8],w: i32,stride: i32,h: i32,fmt: i32,flags: i32) -> i32;
+    @indirect fn jpeg_drop(fp: u64,obj: u64) -> i32;
+}

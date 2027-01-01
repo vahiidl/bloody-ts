@@ -1,0 +1,57 @@
+namespace ts3session
+
+// The client requests a view. Only channel subscription notices from the
+// server confirm it. Joining also subscribes us until we unsubscribe.
+@derive(std.Json) priv struct Follow {selected: bool = false, channels: Vec<u64> = []}
+priv fn select_channels(mut a: Active,f: Follow) {
+    a.selected = f.selected
+    a.followed = Set.new<u64>()
+    for id in f.channels {let _ = a.followed.insert(id)}
+}
+priv fn requested(a: Active,id: u64) -> bool {
+    !a.selected || a.followed.contains(id)
+}
+priv fn visible_room(a: Active,r: Channel) -> bool {
+    r.id == a.joined || (r.watched && requested(a,r.id))
+}
+priv fn subscription(mut s: Session,cmd: Command,on: bool) fails {Invalid} {
+    let ids = Set.new<u64>()
+    for r in cmd.rows {let _ = ids.insert(positive(r,"cid")?)}
+    for i in 0..s.active.rooms.len() {
+        let id = s.active.rooms[i].id
+        if ids.contains(id) {
+            s.active.rooms[i].watched = on
+            // A second selection may have arrived while this command was in flight.
+            if id != s.active.joined && requested(s.active,id) != on {s.active.subscribe_new = true}
+        }
+    }
+    // TS3 can retire an entire view in one command without a per-client
+    // left-view notice. Do not retain client IDs or action tickets there.
+    if !on {
+        let i = s.active.peers.len()
+        while i > 0 {
+            i -= 1
+            if s.active.peers[i].room != s.active.joined && ids.contains(s.active.peers[i].room) {
+                let _ = s.active.peers.try_remove(i)
+            }
+        }
+    }
+    if ready(s) {publish(mut s)?}
+}
+priv fn adjust_view(mut s: Session) {
+    if !s.active.selected {queue(mut s,"channelsubscribeall return_code=view");return}
+    let add = ""
+    let drop = ""
+    for r in s.active.rooms {
+        if r.id == s.active.joined {continue}
+        if requested(s.active,r.id) && !r.watched {
+            if !add.is_empty() {add.push("|")}
+            add.push("cid=${r.id}")
+        } else if !requested(s.active,r.id) && r.watched {
+            if !drop.is_empty() {drop.push("|")}
+            drop.push("cid=${r.id}")
+        }
+    }
+    if !drop.is_empty() {queue(mut s,"channelunsubscribe $drop return_code=view")}
+    if !add.is_empty() {queue(mut s,"channelsubscribe $add return_code=view")}
+}

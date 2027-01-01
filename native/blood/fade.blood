@@ -1,0 +1,216 @@
+namespace sonora
+// The canonical canvas is the finished scene. Each tick reads the last
+// committed image and writes directly into the next released shm slot.
+// The moving layer alone needs its original pixels for absolute positioning.
+struct Fade {
+    quick_veil:bool = false,
+    // At reversal the source can still contain ink from either endpoint.
+    occupied:Vec<u64> = [],
+    flat: Vec<Area> = [],
+    tiles: Vec<Area> = [], marker: Area = area(0,0,0,0), shift: i32 = 0, ink: u32 = 0, chosen: u32 = 0,
+    damage: Area = area(0,0,0,0), layer: Area = area(0,0,0,0),
+    first: bool = true, settled: bool = false, repair: bool = false, whole: bool = false, closing: bool = false,
+    older: i32 = 256, prior: i32 = 256, part: i32 = 0, saved: u64 = 0
+}
+// Tiles with no ink in either scene remain a single colour throughout
+// the fade. Blend one sample per span and fill the rest without reading it.
+priv fn backdrop_tiles(mut f: Fade,mask: Coverage) {
+    if f.occupied.is_empty() {f.occupied = mask.previous.clone()}
+    for i in 0..mask.painted.len() {
+        let top = i.to_i32()*64
+        f.occupied[i] |= mask.painted[i] | mask.previous[i]
+        let bits = f.occupied[i]
+        let x = 0i32
+        while x < mask.w {
+            let left = x
+            let blank = (bits & 1) == 0
+            while x < mask.w && ((bits & 1) == 0) == blank {bits >>= 1;x += 128}
+            let b = area(left,top,least(x,mask.w)-left,least(64,mask.h-top))
+            if blank {f.flat.push(b)}
+            else {backdrop_band(mut f.tiles,b)}
+        }
+    }
+}
+// A solid sidebar commonly spans 20 identical tile bands. Use one
+// surface pair for the full height instead of wrapping every band.
+priv fn backdrop_band(mut tiles:Vec<Area>,b:Area) {
+    let i = tiles.len()
+    while i > 0 {
+        i -= 1
+        if tiles[i].y+tiles[i].h == b.y && tiles[i].x == b.x && tiles[i].w == b.w {
+            tiles[i].h += b.h
+            return
+        }
+    }
+    tiles.push(b)
+}
+// The slide writes every pixel inside its rectangle from the saved
+// image. Omit those pixels from the backdrop blend on every tick.
+priv fn outside_slide(mut areas:Vec<Area>,layer:Area) {
+    let tiles = std.mem.take(mut areas)
+    for b in tiles {
+        let x = most(b.x,layer.x)
+        let y = most(b.y,layer.y)
+        let r = least(b.x+b.w,layer.x+layer.w)
+        let end = least(b.y+b.h,layer.y+layer.h)
+        if r <= x || end <= y {areas.push(b);continue}
+        if b.y < y {areas.push(area(b.x,b.y,b.w,y-b.y))}
+        if b.x < x {areas.push(area(b.x,y,x-b.x,end-y))}
+        if r < b.x+b.w {areas.push(area(r,y,b.x+b.w-r,end-y))}
+        if end < b.y+b.h {areas.push(area(b.x,end,b.w,b.y+b.h-end))}
+    }
+}
+priv fn end_fade(mut f: Fade) needs {Native} {
+    if f.saved != 0 {Native.free_text(f.saved)}
+    f = Fade {}
+}
+priv fn blit_frame(final: [u32],out: u64,pitch: i32,w: i32,h: i32,fraction: i32) -> bool needs {Native} {
+    let source = Native.wrap_source(w,h,0x16161804,final,pitch*4)
+    if source == 0 {return false}
+    defer Native.destroy_surface(source)
+    let target = Native.wrap_dest(w,h,0x16161804,out,pitch*4)
+    if target == 0 {return false}
+    defer Native.destroy_surface(target)
+    Native.surface_mode(source,1) && Native.surface_alpha(source,fraction.to_u8()) && Native.blit(source,0,target,0)
+}
+priv fn between(old: u64,step: i32,final: [u32],out: u64,pitch: i32,w: i32,h: i32,fraction: i32) needs {Native,std.Unsafe} {
+    if w <= 0 || h <= 0 {return}
+    if old != out {
+        for y in 0..h.to_u64() {let _ = Native.copy_raw(out+4*y*pitch.to_u64(),old+4*y*step.to_u64(),4*w.to_u64())}
+    }
+    if blit_frame(final,out,pitch,w,h,fraction) {return}
+    for y in 0..h.to_u64() {
+        let source = old+y*step.to_u64()*4
+        let row = y*pitch.to_u64()
+        for x in 0..w.to_u64() {
+            let from = std.ffi.Ptr.from_raw<u32>(source+4*x).read()
+            std.ffi.MutPtr.from_raw<u32>(out+4*(row+x)).write(blend(from,final[row+x],fraction.to_u32()))
+        }
+    }
+}
+// Most of a tall dialog consists of repeated rows between labels.
+// Blend those runs once, but only where the saved background repeats too.
+priv fn slide_rows(old: u64,w: i32,final: [u32],out: u64,pitch: i32,h: i32,fraction: i32) needs {Native,std.Unsafe} {
+    let n = w.to_u64()
+    let stride = pitch.to_u64()
+    let first = 0u64
+    let row = 1u64
+    while row < h.to_u64() && w >= 256 {
+        let start = row
+        while row < h.to_u64() {
+            let at = row*stride
+            if Native.compare_pixels(final[at..at+n],final[at-stride..at-stride+n],4*n) != 0 ||
+                Native.same_raw(old+4*row*n,old+4*(row-1)*n,4*n) != 0 {break}
+            row += 1
+        }
+        if row-start >= 3 {
+            between(old+first*4*n,w,final[first*stride..final.len()],out+first*4*stride,pitch,w,(start-first).to_i32(),fraction)
+            for y in start..row {let _ = Native.copy_raw(out+y*4*stride,out+(start-1)*4*stride,4*n)}
+            first = row
+        }
+        row += 1
+    }
+    if first < h.to_u64() {
+        between(old+first*4*n,w,final[first*stride..final.len()],out+first*4*stride,pitch,w,h-first.to_i32(),fraction)
+    }
+}
+priv fn compose_fade(mut f: Fade,old: u64,pixels: [u32],out: u64,width: i32) needs {Native,std.Unsafe} {
+    let b = f.layer
+    let stride = width.to_u64()
+    let count = b.w.to_u64()
+    let offset = (b.y*width+b.x).to_u64()
+    if f.first && b.h*b.w <= 600000 && !(f.whole && b == f.damage) {
+        f.saved = Native.allocate(count*b.h.to_u64()*4)
+        if f.saved != 0 {
+            if f.whole && !f.tiles.is_empty() {outside_slide(mut f.tiles,f.layer)}
+            for y in 0..b.h.to_u64() {
+                let _ = Native.copy_raw(f.saved+4*y*count,old+4*(offset+y*stride),4*count)
+            }
+        }
+    }
+    // Outside the layer accumulate opacity against the previous frame.
+    // The final tick copies exact canonical pixels, avoiding rounding drift.
+    // Capture at the source endpoint. Scale the layer and blend the
+    // backdrop together from the next compositor callback.
+    let delay = f.whole && f.first && f.saved != 0
+    // Search accepts text during its opening motion. Ease the background
+    // to black sooner, then animate only the dialog over the stable veil.
+    // The two slots reach their exact endpoint on consecutive commits.
+    let quick = f.quick_veil && f.saved != 0
+    let veil = if quick {most(0,2*f.part-256)} else {f.part}
+    if quick && !delay && veil == 0 {
+        if f.older != 0 {let _ = Native.copy_pixels(out,pixels,pixels.len()*4)}
+    } else if !delay && (f.whole || f.saved == 0) {
+        let prior = if old != out && f.whole {f.older} else {f.prior}
+        let k = std.num.clamp(256-256*veil/prior,1,255)
+        if f.tiles.is_empty() && f.flat.is_empty() {f.tiles.push(f.damage)}
+        // The coverage mask guarantees that untouched canvas spans all
+        // change from the same colour to the same colour on this tick.
+        let ink = 0u32
+        let sampled = false
+        for d in f.flat {
+            let start = (d.y*width+d.x).to_u64()
+            let dst = out+4*start
+            if !sampled {
+                between(dst,width,pixels[start..pixels.len()],dst,width,1,1,k)
+                ink = std.ffi.Ptr.from_raw<u32>(dst).read()
+                sampled = true
+            }
+            for y in 0..d.h.to_u64() {let _ = Native.solid(dst+y*stride*4,ink,d.w.to_u64())}
+        }
+        for d in f.tiles {
+            let start = (d.y*width+d.x).to_u64()
+            between((if f.whole {out} else {old})+start*4,width,pixels[start..pixels.len()],out+start*4,width,d.w,d.h,k)
+        }
+    }
+    if f.saved != 0 && !f.first && f.whole && b.w >= 180 && b.h >= 80 {
+        let amount = if f.closing {256-f.part} else {f.part}
+        let dw = (b.w*amount+8192)/16384
+        let dh = (b.h*amount+8192)/16384
+        let dst = out+offset*4
+        for y in 0..b.h.to_u64() {
+            let row = dst+4*y*stride
+            if f.closing {
+                let at = offset+y*stride
+                let _ = Native.copy_pixels(row,pixels[at..at+count],4*count)
+            } else {let _ = Native.copy_raw(row,f.saved+y*count*4,4*count)}
+        }
+        let source = if f.closing {Native.wrap_dest(b.w,b.h,0x16161804,f.saved,b.w*4)}
+            else {Native.wrap_source(b.w,b.h,0x16161804,pixels[offset..pixels.len()],width*4)}
+        scale_picture(source,dst,b.w,b.h,width,dw/2,dh/2,b.w-dw,b.h-dh,256-amount)
+    } else if f.saved != 0 && !(quick && delay && f.part == 254) {
+        // At the exact start of Search, write_slot has already copied the
+        // source. Avoid shifting the background down four pixels before
+        // the first scaled dialog frame.
+        let dy = least(b.h-1,((if f.closing {256-f.part} else {f.part})*4+128)/256)
+        let from = if f.closing {0i32} else {dy}
+        let to = if f.closing {dy} else {0i32}
+        for y in 0i32..dy {
+            let start = offset+y.to_u64()*stride
+            between(f.saved+4*(if f.closing {0u64} else {y.to_u64()*count}),b.w,
+                pixels[start..pixels.len()],out+4*start,width,b.w,1,256-f.part)
+        }
+        let start = offset+to.to_u64()*stride
+        slide_rows(f.saved+4*from.to_u64()*count,b.w,pixels[start..pixels.len()],
+            out+4*(offset+dy.to_u64()*stride),width,b.h-dy,256-f.part)
+    }
+    let m = f.marker
+    if m.w > 0 && m.x >= 0 && m.x+m.w <= width {
+        let start = m.y+f.shift*f.part/215
+        if start >= 0 && (start+m.h).to_u64() <= pixels.len()/stride {
+            let lo = most(0,least(m.y,m.y+f.shift))
+            let hi = least((pixels.len()/stride).to_i32(),most(m.y,m.y+f.shift)+m.h)
+            for y in lo..hi {
+                for x in m.x..m.x+m.w {
+                    let i = (y*width+x).to_u64()
+                    let color = if y >= start && y < start+m.h {f.ink} else if y >= m.y && y < m.y+m.h {f.chosen} else {pixels[i]}
+                    std.ffi.MutPtr.from_raw<u32>(out+4*i).write(color)
+                }
+            }
+        }
+    }
+    f.older = f.prior
+    if !delay {f.prior = veil}
+    f.repair = f.first
+    f.first = false
+}

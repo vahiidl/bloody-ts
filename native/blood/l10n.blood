@@ -1,0 +1,221 @@
+namespace sonora
+// Keep the choice separate from the desktop locale. A persisted code is the
+// ASCII tag packed into an integer, independent of catalogue order.
+struct Language {
+    rtl:bool = false,
+    choice:u64 = 0, system:str = "en", code:str = "en",
+    labels:Map<str,str> = Map.new<str,str>()
+}
+priv fn language_id(code:str) -> u64 {
+    let n = 0u64
+    for i in 0..std.num.min(7u64,code.len()) {n = n*256+code.byte(i).to_u64()}
+    n
+}
+priv fn match_locale(value:str,available:[str]) -> str {
+    let code = ""
+    for i in 0..value.len() {
+        let c = value.byte(i)
+        if c == 46 || c == 64 {break}
+        if c > 127 {return "en"}
+        if c == 95 {code.push("-")} else {code.push_byte(c)}
+    }
+    if code == "qps" {return code}
+    let folded = code.lower()
+    // Prefer a more specific region to its parent, regardless of picker order.
+    let match_id = ""
+    for id in available {
+        let tag = id.lower()
+        if folded == tag {return id.clone()}
+        if folded.starts_with("$tag-") && tag.len() > match_id.len() {match_id = id.clone()}
+    }
+    if !match_id.is_empty() {return match_id}
+    if folded == "zh" || folded == "zh-sg" || folded.starts_with("zh-hans") {
+        for id in available {if id == "zh-CN" {return id.clone()}}
+    }
+    "en"
+}
+priv fn locale_code(value:str) -> str {match_locale(value,LOCALE_IDS)}
+priv fn system_language() -> str needs {std.sys.Env} {
+    for name in ["LC_ALL","LC_MESSAGES","LANG"] {
+        let value = std.os.env(name) ?? ""
+        if !value.is_empty() {return locale_code(value)}
+    }
+    "en"
+}
+priv fn unpack_catalogue(data:str) -> str needs {Native} {
+    let packed = std.enc.base64_decode_vec(data,.Standard) ?? {return ""}
+    let buf = Vec.filled<u8>(CATALOGUE_BYTES,0)
+    let len = [CATALOGUE_BYTES]
+    if Native.unpack(mut buf,mut len,packed,packed.len()) != 0 {return ""}
+    (std.bytes.to_str(buf.items.slice(0,len[0])) ?? "").clone()
+}
+priv fn language(system:str,choice:u64) -> Language needs {Native} {
+    let l = Language {system:system.clone(),code:system.clone()}
+    for id in LOCALE_IDS {
+        if choice == language_id(id) {l.choice = choice;l.code = id.clone();break}
+    }
+    l.rtl = l.code == "fa" || l.code == "ar" || l.code == "he" || l.code == "ur"
+    let keys = std.text.split(catalogue_keys(l.code == "en"),"\n")
+    let values = std.text.split(catalogue(l.code),"\n")
+    for i in 0..std.num.min(keys.len(),values.len()) {
+        if !values[i].is_empty() {l.labels.insert(keys[i].clone(),values[i].clone())}
+    }
+    l
+}
+priv fn tr(l:Language,key:str) -> str {
+    if !l.labels.is_empty() && l.labels.get_view(key) is .Some(v) {return v.to_owned()}
+    key.clone()
+}
+// Single pass over the translated format. Never interpret braces from a name,
+// message, server error or other substitution as part of the template.
+priv fn interpolate(pattern:str,fields:[str]) -> str {
+    format_fields(pattern,fields,Language {})
+}
+priv fn format_fields(pattern:str,fields:[str],l:Language) -> str {
+    let out = ""
+    let pos = 0u64
+    while pos < pattern.len() {
+        let start = pattern[pos..pattern.len()].find("{") ?? {break}
+        let left = pos+start
+        let end = pattern[left..pattern.len()].find("}") ?? {break}
+        out.push(pattern[pos..left])
+        let key = pattern[left+1..left+end]
+        let i = 0u64
+        while i+1 < fields.len() {
+            if fields[i] == key {
+                let numeric = l.rtl && (key == "count" || key == "len" || key == "position" || key == "invite_index" ||
+                    key == "invite_total" || key == "start1" || key == "stamp")
+                let value = if numeric {local_digits(l,fields[i+1])} else {fields[i+1].clone()}
+                // Isolate mixed substitutions in UI text only. Stored data and
+                // clipboard contents retain their original bytes.
+                let isolate = l.rtl && (for (_,ch) in value.char_indices() {
+                    if (ch >= 65 && ch <= 90) || (ch >= 97 && ch <= 122) || (ch >= 48 && ch <= 57) {break true}
+                } else {false})
+                if isolate {out.push(std.text.from_scalar(0x2068))}
+                out.push(value)
+                if isolate {out.push(std.text.from_scalar(0x2069))}
+                break
+            }
+            i += 2
+        }
+        pos = left+end+1
+    }
+    out.push(pattern[pos..pattern.len()])
+    out
+}
+priv fn phrase(l:Language,key:str,fields:[str]) -> str {
+    format_fields(tr(l,key),fields,l)
+}
+priv fn plural(code:str,n:u64) -> str {
+    let ten = n%10
+    let h = n%100
+    let few = ten >= 2 && ten <= 4 && !(h >= 12 && h <= 14)
+    if code.len() > 3 && code.byte(2) == 45 && code != "pt-BR" {return plural(code[0..2].clone(),n)}
+    match code {
+        "pl" => if n == 1 {"one"} else if few {"few"} else {"many"},
+        "cs" | "sk" => if n == 1 {"one"} else if n >= 2 && n <= 4 {"few"} else {"other"},
+        "sl" => if h == 1 {"one"} else if h == 2 {"two"} else if h == 3 || h == 4 {"few"} else {"other"},
+        "ga" => if n == 1 {"one"} else if n == 2 {"two"} else if n >= 3 && n <= 6 {"few"} else if n >= 7 && n <= 10 {"many"} else {"other"},
+        "mt" => if n == 1 {"one"} else if n == 2 {"two"} else if n == 0 || (h >= 3 && h <= 10) {"few"} else if h >= 11 && h <= 19 {"many"} else {"other"},
+        "ar" => if n == 0 {"zero"} else if n == 1 {"one"} else if n == 2 {"two"} else if h >= 3 && h <= 10 {"few"} else if h >= 11 {"many"} else {"other"},
+        "ru" | "uk" | "hr" | "sr" => if ten == 1 && h != 11 {"one"} else if few {"few"} else if code == "ru" || code == "uk" {"many"} else {"other"},
+        "lv" => if ten == 0 || (h >= 11 && h <= 19) {"zero"} else if ten == 1 {"one"} else {"other"},
+        "lt" => if (h >= 11 && h <= 19) || ten == 0 {"other"} else if ten == 1 {"one"} else {"few"},
+        "ro" => if n == 1 {"one"} else if n == 0 || (h >= 1 && h <= 19) {"few"} else {"other"},
+        "cy" => match n {0 => "zero",1 => "one",2 => "two",3 => "few",6 => "many",_ => "other"},
+        "fr" | "pt-BR" => if n <= 1 {"one"} else if n%1000000 == 0 {"many"} else {"other"},
+        "es" | "it" | "pt" | "ca" => if n == 1 {"one"} else if n > 0 && n%1000000 == 0 {"many"} else {"other"},
+        "fa" => if n <= 1 {"one"} else {"other"},
+        "zh" | "ja" | "ko" | "vi" | "th" => "other",
+        _ => if n == 1 {"one"} else {"other"}
+    }
+}
+priv fn local_digits(l:Language,raw:str) -> str {
+    if l.code != "fa" && l.code != "ar" {return raw.clone()}
+    let result = ""
+    for c in raw.chars() {
+        if c >= 48 && c <= 57 {result.push(std.text.from_scalar(c+if l.code == "fa" {1728u32} else {1584u32}))}
+        else {result.push(std.text.from_scalar(c))}
+    }
+    result
+}
+priv fn number_text(l:Language,n:u64) -> str {
+    let raw = "$n"
+    if n < 1000 {return local_digits(l,raw)}
+    let sep = match l.code {"de" | "nl" | "pt-BR" => ".", "fa" | "ar" => "٬", "en" | "qps" | "zh-CN" | "ja" | "ko" => ",", _ => " "}
+    let out = ""
+    for i in 0..raw.len() {
+        if i > 0 && (raw.len()-i)%3 == 0 {out.push(sep)}
+        out.push(raw[i..i+1])
+    }
+    local_digits(l,out)
+}
+priv fn badge_count(l:Language,n:u64) -> str {
+    if n > 99 {tr(l,"99+")} else {local_digits(l,"$n")}
+}
+priv fn plural_pattern(l:Language,n:u64,one:str,many:str) -> str {
+    let form = plural(l.code,n)
+    l.labels.get("$many @$form") ?? if n == 1 {one.clone()} else {many.clone()}
+}
+priv fn counted(l:Language,n:u64,one:str,many:str) -> str {
+    interpolate(plural_pattern(l,n,one,many),["count",number_text(l,n)])
+}
+priv fn counted_fields(l:Language,n:u64,one:str,many:str,fields:[str]) -> str {
+    let args:Vec<str> = ["count",number_text(l,n)]
+    for field in fields {args.push(field.clone())}
+    format_fields(plural_pattern(l,n,one,many),args.items.slice(0,args.len()),l)
+}
+priv fn local_size(l:Language,n:u64) -> str {
+    let raw = amount(n)
+    if l.code == "en" {return raw}
+    let sep = decimal_point(l)
+    let space = raw.find(" ") ?? {return raw}
+    let value = local_digits(l,raw[0..space].clone().replace(".",sep))
+    let unit = tr(l,raw[space+1..raw.len()].clone())
+    "$value $unit"
+}
+priv fn local_date(l:Language,iso:str) -> str {
+    if iso.len() != 10 {return iso.clone()}
+    let year = iso[0..4]
+    let month = iso[5..7]
+    let day = iso[8..10]
+    match l.code {
+        "de" => "$day.$month.$year",
+        "nl" => "$day-$month-$year",
+        "fa" => local_digits(l,"$year/$month/$day"),
+        "ar" => local_digits(l,"$day/$month/$year"),
+        "pt-BR" => "$day/$month/$year",
+        "zh-CN" | "ja" => "$year/$month/$day",
+        "ko" => "$year. $month. $day.",
+        _ => iso.clone()
+    }
+}
+
+// These confirmations also serve as state in the session and transfer
+// handlers. Translate the surrounding text only when showing it.
+priv fn local_status(l:Language,text:str) -> str {
+    if text.starts_with("$LAUNCH_WAIT · ") {
+        return phrase(l,"Invitation queued · Waiting: {count}",["count",local_digits(l,text["$LAUNCH_WAIT · ".len()..text.len()].clone())])
+    }
+    if text.starts_with("Poke sent to ") {return phrase(l,"Poke sent to {name}",["name",text["Poke sent to ".len()..text.len()].clone()])}
+    if text.starts_with("Connected as ") {return phrase(l,"Connected as {name}",["name",text["Connected as ".len()..text.len()].clone()])}
+    if text.starts_with("Connecting to ") && text.ends_with("…") {return phrase(l,"Connecting to {address}…",["address",text["Connecting to ".len()..text.len()-3].clone()])}
+    if text.starts_with("Sent ") && text.ends_with(".") {return phrase(l,"Sent {file}.",["file",text[5..text.len()-1].clone()])}
+    if text.starts_with("Saved to ") {return phrase(l,"Saved to {path}",["path",text[9..text.len()].clone()])}
+    if text.starts_with("The server refused your picture change. ") {
+        return phrase(l,"The server refused your picture change. {reason}",["reason",text["The server refused your picture change. ".len()..text.len()].clone()])
+    }
+    tr(l,text)
+}
+priv fn decimal_point(l:Language) -> str {
+    match l.code {
+        "de" | "nl" | "fr" | "es" | "it" | "pt" | "pt-BR" | "pl" | "cs" | "sk" | "sl" | "hr" |
+        "bg" | "da" | "el" | "et" | "fi" | "hu" | "lt" | "lv" | "nb" | "ro" | "sv" |
+        "tr" | "uk" | "ru" => ",",
+        "fa" | "ar" => "٫", _ => "."
+    }
+}
+priv fn unit_value(l:Language,pattern:str,raw:str) -> str {
+    let v = if raw.contains(".") {raw.replace(".",decimal_point(l))} else {raw.clone()}
+    phrase(l,pattern,["n",local_digits(l,v)])
+}

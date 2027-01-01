@@ -1,0 +1,52 @@
+namespace sonora
+
+// Keep release and focus-loss handling identical on every SDL backend.
+priv fn focused_keys(mut v: VoicePanel,t: u64) -> bool needs {Native,ShortcutBus,std.Unsafe} {
+    // Wayland can deliver a modifier mask change without a key-up.
+    // Consult only SDL's cached window state, never a device or global key map.
+    // Only on a return to this window. A compositor can consume the
+    // initial press, or assign a different shortcut than we requested.
+    if v.check_return {
+        v.check_return = false
+        if v.background && v.focused && known_binding(v) && binding_up(v.prefs) {
+            close_desktop_hold(mut v)
+            return true
+        }
+    }
+    if v.resume_scan != 0 {
+        let count = 0i32
+        let keys = ShortcutBus.keys(mut count)
+        if keys != 0 && count > 0 && v.resume_scan < count.to_u32() && byte_at(keys+v.resume_scan.to_u64()) == 0 {
+            v.resume_scan = 0
+            if v.want_mic {audio_command(mut v,"mic",true)}
+        }
+    }
+    if v.held && !v.background && side_code(v.scan) {
+        let x = 0u32
+        let y = 0u32
+        let mask = if v.scan == SIDE_BACK {8u32} else {16u32}
+        if !v.focused || (Native.mouse_state(mut x,mut y) & mask) == 0 {release_ptt(mut v)}
+        else {local_release(mut v,0,ShortcutBus.modifiers().to_u64())}
+    } else if v.held && !v.background {
+        let count = 0i32
+        let keys = ShortcutBus.keys(mut count)
+        if !v.focused || keys == 0 || count <= 0 || v.scan == 0 || v.scan >= count.to_u32() || byte_at(keys+v.scan.to_u64()) == 0 {
+            release_ptt(mut v)
+        } else { local_release(mut v,0,ShortcutBus.modifiers().to_u64()) }
+    }
+    maintain_hold(mut v,t)
+}
+
+priv fn binding_up(p:VoicePrefs) -> bool needs {Native,ShortcutBus,std.Unsafe} {
+    if (key_mods(ShortcutBus.modifiers().to_u64()) & p.mods) != p.mods {return true}
+    let code = talk_code(p)
+    if side_code(code) {
+        let x = 0u32
+        let y = 0u32
+        return (Native.mouse_state(mut x,mut y) & (if code == SIDE_BACK {8u32} else {16u32})) == 0
+    }
+    let scan = ShortcutBus.scan(code,0)
+    let count = 0i32
+    let keys = ShortcutBus.keys(mut count)
+    keys != 0 && count > 0 && scan > 0 && scan < count.to_u32() && byte_at(keys+scan.to_u64()) == 0
+}

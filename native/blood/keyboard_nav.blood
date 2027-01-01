@@ -1,0 +1,358 @@
+namespace sonora
+// Build a small focus order from visible controls. The message editor
+// and roster keep their own selection and activation checks.
+struct KeyStop {id: str,group: i32,box: Area}
+priv fn add_stop(mut stops: Vec<KeyStop>,id: str,group: i32,b: Area) {
+    stops.push(KeyStop {id:id.clone(),group,box:b})
+}
+priv fn panel_stops(a: App,panel: PanelView) -> Vec<KeyStop> {
+    let v: Vec<KeyStop> = []
+    if visible_person(a) {
+        let header = sizes(a).header
+        let end = person_box(a).h
+        let message = person_message(a)
+        if message.y >= header && message.y+message.h <= end {
+            if a.person != a.chat.uid {add_stop(mut v,"message",5,message)}
+            if show_person_poke(a) {add_stop(mut v,"poke",5,person_poke(a))}
+            add_stop(mut v,"more",5,person_more(a))
+        }
+        if can_mix(a) {
+            let level = person_level(a,0)
+            let mute = person_level(a,1)
+            if level.y >= header && level.y+level.h <= end {add_stop(mut v,"level",5,level)}
+            if mute.y >= header && mute.y+mute.h <= end {add_stop(mut v,"mute",5,mute)}
+        }
+    } else if person_panel(a) {
+        if former_contact(a) {add_stop(mut v,"contact",5,former_action(a,false))}
+        if former_thread(a) is .Some(_) {add_stop(mut v,"history",5,former_action(a,true))}
+    } else if show_channel(a) {
+        let idx = a.d.rooms.get("1/${inspected_room(a)}") ?? {return v}
+        let top = panel.top
+        let first = most(0,sizes(a).header-top+sizes(a).row-1)/sizes(a).row
+        let fresh = panel.rid == a.d.entries[idx].rid && panel.session == a.chat.session && panel.roster == a.chat.roster &&
+                       panel.compact == a.compact && panel.w == a.width && panel.h == a.height && panel.offset == a.panel_offset
+        let count = if fresh {a.d.entries[idx].row.count} else {0u64}
+        if fresh && panel_control(a,panel.banner) {add_stop(mut v,"banner",5,panel.banner)}
+        if fresh && panel_control(a,panel.welcome) {add_stop(mut v,"welcome_more",5,panel.welcome)}
+        for i in std.num.min(count,first.to_u64())..count {
+            let b = panel_row(a,top,i)
+            if b.y < sizes(a).header {continue}
+            if b.y+b.h > person_box(a).h {break}
+            add_stop(mut v,"peer/${a.d.entries[idx+1+i].row.uid}",5,b)
+        }
+    }
+    add_stop(mut v,"close",5,person_close(a))
+    v
+}
+priv fn area_stops(a: App) -> Vec<KeyStop> {
+    visible_stops(a,a.panel,a.messages.rows)
+}
+priv fn visible_stops(a: App,panel: PanelView,rows: [MessageRow]) -> Vec<KeyStop> {
+    let v: Vec<KeyStop> = []
+    let p = plan(a)
+    for hit in a.home.hits {
+        if hit.box.h > 0 && hit.box.x < rail_width(a) {add_stop(mut v,"rail/${hit.slot}",0,hit.box)}
+    }
+    add_stop(mut v,"options",1,server_options(a,p))
+    add_stop(mut v,"find",1,find_control(a,p))
+    add_stop(mut v,"activity",1,inbox_control(a,p))
+    if sidebar_review(a) {add_stop(mut v,"review",1,p.outbox)}
+    if p.tree && mail_total(a.chat) > 0 {add_stop(mut v,"inbox",1,mail_area(a,p))}
+    if p.tree {
+        let list = recent_threads(a)
+        for j in 0..list.len() {add_stop(mut v,"thread/${a.chat.threads[list[j]].key}",1,thread_area(a,p,j))}
+    }
+    add_stop(mut v,"tree",2,p.server)
+    if a.chat.connected && (a.chat.kind == "room" || a.chat.kind == "direct") {add_stop(mut v,"details",3,person_toggle(a,p))}
+    add_stop(mut v,"messages",3,message_search_button(a,p))
+    if a.chat.connected && a.chat.kind == "room" {add_stop(mut v,"files",3,file_button(a,p))}
+    if can_join(a) {add_stop(mut v,"join",3,p.join)}
+    if a.scroll > 0 || history_shift(a) > 0 {add_stop(mut v,"latest",3,latest_area(a))}
+    if has_poke(a) {
+        if can_reply(a) {add_stop(mut v,"reply/${a.chat.poke_number}",3,poke_button(a,true))}
+        add_stop(mut v,"dismiss/${a.chat.poke_number}",3,poke_button(a,false))
+    }
+    if rows.is_empty() && room_actions(a,p.chat) {
+        add_stop(mut v,"invite_room",3,room_prompt_button(a,p.chat,false))
+        add_stop(mut v,"check_mic",3,room_prompt_button(a,p.chat,true))
+    }
+    if !rows.is_empty() {add_stop(mut v,"transcript",7,p.chat)}
+    for row in rows {
+        add_stop(mut v,"post/${row.number}/${row.base}",7,row.box)
+    }
+    if a.chat.kind != "past" && !can_join(a) {
+        if a.messages.reply_version != 0 {add_stop(mut v,"quote",8,reply_close(reply_box(a,p)))}
+        if attachment(a,p).w > 0 {add_stop(mut v,"attach",8,attachment(a,p))}
+    }
+    add_stop(mut v,"editor",4,p.compose)
+    if a.chat.kind != "past" && !can_join(a) {
+        add_stop(mut v,"emoji",8,picker_button(a))
+        if composer_send_visible(a) && !paused_input(a) {add_stop(mut v,"send",8,p.submit)}
+    }
+    if beside_details(a) && (person_panel(a) || show_channel(a)) {
+        for stop in panel_stops(a,panel) {v.push(stop.clone())}
+    }
+    if a.chat.connected && a.deck.listening.is_empty() {add_stop(mut v,"self",6,own_area(a))}
+    if voice_live(a) && voice_button(a,-1).w > 0 {
+        add_stop(mut v,"board",6,voice_button(a,-1))
+    }
+    if a.deck.left.until != 0 {add_stop(mut v,"rejoin_left",6,return_call(a))}
+    if local_ears(a) {for hit in a.deck.ears {add_stop(mut v,"ear/${hit.session}",6,hit.box)}}
+    if offer_talk(a) {add_stop(mut v,"listen_here",6,listen_here(a));add_stop(mut v,"talk_here",6,talk_here(a))}
+    if voice_controls(a) {
+        add_stop(mut v,"mic",6,voice_button(a,0))
+        add_stop(mut v,"sound",6,voice_button(a,1))
+    }
+    add_stop(mut v,"settings",6,voice_button(a,2))
+    if voice_live(a) && a.audio.recorder.state == 0 {add_stop(mut v,"quality",6,signal_area(a))}
+    add_stop(mut v,"link",6,p.link)
+    v
+}
+// Tab visits controls, arrows stay in the current list, F7 crosses regions.
+priv fn move_region(mut a: App,back: bool) {
+    let v = area_stops(a)
+    if v.is_empty() {return}
+    let id = if !a.nav.is_empty() {a.nav.clone()} else if a.tree {"tree"} else {"editor"}
+    let group = for item in v {if item.id == id {break item.group}} else {4i32}
+    let section: i32 = match group {0 | 1 | 2 => 1,3 | 5 => 2,6 => 3,_ => 0}
+    let details = for item in v {if item.group == 5 {break true}} else {false}
+    for _ in 0..4 {
+        section = (section+if back {3} else {1})%4
+        for item in v {
+            if (section == 0 && item.id == "editor") || (section == 1 && item.id == "tree") ||
+               (section == 2 && item.group == (if details {5} else {3})) || (section == 3 && item.group == 6) {
+                focus_stop(mut a,item)
+                return
+            }
+        }
+    }
+}
+priv fn move_area(mut a: App,back: bool,inside: bool) {
+    let v = area_stops(a)
+    let id = if !a.nav.is_empty() {a.nav.clone()} else if a.tree {"tree"} else {"editor"}
+    if v.is_empty() {return}
+    let i = for pos in 0..v.len() {if v[pos].id == id {break pos}} else {0u64}
+    let old = v[i].group
+    for _ in 0..v.len() {
+        i = (i+if back {v.len()-1} else {1})%v.len()
+        if !inside || v[i].group == old {break}
+    }
+    focus_stop(mut a,v[i])
+}
+priv fn focus_stop(mut a: App,next: KeyStop) {
+    a.nav = ""
+    a.nav_shown = ""
+    if next.id == "tree" {open_rooms(mut a);return}
+    a.highlight = ""
+    a.draft_focus = false
+    a.tree = next.group == 1 && stacked_chat(a.width)
+    if next.id == "editor" {
+        a.tree = false
+        a.draft_focus = a.chat.kind != "past"
+        if !a.draft_focus {a.nav = "editor"}
+    } else {a.nav = next.id.clone();a.draft_focus = a.nav == "send" || a.nav == "emoji"}
+}
+priv fn focus_ring(mut c: Canvas,b: Area) {
+    if !c.ui.keyboard {return}
+    let w = density(c.ui.compact).focus
+    let ring = inset(b,0-2*w)
+    rect(mut c,ring.x,ring.y,ring.w,w,c.theme.accent)
+    rect(mut c,ring.x,ring.y+ring.h-w,ring.w,w,c.theme.accent)
+    rect(mut c,ring.x,ring.y,w,ring.h,c.theme.accent)
+    rect(mut c,ring.x+ring.w-w,ring.y,w,ring.h,c.theme.accent)
+}
+priv fn nav_ring(mut c: Canvas,a: App) {
+    if !a.focused || !a.chat.teamspeak || !a.manager {return}
+    if a.guard.mode == "person" || a.guard.mode == "channel" {
+        let v = panel_stops(a,c.panel)
+        if a.guard.focus >= 0 && a.guard.focus.to_u64() < v.len() {focus_ring(mut c,v[a.guard.focus.to_u64()].box)}
+    } else if a.guard.mode.is_empty() {
+        if at_start(a) {
+            if a.start.slot == SETTINGS && a.home.page.is_empty() {focus_ring(mut c,voice_button(a,2))}
+        } else if !a.nav.is_empty() {
+            for item in visible_stops(a,c.panel,c.message_rows) {if item.id == a.nav {focus_ring(mut c,item.box);return}}
+        }
+    }
+}
+priv fn volume_key(mut a: App,key: str) {
+    if !can_mix(a) {return}
+    let level = level_for(a.audio,a.person)
+    level.volume = std.num.clamp(level.volume.to_i32()+if key == "Left" {-5} else {5},0,200).to_u8()
+    store_level(mut a.audio,move level)
+}
+priv fn panel_key(mut a: App,key: str,shift: bool) {
+    if panel_page(mut a,key) {a.guard.focus = 0;return}
+    let v = panel_stops(a,a.panel)
+    let n = v.len().to_i32()
+    if key == "Escape" {
+        if a.guard.mode == "person" {dismiss_person(mut a)} else {dismiss_channel(mut a)}
+        return
+    }
+    if a.guard.focus < 0 || a.guard.focus >= n {a.guard.focus = 0;return}
+    let stop: view KeyStop = v[a.guard.focus.to_u64()]
+    if key == "Context" && visible_person(a) {
+        let b = person_more(a)
+        panel_menu(mut a,b.x,b.y)
+        if a.guard.mode == "menu" {a.guard.menu.keyboard = true}
+    } else if (key == "Left" || key == "Right") && stop.id == "level" {volume_key(mut a,key)}
+    else if key == "Tab" || key == "Up" || key == "Down" {
+        a.guard.focus = (a.guard.focus+if key == "Up" || (key == "Tab" && shift) {n-1} else {1})%n
+    } else if key == "Return" && stop.id != "level" {
+        if a.guard.mode == "person" {person_click(mut a,stop.box.x+1,stop.box.y+1)}
+        else {channel_click(mut a,stop.box.x+1,stop.box.y+1)}
+        if a.guard.mode == "menu" {a.guard.menu.keyboard = true}
+    }
+}
+priv fn context_key(mut a: App) {
+    if !menu_ready(a) || (!a.nav.is_empty() && a.nav_shown != a.nav) {return}
+    if at_start(a) {
+        for hit in a.home.hits {
+            if hit.slot == a.start.slot && hit.box.h > 0 {context_at(mut a,hit.box.x+1,hit.box.y+1);break}
+        }
+    } else if !a.nav.is_empty() {
+        for stop in area_stops(a) {
+            if stop.id != a.nav {continue}
+            if stop.group == 7 {post_menu(mut a,stop)}
+            else if stop.group == 5 && visible_person(a) {panel_menu(mut a,stop.box.x,stop.box.y)}
+            else {context_at(mut a,stop.box.x+1,stop.box.y+1)}
+            break
+        }
+    } else if a.tree && highlighted(a) != server_scope(a.chat) {
+        if !tree_visible(a) || a.published_rows != visible_rows(a) || a.revealing_row {open_rooms(mut a);return}
+        let top = chat_start(a)
+        for i in top..std.num.min(top+chat_capacity(a),live_rows(a)) {
+            if row_scope(a,i) == highlighted(a) {
+                let b = chat_row(a,i-top)
+                context_at(mut a,b.x+b.w/2,b.y+b.h/2)
+                break
+            }
+        }
+    } else {
+        let m = ContextMenu {header:true,session:a.chat.session,roster:a.chat.roster,revision:a.home.revision}
+        menu_server(mut m,a,saved_index(a.chat,a.chat.address))
+        show_commands(mut a,move m)
+    }
+    if a.guard.mode == "menu" {a.guard.menu.keyboard = true}
+}
+priv fn activate_stop(mut a: App,stop: KeyStop,time: u64) needs {Native} {
+    let id = stop.id.clone()
+    let x = stop.box.x+stop.box.w/2
+    let y = stop.box.y+stop.box.h/2
+    if id == "options" || id == "self" || id == "more" {context_key(mut a);return}
+    if id == "attach" {attach_file(mut a);return}
+    if id == "files" {open_files(mut a);return}
+    if id == "messages" {find_open(mut a);return}
+    if stop.group == 7 {post_menu(mut a,stop);return}
+    if id.starts_with("reply/") || id.starts_with("dismiss/") {poke_click(mut a,x,y);a.nav = "";return}
+    if id == "emoji" {show_picker(mut a);return}
+    if id == "quote" {let _ = remove_quote(mut a,x,y);return}
+    if id.starts_with("thread/") {let _ = thread_click(mut a,plan(a),x,y);return}
+    if id == "inbox" {a.nav = "";open_inbox(mut a,time);return}
+    if id == "activity" {inbox_open(mut a,false);return}
+    if id == "find" {find_open(mut a);return}
+    if id == "review" {review_next(mut a);return}
+    if id == "editor" {if can_join(a) {a.nav = "join"};return}
+    if id == "level" {return}
+    if id == "latest" {jump_latest(mut a);a.nav = "";return}
+    if id == "join" {
+        if can_join(a) {request_join(mut a.chat,a.d.entries[a.d.current].rid,time)}
+        return
+    }
+    if stop.group == 0 {
+        if id != "rail/$RAIL_ADD" {a.nav = ""}
+        server_click(mut a,x,y,false,time)
+        return
+    }
+    if stop.group == 5 {
+        a.nav = ""
+        if person_panel(a) {person_click(mut a,x,y)} else {channel_click(mut a,x,y)}
+        return
+    }
+    // Only header, empty-channel and dock controls can dispatch here. Never synthesize a
+    // click on the message editor or its send button.
+    if id == "details" || id == "invite_room" || id == "check_mic" || stop.group == 6 {
+        if plan(a).submit.has(x,y) {return}
+        chat_click(mut a,x,y,false,time)
+    }
+}
+priv fn nav_key(mut a: App,key: str,shift: bool,repeat: bool,time: u64) -> bool needs {Native} {
+    if !a.manager || !a.chat.teamspeak || a.chat.connecting || a.home.switching {return false}
+    if key == "Servers" && a.home.page.is_empty() {if !repeat {a.nav = "";show_home(mut a)};return true}
+    if key == "Context" {if !repeat {context_key(mut a)};return true}
+    if at_start(a) {return false}
+    if quick_visit(mut a,key,repeat,time) {return true}
+    if key == "Tab" && a.nav.is_empty() && a.draft_focus && !a.tree && !can_join(a) && !paused_input(a) {
+        if !repeat {move_area(mut a,shift,false)}
+        return true
+    }
+    if key == "Return" && a.nav == "send" {
+        if a.nav_shown != "send" || repeat || paused_input(a) {return true}
+        a.nav = ""
+        return false
+    }
+    if key == "Areas" {if !repeat {move_region(mut a,shift)};return true}
+    if a.nav.is_empty() {return false}
+    if key == "Return" && a.nav == "editor" && a.chat.kind == "past" {return false}
+    if key == "PageUp" || key == "PageDown" {
+        for stop in area_stops(a) {
+            if stop.id != a.nav {continue}
+            if stop.group == 5 {a.nav = "close";return panel_page(mut a,key)}
+            if stop.group == 7 {
+                let b = plan(a).chat
+                let delta = most(1,b.h/history_step(a)-1).to_f32()
+                chat_wheel(mut a,b.x+b.w/2,b.y+b.h/2,delta,key == "PageDown")
+                a.nav = "transcript"
+                return true
+            }
+        }
+    }
+    if key == "Escape" && a.nav == "editor" {a.nav = "";a.nav_shown = "";return true}
+    if key == "Escape" {a.nav = "";open_rooms(mut a);return true}
+    if key == "Tab" || key == "Up" || key == "Down" {
+        move_area(mut a,key == "Up" || (key == "Tab" && shift),key != "Tab")
+        return true
+    }
+    if key == "Return" || key == "Left" || key == "Right" {
+        if a.nav_shown != a.nav {return true}
+        for stop in area_stops(a) {
+            if stop.id != a.nav {continue}
+            if key == "Return" && !repeat {activate_stop(mut a,stop,time)}
+            else if stop.id == "level" {volume_key(mut a,key)}
+            return true
+        }
+        a.nav = "";open_rooms(mut a)
+        return true
+    }
+    false
+}
+priv fn panel_page(mut a: App,key: str) -> bool {
+    if key != "PageUp" && key != "PageDown" {return false}
+    let dy = most(1,person_box(a).h-sizes(a).header-sizes(a).row)
+    a.panel_offset = std.num.clamp(a.panel_offset+if key == "PageUp" {-dy} else {dy},0,a.panel.limit)
+    true
+}
+priv fn post_menu(mut a: App,stop: KeyStop) {
+    if a.messages.rows.is_empty() || a.nav_shown != stop.id {return}
+    for row in a.messages.rows {
+        if stop.id != "transcript" && stop.id != "post/${row.number}/${row.base}" {continue}
+        let n = viewed_post(a,row.number) ?? {return}
+        let pt = MessagePoint {number:row.number,at:row.base}
+        for j in 0..displayed_post(a.chat,n).spans.len() {
+            let span: view Inline = displayed_post(a.chat,n).spans[j]
+            if span.url.is_empty() {continue}
+            for cell in row.cells {
+                let at = row.base+cell.start
+                if at >= span.start && at < span.end {pt.at = at;pt.link = j+1;break}
+            }
+            if pt.link != 0 {break}
+        }
+        a.messages.start = pt
+        a.messages.end = pt
+        a.messages.x = row.box.x
+        a.messages.y = row.box.y+row.box.h
+        a.messages.items = menu_items(a)
+        a.messages.version = draft_version(a)
+        message_modal(mut a,"chat_menu")
+        return
+    }
+}

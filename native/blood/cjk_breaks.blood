@@ -1,0 +1,29 @@
+namespace sonora
+// Keep the grapheme offsets used by selection and hit testing. Prefer
+// the last legal break in the measured span, even without ASCII spaces.
+priv fn opening_mark(c:u32) -> bool {
+    for ch in "([{‘“〈《「『【〔〖〘〚（［｛｟｢￥".chars() {if ch == c {return true}}
+    false
+}
+priv fn trailing_mark(c:u32) -> bool {
+    for ch in ")]},.:;!?%’”、。々〻ー・：；？！〉》」』】〕〗〙〛），．％］｝｠｡､｣…〜～ゝゞヽヾぁぃぅぇぉっゃゅょゎゕゖァィゥェォッャュョヮヵヶ".chars() {
+        if ch == c {return true}
+    }
+    false
+}
+priv fn first_letter(text:str) -> u32 {
+    for ch in text.chars() {return ch}
+    0
+}
+priv fn wrap_here(text:str,at:u64) -> bool {
+    if text.byte(at-1) == 32 {return at == text.len() || text.byte(at) < 128 || !trailing_mark(first_letter(text[at..text.len()]))}
+    if at == text.len() || (text.byte(at-1) < 128 && text.byte(at) < 128) {return false}
+    let left = first_letter(text[std.text.prev_grapheme(text,at)..at])
+    let right = first_letter(text[at..text.len()])
+    (east_asian(left) || east_asian(right)) && !opening_mark(left) && !trailing_mark(right)
+}
+priv fn ellipsis_prefix(text:str,stops:[u64],count:u64) -> u64 {
+    let n = count
+    while n > 0 && text.byte(stops[n]-1) >= 128 && opening_mark(first_letter(text[stops[n-1]..stops[n]])) {n -= 1}
+    n
+}

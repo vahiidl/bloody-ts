@@ -1,0 +1,25 @@
+name: Bug report
+description: Something in the app or installer did not work.
+body:
+  - type: markdown
+    attributes:
+      value: This is public. Remove personal data and use private reporting for security issues.
+  - type: textarea
+    id: version
+    attributes:
+      label: App version, distribution and installation method
+      description: Settings → About → Copy details can help.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce with fictional data
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened and what you expected
+    validations:
+      required: true

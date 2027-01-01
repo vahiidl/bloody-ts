@@ -1,0 +1,540 @@
+namespace sonora
+priv fn tree_top(a: App) -> i32 {
+    let s = sizes(a)
+    if !a.chat.teamspeak {RELAY_TOP} else {s.header+find_height(a)+s.inset+most(s.row,a.metrics.line+s.tight)*(if mail_total(a.chat) > 0 {2} else {1})+s.group_gap+s.group+s.here+thread_height(a)}
+}
+priv fn channel_title(a: App) -> str {
+    if a.chat.kind == "server" {return tr(a.lang,"Server chat")}
+    if a.chat.kind == "past" && !past_uid(a).is_empty() {
+        for t in a.chat.threads {if t.key == a.chat.target && thread_visible(a,t) {return thread_name(a,t)}}
+    }
+    if a.chat.kind == "direct" {return direct_name(a)}
+    let i = a.d.rooms.get("1/${a.chat.target}") ?? {return a.chat.peer.clone()}
+    // Some servers welcome people in a channel that is styled as a divider.
+    clean_name(a.d.entries[i].row.name)
+}
+priv fn recipient_label(a: App) -> str {
+    let name = channel_title(a)
+    if a.chat.kind == "direct" {
+        let own = local_name(a.chat,a.chat.target,name)
+        if label_collision(a,a.chat.target,own) || needs_code(a.d.known_names,name) {return actor(1,a.chat.target,own)}
+        return own
+    }
+    name
+}
+// Keep the receiver separate from volatile status and delivery cues.
+// The UID tag comes before an ambiguous name, including after a rename.
+priv fn recipient_line(mut c: Canvas,a: App,p: Plan) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    let name = recipient_label(a)
+    if a.chat.kind == "direct" {
+        let real = direct_name(a)
+        if local_name(a.chat,a.chat.target,real) != real {name.push(" ($real)")}
+    }
+    let server = display_host(a.chat,a.d.entries[a.d.current].row.server)
+    let prefix = if a.chat.kind == "direct" {tr(c.lang,"Private to")} else if can_join(a) {tr(c.lang,"Join to send · To")} else {tr(c.lang,"To")}
+    let b = p.compose
+    let y = p.chat.y+p.chat.h+sender_height(a)+8
+    let w = b.w-2*s.pad
+    let h = most(s.line,a.metrics.line)
+    let text = "$prefix $name · $server"
+    if shape_text(c.fonts,text,true,true).width <= w {
+        ui_text(mut c,area(b.x+s.pad,y,w,h),text,s.body,true,c.theme.ink,false)
+    } else {
+        let tail = least(w/3,shape_text(c.fonts,server,false,true).width+s.tight)
+        ui_text(mut c,area(b.x+s.pad,y,w-tail-s.gap,h),"$prefix $name",s.body,true,c.theme.ink,false)
+        ui_text(mut c,area(b.x+b.w-s.pad-tail,y,tail,h),server,s.body,false,c.theme.dim,false)
+    }
+}
+priv fn channel_disclosure(a: App,b: Area,e: view Entry) -> Area {
+    if !a.chat.teamspeak {return disclosure(b,e)}
+    let s = sizes(a)
+    let indent = least(s.max_indent,s.indent*e.depth.to_i32())+if e.row.uid.is_empty() {0} else {s.indent}
+    area(b.x+indent,b.y,s.indent+s.tight,b.h)
+}
+priv fn measure_composer(mut a: App,mut c: Canvas) needs {Native,std.Unsafe} {
+    let value = if a.chat.kind == "past" {offline_words(a)} else {composer_words(a.chat)}
+    let pos = value.floor_char_boundary(std.num.min(a.editor.caret,value.len()))
+    if !a.chat.preedit.is_empty() && a.guard.mode.is_empty() && a.editor.owner.starts_with("chat/") {
+        let span = preedit_range(a.editor,value,pos,a.chat.preedit.len())
+        let text = value[0..span.lo].clone()
+        text.push(a.chat.preedit)
+        text.push(value[span.tail..value.len()].clone())
+        value = text
+    }
+    let p = plan(a)
+    let width = if preview_only(a) {p.compose.w-p.join.w-sizes(a).gap-32} else {p.compose.w-SEND_SPACE-EDIT_INSET-emoji_space(a)-attachment(a,p).w}
+    a.field_lines = least(MAX_LINES,wrapped(mut c,value,width).len().to_i32())
+}
+// Do not collapse the panel being resized. The usual layout prefers
+// a wide editor, while an explicit split can trade space for the tree.
+priv fn split_minimum(a:App) -> i32 {if a.compact {400} else {464}}
+priv fn beside_details(a:App) -> bool {
+    if a.width < DETAILS_WIDTH {return false}
+    let s = sizes(a)
+    let room = a.width-s.rail-s.side-s.details-s.frame
+    if a.extra.side == 0 && a.extra.details == 0 {return room >= s.min_chat}
+    room >= split_minimum(a)
+}
+priv fn header_end(a: App) -> i32 {
+    if beside_details(a) && (person_panel(a) || show_channel(a)) {a.width-sizes(a).details-sizes(a).frame} else {a.width}
+}
+priv fn server_plan(a: App) -> Plan {
+    let s = sizes(a)
+    let w = a.width
+    let h = a.height
+    let narrow = stacked_chat(w)
+    let side = side_width(a)
+    let end = header_end(a)
+    let width = if narrow {w} else {side}
+    let link = link_height(a,s)
+    let dock = link+s.self_row+s.frame
+    let scope = chat_scope(a.chat)
+    let row = tree_step(a,s)
+    let margin = s.margin
+    let x = side+margin
+    let cw = end-x-margin-if end == w {s.frame} else {0}
+    let lower = if narrow {h-dock} else {h-s.frame}
+    let bottom = lower-if a.chat.kind == "past" || show_byte_count((a.chat.drafts.get(scope) ?? "").len()) {CHECK_LANE} else {s.comp_gap}
+    let held = notice_box(a,x,s.header+s.gutter+if connection_banner(a) || listen_only(a) {s.banner} else {0},cw)
+    let top = held.y+held.h
+    let extra = if failed_here(a.chat) && cw < RECOVERY_WRAP {s.button} else {0}
+    let draft = a.chat.drafts.contains(scope) && needs_recipient(a)
+    let quiet = transient_success(a.chat) || a.chat.status.is_empty() || a.chat.status == "Connected" || a.chat.status == "Joined room" || a.chat.status.starts_with("Connected. New server, fingerprint ")
+    let band = if quiet && typing_label(a).is_empty() && a.editor.error.is_empty() && !failed_here(a.chat) && !pause_visible(a) && a.guard.late.is_empty() {
+        if draft {most(s.line,a.metrics.line)+16} else {s.block}
+    } else {draft_band(a)+extra+if draft {most(s.line,a.metrics.line)+16} else {0}}
+    if a.chat.kind == "past" && !offline_key(a).is_empty() {band += s.button+s.gap}
+    if a.chat.quotes.contains(scope) {band += reply_height(a)}
+    if share_panel(a) && batch_visible(a) {band += share_height(a)}
+    band += sender_height(a)
+    if saved_visible(a) {band += s.button+s.gap}
+    let step = most(a.metrics.line,s.line)
+    let depth = most(s.composer,step+s.gutter)
+    let room = most(0,bottom-depth-top-band-step)
+    depth += least(room/step,most(0,a.field_lines-1))*step
+    let box = area(x,bottom-depth,cw,depth)
+    let rail = rail_width(a)
+    let server = area(rail+s.inset,s.header+find_height(a)+s.inset,width-rail-2*s.inset-if sidebar_review(a) {s.review+s.item} else {0},most(s.row,a.metrics.line+s.tight))
+    Plan {
+        stacked:narrow,tree:!narrow || a.tree,side,dock,width,row,compose:box,held,server,
+        chat:area(x,top,cw,most(0,box.y-band-top)),
+        toggle:area(s.gap,(s.header-s.icon_button)/2,s.icon_button,s.icon_button),outbox:area(width-s.gap-s.review,server.y,s.review,server.h),
+        link:area(width-s.frame-edge_pad(s)-s.icon_button,h-dock+if multiple_calls(a) && !local_ears(a) {s.link} else {(s.link-s.icon_button)/2},s.icon_button,s.icon_button),
+        join:area(box.x,box.y+(box.h-s.small_button)/2,least(224,box.w/2),s.small_button),
+        submit:area(x+cw-s.icon_button-s.gap,bottom-(s.composer+s.icon_button)/2,s.icon_button,s.icon_button),
+        retry:area(x+cw-s.retry,box.y-CHECK_LANE-s.tight,s.retry,CHECK_LANE-s.hair)
+    }
+}
+priv fn channel_head(mut c: Canvas,a: App,p: Plan) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    let t = c.theme
+    let h: view Chat = a.chat
+    let box = p.compose
+    let left = if p.stacked {s.header} else {p.side+s.margin}
+    let end = header_end(a)
+    if p.stacked {ui_icon(mut c,p.toggle,"left",tr(c.lang,"Channels"),"",false)}
+    let direct = h.kind == "direct"
+    let title = recipient_label(a)
+    if direct {picture(mut c,area(left,(s.header-s.avatar)/2,s.avatar,s.avatar),title,false,false,t.canvas,person_tint(a,h.target,direct_name(a)))}
+    else if h.kind == "past" && !past_uid(a).is_empty() {picture(mut c,area(left,(s.header-s.avatar)/2,s.avatar,s.avatar),title,false,false,t.canvas,person_tint(a,past_uid(a),title))}
+    else {icon_at(mut c,if h.kind == "server" {"server"} else {"volume"},left,(s.header-s.large_icon)/2,s.large_icon.to_u64(),t.dim)}
+    if direct {draw_portrait(mut c,a,h.target,area(left,(s.header-s.avatar)/2,s.avatar,s.avatar))}
+    let x = left+s.gap+if direct || (h.kind == "past" && !past_uid(a).is_empty()) {s.avatar} else {s.large_icon}
+    let room = h.kind == "room" && h.connected
+    let search = message_search_button(a,p)
+    ui_icon(mut c,search,"search",phrase(c.lang,"Search · {chord_label}",["chord_label","${chord_label(binding(a,15))}"]),"",false)
+    let right = search.x-s.gap
+    if room {
+        let b = file_button(a,p)
+        ui_icon(mut c,b,"folder",tr(c.lang,"Channel files"),"",false)
+        right = b.x-s.gap
+    }
+    if returning_search(a) {
+        let back = search_back_box(a,p)
+        ui_button(mut c,back,if back.w < 100 {tr(c.lang,"Back")} else if a.jump.quote {tr(c.lang,"Back to reply")} else if a.jump.inbox {tr(c.lang,"Back to Inbox")} else {tr(c.lang,"Back to results")},"neutral",false)
+        right = back.x-s.gap
+        if a.jump.origin != a.jump.scope {
+            let origin = origin_box(a,p)
+            ui_icon(mut c,origin,"left",tr(c.lang,"Previous chat"),"",false)
+            right = origin.x-s.gap
+        }
+    }
+    if !a.alerts.prefs.pauses.is_empty() {
+        let key = if direct {"${h.pin}/direct/${h.target}"} else if room {"${h.pin}/${h.target}"} else {h.pin.clone()}
+        if !paused(a.alerts.prefs,key) {key = h.pin.clone()}
+        if !paused(a.alerts.prefs,key) {key = DND}
+        if paused(a.alerts.prefs,key) {
+            let at = least(right-s.icon,x+column_width(mut c,title,s.sub,true)+s.gap)
+            quiet_mark(mut c,a,key,at,s.header/2)
+            right = at-s.tight
+        }
+    }
+    if !h.connected && h.kind == "past" {
+        ui_text(mut c,area(x,0,right-x,s.header),h.peer,s.sub,true,t.ink,false)
+    } else if h.kind != "past" || !archived_room(mut c,h,h.target,h.peer,x,s.header/2+a.metrics.body*5/14,right-x,true) {
+        ui_text(mut c,area(x,0,right-x,s.header),if h.kind == "past" {if h.partial_roster || h.follow.selected {phrase(c.lang,"Not visible · {title}",["title",title.clone()])} else {phrase(c.lang,"Offline · {title}",["title",title.clone()])}} else {title.clone()},s.sub,true,t.ink,false)
+    }
+    if room && c.styles.len() > 1 {
+        let start = x+column_width(mut c,title,s.sub,true)+s.gutter
+        if start+s.tag < right && a.d.rooms.lookup("1/${h.target}") is .Some(i) {
+            if !can_join(a) && !empty_topic(a.d.entries[i].info.topic) {
+                ui_text(mut c,area(start,0,right-start,s.header),a.d.entries[i].info.topic,s.body,false,t.dim,false)
+            }
+        }
+    }
+    if room {ui_icon(mut c,person_toggle(a,p),"info",tr(c.lang,"Channel details"),if beside_details(a) && inspected_room(a) == h.target {"on"} else {""},false)}
+    if direct && a.d.people.contains("1/${h.target}") {ui_icon(mut c,person_toggle(a,p),"person",tr(c.lang,"Person details"),if visible_person(a) {"on"} else {""},false)}
+    if connection_banner(a) {
+        let retry = reconnect_area(a,p)
+        rect(mut c,p.side,s.header,end-p.side,s.banner,t.notice)
+        let msg = if !h.retry.mic_device.is_empty() {phrase(c.lang,"Mic may resume · {chord_label} to mute",["chord_label","${chord_label(binding(a,1))}"])} else if h.last.until != 0 {tr(c.lang,LAST_SESSION)} else if !a.home.progress_text.is_empty() && h.status == a.home.progress_text {h.status.clone()} else if h.retry.room != 0 {tr(c.lang,"Connection lost · Drafts kept")} else if h.connecting {tr(c.lang,"Connecting…")} else if !h.notice.is_empty() {h.notice.clone()} else if h.status.is_empty() {tr(c.lang,"Disconnected · Drafts kept here")} else {local_status(c.lang,h.status)}
+        ui_text(mut c,area(box.x,s.header,retry.x-box.x-s.gap,s.banner),msg,s.body,true,if h.retry.room != 0 || (!h.connected && !h.connecting && h.last.until == 0) {t.alert} else {t.warn},false)
+        if !h.address.is_empty() && (!h.connected || h.retry.room != 0) {ui_button(mut c,retry,if h.last.until != 0 {tr(c.lang,"Cancel")} else if h.retry.room != 0 {tr(c.lang,"Stop")} else if h.connecting {tr(c.lang,"Cancel")} else {tr(c.lang,"Reconnect")},"",false)}
+    }
+    if c.anchored && (h.earlier.fragment || c.used_scroll > 0 || c.shift > 0) {
+        let n = h.unread.get(chat_scope(h)) ?? 0
+        ui_button(mut c,latest_area(a),if n > 0 {phrase(c.lang,"{count} new",["count",badge_count(c.lang,n)])} else {tr(c.lang,"Latest")},"",false)
+    }
+}
+priv fn server_hover(a:App,p:Plan) -> Area {
+    let s = sizes(a)
+    let left = rail_width(a)
+    area(left,0,if a.compact {find_control(a,p).x-left} else {p.width-left},s.header)
+}
+priv fn server_tree(mut c: Canvas,a: App,p: Plan) needs {Native,std.Unsafe} {
+    let h: view Chat = a.chat
+    let s = sizes(a)
+    let t = c.theme
+    let left = rail_width(a)
+    rect(mut c,left,0,p.width-left,a.height,t.side)
+    let title_box = server_hover(a,p)
+    if server_silent(a) {title_box.x += s.pad+s.icon+s.tight;title_box.w -= s.pad+s.icon+s.tight}
+    if !p.stacked && h.connected && hot(mut c,title_box,tr(c.lang,"Server options")) {
+        fill(mut c,inset(title_box,s.tight),s.row_radius,row_color(t,false,true,c.ui.down,t.side))
+    }
+    let title = display_host(a.chat,a.d.entries[a.d.current].row.server)
+    if p.stacked {
+        ui_icon(mut c,p.toggle,"left",tr(c.lang,"Back to chat"),"",false)
+        let badge_box = area(s.header,(s.header-s.logo)/2,s.logo,s.logo)
+        server_badge(mut c,badge_box,title,h.connected,false,h.pin)
+        server_quiet_mark(mut c,a,badge_box,h.pin)
+    }
+    let x = if p.stacked {s.header+s.logo+s.gutter} else {left+s.pad}
+    if server_silent(a) {
+        ui_icon(mut c,header_mute(a,p),"volume-off",phrase(c.lang,"Unmute {server_title_for}",["server_title_for","${server_title_for(a,h.address)}"]),"danger",false)
+        x += s.icon+s.tight
+    }
+    if !p.stacked {
+        server_badge(mut c,area(x,(s.header-s.logo)/2,s.logo,s.logo),title,h.connected,false,h.pin)
+        x += s.logo+s.gap
+    }
+    let menu = server_options(a,p)
+    let room = menu.x-x-s.tight-if a.compact {2*s.icon_button} else {0}
+    let label = if c.styles.len() > 1 {column_width(mut c,title,s.sub,true)+s.dot} else {room}
+    if !a.compact && !p.stacked && h.connected && !h.partial_roster && room > label+s.icon_button+s.icon+s.tag {
+        menu.x = x+label
+        if paused(a.alerts.prefs,h.pin) {menu.x += s.icon+s.tight}
+        let count = badge_count(c.lang,a.d.people.len())
+        icon(mut c,"people",p.width-s.pad-s.icon-s.tag,(s.header-s.icon)/2,t.dim)
+        ui_text(mut c,area(p.width-s.pad-s.tag,0,s.tag,s.header),count,s.small,false,t.dim,true)
+    }
+    let title_box = area(x,0,menu.x-x-if a.compact {2*s.icon_button} else {0},s.header)
+    if !a.alerts.prefs.pauses.is_empty() && paused(a.alerts.prefs,h.pin) {
+        title_box.w -= s.icon+s.tight
+        quiet_mark(mut c,a,h.pin,title_box.x+title_box.w+s.tight,s.header/2)
+    }
+    ui_text(mut c,title_box,title,s.sub,true,t.ink,false)
+    ui_icon(mut c,menu,"down",tr(c.lang,"Server options"),"",false)
+    paint_find_control(mut c,a,p)
+    let key = server_scope(h)
+    let b = p.server
+    let server = h.unread.get(key) ?? 0
+    let tagged = h.mentions.get(key) ?? 0
+    if h.connected {ui_row(mut c,b,t.side,h.kind == "server",a.tree && highlighted(a) == key && a.focused)}
+    icon_at(mut c,"server",left+s.pad,b.y+b.h/2-s.large_icon/2,s.large_icon.to_u64(),if h.kind == "server" {t.accent} else {t.dim})
+    let note = if h.failures.get_view(key) is .Some(f) {if f.unknown {tr(c.lang,"Not confirmed")} else {tr(c.lang,"Not sent")}} else if server > 0 {""} else if h.kind != "server" && h.drafts.contains(key) {tr(c.lang,"Draft")} else {""}
+    let space = if note.is_empty() {0i32} else {least(b.w/2,shape_text(c.fonts,note,true,true).width+s.pad)}
+    ui_text(mut c,area(left+s.pad+s.indent,b.y,b.w-s.indent-s.pad-space,b.h),tr(c.lang,"Server chat"),s.body,server > 0,if h.connected {t.ink} else {t.faint},false)
+    if space > 0 {ui_text(mut c,area(b.x+b.w-space,b.y,space,b.h),note,s.small,true,if h.failures.contains(key) {t.alert} else {t.accent},true)}
+    if note.is_empty() && server > 0 {
+        let w = if tagged > 9 {s.badge_wide} else {s.badge}
+        if tagged > 0 {mention_badge(mut c,area(b.x+b.w-s.inset-w,b.y+(b.h-s.badge)/2,w,s.badge),tagged)}
+        else {fill(mut c,area(b.x+b.w-s.inset-s.gap,b.y+(b.h-s.gap)/2,s.gap,s.gap),s.tight,t.ink)}
+    }
+    if sidebar_review(a) {ui_button(mut c,p.outbox,tr(c.lang,"Review"),"",false)}
+    if mail_total(h) > 0 {
+        let mail = mail_area(a,p)
+        ui_row(mut c,mail,t.side,false,false)
+        icon_at(mut c,"room",left+s.pad,mail.y+(mail.h-s.large_icon)/2,s.large_icon.to_u64(),t.dim)
+        let x = left+s.pad+s.indent
+        let badge = area(p.width-s.pad-s.badge_wide,mail.y+(mail.h-s.badge)/2,s.badge_wide,s.badge)
+        ui_text(mut c,area(x,mail.y,badge.x-x-s.tight,mail.h),tr(c.lang,"Offline messages"),s.body,true,t.ink,false)
+        ui_badge(mut c,badge,badge_count(c.lang,mail_total(h)))
+    }
+    thread_list(mut c,a,p)
+    ui_text(mut c,area(left+s.pad,tree_top(a)-s.heading,p.width-left-2*s.pad,s.heading),tr(c.lang,"Channels"),s.small,true,t.dim,false)
+}
+priv fn channel_row(mut c: Canvas,a: App,pos: u64,b: Area,current: str,first: bool) needs {Native,std.Unsafe} {
+    let h: view Chat = a.chat
+    let e: view Entry = a.d.entries[a.d.roster_rows[pos]]
+    let r: view Row = e.row
+    let person = !r.uid.is_empty()
+    let me = person && r.uid == h.uid
+    let s = sizes(a)
+    let t = c.theme
+    let arrow = channel_disclosure(a,b,e)
+    if !person && room_spacer(e) is .Some(sp) {
+        let band = area(arrow.x+s.gap,b.y,b.x+b.w-arrow.x-2*s.gap,b.h)
+        draw_spacer(mut c,band,sp)
+        return
+    }
+    let scope = row_scope(a,pos)
+    let display = if person {local_name(h,r.uid,r.name)} else {r.name.clone()}
+    let active = if a.guard.mode == "menu" && !a.guard.menu.scope.is_empty() {a.guard.menu.scope == scope} else {current == scope}
+    let here = e.rid == h.joined
+    let unread = h.unread.get(scope) ?? 0
+    let tagged = h.mentions.get(scope) ?? 0
+    if person && (active || unread > 0 || tagged > 0) {
+        for j in recent_threads(a) {
+            if h.threads[j].key == scope {unread = 0;tagged = 0;active = false;break}
+        }
+    }
+    let y = b.y+b.h/2
+    let talking = person && (!me || (!a.silent && a.audio.mic)) && (r.talking || (!a.silent && a.audio.talking.contains(r.uid)))
+    c.ui.cues.rows.push(TreeLine {box:b,room:e.rid,peer:if !person {0u64} else if e.ticket != 0 {e.ticket} else {e.tint+1},live:talking})
+    let base = t.side
+    let marked = person && !h.chosen.peers.is_empty() && selected_peer(h.chosen,e)
+    ui_row(mut c,b,base,active || marked,a.tree && a.focused && highlighted(a) == scope)
+    if marked {rect(mut c,b.x+b.w-s.tight,b.y+s.tight,s.tight,b.h-2*s.tight,t.accent)}
+    let px = arrow.x+s.pad-s.inset
+    let x = px+s.indent
+    let right = b.x+b.w-s.pad+s.inset
+    let bold = unread > 0
+    if person {
+        let deaf = if me {if a.silent {!a.speaker.playing} else {!a.audio.sound}} else {e.deaf || relationship(h,r.uid) == "blocked" || locally_muted(a.audio,r.uid)}
+        let muted = if me {a.silent || !a.audio.mic} else {r.muted}
+        let icon_name = if deaf {"sound-off"} else if talking {"talking"} else if muted {"mic-off"} else if e.away {"away"} else {"idle"}
+        let ink = if talking && !deaf {t.speak} else if me && (deaf || muted) {t.stop} else {t.dim}
+        if a.compact {
+            if icon_name == "idle" {
+                let ring = area(px+s.tight,y-s.tight,2*s.tight,2*s.tight)
+                fill(mut c,ring,s.tight,t.dim)
+                fill(mut c,inset(ring,s.dot),s.tight-s.dot,if active {t.ground.selected} else {base})
+            } else {icon(mut c,icon_name,px,y-s.icon/2,ink)}
+        } else {
+            picture(mut c,area(px,y-s.avatar/2,s.avatar,s.avatar),display,talking,false,if active {t.ground.selected} else {base},e.tint)
+            draw_portrait(mut c,a,r.uid,area(px,y-s.avatar/2,s.avatar,s.avatar))
+            if talking || deaf || muted || e.away {
+                right -= s.icon
+                icon(mut c,icon_name,right,y-s.icon/2,ink)
+                right -= s.item
+            }
+        }
+        if e.commander {
+            let width = least(s.code,(right-x)/3)
+            right -= width
+            let flag = area(right,b.y+s.tight,width,b.h-2*s.tight)
+            review_label(mut c,flag,"CC",t.link,true,true)
+            let _ = hot(mut c,flag,tr(c.lang,"Channel Commander"))
+            right -= s.item
+        }
+        if !a.alerts.prefs.pauses.is_empty() {
+            let silence = if me {DND} else {"${h.pin}/direct/${r.uid}"}
+            if paused(a.alerts.prefs,silence) {
+                right -= s.icon
+                quiet_mark(mut c,a,silence,right,y)
+                right -= s.item
+            }
+        }
+        if e.recording || (!a.silent && a.audio.whisper.incoming.contains(r.uid)) {
+            let width = least(s.code,(right-x)/2)
+            right -= width
+            let badge = area(right,b.y+s.tight,width,b.h-2*s.tight)
+            review_label(mut c,badge,if e.recording {"REC"} else {tr(c.lang,"Whisper")},if e.recording {t.alert} else {t.live},true,true)
+            if e.recording {let _ = hot(mut c,badge,tr(c.lang,"Recording"))}
+            right -= s.item
+        }
+        if needs_code(c.names,r.name) || needs_code(a.d.known_names,r.name) || label_collision(a,r.uid,display) {
+            let width = least(s.code,(right-x)/2)
+            right -= width
+            review_label(mut c,area(right,b.y+s.tight,width,b.h-2*s.tight),badge(e.sid,r.uid),t.dim,false,true)
+            right -= s.item
+        }
+    } else {
+        let expand = branch(e)
+        if expand {let _ = hot(mut c,arrow,if e.collapsed {tr(c.lang,"Expand channel")} else {tr(c.lang,"Collapse channel")})}
+        icon_at(mut c,if here {"sound"} else if expand {if e.collapsed {"right"} else {"down"}} else {"volume"},px,y-s.large_icon/2,s.large_icon.to_u64(),if here {t.speak} else if active {t.accent} else {t.dim})
+        // A joinable spacer has the same divider, with a normal room affordance.
+        if spacer(r.name) is .Some(style) {
+            draw_spacer(mut c,area(x,b.y,right-x,b.h),style)
+            return
+        }
+        if !e.info.icon.is_empty() && (builtin_badge(e.info.icon) || c.images.contains(portrait_name(a.chat.session,e))) {
+            right -= s.icon
+            group_badge(mut c,a,e.info.icon,right,y-8)
+            right -= s.gap
+        }
+        let limit = std.num.parse_u64(e.info.limit) ?? 0
+        let before = right
+        if e.collapsed {
+            let v = speakers(a,e)
+            if !v.people.is_empty() {right = speaker_pictures(mut c,a,v,right,y,if active {t.ground.selected} else {base})}
+        }
+        let speaking = right != before
+        let reserved = unread > 0 || tagged > 0 || h.failures.contains(scope) || (current != scope && h.drafts.contains(scope))
+        let quiet = !a.alerts.prefs.pauses.is_empty() && paused(a.alerts.prefs,"${h.pin}/${e.rid}")
+        let needed = if reserved || speaking || (!here && r.count == 0 && limit == 0) {0} else {column_width(mut c,display,s.body,bold)}
+        let room = right-x-needed-if quiet {s.icon+s.tight} else {0}
+        if !r.roster_known && !follows(h,e.rid) {
+            let slot = follow_box(s,b)
+            let focused = a.tree && a.focused && highlighted(a) == scope
+            let hover = hot(mut c,slot,tr(c.lang,"Not followed · Follow channel"))
+            if hover {fill(mut c,slot,s.radius,if c.ui.down {t.chosen} else {t.button})}
+            let offer = hover || focused || b.has(c.ui.x,c.ui.y)
+            icon(mut c,if offer {"plus"} else {"eye-off"},slot.x+s.tight,y-s.icon/2,if offer {t.ink} else {t.dim})
+            right = slot.x-s.tight
+        } else if !r.roster_known {
+            let label = roster_label(h,e.rid)
+            let width = if c.styles.is_empty() {s.code} else {column_width(mut c,label,s.small,false)+s.hair}
+            right -= width
+            ui_text(mut c,area(right,b.y,width,b.h),label,s.small,false,t.dim,false)
+            right -= s.gap
+        } else if !speaking && !reserved && (r.count > 0 || limit > 0) {
+            let count = badge_count(c.lang,r.count)
+            let label = if limit > 0 && limit <= 999 {"$count/${local_digits(c.lang,"$limit")}"} else {count.clone()}
+            let width = if c.styles.is_empty() {s.badge_wide} else {column_width(mut c,label,s.small,false)+s.hair}
+            if room >= width+s.gap {
+                right -= width
+                ui_text(mut c,area(right,b.y,width,b.h),label,s.small,false,t.dim,false)
+                right -= s.gap
+            }
+        }
+        if quiet {
+            right -= s.icon
+            quiet_mark(mut c,a,"${h.pin}/${e.rid}",right,y)
+            right -= s.tight
+        }
+    }
+    if person && h.poke_uid == r.uid && h.poke_until == 1 && !h.poke.is_empty() {
+        right -= s.badge_wide
+        ui_badge(mut c,area(right,y-s.badge/2,s.badge_wide,s.badge),badge_count(c.lang,h.poke_count))
+        right -= s.item
+    }
+    let urgent = if person {unread} else {std.num.min(unread,tagged)}
+    if urgent > 0 {
+        let w = if urgent > 9 {s.badge_wide} else {s.badge}
+        right -= w
+        mention_badge(mut c,area(right,y-s.badge/2,w,s.badge),urgent)
+        right -= s.item
+    } else if unread > 0 {
+        right -= s.gap
+        fill(mut c,area(right,y-s.gap/2,s.gap,s.gap),s.tight,t.ink)
+        right -= s.item
+    }
+    let flag = if h.failures.get_view(scope) is .Some(f) {if f.unknown {tr(c.lang,"Not confirmed")} else {tr(c.lang,"Not sent")}} else if current != scope && h.drafts.contains(scope) {tr(c.lang,"Draft")} else {""}
+    if flag == "Draft" && right-x < s.tag+s.title_width {
+        right -= s.icon
+        icon(mut c,"edit",right,y-s.icon/2,t.warn)
+        right -= s.tight
+    } else if !flag.is_empty() {
+        let size = least((right-x)/2,if flag == "Draft" {s.tag+s.gutter} else {s.code+s.gutter})
+        right -= size
+        review_label(mut c,area(right,b.y+s.item,size,b.h-2*s.item),flag,if flag == "Draft" {t.warn} else {t.alert},false,true)
+        right -= s.tight
+    }
+    if person && !e.badges.is_empty() {
+        let step = 16+s.tight
+        let n = least(3,least(e.badges.len().to_i32(),most(0,(right-x-42)/step)))
+        let end = right
+        right -= n*step
+        for j in 0i32..n {group_badge(mut c,a,e.badges[j.to_u64()],right+j*step+s.tight,y-8)}
+        let strip = area(right,b.y,end-right,b.h)
+        if strip.has(c.ui.x,c.ui.y) {
+            c.ui.anchor = strip
+            c.ui.tip_right = b.x+b.w+s.gap
+            c.ui.tip = e.profile.groups.clone()
+            if !e.profile.role.is_empty() {
+                if !c.ui.tip.is_empty() {c.ui.tip.push(" · ")}
+                c.ui.tip.push(e.profile.role)
+            }
+        }
+    }
+    if me && right-x >= column_width(mut c,display,s.body,bold)+s.tag+s.gap {
+        let size = column_width(mut c,display,s.body,bold)
+        ui_text(mut c,area(x+size+s.gap,b.y,s.tag,b.h),tr(c.lang,"You"),s.small,false,t.dim,false)
+        right = x+size
+    }
+    ui_text(mut c,area(x,b.y,right-x,b.h),display,s.body,bold,t.ink,false)
+}
+priv fn message_header(mut c: Canvas,a: App,p: Post,x: i32,top: i32,w: i32,step: i32) needs {Native,std.Unsafe} {
+    let name = local_name(a.chat,p.sender,post_name(p))
+    let s = sizes(a)
+    let t = c.theme
+    let size = message_size(a)
+    picture(mut c,area(x,top,size,size),name,false,false,t.canvas,person_tint(a,p.sender,name))
+    draw_portrait(mut c,a,p.sender,area(x,top,size,size))
+    let left = x+message_indent(a)
+    let state = delivery_note(p.state)
+    let extent = column_width(mut c,name,s.body,true)
+    let tail = if !state.is_empty() {w-s.stamp-s.gap} else {least(w-s.stamp-s.gap,extent+if p.own {s.tag+s.gap+s.dot} else {s.dot})}
+    if !state.is_empty() {
+        let start = left
+        let end = left+tail
+        let status = least((end-start)/2,shape_text(c.fonts,state,true,true).width+s.tight)
+        end -= status
+        review_label(mut c,area(end,top,status,step),state,if state == "Pending" {t.warn} else {t.alert},true,true)
+        end -= s.gap
+        ui_text(mut c,area(start,top,end-start,step),name,s.body,true,t.ink,false)
+    } else {
+        ui_text(mut c,area(left,top,tail-if p.own {s.tag+s.gap} else {0},step),name,s.body,true,t.ink,false)
+        if p.own {ui_text(mut c,area(left+tail-s.tag,top,s.tag,step),tr(c.lang,"You"),s.small,false,t.dim,false)}
+    }
+    c.message_heads.push(MessageHead {number:p.number,row:area(x,top,w+left-x,step),
+        name:area(left,top,least(tail,extent),step),avatar:area(x,top,size,size)})
+    if p.at > 0 {ui_text(mut c,area(if c.lang.rtl {left+w-s.stamp} else {left+tail+s.gap},top,s.stamp,step),local_digits(c.lang,stamp(p.at)),s.small,false,t.dim,false)}
+}
+priv fn area_for_message(a: App,x: i32,top: i32,width: i32,step: i32) -> Area {
+    area(x+message_lead(a),top,width,step)
+}
+priv fn compact_header(mut c: Canvas,a: App,p: Post,x: i32,top: i32,step: i32,far: i32) needs {Native,std.Unsafe} {
+    let name = local_name(a.chat,p.sender,post_name(p))
+    let s = sizes(a)
+    let state = delivery_note(p.state)
+    let time = if !state.is_empty() {state.clone()} else if p.at > 0 {local_digits(c.lang,stamp(p.at))} else {""}
+    ui_text(mut c,area(if c.lang.rtl {far-s.stamp} else {x},top,s.stamp,step),time,s.small,false,if state.is_empty() {c.theme.dim} else if state == "Pending" {c.theme.warn} else {c.theme.alert},false)
+    let left = if c.lang.rtl {x} else {x+s.stamp+8}
+    let width = s.name_col-if p.own {s.tag+s.tight} else {0}
+    let ink = if p.own {c.theme.link} else {c.theme.names[person_tint(a,p.sender,name)]}
+    let len = least(width,column_width(mut c,name,s.body,true)+1)
+    ui_text(mut c,area(left,top,width,step),name,if p.welcome {s.small} else {s.body},true,ink,false)
+    if p.own {ui_text(mut c,area(left+len+s.tight,top,s.tag,step),tr(c.lang,"You"),s.small,false,c.theme.dim,false)}
+    c.message_heads.push(MessageHead {number:p.number,row:area(x,top,message_lead(a),step),
+        name:area(left,top,len,step),avatar:area(0,0,0,0)})
+}
+priv fn reconnect_area(a: App,p: Plan) -> Area {
+    let s = sizes(a)
+    area(p.compose.x+p.compose.w-s.retry,s.header+(s.banner-s.small_button)/2,s.retry,s.small_button)
+}
+priv fn connection_banner(a: App) -> bool {
+    !a.chat.connected || a.chat.retry.room != 0 || !a.chat.notice.is_empty()
+}
+// The visible unjoined draft is already available in its composer.
+// Leave the loss warning and Review shortcut active for that draft.
+priv fn sidebar_review(a: App) -> bool {
+    if !a.chat.teamspeak || hidden_draft(a) {return reviewable(a)}
+    if a.chat.drafts.len() != 1 || !a.chat.drafts.contains(chat_scope(a.chat)) {return reviewable(a)}
+    !a.input.held.is_empty() || !a.chat.pending.body.is_empty() || !a.chat.failures.is_empty() ||
+    !a.chat.handled.is_empty() || !a.d.drafts.is_empty()
+}
+
+// Paint only the visible accent and the background underneath the rounded
+// corners. The opaque inner fill already covers the long middle of the field.
+priv fn focused_composer(mut c: Canvas,b: Area,s: UiSizes) {
+    let r = s.card_radius
+    let edge = s.hair
+    let accent = c.theme.accent
+    rounded_border(mut c,b.x,b.y,b.w,b.h,r,accent,edge)
+    let inner = if c.appearance.corners >= 0 {least(c.appearance.corners,r)} else {r}
+    fill(mut c,inset(b,edge),most(0,inner-edge),c.theme.field_fill)
+}

@@ -1,0 +1,52 @@
+namespace ts3session
+
+@derive(std.Json) priv struct WaitingMail {event: str = "mail_waiting", session: u64, id: u64}
+@derive(std.Json) priv struct Letter {uid: str, subject: str, text: str}
+
+// This server field is a count, never a message identifier. Use only our
+// own client record, including updates during the initial roster.
+priv fn unread_count(mut a: Active,r: Row) {
+    if !r.fields.contains("client_unread_messages") || (client(r,"clid") ?? 0) != a.clid {return}
+    let count = number(r,"client_unread_messages") ?? {return}
+    a.mail_count = .Some(count)
+}
+priv fn mail_command(a: Active,q: Request) -> str {
+    if !q.target.is_empty() || q.ticket != 0 || q.room != 0 {return ""}
+    if q.kind == "send_mail" {
+        if q.item != 0 || q.snapshot != 0 {return ""}
+        let letter = std.json.decode<Letter>(q.body) ?? {return ""}
+        if !uid_ok(letter.uid) || !label(letter.subject) || letter.subject.len() > 128 || !body_ok(letter.text) {return ""}
+        return "messageadd cluid=${escape(letter.uid)} subject=${escape(letter.subject)} message=${escape(letter.text)}"
+    }
+    let v: view AdminState = a.admin
+    if !q.body.is_empty() || v.snapshot == 0 || v.snapshot != q.snapshot || q.item == 0 || q.item > v.records.len() {return ""}
+    let id = v.records[q.item-1].key
+    if q.kind == "read_mail" && v.kind == "inbox" {return "messageget msgid=$id"}
+    if q.kind == "delete_mail" && v.kind == "read_mail" {return "messagedel msgid=$id"}
+    if q.kind == "mark_read" && v.kind == "read_mail" {return "messageupdateflag msgid=$id flag=1"}
+    ""
+}
+
+priv fn mail_read(r: Row) -> bool {
+    if r.fields.contains("flag_read") {get(r,"flag_read") == "1"} else {get(r,"flag") == "1"}
+}
+priv fn mail_item(v: AdminState,r: Row) -> Option<AdminItem> {
+    let key = positive(r,"msgid") ?? {return .None}
+    let reading = v.kind == "read_mail"
+    if reading && (key != v.database || !v.records.is_empty()) {return .None}
+    let uid = if r.fields.contains("cluid") {get(r,"cluid")} else {get(r,"invokeruid")}
+    if reading {
+        let .Some(item) = v.envelope.clone() else {return .None}
+        if !uid.is_empty() && !item.uid.is_empty() && uid != item.uid {return .None}
+        if item.uid.is_empty() && uid_ok(uid) {item.uid = uid.clone()}
+        if r.fields.contains("flag_read") || r.fields.contains("flag") {item.selected = mail_read(r)}
+        item.note = if r.fields.contains("message") {get(r,"message")} else {get(r,"msg")}
+        if !incoming_ok(item.note) {return .None}
+        return .Some(item)
+    }
+    let subject = admin_label(r,"subject","(No subject)")
+    let fallback = if uid_ok(uid) {uid.clone()} else {"Unknown sender"}
+    let sender = admin_label(r,"nickname",admin_label(r,"clname",admin_label(r,"invokername",fallback)))
+    .Some(AdminItem {key,title:subject,actor:sender,uid:if uid_ok(uid) {uid.clone()} else {""},
+        stamp:number(r,"timestamp") ?? 0,selected:mail_read(r)})
+}

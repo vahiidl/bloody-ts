@@ -1,0 +1,97 @@
+namespace sonora
+priv fn contact_title(a: App,p: Contact) -> str {
+    if !p.alias.is_empty() {return p.alias.clone()}
+    if live_contact(a,p.uid) is .Some(i) {return a.d.entries[i].row.name.clone()}
+    p.name.clone()
+}
+priv fn contacts_panel(mut c: Canvas,mut f: Flow,a: App) needs {Native,std.Unsafe} {
+    let h: view Chat = a.chat
+    let s = sizes(a)
+    if h.contacts.is_empty() && !h.contacts_damaged && a.home.error.is_empty() {
+        let side = side_width(a)
+        let end = if side == 0 {rail_bottom(a)} else {a.height}
+        let b = area(side+s.margin,0,a.width-side-2*s.margin,end-s.header)
+        f.items.push(Tile {box:b,kind:"empty_contacts"})
+        let btn = prompt_button(a,b)
+        f.items.push(Tile {box:btn,kind:"primary",slot:FIND_CONTACT,text:if h.connected {tr(c.lang,"Find someone")} else {tr(c.lang,"Go to servers")}})
+        f.y = btn.y+btn.h
+        return
+    }
+    tile(mut f,"field",tr(c.lang,"Find by name or ID"),SEARCH_PUBLIC,f.field)
+    if !a.home.error.is_empty() {home_copy(mut c,mut f,a.home.error,"error")}
+    if h.contacts_damaged {home_copy(mut c,mut f,tr(c.lang,"Could not load contacts. Saved blocks are unavailable."),"error");return}
+    let labels = [tr(c.lang,"Friends"),tr(c.lang,"Blocked"),tr(c.lang,"Other contacts")]
+    let kinds = ["friend","blocked","neutral"]
+    let found = false
+    for group in 0..3 {
+        let first = true
+        for i in 0..h.contacts.len() {
+            let p: view Contact = h.contacts[i]
+            if p.state != kinds[group] {continue}
+            let name = contact_title(a,p)
+            let real = if live_contact(a,p.uid) is .Some(j) {a.d.entries[j].row.name.clone()} else {p.name.clone()}
+            let previous = if a.home.query.is_empty() {""} else {scoped_badge(1,"${h.pin}:${p.uid}")}
+            if !matches_public(Saved {server:"$name $real ${p.name} ${badge(0,p.uid)} $previous",address:p.uid.clone(),name:""},a.home.query) {continue}
+            if first {
+                f.y += s.section_before
+                tile(mut f,"home_heading",labels[group],NO_SLOT,most(s.group,f.line))
+                f.y += s.section_after-f.gap
+                first = false
+                found = true
+            }
+            let stacked = f.w < s.source_width && p.state != "blocked" && live_contact(a,p.uid) is .Some(_)
+            let hgt = most(s.list_row,f.line+s.caption+s.gap+if stacked {s.caption} else {0i32})
+            let more = area(f.x+f.w-s.icon_button,f.y+(hgt-s.icon_button)/2,s.icon_button,s.icon_button)
+            let b = area(f.x,f.y,more.x-most(s.gap,s.row_pad)-f.x,hgt)
+            f.items.push(Tile {box:b,kind:"contact",id:i,text:name.clone(),slot:CONTACT_ROW+2*i})
+            f.items.push(Tile {box:more,kind:"contact_more",id:i,slot:CONTACT_ROW+2*i+1})
+            f.y += hgt
+            if p.state == "friend" {
+                let locations = friend_servers(a,p.uid)
+                if !locations.is_empty() {
+                    let prefix = if live_contact(a,p.uid) is .Some(_) {tr(c.lang,"Also on")} else {tr(c.lang,"Online on")}
+                    home_copy(mut c,mut f,"$prefix $locations","copy")
+                }
+            }
+        }
+    }
+    f.y += s.block
+    if !found {
+        home_copy(mut c,mut f,if h.contacts.is_empty() {tr(c.lang,"Add people from their menu on a server.")} else {tr(c.lang,"No matching contacts.")},"copy")
+    } else {home_copy(mut c,mut f,tr(c.lang,"Contacts and notes stay on this computer."),"copy")}
+}
+priv fn paint_contact(mut c: Canvas,a: App,r: Tile,b: Area,active: bool) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    let t = c.theme
+    let p: view Contact = a.chat.contacts[r.id]
+    let uid = "${a.chat.pin}:${p.uid}"
+    let live = live_contact(a,p.uid)
+    let online = (live is .Some(_) || (p.state == "friend" && a.deck.friends.contains(p.uid))) && p.state != "blocked"
+    let server = ""
+    let status = if p.state == "blocked" {tr(c.lang,"Blocked")} else if live is .Some(i) {
+        let e: view Entry = a.d.entries[i]
+        let room = clean_name(a.d.entries[e.room].row.name)
+        if b.w+s.gap+s.icon_button < s.source_width {
+            server = display_host(a.chat,e.row.server)
+            room
+        } else {"$room · ${display_host(a.chat,e.row.server)}"}
+    } else if p.state == "friend" && a.deck.friends.contains(p.uid) {tr(c.lang,"Online elsewhere")} else {tr(c.lang,"Offline or not visible")}
+    ui_row(mut c,list_box(s,b),t.canvas,false,active)
+    let face = area(b.x,b.y+(b.h-s.message)/2,s.message,s.message)
+    picture(mut c,face,r.text,false,false,t.canvas,person_tint(a,uid,p.name))
+    let x = face.x+s.message+s.face_gap
+    let end = b.x+b.w
+    let label = if online {tr(c.lang,"Open chat")} else {tr(c.lang,"Edit")}
+    let w = most(s.col_action,column_width(mut c,label,s.body,true)+2*s.btn_small_pad)
+    end -= w
+    ui_button(mut c,area(end,b.y+(b.h-s.small_button)/2,w,s.small_button),label,"neutral",false)
+    end -= s.gap
+    let y = b.y+(b.h-s.line-s.caption-if server.is_empty() {0i32} else {s.caption})/2
+    let id = badge(0,p.uid)
+    let idw = column_width(mut c,id,s.small,false)+s.gap
+    let title = least(end-x-idw,column_width(mut c,r.text,s.body,true)+s.gap)
+    ui_text(mut c,area(x,y,title,s.line),r.text,s.body,true,t.ink,false)
+    ui_text(mut c,area(x+title,y,idw,s.line),id,s.small,false,t.dim,false)
+    ui_text(mut c,area(x,y+s.line,end-x,s.caption),status,s.small,false,t.dim,false)
+    if !server.is_empty() {ui_text(mut c,area(x,y+s.line+s.caption,end-x,s.caption),server,s.small,false,t.dim,false)}
+}

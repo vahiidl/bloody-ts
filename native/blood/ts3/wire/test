@@ -1,0 +1,22 @@
+#!/bin/bash
+set -eu
+umask 077
+cd "$(dirname "$0")"
+out=$(realpath -m "${1:?usage: test ABSOLUTE_SCRATCH_DIRECTORY}")
+mkdir -p "$out"
+export BLOOD_CALLS=off BLOOD_TOOLCHAIN_AUTO=0 BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1
+cc -Wall -Wextra -Werror -fsyntax-only primitives.c
+blood check
+blood lint
+blood test --release
+./build "$out"
+stage=$(mktemp -d "$out/peer.XXXXXX")
+trap 'rm -rf -- "$stage"' EXIT
+cp ./*.blood primitives.c build "$stage/"
+cp -r tests "$stage/"
+cp tests/fixture.in "$stage/tests/driver.in"
+# Only the disposable test build receives the synthetic trust anchor.
+root=$(python3 -c 'from nacl.bindings import crypto_scalarmult_ed25519_base_noclamp as base; print(base((314159).to_bytes(32,"little")).hex())')
+sed -i "/^priv const ROOT_HEX:/s/\"[a-f0-9]*\"/\"$root\"/" "$stage/license.blood"
+"$stage/build" "$out/fixture"
+timeout 60 python3 tests/peer.py "$out" -v

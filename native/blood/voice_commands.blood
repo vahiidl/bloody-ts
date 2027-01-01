@@ -1,0 +1,59 @@
+namespace sonora
+
+priv fn fixed_label(a: App) -> str {
+    let p:view VoicePrefs = a.audio.prefs
+    if a.chat.pin == p.fixed_server && p.fixed_room != 0 {
+        if a.d.rooms.lookup("1/${p.fixed_room}") is .Some(pos) {return a.d.entries[pos].row.name.clone()}
+    }
+    tr(a.lang,"Choose your current channel")
+}
+priv fn pin_join(mut a: App) {
+    if !a.chat.connected || a.chat.pin.is_empty() {a.keys.error = "Connect to choose a channel.";return}
+    a.audio.prefs.fixed_server = a.chat.pin.clone()
+    a.audio.prefs.fixed_room = a.chat.joined
+    a.audio.save = true
+    keys_select(mut a,27)
+}
+priv fn adjacent_room(a: App,previous: bool) -> u64 {
+    let n = a.d.entries.len()
+    let pos = a.d.rooms.lookup("1/${a.chat.joined}") ?? {return 0}
+    for _ in 0..n {
+        pos = (pos+if previous {n-1} else {1})%n
+        let e:view Entry = a.d.entries[pos]
+        if e.row.uid.is_empty() && e.rid != 0 {return e.rid}
+    }
+    0
+}
+priv fn extra_voice_key(mut a: App,key: str,repeat: bool,t: u64) -> bool needs {Native} {
+    if !a.chat.teamspeak || !a.focused || !a.guard.mode.is_empty() || a.discard || !a.chat.preedit.is_empty() || at_start(a) {return false}
+    if key == "JoinFixed" || key == "JoinNext" || key == "JoinPrev" {
+        if repeat {return true}
+        if !a.audio.whisper.sending.is_empty() {return true}
+        let room = if key == "JoinFixed" {
+            if a.audio.prefs.fixed_server != a.chat.pin || a.audio.prefs.fixed_room == 0 {
+                feedback(mut a,"Choose a fixed channel in Shortcuts.");return true
+            }
+            a.audio.prefs.fixed_room
+        } else {adjacent_room(a,key == "JoinPrev")}
+        request_join(mut a.chat,room,t)
+        return true
+    }
+    if !voice_live(a) {return false}
+    if key == "Louder" || key == "Softer" {
+        set_voice_slider(mut a.audio,V_OUTPUT_GAIN,a.audio.prefs.output_gain.to_i32()+if key == "Louder" {5} else {-5})
+        feedback(mut a,phrase(a.lang,"Sound · {level}%",["level",local_digits(a.lang,"${a.audio.prefs.output_gain}")]))
+        return true
+    }
+    if key == "TalkMode" {
+        if repeat || !a.audio.whisper.sending.is_empty() || a.audio.held || a.audio.tail_at != 0 {return true}
+        let mode = if a.audio.prefs.activation {V_PTT} else {V_ACTIVATION}
+        adjust_voice(mut a,mode,false)
+        if a.audio.ask_talk {voice_open(mut a);a.audio.ask_talk = true;a.audio.row = V_GLOBAL}
+        else {feedback(mut a,if mode == V_PTT {"Push to talk"} else {"Voice activation"})}
+        return true
+    }
+    if key != "ReplyWhisper" {return false}
+    let uid = a.audio.whisper.reply.clone()
+    let list = WhisperList {pin:a.chat.pin.clone(),slot:0,name:if uid.is_empty() {"last whisper"} else {recipient_name(a,uid)},targets:[WhisperTarget {uid}]}
+    begin_whisper(mut a,list,binding(a,23),repeat)
+}

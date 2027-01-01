@@ -1,0 +1,122 @@
+namespace sonora
+
+// Keep the room tree and the shared prefix/suffix of each member list.
+// A new tree or bulk replacement takes the linear full builder instead.
+struct MemberDelta {left:Vec<str> = [], arrived:Vec<str> = []}
+@derive(Copy) struct MemberEdit {group:u64, slot:u64, first:u64, remove:u64, add:u64}
+
+priv fn same_member(e:view Entry,p:view Person) -> bool {
+    e.row.uid == p.uid && e.ticket == p.ticket && e.row.name == p.name &&
+    e.row.talking == p.talking && e.row.muted == p.muted && e.deaf == p.deaf &&
+    e.recording == p.recording && e.away == p.away && e.note == p.note && e.profile == p.profile
+}
+
+priv fn patch_members(mut d:Directory,mut delta:MemberDelta,server:str,rooms:[Room]) -> bool needs {Unicode} fails {Invalid} {
+    if rooms.len() != d.rooms.len() || rooms.is_empty() || d.entries[0].row.server != server {return false}
+    let edits:Vec<MemberEdit> = []
+    let removed = Set.new<str>()
+    let slot = 0u64
+    let bytes = 0u64
+    let count = 0u64
+    let work = 0u64
+    for i in 0..rooms.len() {
+        let r:view Room = rooms[i]
+        let old:view Entry = d.entries[slot]
+        if old.rid != r.id || old.parent != r.parent || old.row.name != r.name ||
+           old.locked != r.locked || old.info != r.info || old.row.unread != r.unread {return false}
+        let n = old.row.count
+        let m = r.people.len()
+        count += m+1
+        bytes += (m+1)*(old.place.len()+old.row.path.len()+server.len()+r.name.len()+3)
+        if bytes > 16777216 || count > 50000 {return false}
+        let first = 0u64
+        while first < n && first < m && same_member(d.entries[slot+1+first],r.people[first]) {first += 1}
+        if first != n || first != m {
+            let tail = 0u64
+            while tail < n-first && tail < m-first && same_member(d.entries[slot+n-tail],r.people[m-1-tail]) {tail += 1}
+            work += n-first-tail + (m-first-tail)
+            if work > 32 {return false}
+            edits.push(MemberEdit {group:i,slot,first,remove:n-first-tail,add:m-first-tail})
+            for j in first..n-tail {let _ = removed.insert(d.entries[slot+1+j].row.uid.clone())}
+        }
+        slot += n+1
+    }
+    // Validate the entire change before mutating any row or receiver.
+    let added = Set.new<str>()
+    for change in edits {
+        for j in change.first..change.first+change.add {
+            let p:view Person = rooms[change.group].people[j]
+            if !valid(p.name) || !valid(p.uid) || !added.insert(p.uid.clone()) ||
+               (!removed.contains(p.uid) && d.people.contains("1/${p.uid}")) {return false}
+        }
+    }
+    let current = d.entries[d.current].row.key.clone()
+    edits.reverse()
+    for change in edits {
+        let at = change.slot+1+change.first
+        for j in 0..change.remove {
+            let uid = d.entries[at].row.uid.clone()
+            let _ = d.people.remove("1/$uid")
+            delta.left.push(uid)
+            let _ = d.entries.try_remove(at)
+        }
+        let r:view Room = rooms[change.group]
+        let path = d.entries[change.slot].row.path.clone()
+        let full = if path.is_empty() {r.name.clone()} else {"$path / ${r.name}"}
+        d.entries[change.slot].row.count = r.people.len()
+        d.entries[change.slot].row.talking = for p in r.people {if p.talking {break true}} else {false}
+        for j in 0..change.add {
+            let member = member_entry(r.people[change.first+j],d.entries[change.slot],full)
+            delta.arrived.push(member.row.uid.clone())
+            d.entries.insert(at+j,move member) ?? {fail Invalid {why:"Invalid member position"}}
+        }
+    }
+    for e in mut d.entries {
+        e.row.roster_known = true
+        e.badges.clear()
+        e.commander = false
+    }
+    if edits.is_empty() {return true}
+    d.known_names = VisibleNames {}
+    slot = 0
+    let shift = false
+    for i in 0..d.entries.len() {
+        let e:view Entry = d.entries[i]
+        if e.row.uid.is_empty() {
+            slot = i
+            let changed = !edits.is_empty() && edits[edits.len()-1].slot == e.room
+            shift = e.room != i || changed
+            if changed {let _ = edits.try_remove(edits.len()-1)}
+            if e.room != i {d.rooms.insert(e.row.key.clone(),i)}
+        } else {
+            if shift {d.people.insert("1/${e.row.uid}",i)}
+            see_name(mut d.known_names,e.row.name,e.row.uid)
+        }
+        d.entries[i].room = slot
+        if d.entries[i].collapsed && !branch(d.entries[i]) {d.entries[i].collapsed = false}
+        d.entries[i].children.clear()
+    }
+    d.current = d.rooms.get(current) ?? 0
+    d.servers.clear()
+    d.visible.clear()
+    d.last.clear();d.previous.clear();d.next.clear();d.recent.clear()
+    forest(mut d)
+    true
+}
+
+// Freeze a departed conversation with its old title before applying
+// this delta. Remove all old labels before adding either side of a move.
+priv fn patch_targets(mut h:Chat,d:Directory,delta:MemberDelta) {
+    for uid in delta.left {
+        let key = scope_key(h,"direct",uid)
+        let _ = h.live.remove(key)
+        if !h.drafts.contains(key) && !h.failures.contains(key) && h.pending.scope != key {let _ = h.labels.remove(key)}
+    }
+    for uid in delta.arrived {
+        let i = d.people.get("1/$uid") ?? {continue}
+        let key = scope_key(h,"direct",uid)
+        let title = actor(1,uid,d.entries[i].row.name)
+        h.live.insert(key.clone(),title.clone())
+        h.labels.insert(key,title)
+    }
+}

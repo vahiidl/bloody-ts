@@ -1,0 +1,229 @@
+namespace sonora
+test "a personal reminder follows desktop, DND, channel and private notification rules" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        let k = Kept {owner:a.chat.uid.clone(),chat:"room/1",sender:"Kai"}
+        assert reminder_allowed(a,k)
+        a.alerts.prefs.rules.push(AlertRule {pin:TEST_PIN,channel:0,mode:3})
+        assert !reminder_allowed(a,k)
+        a.alerts.prefs.rules.push(AlertRule {pin:TEST_PIN,channel:1,mode:2})
+        assert reminder_allowed(a,k)
+        a.alerts.prefs.pauses.push(QuietPeriod {key:"$TEST_PIN/1",label:"Lobby"})
+        assert !reminder_allowed(a,k)
+        a.alerts.prefs = AlertPrefs {desktop:false}
+        assert !reminder_allowed(a,k)
+        a.alerts.prefs = AlertPrefs {dnd:true}
+        assert !reminder_allowed(a,k)
+        k.chat = "direct/Kai"
+        a.alerts.prefs = AlertPrefs {pauses:[QuietPeriod {key:"$TEST_PIN/direct/Kai",label:"Kai"}]}
+        assert !reminder_allowed(a,k)
+    }
+}
+test "one shared deadline and one delivery across restarts, snooze, Done and an independent save" {
+    provide {LocalDB,std.os.Libc,std.sys.Host,Native,std.Unsafe,Unicode} {
+        let tmp = std.r#test.TempDir.new()?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let a = find_fixture()?
+        a.start.store = "${tmp.path()}/bloody-ts/servers.json"
+        let path = reminder_path(a)
+        let k = Kept {owner:a.chat.uid.clone(),chat:"room/1",sender:"Kai",body:"x".repeat(165)}
+        k.body.push(" tail")
+        a.library.item = k.clone()
+        a.library.action = "save"
+        let _ = service_library(mut a)
+        let r = Reminder {item:k.clone(),key:reminder_id(k)}
+        change_reminder(mut a,r,300)
+        assert service_reminders(mut a,100)
+        k.body = "Earlier"
+        let early = Reminder {item:k.clone(),key:reminder_id(k)}
+        change_reminder(mut a,early,200)
+        assert service_reminders(mut a,100)
+        a.deck.reminders = load_reminders(path)
+        assert a.deck.reminders.deadline == 200 && next_alarm(201,200) == 200 && next_alarm(190,200) == 190
+        assert next_alarm(0,200) == 200 && next_alarm(201,0) == 201
+        assert service_reminders(mut a,250)
+        assert a.alerts.popups.len() == 1 && !a.alerts.popups[0].body.contains("Earlier")
+        let route = a.alerts.popups[0].route.clone()
+        a.deck.reminders = load_reminders(path)
+        assert current_reminder(a,route) && a.deck.reminders.deadline == 300
+        assert service_reminders(mut a,250) && a.alerts.popups.len() == 1
+        open_library(mut a,"saved")
+        let _ = service_library(mut a)
+        assert a.finder.messages.hits.len() == 3 && a.finder.messages.hits[0].body == "Earlier"
+        assert a.finder.messages.hits[2].body.ends_with("tail")
+        route.scope = "reminder/ten"
+        let t = quiet_clock()
+        reminder_response(mut a,route)
+        assert service_reminders(mut a,250)
+        assert !current_reminder(a,route) && a.deck.reminders.rows[1].due >= t+600
+        a.alerts.prefs.dnd = true
+        assert service_reminders(mut a,300)
+        assert a.alerts.popups.len() == 1
+        reschedule(mut a,r,"reminder/done")
+        assert service_reminders(mut a,301)
+        library_page(mut a,"privacy")
+        let _ = service_library(mut a)
+        assert load_reminders(path).rows.len() == 1 && a.library.saved == 1
+        a.library.action = "delete"
+        let others: Vec<Background> = []
+        let _ = service_libraries(mut a,mut others)
+        assert load_reminders(path).rows.is_empty()
+    }
+}
+test "message menu schedules a local date, dismisses safely and jumps to an exact live post" {
+    provide {LocalDB,std.os.Libc,std.sys.Host,Native,std.Unsafe,Unicode} {
+        let tmp = std.r#test.TempDir.new()?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let a = find_fixture()?
+        a.start.store = "${tmp.path()}/bloody-ts/servers.json"
+        let e = Notice {event:"message",session:1,kind:"room",target:"1",uid:"Kai",author:"Kai",body:"Read this later",at:10}
+        assert receive(mut a.chat,mut a.d,e)?
+        let number = a.chat.posts[a.chat.posts.len()-1].number
+        a.messages.session = 1
+        a.messages.scope = chat_scope(a.chat)
+        a.messages.start = MessagePoint {number}
+        message_command(mut a,"Remind me")
+        assert a.guard.mode == "chat_reminder"
+        reminder_key(mut a,"Escape",false)
+        assert a.guard.mode.is_empty() && a.deck.reminders.change.is_empty()
+        message_command(mut a,"Remind me")
+        reminder_click(mut a,0,0)
+        assert a.guard.mode.is_empty() && a.deck.reminders.change.is_empty()
+        message_command(mut a,"Remind me")
+        a.deck.reminders.text = "2030-02-30 20:30"
+        reminder_pick(mut a,4)
+        assert !a.deck.reminders.error.is_empty() && a.guard.focus == 3
+        assert paint_input(a,[0x300u64,0,0,50u64<<32,0])
+        let due = reminder_tomorrow(quiet_clock())
+        a.deck.reminders.text = reminder_label(due)
+        assert a.deck.reminders.text.ends_with("09:00")
+        reminder_key(mut a,"Return",false)
+        assert a.guard.mode.is_empty() && a.deck.reminders.draft.due == due
+        assert service_reminders(mut a,due)
+        let n = Notifier {pending:.Some(a.alerts.popups[0].route.clone()),until:42}
+        assert open_pending(mut n,mut a,41) && reminder_ready(a)
+        open_reminder(mut a,[])
+        assert a.jump.saved && a.scroll_byte == number && returning_search(a)
+        back_results(mut a)
+        assert a.finder.messages.page == "saved"
+        find_close(mut a)
+        a.chat.posts.clear()
+        a.deck.reminders.open = a.deck.reminders.rows[0].key.clone()
+        open_reminder(mut a,[])
+        let _ = service_library(mut a)
+        assert a.finder.messages.detail && a.finder.messages.hits[0].body == e.body
+    }
+}
+test "after restart notification clicks use verified history or the saved excerpt" {
+    provide {LocalDB,std.os.Libc,std.sys.Host,Native,std.Unsafe,Unicode} {
+        let tmp = std.r#test.TempDir.new()?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let a = find_fixture()?
+        a.start.store = "${tmp.path()}/bloody-ts/servers.json"
+        a.library.action = "enable"
+        let _ = service_library(mut a)
+        let e = Notice {event:"message",session:1,kind:"room",target:"1",uid:"Kai",author:"Kai",body:"Bring the map",at:20}
+        assert receive(mut a.chat,mut a.d,e)?
+        retain_accepted(mut a,e)
+        let _ = service_library(mut a)
+        let j = a.chat.posts.len()-1
+        let r = reminder_for(a.chat.posts[j],kept_post(a.chat.posts[j]) ?? Kept {})
+        assert r.history != 0
+        change_reminder(mut a,r,500)
+        assert service_reminders(mut a,499)
+        let b = find_fixture()?
+        b.start.store = a.start.store.clone()
+        b.deck.reminders = load_reminders(reminder_path(b))
+        let _ = service_library(mut b)
+        assert service_reminders(mut b,501) && b.alerts.popups.len() == 1
+        b.deck.reminders.open = r.key.clone()
+        open_reminder(mut b,[])
+        assert b.jump.saved && b.jump.row == r.history
+        let _ = service_library(mut b)
+        assert b.jump.number != 0 && b.scroll_byte == b.jump.number
+        let changed = r.clone()
+        changed.key = "f".repeat(64)
+        assert !matching_history(b,changed)
+    }
+}
+test "following a reminder on another server only changes what is being read" {
+    provide {LocalDB,std.os.Libc,std.sys.Host,Native,std.Unsafe,Unicode} {
+        let a = find_fixture()?
+        let here = a.chat.address.clone()
+        let b = server_app()
+        b.chat.address = "second"
+        b.silent = true
+        begin_session(mut b.chat,2,1)
+        let welcome = server_welcome(b,"b".repeat(64))
+        assert receive(mut b.chat,mut b.d,welcome)?
+        b.start.home = false
+        b.home.page = ""
+        let e = Notice {event:"message",session:b.chat.session,kind:"room",target:"1",uid:"Kai",author:"Kai",body:"Follow up",at:12}
+        assert receive(mut b.chat,mut b.d,e)?
+        let j = b.chat.posts.len()-1
+        let r = reminder_for(b.chat.posts[j],kept_post(b.chat.posts[j]) ?? Kept {})
+        a.deck.reminders.open = r.key.clone()
+        a.deck.reminders.rows.push(r)
+        let list = [Background {state:b,helper:Helper {process:2},ready:SendReadiness {}}].to_vec()
+        let helper = Helper {process:1}
+        let ready = SendReadiness {}
+        open_reminder(mut a,list)
+        assert connection_switch(mut a,mut helper,mut ready,mut list,2)
+        assert reminder_ready(a)
+        open_reminder(mut a,list)
+        let _ = route_voice(mut a,helper,mut list)
+        assert a.chat.address == "second" && a.jump.saved && a.scroll_byte != 0
+        assert a.deck.listening == here && voice_live(list[0].state) && a.silent
+    }
+}
+
+test "Cancel preserves an existing reminder and Remove targets the original post" {
+    provide {Unicode,Native} {
+        let a = find_fixture()?
+        let e = Notice {event:"message",session:1,kind:"room",target:"1",uid:"Kai",author:"Kai",body:"Follow up",at:10}
+        assert receive(mut a.chat,mut a.d,e)?
+        a.messages.session = 1
+        a.messages.scope = chat_scope(a.chat)
+        a.messages.start = MessagePoint {number:a.chat.posts[a.chat.posts.len()-1].number}
+        message_command(mut a,"Remind me")
+        let t = quiet_clock()
+        reminder_key(mut a,"Return",false)
+        assert a.deck.reminders.draft.due >= t+600 && a.deck.reminders.draft.due <= quiet_clock()+600
+        a.deck.reminders.rows.push(a.deck.reminders.draft.clone())
+        for compact in [false,true] {
+            a.compact = compact
+            a.deck.reminders.change = ""
+            message_command(mut a,"Change reminder")
+            assert editing_alarm(a)
+            let cancel = reminder_button(a,7)
+            reminder_click(mut a,cancel.x+1,cancel.y+1)
+            assert a.guard.mode.is_empty() && a.deck.reminders.change.is_empty()
+            message_command(mut a,"Change reminder")
+            if compact {
+                reminder_key(mut a,"Tab",true)
+                assert a.guard.focus == 5
+                reminder_key(mut a,"Return",false)
+            } else {
+                let b = reminder_button(a,5)
+                reminder_click(mut a,b.x+1,b.y+1)
+            }
+            assert a.guard.mode.is_empty() && a.deck.reminders.change == "done"
+            assert a.deck.reminders.draft.key == a.deck.reminders.rows[0].key
+        }
+    }
+}
+
+test "later means from the scheduled time until due and undo restores it" {
+    provide {Unicode,Native} {
+        let a = find_fixture()?
+        let r = Reminder {key:"future",due:quiet_clock()+21600}
+        for cmd in ["reminder/ten","reminder/hour","reminder/tomorrow"] {
+            reschedule(mut a,r,cmd)
+            let later = a.deck.reminders.draft.clone()
+            assert later.due > r.due
+            if cmd == "reminder/ten" {assert later.due == r.due+600}
+            reschedule(mut a,later,"reminder/undo")
+            assert a.deck.reminders.draft.due == r.due
+        }
+    }
+}

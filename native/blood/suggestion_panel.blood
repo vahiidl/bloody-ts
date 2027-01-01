@@ -1,0 +1,84 @@
+namespace sonora
+priv fn suggestion_layout(a: App,bounds: Area,caret: i32) -> FindLayout {
+    let s = sizes(a)
+    let field = if a.editor.owner.starts_with("chat/") && !preview_only(a) {composer(a)} else {bounds}
+    let row = most(s.row,a.metrics.line+2*s.tight)
+    let cap = most(0,least(6,(field.y-s.tight-8)/row))
+    let count = least(cap,a.suggest.rows.len().to_i32())
+    let start = if count > 0 && a.suggest.selected >= count.to_u64() {a.suggest.selected+1-count.to_u64()} else {0u64}
+    let h = count*row+8
+    let width = least(field.w,if a.compact {400} else {480})
+    let x = std.num.clamp(caret,field.x,field.x+field.w-width)
+    FindLayout {compact:a.compact,box:area(x,field.y-s.tight-h,width,h),row,count,head:0,start}
+}
+priv fn suggestion_panel(mut c: Canvas,a: App) needs {Native,std.Unsafe} {
+    if a.suggest.rows.is_empty() || !suggestion_current(a) {return}
+    let l = suggestion_layout(a,c.bounds,c.caret_x)
+    if l.count == 0 {return}
+    let s = sizes(a)
+    let layer = c.ui.layer
+    c.backdrop = Backdrop {}
+    c.ui.tip = ""
+    if l.box.has(c.ui.x,c.ui.y) {c.ui.text = false}
+    ui_menu(mut c,l.box)
+    c.ui.layer = layer
+    let mouse = c.ui.x
+    if c.ui.keyboard {c.ui.x = -1}
+    for i in 0..l.count.to_u64() {
+        let n = l.start+i
+        let hit: view Suggestion = a.suggest.rows[n]
+        let b = find_row(l,i)
+        let chosen = n == a.suggest.selected
+        let face = area(b.x+most(10,s.inset),b.y+(b.h-s.avatar)/2,s.avatar,s.avatar)
+        if hit.glyph.is_empty() {
+            if hit.index >= a.d.entries.len() || a.d.entries[hit.index].row.uid != hit.uid {continue}
+            let e: view Entry = a.d.entries[hit.index]
+            let t = c.theme
+            ui_row(mut c,b,t.floating,chosen,false)
+            picture(mut c,face,hit.name,e.row.talking,false,t.floating,e.tint)
+            let x = face.x+s.indent
+            let available = b.x+b.w-x-s.gap
+            let w = least(column_width(mut c,hit.name,s.body,false)+2,available*(if hit.private_offer {36} else {60})/100)
+            ui_text(mut c,area(x,b.y,w,b.h),hit.name,s.body,false,t.ink,false)
+            let room = clean_name(a.d.entries[e.room].row.name)
+            let detail = area(x+w+12,b.y,available-w-12,b.h)
+            if hit.private_offer {
+                let label = if n == a.suggest.selected && c.ui.keyboard {tr(c.lang,"Private · Ctrl+Enter")} else {tr(c.lang,"Message privately")}
+                let action = least(detail.w*2/3,column_width(mut c,label,s.small,true)+4)
+                ui_text(mut c,area(detail.x,detail.y,detail.w-action-s.tight,b.h),phrase(a.lang,"In {room}",["room",room.clone()]),s.small,false,t.dim,false)
+                ui_text(mut c,area(detail.x+detail.w-action,b.y,action,b.h),label,s.small,true,t.link,false)
+                let _ = hot(mut c,b,tr(c.lang,"Open a private draft · Ctrl+Enter"))
+            } else {ui_text(mut c,detail,phrase(a.lang,"In {room}",["room",room.clone()]),s.small,false,t.dim,false)}
+            if a.manager {draw_portrait(mut c,a,hit.uid,face)}
+        } else {
+            ui_row(mut c,b,c.theme.floating,chosen,false)
+            picker_glyph(mut c,face,hit.glyph)
+            let x = face.x+s.indent
+            ui_text(mut c,area(x,b.y,b.x+b.w-x-s.gap,b.h),":${hit.name}:",s.body,false,c.theme.ink,false)
+        }
+    }
+    c.ui.x = mouse
+}
+priv fn suggestion_at(a: App,x: i32,y: i32) -> u64 {
+    let l = a.suggest.shown
+    for i in 0..l.count.to_u64() {
+        if find_row(l,i).has(x,y) {return l.start+i}
+    }
+    NO_SLOT
+}
+priv fn suggestion_identity(a: App,n: u64) -> str {
+    if n >= a.suggest.rows.len() {return ""}
+    let r: view Suggestion = a.suggest.rows[n]
+    "suggest/${a.suggest.session}/${a.suggest.field}/${a.suggest.lo}/${r.ticket}/${r.uid}/${r.name}"
+}
+// Own the entire pointer gesture, including clicks on the Send button
+// or a link underneath. Dismissal must never dispatch the covered target.
+priv fn suggestion_press(mut g: Gesture,mut a: App,c: Canvas,ev: [u64]) {
+    let x = coord((ev[3]>>32).to_u32())
+    let y = coord((ev[4]&0xffffffff).to_u32())
+    let i = suggestion_at(a,x,y)
+    if i == NO_SLOT || ev[3]&255 != 1 {a.suggest = Suggestions {};return}
+    let l = a.suggest.shown
+    g = Gesture {event:ev.to_vec(),box:find_row(l,i-l.start),layer:c.ui.layer,page:gesture_page(a),
+                 from:.Some(target(a)),action:suggestion_identity(a,i)}
+}

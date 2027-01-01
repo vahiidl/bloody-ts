@@ -1,0 +1,16 @@
+namespace ts3helper
+
+test "voice controls honor session and room while level cannot overflow output" {
+    let i = Input {generation:9}
+    let mic = r#"{"op":"voice","action":"mic","session":9,"room":1,"on":true}"#
+    assert feed(mut i,"$mic\n",1)
+    assert i.requests.len() == 1
+    assert feed(mut i,"$mic\n".replace("9","8"),2)
+    assert i.requests.len() == 1
+    assert !ts3.voice_request(mic.replace("1","0"))
+    assert !ts3.voice_request(mic.replace("mic","bogus"))
+    let out = Output {}
+    assert enqueue(mut out,"roster",false,0)
+    for _ in 0..100 { assert enqueue(mut out,r#"{"event":"level","session":9,"level":44}"#,false,1) }
+    assert out.lines.len() == 1 && !out.overflow
+}

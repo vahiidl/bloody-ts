@@ -1,0 +1,180 @@
+namespace sonora
+struct Watch { paths: Paths, stop: i32, confirm: i32 }
+struct EntryWatch { wd: i32, name: str }
+struct Monitors { fd: i32, entries: Vec<EntryWatch> = [] }
+
+priv fn monitor(fd: i32,path: str,mask: u32) -> i32 needs { Changes } {
+    provide { std.mem.Arena } {
+        let c = std.ffi.CStr.from_str(path) ?? {return -1}
+        Changes.watch(fd,c,mask)
+    }
+}
+priv fn link_target(path: str) -> str needs { Changes } {
+    provide { std.mem.Arena } {
+        let c = std.ffi.CStr.from_str(path) ?? {return ""}
+        let buf = Vec.filled<u8>(4096,0)
+        let n = Changes.target(c,mut buf.items.slice_mut(0,4096))
+        if n <= 0 || n >= 4096 { return "" }
+        let bytes = std.bytes.Bytes.new()
+        for i in 0..n.to_u64() { bytes.push_byte(buf[i]) }
+        bytes.to_str() ?? ""
+    }
+}
+// An open directory can delay IN_DELETE_SELF until its last user closes it.
+// Subscribe to its exact name before checking the child. Existing ancestors
+// need only deletion and replacement, never sibling writes. Both sides of
+// each link stay watched. Bound the total even for long link expansions.
+priv fn remember(mut m: Monitors,wd: i32,name: str) {
+    if wd < 0 {return}
+    for e in m.entries {
+        if e.wd == wd && e.name == name {return}
+    }
+    m.entries.push(EntryWatch {wd,name:name.clone()})
+}
+priv fn track(mut m: Monitors,path: str) needs { Changes } {
+    let todo = path.clone()
+    for depth in 0..=40 {
+        if !todo.starts_with("/") || todo.len() > 4096 { return }
+        let parent = "/"
+        let at = 1u64
+        let next = ""
+        while at < todo.len() {
+            let end = at
+            while end < todo.len() && todo.byte(end) != 47 { end += 1 }
+            let name = todo[at..end].clone()
+            at = end+1
+            if name.is_empty() || name == "." { continue }
+            let part = if parent == "/" { "/$name" } else { "$parent/$name" }
+            let leaf = end == todo.len()
+            if m.entries.len() >= 1024 {return}
+            let wd = monitor(m.fd,parent,if leaf {0x21000fcc} else {0x21000e80})
+            remember(mut m,wd,name)
+            if !leaf {
+                if monitor(m.fd,part,0x23000c00) >= 0 { parent = part; continue }
+                // Also catch creation after observing a missing child.
+                let pending = monitor(m.fd,parent,0x21000fc0)
+                remember(mut m,pending,name)
+            }
+            let link = link_target(part)
+            if link.is_empty() {
+                if leaf || monitor(m.fd,part,0x23000c00) < 0 { return }
+                parent = part
+                continue
+            }
+            next = if link.starts_with("/") { link.clone() } else { "$parent/$link" }
+            next.push(todo[end..todo.len()])
+            break
+        }
+        if next.is_empty() || next == todo { return }
+        todo = next
+    }
+}
+priv fn watch_dirs(p: Paths) -> Monitors needs { Changes } {
+    let m = Monitors {fd:Changes.monitor(0x80800)}
+    if m.fd < 0 { return m }
+    for path in [p.primary.clone(),p.alternate.clone(),p.legacy.clone()] {
+        if path.is_empty() {continue}
+        track(mut m,path)
+        let dir = std.path.parent(path) ?? ""
+        if !dir.is_empty() {
+            track(mut m,"$dir/shell.toml")
+            track(mut m,"$dir/hyprland.lua")
+            track(mut m,"$dir/hyprland.conf")
+        }
+    }
+    if p.hypr {
+        for name in ["hyprland.lua","hyprland.conf","looknfeel.lua","looknfeel.conf"] {track(mut m,"${p.config}/hypr/$name")}
+    }
+    track(mut m,"${p.installed}/omarchy/shell.toml")
+    track(mut m,"${p.installed}/fontconfig/fonts.conf")
+    if p.config != p.installed { track(mut m,"${p.config}/fontconfig/fonts.conf") }
+    track(mut m,"${p.config}/fontconfig/conf.d/50-omarchy-input-method.conf")
+    if p.plasma {
+        track(mut m,"${p.config}/kdeglobals")
+        track(mut m,"${p.config}/kcmfonts")
+    }
+    track(mut m,"${p.config}/dconf/user")
+    if p.keyfile {track(mut m,"${p.config}/glib-2.0/settings/keyfile")}
+    track(mut m,"${p.config}/gtk-3.0/settings.ini")
+    track(mut m,"${p.config}/gtk-4.0/settings.ini")
+    m
+}
+priv fn word(buf: [u8],at: u64) -> u32 {
+    buf[at].to_u32() | (buf[at+1].to_u32()<<8) | (buf[at+2].to_u32()<<16) | (buf[at+3].to_u32()<<24)
+}
+@derive(Copy) struct Changeset { dirty: bool = false, settings: bool = false }
+priv fn relevant(entries: [EntryWatch],buf: [u8],n: u64) -> Changeset {
+    let found = Changeset {}
+    let at = 0u64
+    while at+16 <= n {
+        let len = word(buf,at+12).to_u64()
+        // Self events, overflow and watch invalidation have no filename.
+        if at+16+len > n {return Changeset {dirty:true}}
+        if len == 0 {found.dirty = true; at += 16; continue}
+        for e in entries {
+            if e.wd.to_u32() != word(buf,at) || e.name.len() >= len { continue }
+            let i = 0u64
+            while i < e.name.len() && e.name.byte(i) == buf[at+16+i] { i += 1 }
+            if i == e.name.len() && buf[at+16+i] == 0 {
+                found.dirty = true
+                if e.name == "theme" || e.name == "shell.toml" || e.name == "user" || e.name == "keyfile" || e.name == "dconf" {
+                    found.settings = true
+                    return found
+                }
+            }
+        }
+        at += 16+len
+    }
+    found
+}
+priv fn earlier(a: u64,b: u64) -> u64 {
+    if a == 0 {b} else if b == 0 {a} else {std.num.min(a,b)}
+}
+priv fn notify_appearance() needs { Changes } {
+    let ev = Vec.filled<u64>(16,0)
+    ev[0] = APPEARANCE
+    let _ = Changes.post_event(mut ev.items.slice_mut(0,16))
+}
+priv fn follow(move watch: Watch) -> i32 needs { Changes } {
+    let m = watch_dirs(watch.paths)
+    if m.fd < 0 {return 1}
+    let buf = Vec.filled<u8>(16384,0)
+    // Close the startup race. Block indefinitely between relevant changes.
+    notify_appearance()
+    let update = 0u64
+    let confirm = 0u64
+    let settings = 0u64
+    loop {
+        let ticks = Changes.ticks()
+        let due = earlier(earlier(update,confirm),settings)
+        let wait = if due == 0 {-1i32} else if due <= ticks {0i32} else {(due-ticks).to_i32()}
+        let fds = [watch.stop,1i32,m.fd,1i32,watch.confirm,1i32]
+        let n = Changes.listen(mut fds,3,wait)
+        if n < 0 || fds[1] != 1 { break }
+        let t = Changes.ticks()
+        if fds[5] != 1 {
+            let _ = Changes.drain(watch.confirm,mut buf.items.slice_mut(0,8))
+            confirm = t+510
+        }
+        if fds[3] != 1 {
+            let count = Changes.drain(m.fd,mut buf.items.slice_mut(0,16384))
+            if count > 0 {
+                let change = relevant(m.entries,buf,count.to_u64())
+                if change.dirty && update == 0 {update = t+80}
+                // Omarchy writes shell.toml before GSettings. Its backend
+                // can still expose the previous value at the first event.
+                if change.settings {settings = t+300}
+            }
+        }
+        if update != 0 && t >= update {
+            let fresh = watch_dirs(watch.paths)
+            if fresh.fd >= 0 { let _ = Changes.close_fd(m.fd); m = fresh }
+            update = 0
+            notify_appearance()
+        }
+        if confirm != 0 && t >= confirm { confirm = 0; notify_appearance() }
+        if settings != 0 && t >= settings { settings = 0; notify_appearance() }
+    }
+    let _ = Changes.close_fd(m.fd)
+    return 0
+}

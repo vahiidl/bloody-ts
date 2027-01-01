@@ -1,0 +1,174 @@
+namespace sonora
+// Short, trusted labels in fixed-width slots must keep their last glyph
+// when a wider face replaces the previous one. Preserve the normal baseline
+// and weight when they fit. This never scales user text or the draft.
+priv fn detail(mut c: Canvas,x: i32,y: i32,w: i32,text: str,color: u32,bold: bool) needs {Native,std.Unsafe} {
+    if text.is_empty() || w <= 0 {return}
+    if effective_type(c).body <= 18 && shape_text(c.fonts,text,bold,true).width <= w {
+        label(mut c,x,y,w,text,color,bold)
+        return
+    }
+    let b = Area {x,y:y-14,w,h:18}
+    fitted_label(mut c,b,b.y,b.y+b.h,text,text,color)
+}
+
+// Measure painted coverage, including bearings and descenders. The fixed
+// interface strings below are single-colour, left-to-right runs.
+priv fn ink_box(r: view Run) -> Area {
+    let l = 0i32
+    let t = 0i32
+    let right = 0i32
+    let bottom = 0i32
+    if !r.dots.is_empty() {
+        l = r.dots[0].x; t = r.dots[0].y
+        right = l; bottom = t
+        for d in r.dots {
+            l = least(l,d.x); t = least(t,d.y)
+            right = most(right,d.x); bottom = most(bottom,d.y)
+        }
+        right += 1; bottom += 1
+    }
+    Area { x:l,y:t,w:right-l,h:bottom-t }
+}
+
+// Shrink coverage only when the shorter label still needs it. Integrate
+// each source dot across up to four pixels instead of dropping thin strokes.
+// No mutation of FreeType sizes or HarfBuzz metrics shared with the editor.
+priv fn fit_ink(r: view Run,b: Area,w: i32,h: i32) -> Run {
+    let scale = if b.w <= 0 || b.h <= 0 || w <= 0 || h <= 0 {0i32} else {least(256,least(w*256/b.w,h*256/b.h))}
+    scale_ink(r,b,scale)
+}
+priv fn scale_ink(r: view Run,b: Area,scale: i32) -> Run {
+    let out = Run { glyphs:r.glyphs,missing:r.missing }
+    if scale <= 0 {return out}
+    out.width = (b.w*scale+255)/256
+    if scale == 256 {
+        for d in r.dots { out.dots.push(Dot { x:d.x-b.x,y:d.y-b.y,alpha:d.alpha }) }
+        return out
+    }
+    let rows = (b.h*scale+255)/256
+    let weights = Vec.filled<u32>((out.width*rows).to_u64(),0)
+    for d in r.dots {
+        let x = (d.x-b.x)*scale
+        let y = (d.y-b.y)*scale
+        for j in (y/256).to_u64()..((y+scale+255)/256).to_u64() {
+            let top = j.to_i32()*256
+            let dy = least(top+256,y+scale)-most(top,y)
+            for i in (x/256).to_u64()..((x+scale+255)/256).to_u64() {
+                let left = i.to_i32()*256
+                let dx = least(left+256,x+scale)-most(left,x)
+                let at = j*out.width.to_u64()+i
+                weights[at] = std.num.min(255u32*65536,weights[at]+d.alpha*(dx*dy).to_u32())
+            }
+        }
+    }
+    for i in 0..weights.len() {
+        let alpha = (weights[i]+32768)/65536
+        if alpha > 0 {out.dots.push(Dot {x:i.to_i32()%out.width,y:i.to_i32()/out.width,alpha})}
+    }
+    out
+}
+
+// 'band' gives the preferred center. Keep that center when the actual
+// label fits. Otherwise slide it before reducing its ink to the free rows.
+priv fn fitted_label(mut c: Canvas,band: Area,top: i32,end: i32,full: str,brief: str,color: u32) needs { Native,std.Unsafe } {
+    let b = Area { x:band.x,y:top,w:band.w,h:end-top }
+    if b.h <= 0 {return}
+    let key = "cue/${b.w}/${b.h}/$full/$brief"
+    if !c.cache.contains(key) {
+        let r = shape_text(c.fonts,full,false,false)
+        let ink = ink_box(r)
+        if ink.w > b.w || ink.h > b.h || r.missing != 0 {
+            r = shape_text(c.fonts,brief,false,false)
+            ink = ink_box(r)
+        }
+        let scaled = fit_ink(r,ink,b.w,b.h)
+        if c.cost+scaled.dots.len() > LABEL_DOTS || c.cache.len() >= 2048 {c.cache = Map.new<str,Run>(); c.cost = 0}
+        c.cost += scaled.dots.len()
+        c.cache.insert(key.clone(),scaled)
+    }
+    let .Some(run) = c.cache.get_view(key) else {return}
+    let bounds = ink_box(run)
+    let y = std.num.clamp(band.y+(band.h-bounds.h)/2,top,end-bounds.h)
+    draw_run_in(mut c,b.x,y-bounds.y,b,color,run)
+}
+
+// Half-open rows occupied by the visible editor or status. Use draw_run's
+// origin and clip, including a negative bearing to the left of the pen.
+
+priv fn review_label(mut c: Canvas,b: Area,text: str,color: u32,bold: bool,center: bool) needs { Native,std.Unsafe } {
+    let key = "review/${b.w}/${b.h}/$bold/$text"
+    if !c.cache.contains(key) {
+        let r = shape_text(c.fonts,text,bold,false)
+        let scaled = fit_ink(r,ink_box(r),b.w,b.h)
+        if c.cost+scaled.dots.len() > LABEL_DOTS || c.cache.len() >= 2048 {c.cache = Map.new<str,Run>(); c.cost = 0}
+        c.cost += scaled.dots.len()
+        c.cache.insert(key.clone(),scaled)
+    }
+    let .Some(run) = c.cache.get_view(key) else {return}
+    let bounds = ink_box(run)
+    let x = if center {(b.w-bounds.w)/2} else {0i32}
+    draw_run_in(mut c,b.x+x-bounds.x,b.y+(b.h-bounds.h)/2-bounds.y,b,color,run)
+}
+
+// Keep the action titles on one baseline. Include hidden titles so
+// opening Discard cannot shift the surviving labels. Center the ascent
+// where possible and share scarce height in proportion to the actual ink.
+priv fn action_baseline(mut c: Canvas,titles: [str],height: i32) -> i32 needs { Native,std.Unsafe } {
+    let above = 0i32
+    let below = 0i32
+    for title in titles {
+        let key = "true:$title"
+        cache_label(mut c,key,title,true)
+        let .Some(run) = c.cache.get_view(key) else {continue}
+        let b = ink_box(run)
+        above = most(above,0-b.y)
+        below = most(below,b.y+b.h)
+    }
+    let full = above+below
+    if full > height {return (above*height+full/2)/full}
+    least(height-below,(height+above)/2)
+}
+
+priv fn action_scale(b: Area,width: i32,height: i32,base: i32,pair: bool) -> i32 {
+    if b.w == 0 {return 0}
+    let scale = least(256,width*256/b.w)
+    if b.y < 0 {scale = least(scale,base*256/(0-b.y))}
+    if b.y+b.h > 0 {scale = least(scale,(height-base)*256/(b.y+b.h))}
+    // Keep's descender can leave a partial row below the rounded baseline.
+    // For the confirmation pair, fit that row without lifting either label.
+    while pair && scale > 0 {
+        let ascent = ((0-b.y)*scale+128)/256
+        if (b.h*scale+255)/256 <= ascent+height-base {break}
+        scale -= 1
+    }
+    scale
+}
+
+priv fn action_ink(r: view Run,width: i32,height: i32,base: i32,pair: bool) -> Run {
+    let b = ink_box(r)
+    let scale = action_scale(b,width,height,base,pair)
+    let out = scale_ink(r,b,scale)
+    // Fit the last fractional row too. Preserve the baseline relative
+    // to the source ink origin even if a faint edge rounds to zero.
+    let rows = (b.h*scale+255)/256
+    let ascent = most(rows-(height-base),((0-b.y)*scale+128)/256)
+    for i in 0..out.dots.len() {out.dots[i].y -= ascent}
+    out
+}
+
+priv fn action_label(mut c: Canvas,b: Area,title: str,color: u32,base: i32,pair: bool) needs { Native,std.Unsafe } {
+    let key = "action/$pair/${b.w}/${b.h}/$base/$title"
+    if !c.cache.contains(key) {
+        let raw = "true:$title"
+        cache_label(mut c,raw,title,true)
+        let .Some(run) = c.cache.get_view(raw) else {return}
+        let scaled = action_ink(run,b.w,b.h,base,pair)
+        if c.cost+scaled.dots.len() > LABEL_DOTS || c.cache.len() >= 2048 {c.cache = Map.new<str,Run>(); c.cost = 0}
+        c.cost += scaled.dots.len()
+        c.cache.insert(key.clone(),scaled)
+    }
+    let .Some(label) = c.cache.get_view(key) else {return}
+    let ink = ink_box(label)
+    draw_run_in(mut c,b.x+(b.w-ink.w)/2-ink.x,b.y+base,b,color,label)
+}

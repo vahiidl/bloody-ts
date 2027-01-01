@@ -1,0 +1,160 @@
+namespace sonora
+priv fn area_for_time(x: i32,y: i32,w: i32,h: i32) -> Area {area(x+19,y,w-29,h)}
+priv fn reminder_caption(l:Language,r: Reminder) -> str needs {Native} {
+    let date = local_reminder(l,r.due)
+    if r.opened {phrase(l,"Opened · {date}",["date",date.clone()])} else if r.fired {phrase(l,"Overdue · {date}",["date",date.clone()])} else {phrase(l,"Due · {date}",["date",date.clone()])}
+}
+// A time-ordered prefix shares the existing 50-result pages with the
+// permanent saves. Keep their SQLite row IDs separate from this cursor.
+priv fn reminder_hits(mut a: App) needs {Unicode} {
+    if a.finder.messages.page != "saved" || a.finder.messages.cursor < LIVE_HITS {return}
+    let words = words_lower(a.finder.query.trim())
+    let rows: view Vec<Reminder> = a.deck.reminders.rows
+    for i in 0..rows.len() {
+        let cursor = LIVE_HITS+rows.len()-i
+        if cursor > a.finder.messages.cursor {continue}
+        let k: view Kept = rows[i].item
+        if !reminder_visible(a,k) {continue}
+        if !words.is_empty() && !words_lower(saved_host(a.chat,rows[i].item)).contains(words) && !words_lower("${k.author}\n${k.place}\n${k.server}\n${k.body}").contains(words) &&
+           !words_lower(local_name(a.chat,k.sender,k.author)).contains(words) {continue}
+        if a.finder.messages.hits.len() == 50 {
+            a.finder.messages.more = true
+            a.finder.messages.cursor = cursor
+            return
+        }
+        a.finder.messages.locations.push(MatchLocation {reminder:i+1})
+        a.finder.messages.excerpts.push(hit_excerpt(k.body,words))
+        a.finder.messages.hits.push(k.to_owned())
+    }
+    a.finder.messages.cursor = LIVE_HITS-1
+}
+priv fn reminder_visible(a: App,k: Kept) -> bool {
+    relationship(a.chat,k.sender) != "blocked" && (!k.chat.starts_with("direct/") || relationship(a.chat,k.chat[7..].clone()) != "blocked")
+}
+priv fn saved_reminder(a: App,i: u64) -> Option<u64> {
+    let m: view MessageSearch = a.finder.messages
+    if m.page != "saved" || i >= m.locations.len() {return .None}
+    let n = m.locations[i].reminder
+    if n > 0 && n <= a.deck.reminders.rows.len() {.Some(n-1)} else {.None}
+}
+priv const REMINDER_ACTIONS: [str;6] = ["reminder/ten","reminder/hour","reminder/tomorrow","back","reminder/open","reminder/done"]
+priv fn reminder_actions(mut c: Canvas,a: App,b: Area,idx: u64) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    let line = most(s.line,a.metrics.line)
+    let r: view Reminder = a.deck.reminders.rows[idx]
+    ui_text(mut c,area(b.x,b.y+2*line,b.w,line),reminder_caption(c.lang,r),s.small,true,if r.fired && !r.opened {c.theme.alert} else {c.theme.accent},false)
+    let labels = [tr(c.lang,"Snooze 10 min"),tr(c.lang,"Snooze 1 hour"),tr(c.lang,"Tomorrow"),tr(c.lang,"Back"),tr(c.lang,"Go to message"),tr(c.lang,"Done")]
+    let narrow = ["+10 min","+1 hour",tr(c.lang,"Tomorrow"),tr(c.lang,"Back"),tr(c.lang,"Open"),tr(c.lang,"Done")]
+    if r.due > quiet_clock() {
+        labels[0] = tr(c.lang,"10 min later")
+        labels[1] = tr(c.lang,"1 hour later")
+        labels[2] = tr(c.lang,"Next day")
+        narrow[2] = tr(c.lang,"Next day")
+    }
+    let w = (b.w-2*s.gap)/3
+    for j in 0..6 {
+        let x = b.x+(j%3).to_i32()*(w+s.gap)
+        let y = b.y+b.h-s.button-if j < 3 {s.button+s.gap} else {0}
+        let box = area(x,y,w,s.button)
+        c.library_view.buttons.push(LibraryHit {box,cmd:REMINDER_ACTIONS[j],index:a.finder.selected})
+        ui_button(mut c,box,if w < 140 {narrow[j]} else {labels[j]},if j == 5 {"primary"} else {""},a.finder.messages.focus == j.to_i32())
+    }
+}
+priv fn reminder_controls(mut a: App,key: str,shift: bool,repeat: bool) -> bool needs {Native} {
+    let f = a.finder.messages.focus
+    if key == "Return" || key == "JoinFound" {
+        if !repeat {library_command(mut a,REMINDER_ACTIONS[if f < 0 {4u64} else {f.to_u64()}],a.finder.selected)}
+        return true
+    }
+    if key != "Tab" && key != "Left" && key != "Right" {return false}
+    let back = key == "Left" || shift
+    a.finder.messages.focus = if f < 0 {if back {5} else {0}} else {(f+if back {5} else {1})%6}
+    a.finder.revision += 1
+    true
+}
+priv fn reminder_command(mut a: App,cmd: str,i: u64) needs {Native} {
+    let n = saved_reminder(a,i) ?? {return}
+    let r = a.deck.reminders.rows[n].clone()
+    if cmd == "reminder/open" {
+        find_close(mut a)
+        a.deck.reminders.open = r.key.clone()
+        return
+    }
+    reschedule(mut a,r,cmd)
+}
+
+// A row number alone can be reused after erasing history.
+priv fn matching_history(a: App,r: Reminder) -> bool needs {LocalDB,std.os.Libc,std.sys.Fs,std.Unsafe} {
+    if r.history == 0 || a.library.days == 0 || r.history > a.library.bound || a.library.sql.handle == 0 {return false}
+    let db = local_open(a.library.sql,local_path(a)) ?? {return false}
+    defer {let _ = LocalDB.close(db.api.close,db.raw)}
+    let st = query_local(db,c"SELECT record FROM messages WHERE saved=0 AND id=?1",["${r.history}"]) ?? {return false}
+    defer {let _ = LocalDB.done(st.api.done,st.raw)}
+    if LocalDB.step(st.api.step,st.raw) != 100 {return false}
+    let record = local_text(st,0) ?? {return false}
+    std.enc.hex_str(std.crypto.sha256(record)) == r.key
+}
+priv fn reminder_ready(a: App) -> bool {
+    !a.deck.reminders.open.is_empty() && a.focused && !a.privacy && a.guard.mode.is_empty() &&
+    a.chat.preedit.is_empty() && !a.chat.connecting && !a.home.switching && a.home.page.is_empty() &&
+    a.chat.retry.room == 0 && a.chat.pending.kind != "disconnect"
+}
+priv fn open_reminder(mut a: App,others: Vec<Background>) needs {LocalDB,std.os.Libc,std.sys.Fs,std.Unsafe,Native} {
+    let key = std.mem.take(mut a.deck.reminders.open)
+    let arriving = a.deck.reminders.arriving
+    a.deck.reminders.arriving = 0
+    if arriving == 0 {
+        for row in a.deck.remote.rows {
+            if row.scope != key {continue}
+            open_connection(mut a,row.address,"")
+            a.deck.target_identity = .Some(row.profile.clone())
+            a.deck.reminders.arriving = row.session
+            a.deck.reminders.open = key
+            return
+        }
+    }
+    let i = reminder_index(a.deck.reminders,key) ?? {return}
+    let r = a.deck.reminders.rows[i].clone()
+    if !reminder_visible(a,r.item) {return}
+    if arriving == 0 && (!a.chat.connected || a.chat.uid != r.item.owner) {
+        for b in others {
+            if b.state.chat.connected && b.state.chat.uid == r.item.owner {
+                open_connection(mut a,b.state.chat.address,"")
+                a.deck.reminders.arriving = b.state.chat.session
+                a.deck.reminders.open = key
+                return
+            }
+        }
+    }
+    open_library(mut a,"saved")
+    if a.guard.mode != "find" {return}
+    let bell = a.deck.reminders.from_bell
+    a.deck.reminders.from_bell = false
+    if r.fired && !r.opened {
+        a.deck.reminders.draft = r.clone()
+        a.deck.reminders.change = "opened"
+    }
+    if a.chat.connected && a.chat.uid == r.item.owner {
+        let pos = MatchLocation {}
+        for p in a.chat.posts {
+            if r.item.at != p.at || r.item.chat != p.chat_id || r.item.sender != p.sender {continue}
+            if kept_post(p) is .Some(k) && reminder_id(k) == r.key {
+                if pos.number != 0 {pos.number = 0;break}
+                pos.number = p.number
+            }
+        }
+        if pos.number == 0 && matching_history(a,r) {pos.row = r.history}
+        depart_draft(mut a)
+        if jump_to_kept(mut a,r.item,pos) {
+            a.jump.saved = !bell
+            a.jump.inbox = bell
+            a.tree = false
+            a.highlight = ""
+            a.editor.reset = true
+            return
+        }
+    }
+    a.finder.messages.upper = LIVE_HITS+a.deck.reminders.rows.len()-i
+    a.finder.messages.restore = MatchLocation {reminder:i+1}
+    a.library.note = "Original unavailable. Showing the kept excerpt."
+}

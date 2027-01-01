@@ -1,0 +1,70 @@
+namespace sonora
+test "Listen only changes playback on the visible server and Talk here requests the voice handoff" {
+    provide {Native,Unicode} {
+        let a = find_fixture()?
+        a.silent = true
+        a.deck.listening = "the other server"
+        a.audio.room = 1
+        let i = saved_index(a.chat,a.chat.address)
+        a.chat.saved[i].listening.muted = true
+        for compact in [true,false] {
+            a.compact = compact
+            assert tree_top(a)+chat_capacity(a).to_i32()*plan(a).row <= rail_bottom(a)
+            let hit = listen_here(a)
+            let talk = talk_here(a)
+            assert hit.x+hit.w < talk.x && hit.y+hit.h < voice_button(a,0).y && talk.y == link_area(a).y && talk.x+talk.w < link_area(a).x
+            assert dock_click(mut a,hit.x+2,hit.y+2,false,11)
+            assert a.chat.saved[i].listening.keep && !a.chat.saved[i].listening.muted && !a.deck.take_voice
+            assert dock_click(mut a,talk.x+2,talk.y+2,false,12) && a.deck.take_voice
+            a.deck.take_voice = false
+        }
+    }
+}
+
+test "leaving returns to a connected tab and Reconnect preserves its original identity" {
+    provide {Native,Unicode} {
+        let a = find_fixture()?
+        let address = a.chat.address.clone()
+        let b = find_fixture()?
+        b.chat.address = "second"
+        b.chat.profile = "other"
+        let list:Vec<Background> = [Background {state:b,helper:Helper {process:1},ready:SendReadiness {}}]
+        offline(mut a.chat,"Disconnected.")
+        left_server(mut a)
+        after_leave(mut a,list,22)
+        assert a.deck.target == "second" && (a.deck.target_identity ?? "") == "other"
+        assert a.deck.left.until == 7000000022
+        rejoin_left(mut a)
+        assert a.deck.target == address && a.deck.left.retry && a.deck.left.until == 0
+        assert (a.deck.target_identity ?? "wrong") == a.chat.profile
+        open_connection(mut a,"other","user")
+        assert !a.deck.left.retry
+    }
+}
+
+test "Talk asks the same live listener to take voice and never follows a stale slot" {
+    provide {Unicode,Native} {
+        let a = find_fixture()?
+        let b = find_fixture()?
+        b.chat.address = "second"
+        b.chat.session = 42
+        b.silent = true
+        b.speaker.passive = true
+        b.speaker.playing = true
+        a.deck.badges.push(Badge {session:42,address:"second",listening:true,online:true,retry:false,unread:false,mentions:0,retained:false})
+        let s = sizes(a)
+        let hit = area(255,rail_bottom(a)+s.link,48,s.dock_ear)
+        a.deck.ears.push(EarHit {session:42,box:hit})
+        assert hit.y+hit.h == a.height-dock_self(a) && hit.y >= link_area(a).y+link_area(a).h
+        let helper = Helper {}
+        let ready = SendReadiness {}
+        let list: Vec<Background> = [Background {state:b,helper:Helper {},ready:SendReadiness {}}]
+        assert dock_click(mut a,hit.x,hit.y,false,12)
+        list[0].state.chat.session = 43
+        assert !connection_switch(mut a,mut helper,mut ready,mut list,13) && !a.deck.take_voice
+        list[0].state.chat.session = 42
+        assert dock_click(mut a,hit.x,hit.y,false,14)
+        assert connection_switch(mut a,mut helper,mut ready,mut list,15)
+        assert a.chat.session == 42 && a.deck.take_voice && !a.deck.listening.is_empty()
+    }
+}

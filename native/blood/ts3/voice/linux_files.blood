@@ -1,0 +1,31 @@
+namespace voice
+
+priv fn create_wave(path: str) -> i32 needs {std.os.Libc} {
+    let flags = std.os.O_CREAT | std.os.O_EXCL | std.os.O_WRONLY | std.os.O_CLOEXEC | std.os.o_nofollow()
+    let fd = std.os.open(path,flags,384) ?? {return -1}
+    std.os.write_all(fd,wave_header(0)) ?? {std.os.close_quiet(move fd);return -1}
+    std.os.into_raw(move fd)
+}
+priv fn close_wave(raw: i32,size: u64) -> bool needs {std.os.Libc} {
+    let fd = std.os.from_raw(raw)
+    let ok = (fd.lseek(0,0) ?? 1) == 0
+    std.os.ftruncate(mut fd,size+44) ?? {ok = false}
+    if ok {std.os.write_all(fd,wave_header(size)) ?? {ok = false}}
+    std.os.close(move fd) ?? {return false}
+    ok
+}
+
+priv fn track_directory(path: str) -> bool needs {std.os.Libc} {
+    std.os.mkdir(path,448) ?? {return false}
+    true
+}
+priv fn write_track(raw: i32,offset: u64,bytes: [u8]) -> bool needs {std.os.Libc} {
+    let fd = std.os.from_raw(raw)
+    let ok = (fd.lseek(offset.to_i64(),0) ?? 0) != 0
+    if ok {std.os.write_all(fd,bytes) ?? {ok = false}}
+    let _ = std.os.into_raw(move fd)
+    ok
+}
+priv fn write_mix(raw: i32,bytes: [u8]) -> bool needs {std.os.Libc} {
+    (std.os.Libc.write(raw,bytes) ?? -1) == bytes.len().to_i64()
+}

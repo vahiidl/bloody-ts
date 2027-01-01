@@ -1,0 +1,181 @@
+namespace sonora
+
+// The offline sidebar has a separate member pane. Live chat interleaves
+// members with the same depth-first room order. Slots are never identities.
+priv fn roster_order(mut d: Directory) {
+    d.roster_rows.clear()
+    for i in d.visible[0] {
+        d.roster_rows.push(i)
+        if !d.entries[i].collapsed {
+            for j in 0..d.entries[i].row.count { d.roster_rows.push(i+1+j) }
+        }
+    }
+}
+
+struct Spacer { align: str, title: str }
+priv fn spacer(name: str) -> Option<Spacer> {
+    if !name.starts_with("[") {return .None}
+    let end = name.find("]") ?? {return .None}
+    if end < 7 {return .None}
+    let repeated = name.byte(1) == 42
+    let start = if repeated {2u64} else {1u64}
+    let tag = ""
+    for i in start..std.num.min(end,start+7) {
+        let b = name.byte(i)
+        if b >= 128 {break}
+        if b >= 65 && b <= 90 {tag.push_byte(b+32)} else {tag.push_byte(b)}
+    }
+    // A star repeats the decoration, with or without an alignment letter.
+    let align = if tag.starts_with("cspacer") {"center"} else if tag.starts_with("rspacer") {"right"}
+                else if tag.starts_with("lspacer") || tag.starts_with("spacer") {"left"} else {return .None}
+    if repeated {align = "repeat"}
+    let title = name[end+1..name.len()].trim().clone()
+    .Some(Spacer {align,title})
+}
+// The name to show wherever a channel is not drawn as a divider.
+priv fn clean_name(name: str) -> str {
+    if spacer(name) is .Some(s) && !s.title.is_empty() {return s.title}
+    name.clone()
+}
+// A decorative name alone cannot hide a live or explicitly joinable room.
+priv fn room_spacer(e:view Entry) -> Option<Spacer> {
+    if e.row.count > 0 || (!e.info.limit.is_empty() && e.info.limit != "0") {return .None}
+    spacer(e.row.name)
+}
+priv fn branch(e: view Entry) -> bool {
+    e.row.uid.is_empty() && (!e.children.is_empty() || e.row.count > 0) && spacer(e.row.name) is .None
+}
+priv fn skip_row(a: App,pos: u64) -> bool {
+    if pos >= live_rows(a) {return false}
+    let e: view Entry = a.d.entries[a.d.roster_rows[pos]]
+    if e.row.uid.is_empty() {room_spacer(e) is .Some(_)} else {e.row.uid == a.chat.uid}
+}
+priv fn room_indent(e: view Entry) -> i32 {
+    least(60,12*e.depth.to_i32())+if e.row.uid.is_empty() {0} else {12}
+}
+priv fn disclosure(b: Area,e: view Entry) -> Area {
+    Area {x:b.x+room_indent(e),y:b.y,w:26,h:b.h}
+}
+priv fn point_row(mut a: App,pos: u64) {
+    a.tree = true
+    a.draft_focus = false
+    a.highlight = row_scope(a,pos)
+    a.follow_row = a.highlight.clone()
+    reveal_row(mut a,pos)
+}
+priv fn toggle_room(mut a: App,pos: u64) {
+    let i = a.d.roster_rows[pos]
+    a.d.entries[i].collapsed = !a.d.entries[i].collapsed
+    refresh(mut a.d,0)
+    a.list_offset = chat_start(a)
+    point_row(mut a,pos)
+}
+priv fn tree_arrow(mut a: App,right: bool) {
+    let key = highlighted(a)
+    for pos in 0..live_rows(a) {
+        if row_scope(a,pos) != key {continue}
+        let i = a.d.roster_rows[pos]
+        let e: view Entry = a.d.entries[i]
+        if branch(e) && e.collapsed == right { toggle_room(mut a,pos); return }
+        if right {
+            if !branch(e) {return}
+            for next in pos+1..live_rows(a) {
+                let child: view Entry = a.d.entries[a.d.roster_rows[next]]
+                if child.depth <= e.depth && child.row.uid.is_empty() {return}
+                if !skip_row(a,next) {point_row(mut a,next);return}
+            }
+        } else {
+            let up = if e.room == i {e.ancestor} else {e.room}
+            while up != 50000 && room_spacer(a.d.entries[up]) is .Some(_) {up = a.d.entries[up].ancestor}
+            if up == 50000 {return}
+            for prev in 0..pos {
+                if a.d.roster_rows[prev] == up {point_row(mut a,prev);return}
+            }
+        }
+        return
+    }
+}
+
+priv fn draw_spacer(mut c: Canvas,b: Area,s: Spacer) needs {Native,std.Unsafe} {
+    let mid = b.y+b.h/2
+    if b.w <= 24 {return}
+    let rule = for ch in s.title.chars() {if ch != 46 && ch != 45 && ch != 61 && ch != 95 && ch != 32 && ch != 8230 {break false}} else {true}
+    if rule {
+        rect(mut c,b.x,mid,b.w,1,c.theme.line)
+        return
+    }
+    if s.align == "repeat" {
+        let w = column_width(mut c,s.title,density(c.ui.compact).small,true)
+        if w > 0 && w <= b.w {
+            ui_text(mut c,b,s.title.repeat(least(128,b.w/w).to_u64()),density(c.ui.compact).small,true,c.theme.dim,true)
+            return
+        }
+    }
+    let title = room_label(c.fonts,s.title,true,b.w-24)
+    let width = least(b.w-24,shape_text(c.fonts,title,true,true).width+2)
+    let x = if s.align == "center" {b.x+(b.w-width)/2} else if s.align == "right" {b.x+b.w-width} else {b.x}
+    if x > b.x+8 {rect(mut c,b.x,mid,x-b.x-8,1,c.theme.line)}
+    if x+width+8 < b.x+b.w {rect(mut c,x+width+8,mid,b.x+b.w-x-width-8,1,c.theme.line)}
+    review_label(mut c,Area {x,y:b.y+5,w:width,h:b.h-10},title,c.theme.dim,true,true)
+}
+priv fn roster_row(mut c: Canvas,a: App,pos: u64,b: Area,current: str) needs {Native,std.Unsafe} {
+    let h: view Chat = a.chat
+    let e: view Entry = a.d.entries[a.d.roster_rows[pos]]
+    let person = !e.row.uid.is_empty()
+    let t = c.theme
+    let arrow = disclosure(b,e)
+    if !person && room_spacer(e) is .Some(s) {
+        draw_spacer(mut c,Area {x:arrow.x+6,y:b.y,w:b.x+b.w-arrow.x-12,h:b.h},s)
+        return
+    }
+    let scope = row_scope(a,pos)
+    let active = current == scope
+    let joined = !person && e.rid == h.joined
+    let unread = h.unread.get(scope) ?? 0
+    if active {rounded(mut c,b.x,b.y+1,b.w,b.h-2,7,t.chosen)}
+    if highlighted(a) == scope && a.tree && a.focused {row_focus(mut c,b)}
+    if joined {rect(mut c,b.x,b.y+4,3,b.h-8,t.accent)}
+    let y = b.y+b.h/2
+    let talking = person && (e.row.talking || a.audio.talking.contains(e.row.uid))
+    let muted = if e.row.uid == h.uid && h.teamspeak { !a.audio.mic } else { e.row.muted }
+    let relation = relationship(h,e.row.uid)
+    let silent = person && h.teamspeak && (relation == "blocked" || locally_muted(a.audio,e.row.uid))
+    let kind = if person {if silent {"sound-off"} else if talking {"talking"} else if muted {"mic-off"} else {"person"}}
+               else if branch(e) {if e.collapsed {"right"} else {"down"}} else {"room"}
+    icon(mut c,kind,arrow.x+5,y-8,if silent {t.alert} else if talking {t.live} else if person && muted {t.warn} else if joined {t.accent} else {t.dim})
+    let x = arrow.x+27
+    if !person && e.locked {
+        rounded(mut c,x+3,y-7,8,10,4,t.dim)
+        rounded(mut c,x+5,y-5,4,7,2,if active {t.chosen} else {t.side})
+        rounded(mut c,x+1,y-1,12,9,2,t.dim)
+        x += 18
+    }
+    let right = b.x+b.w-7
+    let me = person && e.row.uid == h.uid
+    if person && (if me && h.teamspeak { !a.audio.sound } else { e.deaf }) {
+        right -= 19
+        icon(mut c,"sound-off",right,y-8,t.warn)
+        right -= 5
+    }
+    let flag = if h.failures.get_view(scope) is .Some(f) {if f.unknown {tr(c.lang,"Not confirmed")} else {tr(c.lang,"Not sent")}} else {""}
+    let marker = if unread > 0 {badge_count(c.lang,unread)} else if h.drafts.contains(scope) {tr(c.lang,"Draft")} else if joined {tr(c.lang,"Joined")} else if me {tr(c.lang,"You")} else if relation == "friend" {tr(c.lang,"Friend")} else if e.away {tr(c.lang,"Away")} else {""}
+    if !marker.is_empty() {
+        let width = least(51,shape_text(c.fonts,marker,true,true).width+2)
+        right -= width
+        review_label(mut c,Area {x:right,y:b.y+6,w:width,h:b.h-12},marker,t.link,true,true)
+        right -= 7
+    }
+    if person && needs_code(c.names,e.row.name) {
+        let width = least(74,(right-x)*2/5)
+        right -= width
+        review_label(mut c,Area {x:right,y:b.y+6,w:width,h:b.h-12},badge(e.sid,e.row.uid),t.dim,false,true)
+        right -= 6
+    }
+    let name = room_label(c.fonts,e.row.name,!person,right-x)
+    if !flag.is_empty() {
+        review_label(mut c,Area {x,y:b.y+2,w:right-x,h:b.h/2-2},name,t.ink,true,false)
+        review_label(mut c,Area {x,y,w:right-x,h:b.h/2-2},flag,t.warn,false,false)
+    } else {
+        review_text(mut c,Area {x,y:b.y+5,w:right-x,h:b.h-10},name,!person,t.ink)
+    }
+}

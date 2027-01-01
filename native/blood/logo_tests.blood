@@ -1,0 +1,20 @@
+namespace sonora
+test "the logo uses the theme's text colour, its own size and the visible area" {
+    let c = Canvas {width:40,height:40,pixels:[]}
+    let sheet = Vec.filled<u8>(188*64*4,255)
+    c.images.insert("logo",Image {w:188,h:64,pixels:sheet})
+    for ink in [0xeeeeeeu32,0x202020] {
+        c.pixels = Vec.filled<u32>(1600,c.theme.canvas)
+        logo_at(mut c,area(4,4,30,30),ink)
+        for i in 0..1600 {
+            let x = i%40
+            let y = i/40
+            assert c.pixels[i] == if x >= 5 && x < 33 && y >= 5 && y < 33 {ink} else {c.theme.canvas}
+        }
+    }
+    c.pixels = Vec.filled<u32>(1600,c.theme.canvas)
+    logo_at(mut c,area(30,-8,16,16),c.theme.ink)
+    for p in c.pixels {assert p == c.theme.canvas}
+    logo_at(mut c,area(0,-8,16,16),c.theme.ink)
+    assert c.pixels[7*40] == c.theme.ink && c.pixels[8*40] == c.theme.canvas
+}

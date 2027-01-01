@@ -1,0 +1,76 @@
+namespace ts3helper
+
+// TeamSpeak lets a server register a short name such as "eu-east-1". Its
+// name service answers one HTTPS request with a plain address. Ask only
+// after ordinary resolution failed, once per connection, and send nothing
+// except the name itself.
+priv const NAME_BUSY: str = "Short name service unavailable"
+
+priv fn short_name(place: Place) -> str {
+    if place.explicit || place.host.contains(".") || place.host.contains(":") || place.host.len() > 64 {return ""}
+    let host = std.text.ascii_lower_str(place.host)
+    if host == "localhost" {return ""}
+    let encoded = ""
+    for b in std.bytes.of_str(host).view_of() {
+        if (b >= 97 && b <= 122) || (b >= 48 && b <= 57) || b == 45 || b == 95 {encoded.push_scalar(b.to_u32())}
+        else {encoded.push("%${std.enc.hex_str([b])}")}
+    }
+    encoded
+}
+// TeamSpeak's own servers stay reachable while the service is down.
+priv fn official(name: str) -> str {
+    match name {
+        "eu-east-1" => "5.180.217.219:9990",
+        "ts-community" => "5.180.217.221:9994",
+        "teamspeak" => "voice.teamspeak.com",
+        _ => ""
+    }
+}
+priv fn named_target(reply: str) -> Option<Place> {
+    let line = reply.trim()
+    if line.is_empty() || line.len() > 261 || line.contains("\n") {return .None}
+    let target = split(line) ?? {return .None}
+    // An answer must be a real address, never another short name.
+    if !target.host.contains(".") && !target.host.contains(":") {return .None}
+    .Some(target)
+}
+// None means the service could not answer. An empty answer is "no such name".
+priv fn named_reply(text: str) -> Option<str> {
+    let at = text.rfind("\n") ?? {return .None}
+    let code = text[at+1..].trim()
+    if code == "404" {return .Some("")}
+    if code != "200" {return .None}
+    .Some(text[..at].trim().clone())
+}
+// Returns an empty string and fills the place, or the reason to show.
+priv fn find_server(input: Place,mut place: Place) -> str needs {std.sys.Process,Resolver,std.Unsafe,std.os.Libc} {
+    if endpoint(input) is .Some(found) {place = found; return ""}
+    let name = short_name(input)
+    if name.is_empty() {return MISSING}
+    let answer = ask_name(name) ?? {
+        let known = official(name)
+        if known.is_empty() {return NAME_BUSY}
+        known
+    }
+    if answer.is_empty() {return MISSING}
+    let target = named_target(answer) ?? {return MISSING}
+    place = endpoint(target) ?? {return MISSING}
+    ""
+}
+
+test "short names exclude domains, ports and local hosts and are encoded" {
+    assert short_name(split("EU-East-1") ?? {assert false;return}) == "eu-east-1"
+    assert short_name(split("a&b") ?? {assert false;return}) == "a%26b"
+    for host in ["example.net","name:9987","::1","localhost","127.0.0.1"] {
+        assert short_name(split(host) ?? {assert false;return}).is_empty()
+    }
+}
+test "short name answers separate a missing name from an unavailable service" {
+    assert named_reply("1.2.3.4:9990\n\n200") == .Some("1.2.3.4:9990")
+    assert named_reply("\n404") == .Some("")
+    for text in ["","\n000","error code: 1015\n429","<html>\n503"] {assert named_reply(text) is .None}
+    let target = named_target("1.2.3.4:9990") ?? {assert false;return}
+    assert target.host == "1.2.3.4" && target.port == 9990
+    assert named_target("voice.example.net") is .Some(_)
+    for text in ["","other","a.example\nb.example","<html>"] {assert named_target(text) is .None}
+}

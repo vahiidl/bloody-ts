@@ -1,0 +1,2097 @@
+# English source, tab, translation. Keep every {placeholder}.
+@name	Norsk bokmål
+    Search	    Søk
+  ·  TS3 default	  ·  TS3-standard
+ · Cancelling…	 · Avbryter…
+ · Checking…	 · Sjekker…
+ · Connecting	 · Kobler til
+ · Listening	 · Lytter
+ · Mic here	 · Mikrofonen er her
+ · Not listening	 · Lytter ikke
+ · Offline	 · Offline
+ · Queued	 · I kø
+ · Server muted	 · Serveren er dempet
+ · Text kept	 · Teksten er beholdt
++ Add sound	+ Legg til lyd
++10 min · {time}	+10 min · {time}
+1 day	1 dag
+1 for yes, 0 for no	1 for ja, 0 for nei
+1 hour	1 time
+1 hour later	1 time senere
+1 min	1 min
+10 min	10 min
+10 min later	10 min senere
+15 minutes	15 minutter
+18:00 has passed. Choose another time.	Klokken er over 18:00. Velg et annet tidspunkt.
+3 to 30 characters	3 til 30 tegn
+3D sound	3D-lyd
+8 hours	8 timer
+8 KiB limit	Maks 8 KiB
+# Unread badge for more than 99 messages
+99+	99+
+<1 min	<1 min
+<1 ms	<1 ms
+A privilege key can grant a group on this server. Most keys work once.	En tilgangsnøkkel kan gi deg en gruppe på serveren. De fleste nøkler virker én gang.
+A server address is required	Skriv inn en serveradresse
+A time alone sets the next occurrence.	Hvis du bare skriver et klokkeslett, gjelder neste gang det inntreffer.
+A transfer is in progress.	En overføring pågår.
+About	Om
+Absolute path	Full bane
+Accent	Aksentfarge
+Accepted later	Godkjent senere
+Access	Tilgang
+Across the entire server	På hele serveren
+Action accepted.	Handlingen ble godkjent.
+Action not confirmed.	Handlingen er ikke bekreftet.
+Action refused.	Handlingen ble avvist.
+Action unavailable	Handlingen er ikke tilgjengelig
+Active	Aktiv
+Add	Legg til
+Add bookmark	Legg til bokmerke
+Add contact or note	Legg til kontakt eller notat
+Add emoji	Legg til emoji
+Add friend	Legg til venn
+Add list	Legg til liste
+Add people from their menu on a server.	Legg til personer fra menyen deres på en server.
+Add server	Legg til server
+Add sound	Legg til lyd
+Add WAV…	Legg til WAV…
+Add words	Legg til ord
+Add {name} to {title}?	Legge til {name} i {title}?
+Adjust speech volume automatically.	Juster talevolumet automatisk.
+After	Etter
+Alert output unavailable.	Varsellyd er ikke tilgjengelig.
+Alert settings full. Reset another channel first.	Varsellisten er full. Tilbakestill en annen kanal først.
+alerts quiet keywords desktop channel do not disturb	varsler stille nøkkelord skrivebord kanal ikke forstyrr
+All	Alle
+All channels	Alle kanaler
+All except blocked	Alle unntatt blokkerte
+All off	Alt av
+all servers	alle servere
+All shortcuts	Alle snarveier
+All {number} messages	Alle {number} meldinger
+All {total} {ascii_lower_str}	Alle {total} {ascii_lower_str}
+Allow	Tillat
+Allow in desktop dialog…	Tillat i dialogboksen på skrivebordet…
+Allow request…	Tillat forespørsel…
+Allow to talk…	La snakke…
+Allow whispers	Tillat hvisking
+Allow {name} to talk in {name2}.	La {name} snakke i {name2}.
+Already in Hyprland settings	Finnes allerede i Hyprland-innstillingene
+Already in Transfers. Resume or remove it there.	Finnes allerede under Overføringer. Gjenoppta eller fjern den der.
+Also on	Også på
+Always show pictures	Vis alltid bilder
+An invitation includes the password. Share it only with your guests.	Invitasjonen inneholder passordet. Del den bare med gjestene dine.
+Answer last whisper	Svar på siste hvisking
+App	App
+Appearance	Utseende
+Applause	Applaus
+April	april
+as {name}	som {name}
+Ask a moderator for permission to talk in {name}.	Be en moderator om lov til å snakke i {name}.
+Ask first. Others can see you record.	Spør først. Andre kan se at du tar opp.
+Ask to talk	Be om å få snakke
+Ask to talk?	Be om å få snakke?
+Assign	Tildel
+Assign a key to Talk in your desktop shortcut settings.	Tildel en tast til Snakk i snarveisinnstillingene for skrivebordet.
+Assign {title} to {name} in {name2}?	Gi {name} gruppen {title} i {name2}?
+At least 10 characters	Minst 10 tegn
+At the top	Øverst
+Attempt {number} · {reason}	Forsøk {number} · {reason}
+Audio error · F4	Lydfeil · F4
+Audio unavailable	Lyd er ikke tilgjengelig
+August	august
+Automatic	Automatisk
+Automatic ({device})	Automatisk ({device})
+# Presence status
+Away	Borte
+Away message	Fraværsmelding
+B	B
+# Return to previous view
+Back	Tilbake
+Back to chat	Tilbake til chatten
+Back to files	Tilbake til filene
+Back to Inbox	Tilbake til innboksen
+Back to reply	Tilbake til svaret
+Back to results	Tilbake til resultatene
+Back to review	Tilbake til gjennomgangen
+Back to servers	Tilbake til serverne
+Back to Sounds	Tilbake til lydene
+Back to speakers  ‹	Tilbake til dem som snakker  ‹
+Background noise	Bakgrunnsstøy
+Backup	Sikkerhetskopi
+Backup file	Sikkerhetskopi
+Backup password	Passord for sikkerhetskopien
+Backup saved.	Sikkerhetskopien er lagret.
+Backups include bookmarks, folders, settings, profiles and contacts. Messages, saved passwords and media files stay on this computer.	Sikkerhetskopier inneholder bokmerker, mapper, innstillinger, profiler og kontakter. Meldinger, lagrede passord og mediefiler blir værende på datamaskinen.
+Balance voices before per-person volume.	Jevn ut stemmene før volumet per person.
+Ban	Utesteng
+Ban accepted.	Utestengelsen ble godkjent.
+Ban lifted.	Utestengelsen er opphevet.
+Ban until removed	Utesteng til det oppheves
+Ban {name}?	Utestenge {name}?
+Banned from the server	Utestengt fra serveren
+Banner image URL	URL til bannerbilde
+Banner link	Bannerlenke
+Banner unavailable	Banneret er ikke tilgjengelig
+Bans	Utestengelser
+Bans and complaints	Utestengelser og klager
+Before	Før
+Behind	Bak
+Below	Under
+Bind	Bind
+Bind {key} in Hyprland · {command}	Bind {key} i Hyprland · {command}
+# Local contact action
+Block	Blokker
+Blocked	Blokkert
+Bloody TS and Blood use the MIT licence. The licences folder includes the Blood runtime notices, Unicode licence and tsdeclarations notice.	Bloody TS og Blood bruker MIT-lisensen. Lisensmappen inneholder også lisensene for Blood-kjøretiden, Unicode og tsdeclarations.
+Bloody TS needs a text font. Install Liberation Sans or Noto Sans and reopen the app.	Bloody TS trenger en tekstskrift. Installer Liberation Sans eller Noto Sans og åpne appen på nytt.
+Bloody TS {release_version}	Bloody TS {release_version}
+Bloody TS · Channel message	Bloody TS · Kanalmelding
+Bloody TS · Mention	Bloody TS · Omtale
+Bloody TS · MIC LIVE	Bloody TS · MIKROFONEN ER PÅ
+Bloody TS · MIC LIVE · Under 10 s left	Bloody TS · MIKROFONEN ER PÅ · Under 10 s igjen
+Bloody TS · Poke	Bloody TS · Dytt
+Bloody TS · Private message	Bloody TS · Privat melding
+Bloody TS · Reminder	Bloody TS · Påminnelse
+Bloody TS · Server message	Bloody TS · Servermelding
+Bloody TS · Voice	Bloody TS · Stemme
+# A saved server
+Bookmark	Bokmerke
+Bookmarks	Bokmerker
+Bookmarks changed. Review them again.	Bokmerkene er endret. Se gjennom dem på nytt.
+Bookmarks without a matching imported identity use Bloody TS Default.	Bokmerker uten en tilsvarende importert identitet bruker Bloody TS-standard.
+Bright	Lys
+Browse	Bla gjennom
+Browse public servers	Bla gjennom offentlige servere
+Bubbles	Bobler
+Busy. Wait for confirmation.	Opptatt. Vent på bekreftelse.
+Button image URL	URL til knappebilde
+Button link	Knappelenke
+Button tooltip	Verktøytips for knappen
+# Administrator who set a ban
+By {name}	Av {name}
+Cancel	Avbryt
+Cancel and switch servers to review.	Avbryt og bytt server for å se gjennom.
+Cancel file	Avbryt fil
+Cancel to keep uploading.	Avbryt for å fortsette opplastingen.
+Cancel · Esc	Avbryt · Esc
+Cancelled	Avbrutt
+Cancelled. Original kept.	Avbrutt. Originalen er beholdt.
+Cannot create Downloads. Choose a different folder.	Kunne ikke opprette Downloads. Velg en annen mappe.
+Cannot open the folder.	Kunne ikke åpne mappen.
+Cannot paste picture. Choose a PNG or JPEG up to 16 MB.	Kunne ikke lime inn bildet. Velg en PNG eller JPEG på maks 16 MB.
+Cannot read directory	Kunne ikke lese katalogen
+Cannot read partial file.	Kunne ikke lese den ufullstendige filen.
+Cannot read this backup.	Kunne ikke lese sikkerhetskopien.
+Cannot read this file. Check its permissions.	Kunne ikke lese filen. Sjekk tillatelsene.
+Cannot read this picture.	Kunne ikke lese bildet.
+Cannot restore. Check the file, private keys option and folder permissions.	Kunne ikke gjenopprette. Sjekk filen, valget for private nøkler og mappetillatelsene.
+Cannot resume this file.	Filen kan ikke gjenopptas.
+Cannot run the identity helper.	Kunne ikke kjøre identitetshjelperen.
+Cannot show this picture. Use a PNG or JPEG up to 16 MB.	Bildet kan ikke vises. Bruk en PNG eller JPEG på maks 16 MB.
+Cannot start bloody-ts-helper. Reinstall Bloody TS.	Kunne ikke starte bloody-ts-helper. Installer Bloody TS på nytt.
+Cannot start bloody-ts-transport.	Kunne ikke starte bloody-ts-transport.
+Cannot start the picture upload.	Kunne ikke starte opplastingen av bildet.
+Cannot start the transfer helper.	Kunne ikke starte overføringshjelperen.
+Can’t access message storage. Check permissions and disk space.	Får ikke tilgang til meldingslageret. Sjekk tillatelser og diskplass.
+Can’t read this sound. Choose a short WAV file.	Kunne ikke lese lyden. Velg en kort WAV-fil.
+Can’t save chat preferences.	Kunne ikke lagre chatinnstillingene.
+Can’t stay on top here.	Vinduet kan ikke ligge øverst her.
+Can’t tell repeated messages apart.	Kan ikke skille like meldinger fra hverandre.
+Change	Endre
+Change group	Bytt gruppe
+Change nickname	Bytt kallenavn
+Change reminder	Endre påminnelse
+Change the audio shortcut for {name} first.	Endre lydsnarveien for {name} først.
+Change time	Endre tidspunkt
+Change time or remove reminder	Endre tidspunktet eller fjern påminnelsen
+Changing channel or server stops recording.	Opptaket stopper hvis du bytter kanal eller server.
+Channel	Kanal
+Channel #{id}	Kanal #{id}
+Channel access denied	Ingen tilgang til kanalen
+Channel alerts	Kanalvarsler
+Channel Commander	Channel Commander
+Channel Commander off.	Channel Commander av.
+Channel Commander on.	Channel Commander på.
+Channel Commanders	Channel Commanders
+Channel created.	Kanalen er opprettet.
+Channel creator group	Gruppe for kanaloppretter
+Channel deleted.	Kanalen er slettet.
+Channel details	Kanalinformasjon
+Channel family	Kanalfamilie
+Channel files	Kanalfiler
+Channel full	Kanalen er full
+Channel group	Kanalgruppe
+Channel group changed.	Kanalgruppen er endret.
+Channel groups	Kanalgrupper
+Channel join	Noen går inn i kanalen
+Channel kick accepted.	Personen er kastet ut av kanalen.
+Channel leave	Noen forlater kanalen
+Channel moved.	Kanalen er flyttet.
+Channel name	Kanalnavn
+Channel password	Kanalpassord
+Channel password required	Kanalen krever passord
+Channel playback unavailable.	Kan ikke spille av i kanalen.
+Channel saved.	Kanalen er lagret.
+Channel unavailable	Kanalen er ikke tilgjengelig
+Channel {related}	Kanal {related}
+Channel {room} · {server}	Kanal {room} · {server}
+Channel · {channel}	Kanal · {channel}
+Channel · {name}	Kanal · {name}
+Channels	Kanaler
+Channels changed. Refresh first.	Kanalene er endret. Oppdater først.
+Channels {count}	Kanaler {count}
+Channels, people and servers	Kanaler, personer og servere
+Chat	Chat
+Chat and privacy	Chat og personvern
+Chat drafts will stay.	Chatutkastene blir beholdt.
+Chat preferences changed for this run only.	Chatinnstillingene gjelder bare til appen lukkes.
+Chat {count_label}	Chat {count_label}
+Chat · {target}	Chat · {target}
+Check access and the input device.	Sjekk tilgangen og inndataenheten.
+Check audio devices	Sjekk lydenhetene
+Check mic access and the selected device.	Sjekk mikrofontilgangen og den valgte enheten.
+Check pending messages and local copies.	Sjekk ventende meldinger og lokale kopier.
+Check speakers	Sjekk høyttalerne
+Check the channel password and try again.	Sjekk kanalpassordet og prøv igjen.
+Check the destination and draft before replying.	Sjekk mottakeren og utkastet før du svarer.
+Check the invitation link.	Sjekk invitasjonslenken.
+Check the password and backup file. Decryption requires libsodium.	Sjekk passordet og sikkerhetskopien. Dekryptering krever libsodium.
+Check the server address or invitation.	Sjekk serveradressen eller invitasjonen.
+Check the server password and try again.	Sjekk serverpassordet og prøv igjen.
+Check this group’s permissions. New members may gain or lose access.	Sjekk tillatelsene til gruppen. Nye medlemmer kan få eller miste tilgang.
+Check your destination and draft before adding emoji.	Sjekk mottakeren og utkastet før du legger til emoji.
+Check your microphone	Test mikrofonen
+Check your name and note.	Sjekk navnet og notatet.
+Check your playback device.	Sjekk avspillingsenheten.
+Check your server address.	Sjekk serveradressen.
+Check your settings and identities before exporting.	Sjekk innstillingene og identitetene før du eksporterer.
+Checking desktop shortcuts…	Sjekker skrivebordssnarveier…
+Checking microphone	Sjekker mikrofonen
+Checking upload…	Sjekker opplastingen…
+Choose	Velg
+Choose a channel	Velg en kanal
+Choose a different name.	Velg et annet navn.
+Choose a duration or use × to end quiet mode.	Velg en varighet, eller slå av stillemodus med ×.
+Choose a fixed channel in Shortcuts.	Velg en fast kanal under Snarveier.
+Choose a folder with WAV files or drop it here.	Velg en mappe med WAV-filer, eller slipp den her.
+Choose a free function key or Ctrl or Alt shortcut.	Velg en ledig funksjonstast eller en snarvei med Ctrl eller Alt.
+Choose a free shortcut.	Velg en ledig snarvei.
+Choose a group	Velg en gruppe
+Choose a group for {room}	Velg en gruppe for {room}
+Choose a local file or enter its full path.	Velg en lokal fil, eller skriv inn hele banen.
+Choose a local WAV file.	Velg en lokal WAV-fil.
+Choose a name, key and recipients.	Velg navn, tast og mottakere.
+Choose a new file in a writable folder.	Velg en ny fil i en skrivbar mappe.
+Choose a new name in this folder.	Velg et nytt navn i denne mappen.
+Choose a person	Velg en person
+Choose a picture up to 8 MB.	Velg et bilde på maks 8 MB.
+Choose a PNG or JPEG within the size limits.	Velg en PNG eller JPEG innenfor størrelsesgrensene.
+Choose a recipient	Velg en mottaker
+Choose a regular file.	Velg en vanlig fil.
+Choose a server group	Velg en servergruppe
+Choose a shortcut in your Server groups.	Velg en snarvei under Servergrupper.
+Choose a shortcut with Shift free to move back.	Velg en snarvei der Shift er ledig til å gå tilbake.
+Choose a valid filename.	Velg et gyldig filnavn.
+Choose an available channel.	Velg en tilgjengelig kanal.
+Choose an available identity.	Velg en tilgjengelig identitet.
+Choose an earlier After date or a later Before date.	Velg en tidligere dato for Etter eller en senere for Før.
+Choose another picture	Velg et annet bilde
+Choose file	Velg fil
+Choose file to send	Velg en fil som skal sendes
+Choose how long {name} must stay off the server.	Velg hvor lenge {name} må holde seg unna serveren.
+Choose local files to share.	Velg lokale filer du vil dele.
+Choose location	Velg plassering
+Choose picture	Velg bilde
+Choose Remind me on a message.	Velg Påminn meg på en melding.
+Choose Save message in a message’s menu.	Velg Lagre melding i menyen til en melding.
+Choose Save to keep the name or Esc to discard.	Velg Lagre for å beholde navnet, eller Esc for å forkaste.
+Choose Send file to share a file here.	Velg Send fil for å dele en fil her.
+Choose Set to keep the time or Esc to discard.	Velg Angi for å beholde tidspunktet, eller Esc for å forkaste.
+Choose sound folder	Velg lydmappe
+Choose sound · {clip}	Velg lyd · {clip}
+Choose up to 16 recipients.	Velg maks 16 mottakere.
+Choose WAV sound	Velg WAV-lyd
+Choose what to import…	Velg hva som skal importeres…
+Choose who hears you when you hold a list’s shortcut.	Velg hvem som hører deg når du holder inne snarveien til listen.
+Choose who will hear you.	Velg hvem som skal høre deg.
+Choose your current channel	Velg kanalen du er i
+Classic	Klassisk
+Clean up my voice	Gjør stemmen min klarere
+Clear all	Fjern alle
+Clear all filters	Fjern alle filtre
+Clear dates	Fjern datoer
+Clear search	Tøm søket
+Clear selection	Fjern markeringen
+Clear the new password before removing the old one.	Tøm det nye passordet før du fjerner det gamle.
+Clear voices	Klare stemmer
+Click a sound or press its key. Everyone here hears it, including you.	Klikk på en lyd eller trykk på tasten dens. Alle her hører den, også du.
+Click the field.	Klikk på feltet.
+Click the map or use arrow keys to position this voice.	Klikk på kartet eller bruk piltastene for å plassere stemmen.
+Click to stop · {joined}	Klikk for å stoppe · {joined}
+Client identity	Klientidentitet
+clips pads	klipp lydknapper
+Close	Lukk
+Close Bloody TS?	Lukke Bloody TS?
+Close chat	Lukk chatten
+Close folder	Lukk mappen
+Close search	Lukk søket
+Close settings	Lukk innstillingene
+Close · Esc	Lukk · Esc
+Closed	Lukket
+Closing stops the upload.	Opplastingen stopper hvis du lukker.
+Closing stops uploads and discards unsent text.	Hvis du lukker, stopper opplastinger og usendt tekst forsvinner.
+Collapse	Fold sammen
+Collapse channel	Fold sammen kanalen
+Collecting	Samler inn
+Colour	Farge
+Compact	Kompakt
+Complaint removed.	Klagen er fjernet.
+Complaint sent.	Klagen er sendt.
+Complaints	Klager
+Confirm discard	Bekreft forkasting
+Connect	Koble til
+Connect and move voice to	Koble til og flytt stemmen til
+Connect to a server to see its channels and people.	Koble til en server for å se kanalene og personene der.
+Connect to choose a channel.	Koble til for å velge en kanal.
+Connect to test relay	Koble til testreléet
+Connect to use keys in other apps.	Koble til for å bruke taster i andre apper.
+Connect when Bloody TS starts	Koble til når Bloody TS starter
+Connected	Tilkoblet
+Connected as {name}	Tilkoblet som {name}
+Connected to test relay	Koblet til testreléet
+Connected · {name}	Tilkoblet · {name}
+Connecting	Kobler til
+Connecting to test relay…	Kobler til testreléet…
+Connecting to {address}…	Kobler til {address}…
+Connection cancelled.	Tilkoblingen ble avbrutt.
+Connection lost	Mistet forbindelsen
+Connection lost · Drafts kept	Mistet forbindelsen · Utkast er beholdt
+Connection lost · Drafts kept in Review	Mistet forbindelsen · Utkast ligger under Se gjennom
+Connection quality	Tilkoblingskvalitet
+Connection timed out.	Tilkoblingen tok for lang tid.
+Connection timeout	Tidsavbrudd for tilkobling
+Connection to the server lost	Mistet forbindelsen til serveren
+Contact	Kontakt
+Contact actions	Kontakthandlinger
+Contact changed. Open it again.	Kontakten er endret. Åpne den på nytt.
+Contact options	Kontaktvalg
+Contacts	Kontakter
+Contacts and notes stay on this computer.	Kontakter og notater blir værende på datamaskinen.
+Contacts for this identity	Kontakter for denne identiteten
+Contacts updated.	Kontaktene er oppdatert.
+Context	Kontekst
+Copied	Kopiert
+Copied message.	Meldingen er kopiert.
+Copied. No personal data included.	Kopiert. Inneholder ingen personopplysninger.
+Copies the group permissions without adding members.	Kopierer gruppetillatelsene uten å legge til medlemmer.
+Copy	Kopier
+Copy address	Kopier adresse
+Copy all	Kopier alt
+Copy binding · Ctrl+C	Kopier tastebinding · Ctrl+C
+Copy bottom message   Ctrl+C	Kopier nederste melding   Ctrl+C
+Copy channel link	Kopier kanallenke
+Copy current	Kopier gjeldende
+Copy details	Kopier detaljer
+Copy details for a bug report	Kopier detaljer til en feilrapport
+Copy failed	Kopieringen mislyktes
+Copy full ID	Kopier hele ID-en
+Copy group	Kopier gruppe
+Copy invite link	Kopier invitasjonslenke
+Copy kept in {chord_label} until you close.	Kopien ligger i {chord_label} til du lukker.
+Copy key	Kopier nøkkel
+Copy link	Kopier lenke
+Copy text	Kopier tekst
+Could not connect	Kunne ikke koble til
+Could not copy. Refresh the list.	Kunne ikke kopiere. Oppdater listen.
+Could not disconnect. Try again.	Kunne ikke koble fra. Prøv igjen.
+Could not load a PNG or JPEG up to 2 MB.	Kunne ikke laste inn bildet. Bruk en PNG eller JPEG på maks 2 MB.
+Could not load contacts. Saved blocks are unavailable.	Kunne ikke laste inn kontaktene. Lagrede blokkeringer er ikke tilgjengelige.
+Could not open link. Copy it instead.	Kunne ikke åpne lenken. Kopier den i stedet.
+Could not open {folder}	Kunne ikke åpne {folder}
+Could not prepare this picture.	Kunne ikke klargjøre bildet.
+Could not read voice profiles.	Kunne ikke lese stemmeprofilene.
+Could not save alerts.	Kunne ikke lagre varslene.
+Could not save appearance.	Kunne ikke lagre utseendet.
+Could not save contacts. Changes apply only until you quit.	Kunne ikke lagre kontaktene. Endringene gjelder bare til du avslutter.
+Could not save reminders. Check local storage.	Kunne ikke lagre påminnelsene. Sjekk det lokale lageret.
+Could not save servers or identities.	Kunne ikke lagre servere eller identiteter.
+Could not save shortcuts.	Kunne ikke lagre snarveiene.
+Could not save the password privately.	Kunne ikke lagre passordet på en sikker måte.
+Could not save voice profiles.	Kunne ikke lagre stemmeprofilene.
+Could not save voice settings.	Kunne ikke lagre stemmeinnstillingene.
+Could not save your identity list.	Kunne ikke lagre identitetslisten.
+Could not send the request.	Kunne ikke sende forespørselen.
+Could not update Hyprland · Check your config	Kunne ikke oppdatere Hyprland · Sjekk konfigurasjonen
+Couldn’t read messages on this computer	Kunne ikke lese meldingene på datamaskinen
+Country	Land
+Create	Opprett
+Create a backup	Lag en sikkerhetskopi
+Create a list	Lag en liste
+Create a one-use key granting {name}?	Opprette en engangsnøkkel som gir {name}?
+Create a single-use key for a group	Opprett en engangsnøkkel til en gruppe
+Create channel	Opprett kanal
+Create folder	Opprett mappe
+Create group	Opprett gruppe
+Create sub-channel…	Opprett underkanal…
+Creating	Oppretter
+Ctrl+R   Reconnect	Ctrl+R   Koble til på nytt
+current channel	gjeldende kanal
+Current channel	Gjeldende kanal
+Custom	Tilpasset
+Cut	Klipp ut
+Cyan	Cyan
+Dark	Mørkt
+December	desember
+# Standard interface size
+Default	Standard
+Default already has a bookmark for {name}.	Standard har allerede et bokmerke for {name}.
+Default groups	Standardgrupper
+Delete	Slett
+Delete a list before adding another.	Slett en liste før du legger til en ny.
+Delete channel	Slett kanal
+Delete channel?	Slette kanalen?
+Delete everything	Slett alt
+Delete everything kept	Slett alt som er lagret
+Delete group	Slett gruppe
+Delete history older than 7 days?	Slette historikk eldre enn 7 dager?
+Delete history, saves and reminders?	Slette historikk, lagrede meldinger og påminnelser?
+Delete identity	Slett identitet
+Delete {current}?	Slette {current}?
+Delete {name} from this channel?	Slette {name} fra denne kanalen?
+Delete {name}? The server will refuse if someone is still in the channel.	Slette {name}? Serveren avviser hvis noen fortsatt er i kanalen.
+Delete “{title}” from this server?	Slette «{title}» fra denne serveren?
+Deleted	Slettet
+Deleting a group cannot be undone. You or other members may lose access to this server.	Sletting av en gruppe kan ikke angres. Du eller andre medlemmer kan miste tilgangen til serveren.
+Delivery unconfirmed. Check the original message.	Leveringen er ikke bekreftet. Sjekk den opprinnelige meldingen.
+Delivery unknown	Ukjent levering
+Delivery unknown. Check before retrying.	Ukjent levering. Sjekk før du prøver igjen.
+Denoise	Støydemping
+Describe what happened.	Beskriv hva som skjedde.
+Description	Beskrivelse
+Desktop	Skrivebord
+Desktop alerts	Skrivebordsvarsler
+Desktop alerts appear when the window is in the background.	Skrivebordsvarsler vises når vinduet er i bakgrunnen.
+Desktop did not assign this key	Skrivebordet tildelte ikke denne tasten
+Desktop microphone live	Skrivebordsmikrofonen er på
+Desktop permission refused	Skrivebordet ga ikke tillatelse
+Desktop shortcut request failed	Forespørselen om skrivebordssnarvei mislyktes
+Desktop shortcut service unavailable	Snarveistjenesten på skrivebordet er ikke tilgjengelig
+Desktop shortcuts unsupported	Skrivebordet støtter ikke snarveier
+Destination unavailable.	Mottakeren er ikke tilgjengelig.
+Destination unavailable. Draft kept.	Mottakeren er ikke tilgjengelig. Utkastet er beholdt.
+Destination unknown · Copy to use this text	Ukjent mottaker · Kopier for å bruke teksten
+Destination · {name}	Til · {name}
+Details include version, platform, interface size and protocol.	Detaljene omfatter versjon, plattform, grensesnittstørrelse og protokoll.
+Details requested.	Detaljer er etterspurt.
+Devices	Enheter
+Dialog and disconnect	Dialogboks og koble fra
+Direct	Privat
+Direct   /   {recipient}	Privat   /   {recipient}
+Direct unavailable	Privat chat er ikke tilgjengelig
+Discard	Forkast
+Discard all	Forkast alt
+Discard all held text?	Forkaste all ventende tekst?
+Discard and close	Forkast og lukk
+Discard changes?	Forkaste endringene?
+Discard copy?	Forkaste kopien?
+Discard draft?	Forkaste utkastet?
+Discard everything and close?	Forkaste alt og lukke?
+Discard held text?	Forkaste ventende tekst?
+Discard message?	Forkaste meldingen?
+Discard text?	Forkaste teksten?
+Disconnect	Koble fra
+Disconnect all servers and finish your drafts before restoring.	Koble fra alle servere og fullfør utkastene før du gjenoppretter.
+Disconnect before removing this server.	Koble fra før du fjerner serveren.
+Disconnect from {name} before switching bookmarks.	Koble fra {name} før du bytter bokmerke.
+Disconnected	Frakoblet
+Disconnected · Drafts kept here	Frakoblet · Utkast er beholdt her
+Disconnected. Delivery unknown.	Frakoblet. Ukjent levering.
+Disconnected. Draft kept.	Frakoblet. Utkastet er beholdt.
+Disconnected. Drafts are in Review.	Frakoblet. Utkast ligger under Se gjennom.
+Disconnecting	Kobler fra
+Dismiss	Lukk
+Dismiss all	Lukk alle
+Display name	Visningsnavn
+Do not disturb	Ikke forstyrr
+Do not disturb is on.	Ikke forstyrr er på.
+Do not disturb silences sounds and desktop alerts.	Ikke forstyrr demper lyder og skrivebordsvarsler.
+Do not disturb until {stamp}	Ikke forstyrr til {stamp}
+Done	Ferdig
+# Group action result. The first number counts successes.
+Done · {done} of {total}	Ferdig · {done} av {total}
+Double knock	Dobbelt bank
+Down	Ned
+Download	Last ned
+Downloading {name}	Laster ned {name}
+Downloads resume where they stopped. Uploads restart.	Nedlastinger fortsetter der de stoppet. Opplastinger starter på nytt.
+Draft	Utkast
+Draft storage full	Utkastlageret er fullt
+Draft storage full. Edit rejected.	Utkastlageret er fullt. Endringen ble avvist.
+Draft · {position} of {count} · {address}	Utkast · {position} av {count} · {address}
+Drafts and handled copies will be lost.	Utkast og håndterte kopier går tapt.
+Drafts stay on this device.	Utkast blir værende på denne enheten.
+Drag to move · Scroll to zoom	Dra for å flytte · Rull for å zoome
+Drop a picture here or paste with Ctrl+V.	Slipp et bilde her, eller lim inn med Ctrl+V.
+Due · {date}	Tid · {date}
+Each identity has its own contacts and messages. Keep exported keys private.	Hver identitet har egne kontakter og meldinger. Hold eksporterte nøkler private.
+Each person receives a private message.	Hver person får en privat melding.
+Earlier chat. Esc opens Channels.	Tidligere chat. Esc åpner Kanaler.
+Earlier messages	Tidligere meldinger
+Earlier {origin}	Tidligere {origin}
+Earlier {origin} #{number}	Tidligere {origin} #{number}
+Earlier {origin} · Channel	Tidligere {origin} · Kanal
+Earlier {origin} · Server	Tidligere {origin} · Server
+Edit	Rediger
+Edit bookmark	Rediger bokmerke
+Edit channel	Rediger kanal
+Edit contact and note	Rediger kontakt og notat
+Edit contact…	Rediger kontakt…
+Edit direct rules	Rediger direkte regler
+Edit filename	Rediger filnavn
+Edit folder…	Rediger mappe…
+Edit message	Rediger melding
+Edit refused. Maximum 8192 bytes.	Endringen ble avvist. Maks 8192 byte.
+Edit {server_title}	Rediger {server_title}
+Emoji does not fit in the draft.	Emojien får ikke plass i utkastet.
+Emoji usage could not be saved.	Kunne ikke lagre emojibruken.
+Empty rooms	Tomme kanaler
+Enable microphone	Slå på mikrofonen
+Enable sound	Slå på lyden
+Ends {visit_time}, {stamp}	Slutter {visit_time}, {stamp}
+Enter   Review original	Enter   Se gjennom original
+Enter   Send	Enter   Send
+Enter   Send    Shift+Enter   New line	Enter   Send    Shift+Enter   Ny linje
+Enter   Send    Shift+Enter   New line    Ctrl+U   Review	Enter   Send    Shift+Enter   Ny linje    Ctrl+U   Se gjennom
+Enter a backup password of at least 10 characters.	Skriv inn et passord på minst 10 tegn for sikkerhetskopien.
+Enter a channel name up to 40 bytes.	Skriv inn et kanalnavn på maks 40 byte.
+Enter a description up to 128 bytes.	Skriv inn en beskrivelse på maks 128 byte.
+Enter a display name up to 64 bytes.	Skriv inn et visningsnavn på maks 64 byte.
+Enter a file name without slashes.	Skriv inn et filnavn uten skråstreker.
+Enter a folder name.	Skriv inn et mappenavn.
+Enter a full path	Skriv inn en full bane
+Enter a full path ending in .wav.	Skriv inn en full bane som slutter på .wav.
+Enter a group name up to 30 bytes.	Skriv inn et gruppenavn på maks 30 byte.
+Enter a message.	Skriv en melding.
+Enter a password up to 64 bytes.	Skriv inn et passord på maks 64 byte.
+Enter a password.	Skriv inn et passord.
+Enter a server address, such as ts.example.com or 192.0.2.1:9987.	Skriv inn en serveradresse, for eksempel ts.example.com eller 192.0.2.1:9987.
+Enter a server name up to 64 bytes.	Skriv inn et servernavn på maks 64 byte.
+Enter a server name.	Skriv inn et servernavn.
+Enter a short identity name.	Skriv inn et kort identitetsnavn.
+Enter a short profile name.	Skriv inn et kort profilnavn.
+Enter a subject up to 128 bytes and a message up to 1024 bytes.	Skriv inn et emne på maks 128 byte og en melding på maks 1024 byte.
+Enter a valid value.	Skriv inn en gyldig verdi.
+Enter a whole number from 1 to 65535.	Skriv inn et heltall fra 1 til 65535.
+Enter a whole number from −2147483648 to 2147483647.	Skriv inn et heltall fra −2147483648 til 2147483647.
+Enter a whole number.	Skriv inn et heltall.
+Enter again	Skriv inn på nytt
+Enter chats   Ctrl+Enter details	Enter chatter   Ctrl+Enter detaljer
+Enter opens   Ctrl+Enter joins	Enter åpner   Ctrl+Enter går inn
+Enter opens conversation	Enter åpner samtalen
+Enter opens message	Enter åpner meldingen
+Enter opens server	Enter åpner serveren
+Enter searches messages	Enter søker i meldinger
+Enter sends files	Enter sender filer
+Enter shows person	Enter viser personen
+Enter the full path to a file.	Skriv inn hele banen til en fil.
+Enter the full path, including a filename.	Skriv inn hele banen med filnavn.
+Enter the original password	Skriv inn det opprinnelige passordet
+Enter to change a shortcut	Enter for å endre en snarvei
+Enter valid text.	Skriv inn gyldig tekst.
+Entire server	Hele serveren
+Equaliser	Equalizer
+Esc to leave chat input · Hold {key} in this window	Esc for å forlate chatfeltet · Hold {key} i dette vinduet
+Esc to show again	Esc for å vise igjen
+Esc to stop · Mic off	Esc for å stoppe · Mikrofon av
+Esc to type	Esc for å skrive
+Even out loud and quiet	Jevn ut høyt og lavt
+Even out voices	Jevn ut stemmer
+Everyone	Alle
+Everyone here can read your message.	Alle her kan lese meldingen din.
+Everyone in this channel can read this	Alle i kanalen kan lese dette
+Everyone on this server	Alle på serveren
+Everyone on this server can read this	Alle på serveren kan lese dette
+Everything	Alt
+Expand	Fold ut
+Expand channel	Fold ut kanalen
+Experimental · Reduce speaker feedback.	Eksperimentelt · Reduser tilbakekobling fra høyttalere.
+Expiry unknown	Ukjent utløp
+Explore offline sample	Utforsk offlineeksempel
+Explore rooms and write a local draft. Nothing is sent. Back or Esc returns here.	Utforsk kanaler og skriv et lokalt utkast. Ingenting sendes. Tilbake eller Esc tar deg hit igjen.
+Explore TeamSpeak test servers.	Utforsk testserverne til TeamSpeak.
+Export	Eksporter
+Export backup	Eksporter sikkerhetskopi
+Export identity	Eksporter identitet
+export restore	eksporter gjenopprett
+Exported. Keep the file private.	Eksportert. Hold filen privat.
+Extra text not held. {keys}	Ekstra tekst ble ikke beholdt. {keys}
+F1 on a person · Volume and mute	F1 på en person · Volum og demping
+Faces	Ansikter
+Failed	Mislyktes
+Family limit	Grense med underkanaler
+Favorites	Favoritter
+February	februar
+Fewer options	Færre alternativer
+File not found. Check the full path.	Fant ikke filen. Sjekk hele banen.
+File picker unavailable. Type or paste a path.	Filvelgeren er ikke tilgjengelig. Skriv eller lim inn en bane.
+File picker unavailable. Use built-in sounds.	Filvelgeren er ikke tilgjengelig. Bruk de innebygde lydene.
+File removed	Filen er fjernet
+File transfers	Filoverføringer
+File unavailable.	Filen er ikke tilgjengelig.
+Filename	Filnavn
+Files in {title}	Filer i {title}
+Files removed	Filene er fjernet
+Files unavailable	Filene er ikke tilgjengelige
+Fill in readable passwords at the next sign-in	Fyll ut lesbare passord ved neste innlogging
+Filter by person	Filtrer etter person
+Filter servers	Filtrer servere
+Find	Finn
+Find a setting	Finn en innstilling
+Find an emoji	Finn en emoji
+Find by name or address	Søk etter navn eller adresse
+Find by name or ID	Søk etter navn eller ID
+Find in saved messages	Søk i lagrede meldinger
+Find people and channels	Finn personer og kanaler
+Find someone	Finn noen
+Finish the current action and choose a bookmark again.	Fullfør handlingen som pågår, og velg et bokmerke på nytt.
+Finish typing first	Skriv ferdig først
+Finish your drafts and disconnect before changing identity.	Fullfør utkastene og koble fra før du bytter identitet.
+Finish your drafts and disconnect first.	Fullfør utkastene og koble fra først.
+Finish your drafts before changing identity.	Fullfør utkastene før du bytter identitet.
+Flat	Nøytral
+Folder	Mappe
+Folder created.	Mappen er opprettet.
+Folder name	Mappenavn
+Follow	Følg
+Food	Mat
+For	Varighet
+For Arabic text, install Noto Sans Arabic and reopen the app.	Installer Noto Sans Arabic og åpne appen på nytt for å vise arabisk tekst.
+For example, Headset	For eksempel Headset
+Forget	Glem
+Forget contact…	Glem kontakt…
+Forget this contact? This also removes the local name, note and any block.	Glemme kontakten? Da forsvinner også det lokale navnet, notatet og en eventuell blokkering.
+Formatting exceeds 1024 bytes. Shorten to send.	Formateringen overskrider 1024 byte. Kort ned for å sende.
+Found {bookmarks} and {identities}	Fant {bookmarks} og {identities}
+Found {count} items @one	Fant {count} element
+Found {count} items @other	Fant {count} elementer
+Found {items}	Fant {items}
+Friday rehearsal	Øving fredag
+Friend	Venn
+Friends	Venner
+Friends only	Bare venner
+From	Fra
+From a person	Fra en person
+From TeamSpeak 3	Fra TeamSpeak 3
+# Who filed a complaint
+From {name}	Fra {name}
+From {name} · {date}, {time}	Fra {name} · {date}, {time}
+From {sender_label}	Fra {sender_label}
+Front	Foran
+Full path	Full bane
+GB	GB
+Give a reason	Oppgi en grunn
+Give permission to talk?	Gi lov til å snakke?
+Global key	Global tast
+Go to message	Gå til meldingen
+Go to original message	Gå til den opprinnelige meldingen
+Go to servers	Gå til serverne
+Good	God
+Group changed. Choose a group again.	Gruppen er endret. Velg en gruppe på nytt.
+Group copied.	Gruppen er kopiert.
+Group created.	Gruppen er opprettet.
+Group deleted.	Gruppen er slettet.
+Group name	Gruppenavn
+Group renamed.	Gruppen har fått nytt navn.
+Group shortcut assigned	Gruppesnarveien er tildelt
+Group shortcut removed	Gruppesnarveien er fjernet
+Group whisper	Gruppehvisking
+Groups	Grupper
+Groups and permissions	Grupper og tillatelser
+Groups for {name}	Grupper for {name}
+Guest password	Gjestepassord
+Guest password created.	Gjestepassordet er opprettet.
+Guest password removed.	Gjestepassordet er fjernet.
+Guest passwords	Gjestepassord
+Guest passwords are no longer available.	Gjestepassord er ikke lenger tilgjengelige.
+Handle	Håndter
+Handle this to clear the warning.	Håndter dette for å fjerne advarselen.
+Handle this to write again.	Håndter dette for å kunne skrive igjen.
+Handled copies are deleted on close.	Håndterte kopier slettes når du lukker.
+Handled locally	Håndtert lokalt
+Has	Med
+Has link	Har lenke
+Hear myself	Hør meg selv
+Hear · {server_title_for}	Lytt · {server_title_for}
+Held text	Ventende tekst
+Held text full. Extra text not kept.	Ventende tekst er full. Ekstra tekst ble ikke beholdt.
+Held text full. Extra text not kept. {keys}	Ventende tekst er full. Ekstra tekst ble ikke beholdt. {keys}
+Held text {count}	Ventende tekst {count}
+Held text · {keys}	Ventende tekst · {keys}
+Held {keys}	Venter {keys}
+Held · {held}	På pause · {held}
+Held. Esc to continue.	Teksten venter. Esc for å fortsette.
+HH:MM or YYYY-MM-DD HH:MM	HH:MM eller YYYY-MM-DD HH:MM
+Hidden	Skjult
+Hide banner	Skjul banner
+Hide now	Skjul nå
+Hide private details	Skjul private detaljer
+History is off. Only messages from this session are available.	Historikken er av. Bare meldinger fra denne økten er tilgjengelige.
+history messages typing reactions hide	historikk meldinger skriver reaksjoner skjul
+History unavailable. Install SQLite 3 and restart.	Historikken er ikke tilgjengelig. Installer SQLite 3 og start på nytt.
+History · {history}    Saved · {saved}    Reminders · {reminders}	Historikk · {history}    Lagret · {saved}    Påminnelser · {reminders}
+Hold a key while you speak	Hold inne en tast mens du snakker
+Hold to mute	Hold for å dempe
+Hold {binding}	Hold {binding}
+Hold {key} to talk from other windows.	Hold {key} for å snakke fra andre vinduer.
+Hold {key} to talk · All windows	Hold {key} for å snakke · Alle vinduer
+Hold {key} to talk · Focused window only	Hold {key} for å snakke · Bare aktivt vindu
+# Server list
+Home	Hjem
+Host message	Vertsmelding
+How you talk	Slik snakker du
+ID · {id}	ID · {id}
+Identities	Identiteter
+# TeamSpeak identity
+Identity	Identitet
+Identity list full.	Identitetslisten er full.
+Identity name	Identitetsnavn
+Identity operation timed out. Check the file before retrying.	Identitetshandlingen tok for lang tid. Sjekk filen før du prøver igjen.
+Identity options	Identitetsvalg
+Identity unavailable	Identiteten er ikke tilgjengelig
+Identity unavailable. Edit this bookmark.	Identiteten er ikke tilgjengelig. Rediger bokmerket.
+Idle	Inaktiv
+Import	Importer
+Import folder	Importer mappe
+Import from TeamSpeak 3	Importer fra TeamSpeak 3
+Import identity	Importer identitet
+Import WAV folder	Importer WAV-mappe
+Imported {count} items from TeamSpeak 3. @one	Importerte {count} element fra TeamSpeak 3.
+Imported {count} items from TeamSpeak 3. @other	Importerte {count} elementer fra TeamSpeak 3.
+Imported · {done}    Skipped · {skipped} (duplicates or unavailable)	Importert · {done}    Hoppet over · {skipped} (duplikater eller utilgjengelige)
+In	I
+In 1 hour	Om 1 time
+In 10 minutes	Om 10 minutter
+In a conversation	I en samtale
+In a dialog	I en dialogboks
+In chat, hold the list key to whisper.	Hold inne listetasten i chatten for å hviske.
+In other apps	I andre apper
+In server chat	I serverchatten
+In your channel	I kanalen din
+In {room}	I {room}
+in {room}	i {room}
+In-app alerts only	Bare varsler i appen
+Inbox	Innboks
+Inbox · {due} due	Innboks · {due} venter
+Include my sent voice	Ta med den sendte stemmen min
+Include private keys	Ta med private nøkler
+Incorrect password. Try again or ask an administrator for the password.	Feil passord. Prøv igjen, eller be en administrator om passordet.
+Input during focus change. Copy to use it.	Skrevet under vindusbytte. Kopier for å bruke det.
+Input too large. Draft unchanged.	Teksten er for lang. Utkastet er uendret.
+Inside	Inni
+Install libsodium to protect private keys.	Installer libsodium for å beskytte private nøkler.
+Interface settings	Grensesnittinnstillinger
+Interface size	Grensesnittstørrelse
+Invalid backup.	Ugyldig sikkerhetskopi.
+Invalid directory	Ugyldig katalog
+Invalid measurements	Ugyldige målinger
+Invalid message	Ugyldig melding
+Invalid or duplicate identity	Ugyldig eller duplisert identitet
+Invalid or duplicate server	Ugyldig eller duplisert server
+Invalid page	Ugyldig side
+Invalid session	Ugyldig økt
+Invitation copied. Share it privately.	Invitasjonen er kopiert. Del den privat.
+Invitation queued · Waiting: {count}	Invitasjon i kø · Venter: {count}
+Invitation {invite_index} of {invite_total}	Invitasjon {invite_index} av {invite_total}
+It may still have arrived.	Det kan likevel ha kommet frem.
+I’ll meet you in the lobby.	Vi møtes i lobbyen.
+January	januar
+# Enter a voice channel
+Join	Bli med
+Join a channel to share files.	Bli med i en kanal for å dele filer.
+Join a server to add friends from their menus.	Koble til en server for å legge til venner fra menyene deres.
+Join a server to make a whisper list.	Koble til en server for å lage en hviskeliste.
+Join a TeamSpeak 3 server.	Koble til en TeamSpeak 3-server.
+Join a voice channel to play sounds.	Bli med i en talekanal for å spille av lyder.
+Join before sending	Bli med før du sender
+Join channel	Bli med i kanalen
+Join fixed channel	Bli med i fast kanal
+Join next channel	Bli med i neste kanal
+Join not confirmed.	Kanalbyttet er ikke bekreftet.
+Join or leave chosen group	Bli med i eller forlat valgt gruppe
+Join previous channel	Bli med i forrige kanal
+Join the original channel first.	Bli med i den opprinnelige kanalen først.
+Join this channel first.	Bli med i denne kanalen først.
+Join to send	Bli med for å sende
+Join to send · To	Bli med for å sende · Til
+Join {channel_title} to read and write here	Bli med i {channel_title} for å lese og skrive her
+Join {title}	Bli med i {title}
+Is	Er
+Joined	I kanalen
+Joined the server	Ble med på serveren
+Joined   {joined}	Inne   {joined}
+Joined room	Inne i kanalen
+Joined room unavailable	Kanalen du er i er ikke tilgjengelig
+Joining	Blir med
+Joins	Kommer inn
+July	juli
+June	juni
+KB	KB
+Keep	Behold
+Keep 7 days	Behold i 7 dager
+Keep current password	Behold nåværende passord
+Keep editing	Fortsett å redigere
+Keep hidden	Hold skjult
+Keep in bookmarks	Behold i bokmerker
+Keep leaves the original in Review.	Behold lar originalen bli værende under Se gjennom.
+Keep listening here	Fortsett å lytte her
+Keep messages after closing	Behold meldinger etter lukking
+Keep running in the bar when closed	Fortsett i linjen etter lukking
+Keep the mic open after release	Hold mikrofonen åpen etter slipp
+Keep them for	Behold dem i
+Keep your current choices for saving messages and how long to keep them.	Behold de nåværende valgene for lagring av meldinger og hvor lenge de beholdes.
+Keep your password safe. It can’t be recovered.	Ta godt vare på passordet. Det kan ikke gjenopprettes.
+Kept in {origin}	Beholdt i {origin}
+Kept on {title} until deleted.	Beholdes på {title} til den slettes.
+# Keyboard binding
+Key	Tast
+Key already in use	Tasten er allerede i bruk
+Key copied. Share it privately.	Nøkkelen er kopiert. Del den privat.
+Key created.	Nøkkelen er opprettet.
+Key or side button…	Tast eller sideknapp…
+Key removed.	Nøkkelen er fjernet.
+keyboard keys bindings hotkeys	tastatur taster bindinger hurtigtaster
+Keys	Taster
+Keys work only in Bloody TS.	Tastene virker bare i Bloody TS.
+Keywords	Nøkkelord
+Kick	Kast ut
+Kick from channel…	Kast ut av kanalen…
+Kick from server…	Kast ut av serveren…
+Kick selection ({count})	Kast ut valgte ({count})
+Kick {name} from channel?	Kaste {name} ut av kanalen?
+Kick {name} from server?	Kaste {name} ut av serveren?
+Kicked from channel	Kastet ut av kanalen
+Kicked from server	Kastet ut av serveren
+Kicks	Utkastelser
+Kind	Type
+Language	Språk
+language theme size text compact motion window font	språk tema størrelse tekst kompakt bevegelse vindu skrift
+Last joined	Sist tilkoblet
+Last messages	Siste meldinger
+Last minute	Siste minutt
+Last visit	Siste besøk
+Last week	Siste uke
+Late press ignored. Press Enter again.	For sent trykk ignorert. Trykk på Enter igjen.
+Latest	Siste
+Latest   Ctrl+J	Siste   Ctrl+J
+Latest message	Siste melding
+Leave offline message	Legg igjen offlinemelding
+Leave unchanged	La være uendret
+Leave {voice_host}	Forlat {voice_host}
+Leaves	Går ut
+Left	Venstre
+Left the server	Forlot serveren
+Left {voice_host}	Forlot {voice_host}
+Less bass	Mindre bass
+Let others see when I’m typing	La andre se når jeg skriver
+Lift ban	Opphev utestengelse
+Lift the ban on {title}?	Oppheve utestengelsen av {title}?
+Light	Lyst
+Limit	Grense
+Limit 8192 bytes	Maks 8192 byte
+Limit reached. Reset another person first.	Grensen er nådd. Tilbakestill en annen person først.
+Lines {range}	Linjer {range}
+Link	Lenke
+Links	Lenker
+Links must start with https:// or http://.	Lenker må starte med https:// eller http://.
+List changed. Choose the entry again.	Listen er endret. Velg oppføringen på nytt.
+List name	Listenavn
+List name and shortcut	Listenavn og snarvei
+List storage full. Clear a list first.	Listelageret er fullt. Tøm en liste først.
+List {number}	Liste {number}
+Listen only · Moderated channel	Bare lytting · Moderert kanal
+Listen to {name}	Lytt til {name}
+Listeners	Lyttere
+# Settings heading or page name. Use a noun, not an activity in progress.
+Listening (heading)	Lytting
+# Current listening status in the voice dock.
+Listening	Lytter
+Listening to {name}	Lytter til {name}
+lists recipients	lister mottakere
+Loading	Laster inn
+Loading banner	Laster inn banner
+Loading files	Laster inn filer
+Loading picture	Laster inn bilde
+Local chat	Lokal chat
+Local draft	Lokalt utkast
+Local draft only	Bare et lokalt utkast
+Local draft only · Nothing sent	Bare et lokalt utkast · Ingenting er sendt
+Local draft · {channel_title}	Lokalt utkast · {channel_title}
+Local only	Bare lokalt
+Local relay	Lokalt relé
+Local test · Mic off	Lokal test · Mikrofon av
+Local tests only.	Bare lokale tester.
+Local time · {reminder_label}	Lokal tid · {reminder_label}
+Lock	Lås
+Login nickname	Kallenavn ved innlogging
+Louder	Høyere
+Lowering the limit may prevent people from reconnecting.	En lavere grense kan hindre folk i å koble til på nytt.
+Manage	Administrer
+March	mars
+Mark all read	Merk alle som lest
+Mark as read	Merk som lest
+Mark handled	Merk som håndtert
+Mark handled?	Merke som håndtert?
+Mark mentions read	Merk omtaler som lest
+Mark this conversation read	Merk samtalen som lest
+Mark unread from here	Merk som ulest herfra
+Marked as read.	Merket som lest.
+Maximum people	Maks antall personer
+May	mai
+MB	MB
+Measuring	Måler
+Measuring voice…	Måler stemmen…
+Mentions	Omtaler
+Mentions includes private messages and pokes.	Omtaler omfatter også private meldinger og dytt.
+Menu	Meny
+Message	Melding
+Message actions	Meldingshandlinger
+Message deleted.	Meldingen er slettet.
+Message history	Meldingshistorikk
+Message history unavailable	Meldingshistorikken er ikke tilgjengelig
+Message on {name}	Melding på {name}
+Message previews	Forhåndsvisning av meldinger
+Message privately	Send privat melding
+Message saved on this computer.	Meldingen er lagret på datamaskinen.
+Message selected…	Skriv til valgte…
+Message selection ({count})	Skriv til valgte ({count})
+Message spacing	Avstand mellom meldinger
+Message text · {size} px	Meldingstekst · {size} px
+Message unavailable.	Meldingen er ikke tilgjengelig.
+Message {recipient_label}	Skriv til {recipient_label}
+Message {recipient_label} privately	Skriv privat til {recipient_label}
+Messages	Meldinger
+Mic	Mikrofon
+Mic closed · Press again	Mikrofonen er lukket · Trykk igjen
+Mic closed. Press again to talk.	Mikrofonen er lukket. Trykk igjen for å snakke.
+Mic closes in under 10 seconds. Release and press again.	Mikrofonen lukkes om under 10 sekunder. Slipp og trykk igjen.
+Mic live	Mikrofonen er på
+Mic live · Desktop	Mikrofonen er på · Skrivebord
+Mic live · Release to stop	Mikrofonen er på · Slipp for å stoppe
+Mic live · Under 10 s	Mikrofonen er på · Under 10 s
+Mic live · Under 10 s left · Release and press again	Mikrofonen er på · Under 10 s igjen · Slipp og trykk igjen
+Mic live · Voice activation stays on in the background	Mikrofonen er på · Stemmeaktivering fortsetter i bakgrunnen
+Mic may resume · {chord_label} to mute	Mikrofonen kan slå seg på igjen · {chord_label} for å dempe
+Mic off	Mikrofon av
+Mic off · F2 mic  F3 sound  F4 settings	Mikrofon av · F2 mikrofon  F3 lyd  F4 innstillinger
+Mic off · F2 microphone   F3 sound   F4 voice settings	Mikrofon av · F2 mikrofon   F3 lyd   F4 stemmeinnstillinger
+Mic on	Mikrofon på
+Mic paused	Mik. på pause
+Mic · {owner}	Mikrofon · {owner}
+Microphone	Mikrofon
+Microphone check paused	Mikrofontesten er på pause
+Microphone level	Mikrofonnivå
+microphone mic speakers device volume noise echo input output push to talk activation release key	mikrofon mikk høyttalere enhet volum støy ekko inndata utdata push-to-talk aktivering slipp tast
+Microphone unavailable	Mikrofonen er ikke tilgjengelig
+More	Mer
+More actions	Flere handlinger
+More details	Flere detaljer
+More options	Flere alternativer
+Move	Flytt
+Move accepted.	Flyttingen ble godkjent.
+Move between areas	Bytt mellom områder
+Move channel	Flytt kanal
+Move down	Flytt ned
+Move selected…	Flytt valgte…
+Move selection ({count})	Flytt valgte ({count})
+Move server down	Flytt serveren ned
+Move server up	Flytt serveren opp
+Move the files from {name} or return there first.	Flytt filene fra {name}, eller gå tilbake dit først.
+Move to channel…	Flytt til kanal…
+Move to {name}	Flytt til {name}
+Move up	Flytt opp
+Move {count} files to {channel_title} @one	Flytt {count} fil til {channel_title}
+Move {count} files to {channel_title} @other	Flytt {count} filer til {channel_title}
+Move {name}	Flytt {name}
+Moved from {name}	Flyttet fra {name}
+Moves	Flyttinger
+Moves your voice	Flytter stemmen din
+Moves your voice to {title}	Flytter stemmen din til {title}
+Moving a band switches to Custom.	Hvis du flytter et bånd, byttes det til Tilpasset.
+Mute all servers	Demp alle servere
+Mute microphone	Demp mikrofonen
+Mute sound	Demp lyden
+Mute this server	Demp denne serveren
+Mute voice for me	Demp stemmen for meg
+Muted while held · {held}	Dempet mens du holder · {held}
+My groups…	Gruppene mine…
+My picture	Bildet mitt
+My profile	Profilen min
+# Display name
+Name	Navn
+Name limit is 64 bytes.	Navnet kan være på maks 64 byte.
+Name shown here	Navn som vises her
+Names	Navn
+Names, addresses, IDs and chat are hidden.	Navn, adresser, ID-er og chat er skjult.
+Nature	Natur
+# Permission flag
+Negate	Negasjon
+Neutral	Nøytral
+New	Nytt
+New connection. Chat unverified.	Ny tilkobling. Chatten er ikke bekreftet.
+New folder	Ny mappe
+New group	Ny gruppe
+New guest password	Nytt gjestepassord
+New identity	Ny identitet
+New mentions will appear here.	Nye omtaler vises her.
+New message	Ny melding
+New messages will appear here.	Nye meldinger vises her.
+New name	Nytt navn
+New password	Nytt passord
+New profile name	Nytt profilnavn
+New server folder…	Ny servermappe…
+Newer	Nyere
+Next	Neste
+Next day	Neste dag
+Next page	Neste side
+Next results	Neste resultater
+Next sounds	Neste lyder
+Nickname	Kallenavn
+Nickname changed.	Kallenavnet er endret.
+Nickname taken · Connected as {name}	Kallenavnet er opptatt · Tilkoblet som {name}
+Night	Natt
+No	Nei
+No active guest passwords.	Ingen aktive gjestepassord.
+No activity yet	Ingen aktivitet ennå
+No alerts	Ingen varsler
+No available targets.	Ingen tilgjengelige mål.
+No channels found	Fant ingen kanaler
+No complaints.	Ingen klager.
+No days between these dates	Ingen dager mellom disse datoene
+No emoji found	Fant ingen emoji
+No expiry	Utløper ikke
+No files yet	Ingen filer ennå
+No groups available.	Ingen grupper tilgjengelig.
+No incoming speech yet	Ingen innkommende tale ennå
+No key	Ingen tast
+No longer connected	Ikke lenger tilkoblet
+No matches	Ingen treff
+No matches this session	Ingen treff i denne økten
+No matches this session. Message history is off.	Ingen treff i denne økten. Meldingshistorikken er av.
+No matches. Try another name or address.	Ingen treff. Prøv et annet navn eller en annen adresse.
+No matching activity	Ingen aktivitet passer
+No matching assignments. Turn off Set only to see all permissions.	Ingen tildelinger passer. Slå av Bare angitte for å se alle tillatelser.
+No matching channels, people or servers	Ingen kanaler, personer eller servere passer
+No matching contacts.	Ingen kontakter passer.
+No matching permissions.	Ingen tillatelser passer.
+No matching servers	Ingen servere passer
+No matching settings	Ingen innstillinger passer
+No messages found	Fant ingen meldinger
+No messages yet	Ingen meldinger ennå
+No names or addresses	Ingen navn eller adresser
+No offline messages.	Ingen offlinemeldinger.
+No other channels available.	Ingen andre kanaler tilgjengelig.
+No other people or saved contacts.	Ingen andre personer eller lagrede kontakter.
+No people found	Fant ingen personer
+No readable passwords found. Encrypted passwords stay behind.	Fant ingen lesbare passord. Krypterte passord blir ikke med.
+No recent speech	Ingen tale i det siste
+No reminders	Ingen påminnelser
+No results	Ingen resultater
+No saved messages	Ingen lagrede meldinger
+No saved servers	Ingen lagrede servere
+No server storage available.	Ingen serverlagring tilgjengelig.
+No supported items found. Close TeamSpeak 3 and try again.	Fant ingen elementer som støttes. Lukk TeamSpeak 3 og prøv igjen.
+No topic	Ikke noe emne
+No transfers yet.	Ingen overføringer ennå.
+No unread mentions	Ingen uleste omtaler
+No unsent text remains.	Ingen usendt tekst igjen.
+No unused keys to show.	Ingen ubrukte nøkler å vise.
+No upload permission reported.	Serveren har ikke oppgitt om du kan laste opp.
+No visible rooms	Ingen synlige kanaler
+No whisper lists	Ingen hviskelister
+Nobody	Ingen
+Nobody is banned.	Ingen er utestengt.
+Nobody is in {name} now	Ingen er i {name} nå
+Nobody online · mic paused	Ingen online · mikrofonen er på pause
+None	Ingen
+None found	Fant ingenting
+Not available	Ikke tilgjengelig
+Not confirmed	Ikke bekreftet
+Not connected	Ikke tilkoblet
+Not followed	Følges ikke
+Not followed · Follow channel	Følges ikke · Følg kanalen
+Not sent	Ikke sendt
+Not sent   ·   {failure_reason}	Ikke sendt   ·   {failure_reason}
+Not sent. Copy to use this text.	Ikke sendt. Kopier for å bruke teksten.
+Not testing	Tester ikke
+Not visible	Ikke synlig
+Not visible · {title}	Ikke synlig · {title}
+Note	Notat
+Notifications	Varsler
+November	november
+October	oktober
+Off	Av
+Off by default. Stored only on this computer.	Av som standard. Lagres bare på denne datamaskinen.
+Off · Keep Bloody TS in front to talk.	Av · Ha Bloody TS fremst for å snakke.
+# Connection state
+Offline	Offline
+Offline directory	Offlinekatalog
+Offline directory   ·   Local draft only	Offlinekatalog   ·   Bare et lokalt utkast
+Offline draft	Offlineutkast
+Offline draft · {name}	Offlineutkast · {name}
+Offline message	Offlinemelding
+Offline message sent.	Offlinemeldingen er sendt.
+Offline messages	Offlinemeldinger
+Offline messages fit 1024 bytes. Shorten this draft first.	Offlinemeldinger har plass til 1024 byte. Kort ned utkastet først.
+Offline or not visible	Offline eller ikke synlig
+Offline sample	Offlineeksempel
+Offline · {title}	Offline · {title}
+Older	Eldre
+Older messages. Join to see new ones.	Eldre meldinger. Bli med for å se nye.
+Omarchy bar	Omarchy-linjen
+Omarchy bar unavailable	Omarchy-linjen er ikke tilgjengelig
+On	På
+On server	På serveren
+On this server · {real}	På denne serveren · {real}
+One file per person instead of one for all.	Én fil per person i stedet for én for alle.
+One WAV per speaker in a .tracks folder.	Én WAV per person som snakker, i en .tracks-mappe.
+Online	Online
+Online elsewhere	Online et annet sted
+Online on	Online på
+Only Bloody TS users see reactions	Bare Bloody TS-brukere ser reaksjoner
+Only Bloody TS users see reactions and channel typing.	Bare Bloody TS-brukere ser reaksjoner og når noen skriver i kanalen.
+Only events seen while connected appear here.	Bare hendelser mens du er tilkoblet vises her.
+Only followed channels show people	Bare kanaler du følger viser personer
+Only one login per address. Saving turns off startup for {server} ({name}).	Bare én innlogging per adresse. Hvis du lagrer, slås automatisk start av for {server} ({name}).
+Only when your microphone transmits.	Bare når mikrofonen din sender.
+Only you	Bare deg
+Only you hear the test.	Bare du hører testen.
+Only you see this name and note. They follow this TeamSpeak ID.	Bare du ser navnet og notatet. De følger denne TeamSpeak-ID-en.
+Only you see this.	Bare du ser dette.
+Only you · {pad_label}	Bare deg · {pad_label}
+# Switch to an already connected server or open an item
+Open	Åpne
+Open a private draft · Ctrl+Enter	Åpne et privat utkast · Ctrl+Enter
+Open at	Åpne ved
+Open channel files	Åpne kanalfiler
+Open chat	Åpne chatten
+Open Client identity to create your first key before including keys.	Åpne Klientidentitet og opprett den første nøkkelen din før du tar med nøkler.
+Open draft	Åpne utkast
+Open folder	Åpne mappe
+Open licences	Åpne lisenser
+Open link	Åpne lenke
+Open menu	Åpne meny
+Open picture	Åpne bilde
+Open sample	Åpne eksempel
+Open server	Åpne server
+Open someone’s menu and choose Add friend.	Åpne menyen til en person og velg Legg til venn.
+Open the original chat first.	Åpne den opprinnelige chatten først.
+Open this address?	Åpne denne adressen?
+Open this identity first.	Åpne denne identiteten først.
+Opened	Åpnet
+Opened the licences folder.	Lisensmappen er åpnet.
+Opened · {date}	Åpnet · {date}
+Opens when you speak	Åpnes når du snakker
+Optional	Valgfritt
+Or start here	Eller start her
+Or type a name, such as :joy:	Eller skriv et navn, for eksempel :joy:
+Orange	Oransje
+Organize servers	Organiser servere
+Original chat unavailable. Copy the draft to keep it.	Den opprinnelige chatten er ikke tilgjengelig. Kopier utkastet for å beholde det.
+Original message unavailable.	Den opprinnelige meldingen er ikke tilgjengelig.
+Original unavailable. Showing the kept copy.	Originalen er ikke tilgjengelig. Viser den lagrede kopien.
+Original unavailable. Showing the kept excerpt.	Originalen er ikke tilgjengelig. Viser det lagrede utdraget.
+Other	Annet
+Other contacts	Andre kontakter
+Out	Ut
+Outgoing voice loss is not available.	Tap av utgående stemme kan ikke vises.
+Outgoing voice loss not available. Incoming loss uses gaps in server voice packet IDs.	Tap av utgående stemme kan ikke vises. Innkommende tap beregnes ut fra hull i ID-ene til serverens stemmepakker.
+Over 1024 bytes. Shorten to send.	Over 1024 byte. Kort ned for å sende.
+Overdue	Over tiden
+Overdue · {date}	Over tiden · {date}
+Overview	Oversikt
+P to preview · Enter to turn a sound on or off	P for å prøvelytte · Enter for å slå en lyd av eller på
+P to preview · Space to choose a sound	P for å prøvelytte · Mellomrom for å velge en lyd
+Parent channel	Overordnet kanal
+Parent folder	Overordnet mappe
+Participant {count}	Deltaker {count}
+Password	Passord
+Paste	Lim inn
+Paste exceeds 8192 bytes.	Det du limer inn, overskrider 8192 byte.
+Pause	Pause
+Pause or resume recording	Sett opptaket på pause eller gjenoppta det
+Paused	På pause
+Paused while muted	På pause mens lyden er dempet
+Pending	Venter
+Pending server confirmation	Venter på bekreftelse fra serveren
+People	Personer
+People  {count}	Personer  {count}
+People and channels	Personer og kanaler
+People and mail	Personer og post
+People in your channel can hear you.	Personer i kanalen din kan høre deg.
+People watching will see names and messages.	De som ser på, kan se navn og meldinger.
+Permanent	Permanent
+Permanent · Stays until deleted	Permanent · Blir værende til den slettes
+Permission denied	Ingen tillatelse
+Permission removed.	Tillatelsen er fjernet.
+Permission saved.	Tillatelsen er lagret.
+Permission to talk granted.	Det er gitt lov til å snakke.
+Permissions	Tillatelser
+Permissions in this person’s channel at the time of lookup.	Tillatelser i kanalen til personen da de ble hentet.
+Person	Person
+Person details	Persondetaljer
+Person no longer available.	Personen er ikke lenger tilgjengelig.
+Person volume	Volum for personen
+Picture file	Bildefil
+Picture preview	Forhåndsvisning av bilde
+Picture removed.	Bildet er fjernet.
+Picture updated.	Bildet er oppdatert.
+Picture was removed	Bildet har blitt fjernet
+Ping	Ping
+Ping good	God ping
+Ping poor	Dårlig ping
+Ping unavailable	Ping er ikke tilgjengelig
+Ping unstable	Ustabil ping
+Ping variation	Pingvariasjon
+Ping {latency}	Ping {latency}
+Pink	Rosa
+Games and sports	Spill og sport
+Play	Spill av
+Play to {room}	Spill av for {room}
+Play {name} to {room}	Spill av {name} for {room}
+Playing	Spiller av
+Playing {name}	Spiller av {name}
+Playing {name} · You hear it too	Spiller av {name} · Du hører det også
+Playing · {name}	Spiller av · {name}
+Please wait for the current transfer and try again.	Vent på overføringen som pågår, og prøv igjen.
+Please wait…	Vent…
+PNG or JPEG · Max 8 MB and 4096×4096	PNG eller JPEG · Maks 8 MB og 4096×4096
+# Send an attention request
+Poke	Dytt
+Poke sent to {name}	Du dyttet {name}
+Poke {name}	Dytt {name}
+Poor	Dårlig
+Preset	Forhåndsvalg
+Press a key	Trykk på en tast
+Press a key combination. Esc cancels.	Trykk på en tastekombinasjon. Esc avbryter.
+Press a key. Backspace clears it.	Trykk på en tast. Backspace tømmer den.
+Press again	Trykk igjen
+Press Enter again.	Trykk på Enter igjen.
+Press Enter to save or Esc to discard.	Trykk på Enter for å lagre eller Esc for å forkaste.
+Press Enter to save the name.	Trykk på Enter for å lagre navnet.
+Press keys	Trykk på taster
+Preview	Forhåndsvisning
+Preview hidden	Forhåndsvisningen er skjult
+Preview locally	Prøvelytt lokalt
+Preview sound	Prøvelytt til lyden
+Preview {name} · Only you	Prøvelytt til {name} · Bare deg
+Preview · Only you	Prøvelytting · Bare deg
+Preview · Only you hear {pad_label}	Prøvelytting · Bare du hører {pad_label}
+Preview · Voice in {name}	Prøvelytting · Stemme i {name}
+Previous chat	Forrige chat
+Previous page	Forrige side
+Previous results	Forrige resultater
+Previous sounds	Forrige lyder
+Priority speaker for me	Prioriter stemmen for meg
+Privacy	Personvern
+Private	Privat
+Private details hidden	Private detaljer er skjult
+Private draft · {name} · {address}	Privat utkast · {name} · {address}
+Private message	Privat melding
+Private messages	Private meldinger
+Private test build	Privat testversjon
+Private to	Privat til
+Private · Ctrl+Enter	Privat · Ctrl+Enter
+Private · Not visible	Privat · Ikke synlig
+Private · Offline	Privat · Offline
+Private · Only the two of you can read this	Privat · Bare dere to kan lese dette
+Privilege key	Tilgangsnøkkel
+Privilege key accepted.	Tilgangsnøkkelen ble godkjent.
+Privilege keys	Tilgangsnøkler
+# User profile
+Profile	Profil
+Programs you run can read these files.	Programmer du kjører, kan lese disse filene.
+Public servers	Offentlige servere
+Purple	Lilla
+Push to talk	Push-to-talk
+Push to talk works in other apps. Click to change.	Push-to-talk virker i andre apper. Klikk for å endre.
+Push to talk works only in Bloody TS. Click for settings.	Push-to-talk virker bare i Bloody TS. Klikk for innstillinger.
+Push to talk works only while Bloody TS is in front.	Push-to-talk virker bare når Bloody TS er fremst.
+Put back	Legg tilbake
+Quality must be between 0 and 10.	Kvaliteten må være mellom 0 og 10.
+Quality {value}	Kvalitet {value}
+Quality · 0 to 10	Kvalitet · 0 til 10
+Queued	I kø
+Quiet channel	Gjør kanalen stille
+Quiet now · {len}	Stille nå · {len}
+Quiet private chat	Gjør privat chat stille
+Quiet server	Gjør serveren stille
+Quiet stops alerts. Voice and unread counts stay on.	Stillemodus stopper varsler. Stemme og antall uleste fortsetter.
+Quiet until turned off	Stille til det slås av
+# Mute notifications until a local time
+Quiet until {stamp}	Stille til {stamp}
+Quit	Avslutt
+Quote does not fit in the draft.	Sitatet får ikke plass i utkastet.
+# TeamSpeak identity security level and number of attempts
+Raising identity level · {level} of {goal} · Attempts {attempts}	Øker identitetsnivået · {level} av {goal} · Forsøk {attempts}
+React	Reager
+React with emoji	Reager med emoji
+React · :{name}:	Reager · :{name}:
+Reaction limit reached. Remove a reaction first.	Grensen for reaksjoner er nådd. Fjern en reaksjon først.
+Reactions	Reaksjoner
+Reactions and typing	Reaksjoner og skriveindikator
+Read mentions	Leste omtaler
+Read only. Esc opens Channels.	Skrivebeskyttet. Esc åpner Kanaler.
+Ready for another round?	Klar for en runde til?
+Reason	Grunn
+Reason (optional)	Grunn (valgfritt)
+Reason · {len} / 80 bytes	Grunn · {len} / 80 byte
+Reassign & delete	Flytt og slett
+Reassign {count} to {name} before deleting this identity.	Flytt bokmerkene ({count}) til {name} før du sletter identiteten.
+Recent	Siste
+Recent activity	Siste aktivitet
+Recent activity · {server}	Siste aktivitet · {server}
+Recent and suggested	Siste og foreslåtte
+Recipient ID · {uid}	Mottaker-ID · {uid}
+Reconnect	Koble til på nytt
+Reconnect stopped.	Gjentilkoblingen er stoppet.
+Reconnect stopped. Drafts kept.	Gjentilkoblingen er stoppet. Utkast er beholdt.
+Reconnect to continue browsing files.	Koble til på nytt for å fortsette å bla i filer.
+Reconnect to open this inbox.	Koble til på nytt for å åpne denne innboksen.
+Reconnect to the original server or copy the draft.	Koble til den opprinnelige serveren på nytt, eller kopier utkastet.
+Reconnect to {voice_host}	Koble til {voice_host} på nytt
+Reconnected	Tilkoblet igjen
+Reconnected · Microphone off	Tilkoblet igjen · Mikrofon av
+Reconnected. Previous channel unavailable.	Tilkoblet igjen. Den forrige kanalen er ikke tilgjengelig.
+Reconnecting in {seconds} s	Kobler til igjen om {seconds} s
+Reconnecting · Attempt {number}	Kobler til igjen · Forsøk {number}
+Record conversation…	Ta opp samtalen…
+Record · {recording_server}	Ta opp · {recording_server}
+# Settings heading or page name. Use a noun, not an activity in progress.
+Recording (heading)	Opptak
+# Live status on a person who is recording.
+Recording	Tar opp
+Recording controls · {recording_server}	Opptakskontroller · {recording_server}
+Recording · Stop	Tar opp · Stopp
+Recording · {state}	Tar opp · {state}
+Recovered draft · {name}	Gjenopprettet utkast · {name}
+Redo	Gjør om
+Reduce background noise	Reduser bakgrunnsstøy
+Reduce echo	Reduser ekko
+Reduce motion	Reduser bevegelse
+Refresh	Oppdater
+Refresh the list to copy this key.	Oppdater listen for å kopiere nøkkelen.
+Registering with Hyprland…	Registrerer i Hyprland…
+Rejected	Avvist
+# Time the microphone stays on after key-up
+Release delay	Forsinkelse ved slipp
+Release the talk key first.	Slipp snakketasten først.
+Release to return to your usual talk mode.	Slipp for å gå tilbake til den vanlige snakkemodusen.
+Release to stop	Slipp tasten
+Release {chord_label}	Slipp {chord_label}
+Release {chord_label} to stop	Slipp {chord_label} for å stoppe
+Reload settings	Last inn innstillingene på nytt
+Remember on this computer	Husk på denne datamaskinen
+Remind me	Påminn meg
+Reminder cleared	Påminnelsen er fjernet
+Reminder set · Inbox	Påminnelsen er satt · Innboks
+Reminder · {author} · {place}	Påminnelse · {author} · {place}
+Reminders	Påminnelser
+Remove	Fjern
+Remove #{name}. Channel no longer exists.	Fjern #{name}. Kanalen finnes ikke lenger.
+Remove #{name}. Channel renamed.	Fjern #{name}. Kanalen har fått nytt navn.
+Remove a contact first. Limit 256.	Fjern en kontakt først. Maks 256.
+Remove a shortcut or sound first.	Fjern en snarvei eller lyd først.
+Remove an older handled copy first.	Fjern en eldre håndtert kopi først.
+Remove finished transfers first.	Fjern fullførte overføringer først.
+Remove friend	Fjern venn
+Remove from folder	Fjern fra mappen
+Remove from list	Fjern fra listen
+Remove from saved	Fjern fra lagrede
+Remove guest password?	Fjerne gjestepassordet?
+Remove my priority	Fjern min prioritering
+Remove password	Fjern passord
+Remove permission	Fjern tillatelse
+Remove picture	Fjern bilde
+Remove quote	Fjern sitat
+Remove server?	Fjerne serveren?
+Remove server…	Fjern server…
+Remove these people from this server?	Fjerne disse personene fra serveren?
+Remove this key for {name}?	Fjerne nøkkelen for {name}?
+Remove {actor}’s complaint about {title}?	Fjerne klagen fra {actor} om {title}?
+Remove {label}	Fjern {label}
+Remove {name} from {name2}.	Fjern {name} fra {name2}.
+Remove {name} from {title}?	Fjerne {name} fra {title}?
+Rename	Gi nytt navn
+Rename group	Gi gruppen nytt navn
+Rename identity	Gi identiteten nytt navn
+Rename server	Gi serveren nytt navn
+Rename sound · Enter to save	Gi lyden nytt navn · Enter for å lagre
+Rename {name}	Gi {name} nytt navn
+Renamed	Navnet er endret
+Repair the contacts file before editing contacts.	Reparer kontaktfilen før du redigerer kontakter.
+Replace	Erstatt
+Replace the existing local file?	Erstatte den eksisterende lokale filen?
+Reply	Svar
+Replying to {colon}	Svarer {colon}
+Report {name}	Rapporter {name}
+Request	Be om
+Request limit reached.	Grensen for forespørsler er nådd.
+Request rejected.	Forespørselen ble avvist.
+Request sent.	Forespørselen er sendt.
+Requested	Forespurt
+Required	Obligatorisk
+Resend is off.	Sending på nytt er av.
+Resend original	Send originalen på nytt
+Resending may create a duplicate.	Hvis du sender på nytt, kan det bli et duplikat.
+Reserved key. Press another key or Esc.	Reservert tast. Trykk på en annen tast eller Esc.
+Reset	Tilbakestill
+Resolve delivery before editing.	Sjekk leveringen før du redigerer.
+Resolve this chat’s previous message first.	Sjekk den forrige meldingen i chatten først.
+Restore	Gjenopprett
+Restore and close	Gjenopprett og lukk
+Restore backup	Gjenopprett sikkerhetskopi
+Restore defaults	Gjenopprett standard
+Restore private keys	Gjenopprett private nøkler
+Restore the identities file before editing identities.	Gjenopprett identitetsfilen før du redigerer identiteter.
+Restored	Gjenopprettet
+Restored the key for {name}.	Nøkkelen for {name} er gjenopprettet.
+Restoring replaces settings and closes Bloody TS. Only open a file you trust.	Gjenoppretting erstatter innstillingene og lukker Bloody TS. Åpne bare en fil du stoler på.
+Results	Resultater
+Resume	Gjenoppta
+Resume offline sample	Gjenoppta offlineeksempel
+Resume sample	Gjenoppta eksempel
+Resume the sample and clear its drafts before connecting.	Gjenoppta eksemplet og tøm utkastene før du kobler til.
+Retry	Prøv på nytt
+Retry audio	Prøv lyden på nytt
+Retry picture	Prøv bildet på nytt
+Retry · Space	Prøv på nytt · Mellomrom
+Return from away	Jeg er tilbake
+Returning to channel…	Går tilbake til kanalen…
+Review	Se gjennom
+Review invitation	Se gjennom invitasjonen
+Review messages to free space.	Se gjennom meldinger for å frigjøre plass.
+Review resend	Se gjennom før ny sending
+Review unsent messages	Se gjennom usendte meldinger
+Review · {delivery_title}	Se gjennom · {delivery_title}
+Right	Høyre
+Roster unavailable	Personlisten er ikke tilgjengelig
+Same as system	Samme som systemet
+# Keep changes
+Save	Lagre
+Save a bookmark in Bloody TS to connect here.	Lagre et bokmerke i Bloody TS for å koble til herfra.
+Save as	Lagre som
+Save bookmark	Lagre bokmerke
+Save keywords	Lagre nøkkelord
+Save message	Lagre melding
+Save permission	Lagre tillatelse
+Save recording	Lagre opptak
+Save to	Lagre i
+Saved	Lagret
+Saved messages	Lagrede meldinger
+Saved messages do not expire.	Lagrede meldinger utløper ikke.
+Saved to {path}	Lagret i {path}
+Saved until you remove them	Lagres til du fjerner dem
+Saved · {amount}	Lagret · {amount}
+Saved · {label}	Lagret · {label}
+Scroll  ·  Line {start1} of {len}	Rull  ·  Linje {start1} av {len}
+Scroll · {start1} of {len}	Rull · {start1} av {len}
+Search	Søk
+Search channels, people, messages and servers	Søk i kanaler, personer, meldinger og servere
+Search limit is 64 characters.	Søket kan være på maks 64 tegn.
+Search people and channels	Søk etter personer og kanaler
+Search permissions	Søk i tillatelser
+Search · {chord_label}	Søk · {chord_label}
+Searching	Søker
+Searching messages	Søker i meldinger
+See the licences folder beside the app.	Se lisensmappen ved siden av appen.
+Select	Merk
+Select all	Merk alt
+Select another person.	Velg en annen person.
+Selected channels	Valgte kanaler
+Selected · {name}	Valgt · {name}
+Selecting a channel here only changes its alerts.	Når du velger en kanal her, endres bare varslene for den.
+Selection changed. Choose the target again.	Valget er endret. Velg målet på nytt.
+Selection changed. Open the menu again.	Valget er endret. Åpne menyen på nytt.
+Selection no longer available.	Valget er ikke lenger tilgjengelig.
+Semi-perm.	Halvperm.
+Semi-permanent	Halvpermanent
+Semi-permanent · Until server restart	Halvpermanent · Til serveren starter på nytt
+Send	Send
+Send a complaint to the server administrators.	Send en klage til serveradministratorene.
+Send a private message below.	Send en privat melding nedenfor.
+Send complaint	Send klage
+Send file	Send fil
+Send file to {channel_title}	Send fil til {channel_title}
+Send file to {title} · {path}	Send fil til {title} · {path}
+Send files · Enter	Send filer · Enter
+Send message	Send melding
+Send or cancel files before adding more.	Send eller avbryt filer før du legger til flere.
+Send text only	Send bare tekst
+Sending as {name} · {voice_host}	Sender som {name} · {voice_host}
+Sending {name}	Sender {name}
+Sent messages cannot be recalled.	Sendte meldinger kan ikke trekkes tilbake.
+Sent {file}.	{file} er sendt.
+Separate tracks	Separate spor
+Separate with commas · Enter saves · Esc cancels	Skill med komma · Enter lagrer · Esc avbryter
+September	september
+Server	Server
+Server  Draft	Server  Utkast
+Server  {count_label}	Server  {count_label}
+Server accepted	Serveren godkjente
+Server address	Serveradresse
+Server address not found	Fant ikke serveradressen
+Server address or invite link	Serveradresse eller invitasjonslenke
+Server alerts	Servervarsler
+Server changed. Open the bookmark again.	Serveren er endret. Åpne bokmerket på nytt.
+Server chat	Serverchat
+Server default	Serverstandard
+Server details	Serverdetaljer
+Server folder	Servermappe
+Server group	Servergruppe
+Server group added.	Servergruppen er lagt til.
+Server group changed.	Servergruppen er endret.
+Server group removed.	Servergruppen er fjernet.
+Server groups	Servergrupper
+Server invitation	Serverinvitasjon
+Server kick accepted.	Personen er kastet ut av serveren.
+Server list full. Remove a server first.	Serverlisten er full. Fjern en server først.
+Server name	Servernavn
+Server not found. Check the address and spelling.	Fant ikke serveren. Sjekk adressen og stavemåten.
+Server options	Servervalg
+Server password	Serverpassord
+Server removed · Ctrl+Z to undo	Serveren er fjernet · Ctrl+Z for å angre
+Server settings	Serverinnstillinger
+Server settings saved.	Serverinnstillingene er lagret.
+Server stopped	Serveren er stoppet
+Server volume	Servervolum
+Server volume · Double-click to reset	Servervolum · Dobbeltklikk for å tilbakestille
+Server welcome	Velkomstmelding
+Server · {server}	Server · {server}
+Servers	Servere
+Servers {number}	Servere {number}
+Session	Økt
+Session limit reached.	Grensen for økter er nådd.
+Session timed out	Økten ble tidsavbrutt
+# Apply the value
+Set	Angi
+Set away	Merk meg som borte
+Set away message	Angi fraværsmelding
+Set key	Velg tast
+Set only	Bare angitte
+Set talk power above 0 to moderate.	Sett Talk Power over 0 for å moderere.
+Settings	Innstillinger
+Settings could not be saved	Innstillingene kunne ikke lagres
+Settings folder unavailable.	Innstillingsmappen er ikke tilgjengelig.
+Shift+Up/Down	Shift+Opp/Ned
+Shift+↑ ↓	Shift+↑ ↓
+Shortcut already in use.	Snarveien er allerede i bruk.
+Shortcut changed · Left your config alone	Snarveien er endret · Konfigurasjonen din er ikke rørt
+Shortcut was edited · Check Hyprland settings	Snarveien er redigert · Sjekk Hyprland-innstillingene
+Shortcuts	Snarveier
+Shorten the message to 1024 bytes.	Kort ned meldingen til 1024 byte.
+Shorten the reason to 80 bytes.	Kort ned grunnen til 80 byte.
+Shorten the topic or description.	Kort ned emnet eller beskrivelsen.
+Show details	Vis detaljer
+Show host message	Vis vertsmelding
+Show less	Vis mindre
+Show more	Vis mer
+Show on click only	Vis bare ved klikk
+Show once	Vis én gang
+Show picture	Vis bilde
+Show preview	Vis forhåndsvisning
+Show private details?	Vise private detaljer?
+Show server banner	Vis serverbanner
+Show typing notices	Vis når noen skriver
+Side buttons are available for Push to talk.	Sideknapper kan brukes til push-to-talk.
+Signs	Symboler
+# Permission flag
+Skip	Hopp over
+Skip interface animations.	Hopp over animasjoner i grensesnittet.
+Skip · Negate	Hopp over · Negasjon
+Small voice window	Lite stemmevindu
+Small voice window off	Lite stemmevindu av
+Small voice window on when you switch apps	Lite stemmevindu på når du bytter app
+Snooze 1 hour	Utsett 1 time
+Snooze 10 min	Utsett 10 min
+Snooze or mark done	Utsett eller merk som ferdig
+So your last word is not cut off.	Slik at det siste ordet ditt ikke blir kuttet.
+Soft	Myk
+Soften fans, keyboards and street noise.	Demp vifter, tastaturer og gatestøy.
+Softer	Lavere
+Some data couldn’t be read	Noen data kunne ikke leses
+Some emoji are missing. Install Noto Color Emoji and reopen the app.	Noen emojier mangler. Installer Noto Color Emoji og åpne appen på nytt.
+Some may already have arrived.	Noe kan allerede ha kommet frem.
+Some TeamSpeak 3 data couldn’t be read. Close TeamSpeak 3 and try again. Locked or unsupported items stay behind.	Noen data fra TeamSpeak 3 kunne ikke leses. Lukk TeamSpeak 3 og prøv igjen. Låste elementer og elementer som ikke støttes, blir ikke med.
+# Playback
+Sound	Lyd
+Sound is off · {chord_label} to enable	Lyden er av · {chord_label} for å slå på
+Sound louder	Høyere lyd
+Sound name	Navn på lyden
+Sound off	Lyd av
+Sound options	Lydvalg
+Sound removed · Ctrl+Z to undo	Lyden er fjernet · Ctrl+Z for å angre
+Sound restored.	Lyden er gjenopprettet.
+Sound set	Lydsett
+sound set cues background noise comfort volume	lydsett signaler bakgrunnsstøy komfortstøy volum
+Sound softer	Lavere lyd
+Sound unavailable · Using the built-in cue	Lyden er ikke tilgjengelig · Bruker det innebygde signalet
+Sound · {level}%	Lyd · {level} %
+# Audio clips
+Soundboard	Lydpanel
+Soundboard settings	Innstillinger for lydpanel
+Soundboard · Open {listener_title} to play	Lydpanel · Åpne {listener_title} for å spille av
+Sounds	Lyder
+Sounds · {count} · Choose a sound to preview it.	Lyder · {count} · Velg en lyd for å prøvelytte.
+Space to retry · Enter to change key	Mellomrom for å prøve på nytt · Enter for å bytte tast
+Space to use this channel · Enter to change key	Mellomrom for å bruke kanalen · Enter for å bytte tast
+Speak above this level to open the mic.	Snakk høyere enn dette nivået for å åpne mikrofonen.
+Speak to check your level.	Snakk for å sjekke nivået.
+Speak to check your level. Only you see this meter.	Snakk for å sjekke nivået. Bare du ser måleren.
+Speakers	Høyttalere
+Speaking	Snakker
+Start Bloody TS	Start Bloody TS
+Start channel	Startkanal
+Start in	Start i
+Start recording	Start opptak
+Starting recording…	Starter opptak…
+Stop	Stopp
+Stop channel playback before previewing.	Stopp avspillingen i kanalen før du prøvelytter.
+Stop listening to {name}	Slutt å lytte til {name}
+Stop preview	Stopp prøvelytting
+Stop reconnecting	Stopp gjentilkobling
+Stop recording	Stopp opptak
+Stop test	Stopp test
+Stopping recording…	Stopper opptak…
+Subchannels	Underkanaler
+Subject	Emne
+Switch talk mode	Bytt snakkemodus
+Switch voice	Flytt stemmen
+Switch voice from {source}?	Flytte stemmen fra {source}?
+System	System
+Tab   Message	Tab   Melding
+Tab changes the filter	Tab bytter filter
+# Voice action
+Talk	Snakk
+Talk here · {name}	Snakk her · {name}
+Talk here · {server_title_for}	Snakk her · {server_title_for}
+Talk power	Talk Power
+Talk power must be between 0 and 75.	Talk Power må være mellom 0 og 75.
+Talk power · 0 to 75	Talk Power · 0 til 75
+Talk with friends on any TeamSpeak 3 server.	Snakk med venner på en hvilken som helst TeamSpeak 3-server.
+# Settings heading or page name. Use a noun, not an activity in progress.
+Talking (heading)	Tale
+# Active speaker status in the dock, Find and the desktop bar.
+Talking	Snakker
+Talking in {channel}	Snakker i {channel}
+Talking with you	Snakker med deg
+Target unavailable or busy.	Målet er opptatt eller ikke tilgjengelig.
+Teal	Blågrønn
+TeamSpeak can’t send pictures in private chats. Send one in a channel.	TeamSpeak kan ikke sende bilder i private chatter. Send det i en kanal.
+TeamSpeak connections are unavailable in this build.	TeamSpeak-tilkoblinger er ikke tilgjengelige i denne versjonen.
+TeamSpeak error {code}	TeamSpeak-feil {code}
+TeamSpeak identity	TeamSpeak-identitet
+TeamSpeak identity file	TeamSpeak-identitetsfil
+TeamSpeak is unavailable. Local tests only. Voice is off.	TeamSpeak er ikke tilgjengelig. Bare lokale tester. Stemmen er av.
+TeamSpeak only shows messages sent while you’re here.	TeamSpeak viser bare meldinger som sendes mens du er her.
+TeamSpeak sends no earlier messages.	TeamSpeak sender ingen tidligere meldinger.
+TeamSpeak test servers	Testservere for TeamSpeak
+TeamSpeak unavailable.	TeamSpeak er ikke tilgjengelig.
+TeamSpeak’s short name service is not answering. Try again in a few minutes, or use the full server address.	Kortnavntjenesten til TeamSpeak svarer ikke. Prøv igjen om noen minutter, eller bruk den fullstendige serveradressen.
+Tell them why	Fortell hvorfor
+Temporary	Midlertidig
+Temporary · Disappears when empty	Midlertidig · Forsvinner når den er tom
+Test	Test
+Test relay	Testrelé
+Test relay   ·   Local messages only	Testrelé   ·   Bare lokale meldinger
+Test relay   ·   Only clients on this computer receive messages.	Testrelé   ·   Bare klienter på denne datamaskinen mottar meldinger.
+Test relay   ·   Voice off	Testrelé   ·   Stemmen er av
+Test relay  {address}	Testrelé  {address}
+Test sound	Test lyden
+Test your audio locally.	Test lyden lokalt.
+Testing locally	Tester lokalt
+Testing locally · Mic off on server	Tester lokalt · Mikrofonen er av på serveren
+Text and copies here will be lost.	Tekst og kopier her går tapt.
+Text kept here will be lost.	Tekst som er beholdt her, går tapt.
+Text on other servers will be lost.	Tekst på andre servere går tapt.
+Text size	Tekststørrelse
+That address is too long.	Adressen er for lang.
+That file does not exist.	Filen finnes ikke.
+That nickname is in use. Choose another nickname.	Kallenavnet er i bruk. Velg et annet.
+The channel list changed. Open the menu again.	Kanallisten er endret. Åpne menyen på nytt.
+The connection changed. Cancel and try again.	Tilkoblingen er endret. Avbryt og prøv igjen.
+The connection changed. Reopen this page from the server.	Tilkoblingen er endret. Åpne siden på nytt fra serveren.
+The destination or draft changed. Emoji not inserted.	Mottakeren eller utkastet er endret. Emojien ble ikke satt inn.
+The file changed. Download it again.	Filen er endret. Last den ned på nytt.
+The file size changed. Download it again.	Filstørrelsen er endret. Last ned filen på nytt.
+The file transfer stopped unexpectedly.	Filoverføringen stoppet uventet.
+The invitation will stop working.	Invitasjonen slutter å virke.
+The newer draft stays unchanged.	Det nyere utkastet endres ikke.
+The server cannot find that path.	Serveren finner ikke banen.
+The server controls who can read and send files.	Serveren bestemmer hvem som kan lese og sende filer.
+The server did not answer. Check the address and port, then try again.	Serveren svarte ikke. Sjekk adressen og porten, og prøv igjen.
+The server does not allow this file operation.	Serveren tillater ikke denne filhandlingen.
+The server has not confirmed the upload. Refresh to check.	Serveren har ikke bekreftet opplastingen. Oppdater for å sjekke.
+The server is full. Try again when someone leaves.	Serveren er full. Prøv igjen når noen går.
+The server refused that nickname. Choose another nickname.	Serveren avviste kallenavnet. Velg et annet.
+The server refused the connection. Ask its administrator about the error below.	Serveren avviste tilkoblingen. Spør administratoren om feilen nedenfor.
+The server refused this request.	Serveren avviste forespørselen.
+The server refused your picture change. {reason}	Serveren avviste bildebyttet. {reason}
+The server rejected this identity	Serveren avviste identiteten
+The server returned an invalid name.	Serveren returnerte et ugyldig navn.
+Theme	Tema
+There are no changes to save.	Det er ingen endringer å lagre.
+Things	Ting
+This affects every server. You cannot undo it.	Dette påvirker alle servere. Det kan ikke angres.
+This can change your own access. Make sure another administrator can restore it.	Dette kan endre din egen tilgang. Sørg for at en annen administrator kan gjenopprette den.
+This can turn message history on or off and change how long messages are kept.	Dette kan slå meldingshistorikken av eller på og endre hvor lenge meldinger beholdes.
+This can’t be undone.	Dette kan ikke angres.
+This changes their permissions on the server.	Dette endrer tillatelsene til personen på serveren.
+This changes who can connect. Check the password before saving.	Dette endrer hvem som kan koble til. Sjekk passordet før du lagrer.
+This changes your permissions on the server.	Dette endrer tillatelsene dine på serveren.
+This channel	Denne kanalen
+This channel changed. Cancel and select it again.	Kanalen er endret. Avbryt og velg den på nytt.
+This channel doesn’t allow uploads.	Kanalen tillater ikke opplastinger.
+This channel is full.	Kanalen er full.
+This channel may not allow uploads.	Kanalen tillater kanskje ikke opplastinger.
+This chat	Denne chatten
+this chat	denne chatten
+This connection only    Tab  Filter	Bare denne tilkoblingen    Tab  Filter
+This destination is offline.	Mottakeren er offline.
+This evening · 18:00	I kveld · 18:00
+This forgets the bookmark, visit history and saved identity for this address.	Bokmerket, besøkshistorikken og den lagrede identiteten for adressen blir glemt.
+This identity is already in your list.	Identiteten er allerede på listen din.
+This is {channel_title}	Dette er {channel_title}
+this list	denne listen
+This may already have arrived.	Dette kan allerede ha kommet frem.
+This mode disconnects people after showing the host message.	Denne modusen kobler fra folk etter at vertsmeldingen er vist.
+This name is in use.	Navnet er i bruk.
+This only clears the warning here.	Dette fjerner bare advarselen her.
+This permanently deletes the private key. Without a backup you will lose access to your server groups, permissions and local conversations.	Dette sletter den private nøkkelen permanent. Uten en sikkerhetskopi mister du tilgangen til servergruppene, tillatelsene og de lokale samtalene dine.
+This person is no longer available on that server.	Personen er ikke lenger tilgjengelig på serveren.
+This person moved.	Personen har flyttet seg.
+This server	Denne serveren
+this server	denne serveren
+This server sent something Bloody TS does not understand yet, so the connection was closed.	Serveren sendte noe Bloody TS ikke forstår ennå, så tilkoblingen ble lukket.
+This server’s identity has changed. It may have been reinstalled, or someone may be intercepting the connection.	Identiteten til serveren er endret. Den kan ha blitt installert på nytt, eller noen prøver kanskje å avlytte tilkoblingen.
+This session   Tab  Filter   Enter  Person   Ctrl+Enter  Channel	Denne økten   Tab  Filter   Enter  Person   Ctrl+Enter  Kanal
+This session and up to {days} days back	Denne økten og opptil {days} dager tilbake
+This session only	Bare denne økten
+This site will see your IP address.	Nettstedet får se IP-adressen din.
+This text will be deleted.	Teksten blir slettet.
+Time unknown	Ukjent tidspunkt
+To	Til
+To keep your server permissions on another computer, include your private keys and protect the backup with a password.	Hvis du vil beholde servertillatelsene på en annen datamaskin, må du ta med de private nøklene og beskytte sikkerhetskopien med et passord.
+To {name}	Til {name}
+Today	I dag
+Today {stamp}	I dag {stamp}
+Tomorrow	I morgen
+Tomorrow · 09:00	I morgen · 09:00
+Too many messages	For mange meldinger
+Top matches	Beste treff
+Topic	Emne
+tracks wav	spor wav
+Traffic in	Innkommende trafikk
+Traffic out	Utgående trafikk
+Transfers	Overføringer
+Transfers · {len}	Overføringer · {len}
+Trust new identity and connect	Stol på den nye identiteten og koble til
+Try again	Prøv igjen
+Try another name or a shorter search.	Prøv et annet navn eller et kortere søk.
+Try another name or filter.	Prøv et annet navn eller filter.
+Try another word or fewer filters.	Prøv et annet ord eller færre filtre.
+Try searching after a few messages.	Prøv å søke når det er flere meldinger.
+ts.example.com or ts3server://…	ts.example.com eller ts3server://…
+TS3 default	TS3-standard
+Turn off	Slå av
+Turn off Channel Commander	Slå av Channel Commander
+Turn off history and delete it?	Slå av historikken og slette den?
+Turn off in other apps · Space	Slå av i andre apper · Mellomrom
+Turn off voice activation first.	Slå av stemmeaktivering først.
+Turn on	Slå på
+Turn on ({chord_label})	Slå på ({chord_label})
+Turn on sound first.	Slå på lyden først.
+Turn on sound to listen.	Slå på lyden for å lytte.
+Turn on sound to preview.	Slå på lyden for å prøvelytte.
+Turn on the mic to play to the channel.	Slå på mikrofonen for å spille av i kanalen.
+Turn sound on to hear yourself.	Slå på lyden for å høre deg selv.
+Turn your mic on to play to the channel. Previews work without it.	Slå på mikrofonen for å spille av i kanalen. Prøvelytting virker uten.
+Turn your sound on to use the soundboard.	Slå på lyden for å bruke lydpanelet.
+Type a message first.	Skriv en melding først.
+Type a name and press Enter.	Skriv et navn og trykk på Enter.
+Type a new password	Skriv et nytt passord
+Type a reply first.	Skriv et svar først.
+Type or click the field.	Skriv eller klikk på feltet.
+Type or paste a WAV path	Skriv eller lim inn en WAV-bane
+Typing is held. Press Esc to continue.	Det du skriver, holdes tilbake. Trykk på Esc for å fortsette.
+Unassigned	Ikke tildelt
+Unassigned input	Tekst uten mottaker
+Unassigned keys work only in Bloody TS.	Taster som ikke er tildelt, virker bare i Bloody TS.
+Unavailable	Ikke tilgjengelig
+Unavailable · in-app alerts only	Ikke tilgjengelig · bare varsler i appen
+Unbind	Fjern
+Unblock	Opphev blokkering
+Unblock this person before sending a message.	Opphev blokkeringen av personen før du sender en melding.
+Uncommitted input	Tekst som ikke er bekreftet
+Unconfirmed. Copy lost on close.	Ikke bekreftet. Kopien går tapt når du lukker.
+Undo	Angre
+Undo old key · {binding}	Angre gammel tast · {binding}
+Unexpected file response.	Uventet filsvar.
+Unfollow	Slutt å følge
+Unfollowed channels hide names and counts.	Kanaler du ikke følger, skjuler navn og antall.
+Ungroup servers	Løs opp servermappen
+Unknown	Ukjent
+Unknown date · Type YYYY-MM-DD or {yesterday}	Ukjent dato · Skriv YYYY-MM-DD eller {yesterday}
+Unknown person	Ukjent person
+Unknown sender	Ukjent avsender
+Unknown server	Ukjent server
+Unlimited	Ubegrenset
+Unlock	Lås opp
+Unmute voice for me	Slå på stemmen for meg
+Unmute {server_title_for}	Slå på lyden for {server_title_for}
+Unofficial   ·   Voice off	Uoffisiell   ·   Stemmen er av
+Unofficial client for TeamSpeak servers	Uoffisiell klient for TeamSpeak-servere
+Unofficial Linux client for TeamSpeak 3. No affiliation with TeamSpeak.	Uoffisiell Linux-klient for TeamSpeak 3. Ikke tilknyttet TeamSpeak.
+Unread	Ulest
+Unsent	Ikke sendt
+Unsent draft	Usendt utkast
+Unsent text and copies will be lost.	Usendt tekst og kopier går tapt.
+Unsent text will be lost.	Usendt tekst går tapt.
+Unsent text, including offline mail, will be lost.	Usendt tekst, også offlinemeldinger, går tapt.
+Unset	Ikke angitt
+Unstable	Ustabil
+Unsupported operation	Handlingen støttes ikke
+Until I turn it off	Til jeg slår det av
+Until removed	Til det fjernes
+Until tomorrow	Til i morgen
+Until turned off	Til det slås av
+Until {stamp}	Til {stamp}
+Up Down	Opp Ned
+Updating your picture	Oppdaterer bildet ditt
+Upload first, then send	Last opp først, og send etterpå
+Upload first, then send · Enter	Last opp først, og send etterpå · Enter
+Upload in progress	Laster opp
+Upload unconfirmed.	Opplastingen er ikke bekreftet.
+Use a function key or a free Ctrl or Alt shortcut.	Bruk en funksjonstast eller en ledig snarvei med Ctrl eller Alt.
+Use a nickname of 3 to 30 characters.	Bruk et kallenavn på 3 til 30 tegn.
+Use a shorter server name.	Bruk et kortere servernavn.
+Use a shorter value without extra lines.	Bruk en kortere verdi uten ekstra linjer.
+Use a single file or folder name.	Bruk ett enkelt fil- eller mappenavn.
+Use a single line up to 128 bytes.	Bruk én linje på maks 128 byte.
+Use a single line.	Bruk én linje.
+Use a whole number or leave the limit empty.	Bruk et heltall, eller la grensen være tom.
+Use backup’s history settings	Bruk historikkinnstillingene fra sikkerhetskopien
+Use bloody-ts control status, watch, show, hide, mic, sound, volume, ptt, away, dnd, join, connect, disconnect or quit.	Bruk bloody-ts control status, watch, show, hide, mic, sound, volume, ptt, away, dnd, join, connect, disconnect eller quit.
+Use bloody-ts omarchy install or remove.	Bruk bloody-ts omarchy install eller remove.
+Use current	Bruk gjeldende
+Use HH:MM or a future YYYY-MM-DD HH:MM.	Bruk HH:MM eller et fremtidig YYYY-MM-DD HH:MM.
+Use in games and other apps	Bruk i spill og andre apper
+Use in offline message	Bruk i offlinemelding
+Use in other apps	Bruk i andre apper
+Use in other apps · Space	Bruk i andre apper · Mellomrom
+Use key	Bruk nøkkel
+Use one line up to {count} characters.	Bruk én linje på maks {count} tegn.
+Use picture	Bruk bildet
+Use privilege key	Bruk tilgangsnøkkel
+Use server setting	Bruk serverinnstillingen
+Use {key} in games and other apps too?	Bruke {key} i spill og andre apper også?
+Use {key} in other apps?	Bruke {key} i andre apper?
+Used by a whisper list or sound.	Brukes av en hviskeliste eller lyd.
+Used by sound · {name}	Brukes av lyden · {name}
+Used by the desktop talk shortcut.	Brukes av snakkesnarveien på skrivebordet.
+Used by whisper · {name}	Brukes til hvisking · {name}
+# A shortcut is already in use
+Used by {name}.	Brukes av {name}.
+Used often	Ofte brukt
+Valid for	Gyldig i
+Value	Verdi
+version licences	versjon lisenser
+View chat	Vis chatten
+View poke	Vis dytt
+View reminders	Vis påminnelser
+Viewing {name}	Viser {name}
+# Settings page for microphone and playback
+Voice	Stemme
+Voice activation	Stemmeaktivering
+Voice activation stays on in other windows.	Stemmeaktivering er på også i andre vinduer.
+Voice in {name}	Stemme i {name}
+Voice in {owner}	Stemme i {owner}
+Voice loss · in	Stemmetap · inn
+Voice lost	Tapt stemme
+Voice off	Stemmen er av
+Voice profile	Stemmeprofil
+Voice settings	Stemmeinnstillinger
+Volume	Volum
+Volume for you	Volum for deg
+Wait	Vent
+Wait a moment before reacting again.	Vent litt før du reagerer igjen.
+Wait before speaking…	Vent med å snakke…
+Wait for confirmation.	Vent på bekreftelse.
+Wait for the current transfer.	Vent på overføringen som pågår.
+Wait for the previous request, then refresh.	Vent på den forrige forespørselen, og oppdater så.
+Wait for the previous selection to finish.	Vent til det forrige valget er ferdig.
+Wait for the server and try again.	Vent på serveren og prøv igjen.
+Wait for the server.	Vent på serveren.
+Waiting for desktop approval…	Venter på godkjenning fra skrivebordet…
+Waiting for the server…	Venter på serveren…
+Waiting for your last session to end…	Venter på at den forrige økten skal avsluttes…
+# Previous nickname
+Was {name}	Het {name}
+Welcome message	Velkomstmelding
+Welcome to Bloody TS	Velkommen til Bloody TS
+What happened?	Hva skjedde?
+When voice moves here, switch devices, levels, talk mode, shortcuts and sounds.	Når stemmen flyttes hit, byttes også enheter, nivåer, snakkemodus, snarveier og lyder.
+When you switch away · {chord_label}	Når du bytter vindu · {chord_label}
+# Settings heading or page name. Use a noun, not an activity in progress.
+Whisper (heading)	Hvisking
+# Badge when a person is whispering to you.
+Whisper	Hvisker
+Whisper from {recipient_name}	Hvisking fra {recipient_name}
+Whisper keys · known servers only	Hvisketaster · bare kjente servere
+Whisper · {sending}	Hvisker · {sending}
+Whispering	Hvisker
+Whispering to {name}	Hvisker til {name}
+Whispering to {name} · {detail}	Hvisker til {name} · {detail}
+Who may whisper to you	Hvem kan hviske til deg
+Whole number	Heltall
+# Shortcut group for app windows.
+Windows	Vinduer
+Without keys, your server permissions won’t move.	Uten nøkler blir ikke servertillatelsene med.
+Word	Ord
+Working	Arbeider
+Working on {name}	Arbeider med {name}
+Working · {done} of {total}	Arbeider · {done} av {total}
+Write a local draft	Skriv et lokalt utkast
+Write a message	Skriv en melding
+Yes	Ja
+Yesterday	I går
+# Label next to your name
+You	Deg
+You are already connected to this server with this identity.	Du er allerede koblet til serveren med denne identiteten.
+You are away.	Du er borte.
+You are back.	Du er tilbake.
+You are banned from this server. Contact its administrator.	Du er utestengt fra serveren. Kontakt administratoren.
+You are in	Du er i
+You are in {room} on {host}.	Du er i {room} på {host}.
+You are muted.	Mikrofonen din er dempet.
+You can review and remember each password at sign-in.	Du kan se gjennom og lagre hvert passord når du logger inn.
+You can write again in this chat.	Du kan skrive i chatten igjen.
+You don’t have permission to do this.	Du har ikke tillatelse til å gjøre dette.
+You don’t have permission to make this change.	Du har ikke tillatelse til å gjøre endringen.
+You don’t have permission to read offline messages.	Du har ikke tillatelse til å lese offlinemeldinger.
+You don’t have permission to send offline messages.	Du har ikke tillatelse til å sende offlinemeldinger.
+You don’t have permission to view this list.	Du har ikke tillatelse til å se listen.
+You have reminders waiting.	Du har påminnelser som venter.
+You listen here	Du lytter her
+You may need another administrator to restore your access.	Du kan trenge en annen administrator for å få tilbake tilgangen.
+You talk in	Du snakker i
+You talk in {room}	Du snakker i {room}
+You talk in {room} on {host}.	Du snakker i {room} på {host}.
+You were moved	Du ble flyttet
+You whisper to	Du hvisker til
+Your account cannot change settings on this server.	Kontoen din kan ikke endre innstillinger på serveren.
+your channel	kanalen din
+Your contacts	Kontaktene dine
+Your data	Dataene dine
+Your desktop reduces motion.	Skrivebordet ditt reduserer bevegelse.
+Your effective permissions here and where they come from.	De gjeldende tillatelsene dine her, og hvor de kommer fra.
+Your identity level is too low. Retry to raise it or ask the server administrator for help.	Identitetsnivået ditt er for lavt. Prøv på nytt for å øke det, eller be serveradministratoren om hjelp.
+Your local draft is kept until you close the app. Nothing is sent. Back or Esc returns here.	Det lokale utkastet beholdes til du lukker appen. Ingenting sendes. Tilbake eller Esc tar deg hit igjen.
+Your microphone is off.	Mikrofonen din er av.
+Your microphone works	Mikrofonen din virker
+Your name for them	Ditt navn på personen
+Your previous keys stay in the profile folder.	De tidligere nøklene dine blir værende i profilmappen.
+Your saved messages will stay on this computer.	De lagrede meldingene dine blir værende på denne datamaskinen.
+Your servers	Serverne dine
+Your whisper lists	Hviskelistene dine
+You’re all caught up	Du har lest alt
+You’re here with {count} other people. Say hello. @one	Du er her med {count} annen person. Si hei.
+You’re here with {count} other people. Say hello. @other	Du er her med {count} andre. Si hei.
+You’re here with {first} and {second}. Say hello.	Du er her med {first} og {second}. Si hei.
+You’re here with {name}. Say hello.	Du er her med {name}. Si hei.
+You’re in this channel.	Du er i denne kanalen.
+You’re the first one here. Invite a friend.	Du er den første her. Inviter en venn.
+Zoom	Zoom
+{caption} · {config} · {hint} · Ctrl+C to copy	{caption} · {config} · {hint} · Ctrl+C for å kopiere
+{channel_title} visible again · {stamp}	{channel_title} er synlig igjen · {stamp}
+{codec}, quality {value}	{codec}, kvalitet {value}
+{count_label} new   Ctrl+J	{count_label} nye   Ctrl+J
+{count} bookmarks @one	{count} bokmerke
+{count} bookmarks @other	{count} bokmerker
+{count} days @one	{count} dag
+{count} days @other	{count} dager
+{count} drafts @one	{count} utkast
+{count} drafts @other	{count} utkast
+{count} found	{count} funnet
+{count} held items @one	{count} ventende tekst
+{count} held items @other	{count} ventende tekster
+{count} identities @one	{count} identitet
+{count} identities @other	{count} identiteter
+{count} messages @one	{count} melding
+{count} messages @other	{count} meldinger
+{count} new	{count} nye
+{count} of 16 selected	{count} av 16 valgt
+{count} people @one	{count} person
+{count} people @other	{count} personer
+{count} results @one	{count} resultat
+{count} results @other	{count} resultater
+{count} selected	{count} valgt
+{count} selected · Right-click for actions	{count} valgt · Høyreklikk for handlinger
+{count} servers @one	{count} server
+{count} servers @other	{count} servere
+{count} unread messages @one	{count} ulest melding
+{count} unread messages @other	{count} uleste meldinger
+{day} {month}	{day}. {month}
+{done} of {total}	{done} av {total}
+{error} · Only in Bloody TS	{error} · Bare i Bloody TS
+{filter} · Choose a date or type YYYY-MM-DD	{filter} · Velg en dato eller skriv YYYY-MM-DD
+{flag} · Draft	{flag} · Utkast
+{found} · All servers · {coverage}	{found} · Alle servere · {coverage}
+{group} in subchannels will hear you.	{group} i underkanalene vil høre deg.
+{group} in the parent channel will hear you.	{group} i den overordnede kanalen vil høre deg.
+{group} in this channel family will hear you.	{group} i denne kanalfamilien vil høre deg.
+{group} in this channel will hear you.	{group} i denne kanalen vil høre deg.
+{group} on this server will hear you.	{group} på denne serveren vil høre deg.
+{hours} h {minutes} min	{hours} t {minutes} min
+{key} works in Bloody TS only.	{key} virker bare i Bloody TS.
+{label} · By name	{label} · Etter navn
+{label} · Private	{label} · Privat
+{lead} {room}. You also hear {hear}.	{lead} {room}. Du hører også {hear}.
+{len} more  ·  Next ›	{len} til  ·  Neste ›
+{len} quiet · Next ends {stamp}	{len} stille · Neste slutter {stamp}
+{link_host} will see your IP	{link_host} får se IP-adressen din
+{mark} Draft	{mark} Utkast
+{name} (channel group)	{name} (kanalgruppe)
+{name} (server group)	{name} (servergruppe)
+{name} (you)	{name} (deg)
+{name} can come back unless you ban them.	{name} kan komme tilbake hvis du ikke utestenger personen.
+{name} is typing…	{name} skriver…
+{name} is typing…  ·  Bloody TS	{name} skriver…  ·  Bloody TS
+{name} poked you	{name} dyttet deg
+{name} will be disconnected and cannot return until someone removes the ban.	{name} blir koblet fra og kan ikke komme tilbake før noen opphever utestengelsen.
+{name} will see your message at once.	{name} ser meldingen din med en gang.
+{name} · {count} online	{name} · {count} online
+{n} B/s	{n} B/s
+{n} dB	{n} dB
+{n} kB/s	{n} kB/s
+{n} min	{n} min
+{n} ms	{n} ms
+{n} px	{n} px
+{n} s collected	{n} s samlet inn
+{n}%	{n} %
+{people}  ·  Bloody TS	{people}  ·  Bloody TS
+{place} on {server}	{place} på {server}
+{prefix}Files to {channel_title}	{prefix}Filer til {channel_title}
+{reason} · Stayed in {name}	{reason} · Du er fortsatt i {name}
+{state} · {done} of {total}	{state} · {done} av {total}
+{summary}. TS3 files stay unchanged.	{summary}. TS3-filene endres ikke.
+{tip}  ·  Only Bloody TS users see reactions	{tip}  ·  Bare Bloody TS-brukere ser reaksjoner
+{title} · Assigned	{title} · Tildelt
+{title} · Unavailable	{title} · Ikke tilgjengelig
+{title} · You	{title} · Deg
+{verb} {chord_label} to join or leave	{verb} {chord_label} for å bli med eller forlate
+← → Tabs   ↑ ↓ Move   Enter Open   Tab Actions	← → Faner   ↑ ↓ Flytt   Enter Åpne   Tab Handlinger
+↑ ↓  Choose    Enter  Apply    Esc  Cancel	↑ ↓  Velg    Enter  Bruk    Esc  Avbryt
+↑ ↓  Select     Enter  Open message	↑ ↓  Velg     Enter  Åpne melding
+✓ Remove password	✓ Fjern passord

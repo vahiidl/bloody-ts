@@ -1,0 +1,152 @@
+namespace sonora
+
+priv fn text_color(value: str) -> Option<u32> {
+    if value.starts_with("#") && value.len() == 7 {
+        let n = std.num.parse_u64_radix(value[1..7],16) ?? {return .None}
+        if n <= 0xffffff {return .Some(n.to_u32())}
+    }
+    match value {
+        "red" => .Some(0xff0000), "blue" => .Some(0x0000ff), "green" => .Some(0x008000),
+        "black" => .Some(0), "white" => .Some(0xffffff), "yellow" => .Some(0xffff00),
+        "purple" => .Some(0x800080), "orange" => .Some(0xffa500), "pink" => .Some(0xffc0cb),
+        "gray" | "grey" => .Some(0x808080), "cyan" => .Some(0x00ffff), "lime" => .Some(0x00ff00),
+        _ => .None
+    }
+}
+priv fn display_text(text: str) -> str {
+    let out = ""
+    for c in text.chars() {
+        if c == 10 {out.push("\n")}
+        else if c == 9 {out.push("    ")}
+        else if c < 32 || (c >= 127 && c <= 159) || (c >= 0x202a && c <= 0x202e) ||
+             (c >= 0x2066 && c <= 0x2069) {out.push(" ")}
+        else {out.push_scalar(c)}
+    }
+    out
+}
+// Plain wording for places that do not draw styles.
+priv fn without_markup(text: str) -> str {
+    if !text.contains("[") {return text.clone()}
+    let p = Post {scope:"",author:"",body:text.clone(),at:0}
+    if markup(mut p) {p.body} else {text.clone()}
+}
+// Parse only balanced inline markup. Unknown tags stay literal. Never feed
+// an attribute to the font loader, filesystem or a network request.
+priv fn markup(mut p: Post) -> bool {
+    let source = p.body.clone()
+    let lower = std.text.ascii_lower_str(source)
+    let stack: Vec<Inline> = []
+    let text = ""
+    let i = 0u64
+    while i < source.len() {
+        let left = i+(lower[i..lower.len()].find("[") ?? {break})
+        let right = left+(lower[left..lower.len()].find("]") ?? {break})
+        if right-left > 2060 || p.spans.len() >= 128 {return false}
+        text.push(source[i..left].clone())
+        i = right+1
+        let key = lower[left+1..right].clone()
+        let tag = key[0..(key.find("=") ?? key.len())].clone()
+        let head = if tag.starts_with("/") {tag[1..tag.len()].clone()} else {tag.clone()}
+        if !inline_tag(head) {
+            text.push(source[left..i].clone())
+            continue
+        }
+        if tag.starts_with("/") {
+            let open = stack.pop() ?? {return false}
+            if open.tag != head || tag != key || open.start >= text.len() {return false}
+            open.end = text.len()
+            if open.tag == "url" {
+                if open.url.is_empty() {open.url = text[open.start..open.end].clone()}
+                if std.text.ascii_lower_str(open.url).starts_with("www.") {open.url = "https://${open.url}"}
+                if !safe_link(open.url) {return false}
+            }
+            p.spans.push(open)
+        } else if key == "code" {
+            let end = i+(lower[i..lower.len()].find("[/code]") ?? {return false})
+            let start = text.len()
+            text.push(source[i..end].clone())
+            p.spans.push(Inline {start,end:text.len(),tag})
+            i = end+7
+        } else {
+            if stack.len() >= 8 {return false}
+            let open = Inline {start:text.len(),end:0,tag:tag.clone()}
+            if tag == "url" {
+                for outer in stack {if outer.tag == "url" {return false}}
+                if key != tag {
+                    open.url = source[left+5..right].clone()
+                    if std.text.ascii_lower_str(open.url).starts_with("www.") {open.url = "https://${open.url}"}
+                    if !safe_link(open.url) {return false}
+                }
+            } else if tag == "color" && key.starts_with("color=") {
+                open.color = text_color(key[6..key.len()]) ?? {return false}
+            } else if key != tag || tag == "color" {return false}
+            stack.push(open)
+        }
+    }
+    if !stack.is_empty() {return false}
+    text.push(source[i..source.len()].clone())
+    if text.trim().is_empty() {return false}
+    p.body = text
+    true
+}
+priv fn parse_post(mut p: Post) {
+    p.body = display_text(p.body)
+    let quote = quote_end(p.body)
+    if quote > 0 {p.body = p.body[2..p.body.len()].clone()}
+    if p.body.contains("[") && !markup(mut p) {p.spans.clear()}
+    bare_links(mut p)
+    if quote > 0 {
+        p.quote = p.body.find("\n") ?? 0
+        if p.quote > 0 {p.spans.push(Inline {start:0,end:p.quote,tag:"quote"})}
+    }
+    p.emoji_px = if big_emoji(p.body) {32u64} else {18u64}
+}
+
+// Transform only the outgoing frame. The draft and retry record retain
+// exactly what the author entered. Skip literal code and URL contents.
+priv fn format_part(s: str,depth: u64) -> str {
+    if depth >= 6 {return s.clone()}
+    let lower = std.text.ascii_lower_str(s)
+    let result = ""
+    let i = 0u64
+    let start = 0u64
+    while i < s.len() {
+        let b = s.byte(i)
+        if (b == 104 || b == 72 || b == 116 || b == 84) && (i == 0 || link_boundary(s.byte(i-1))) && scheme(lower[i..s.len()]) != 0 {
+            i = bare_end(s,i)
+            continue
+        }
+        if b == 91 {
+            let tail = std.text.ascii_lower_str(s[i..s.len()].clone())
+            let marker = if tail.starts_with("[code]") {"[/code]"} else if tail.starts_with("[url=") || tail.starts_with("[url]") {"[/url]"} else {"]"}
+            i += (tail.find(marker) ?? {break})+marker.len()
+            continue
+        }
+        if b != 42 && b != 126 && b != 96 {i += 1;continue}
+        let pair = i+1 < s.len() && s.byte(i+1) == b
+        if b == 126 && !pair {i += 1;continue}
+        let tag = if b == 96 {"code"} else if b == 126 {"s"} else if pair {"b"} else {"i"}
+        let inner = i+if pair && b != 96 {2u64} else {1u64}
+        let delimiter = s[i..inner]
+        let end = inner+(s[inner..s.len()].find(delimiter) ?? {i = inner;continue})
+        if end == inner || s.byte(inner) <= 32 || s.byte(end-1) <= 32 || s[inner..end].contains("\n") {i = inner;continue}
+        let content = if b == 96 {s[inner..end].clone()} else {format_part(s[inner..end].clone(),depth+1)}
+        result.push(s[start..i].clone())
+        result.push("[$tag]$content[/$tag]")
+        i = end+delimiter.len()
+        start = i
+    }
+    result.push(s[start..s.len()].clone())
+    result
+}
+priv fn format_send(s: str) -> str {
+    let end = quote_end(s)
+    if end == 0 {return format_part(s,0)}
+    "${s[0..end]}${format_part(s[end..s.len()].clone(),0)}"
+}
+priv fn inline_tag(tag: str) -> bool {
+    match tag {
+        "b" | "i" | "u" | "s" | "color" | "url" | "code" | "strike" => true,
+        _ => false
+    }
+}

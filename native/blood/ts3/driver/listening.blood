@@ -1,0 +1,23 @@
+namespace ts3
+
+priv fn listener_command(action: str) -> bool {
+    action == "listen" || action == "setup" || action == "balance" || action == "levels"
+}
+
+priv fn start_listener(mut v: voice.Session,mut c: wire.Connection,s: ts3session.Session,q: VoiceRequest) -> str
+    needs {voice.Audio,voice.Opus,wire.Native,std.os.Libc,std.Unsafe} {
+    if !voice.prepare(mut v) {return "Audio unavailable."}
+    let id = selected(voice.devices(false) ?? [],q.output,voice.DEFAULT_OUTPUT)
+    if id == 0 {voice.stop(mut v,mut c);return "Check the output device."}
+    if !voice.mute_output(mut v,!q.sound) {return "Cannot open the output device."}
+    if voice.same_output(v,id) && voice.current(v,s) {return ""}
+    if !voice.start(mut v,mut c,s,0,id) {return "Cannot start playback."}
+    ""
+}
+
+test "receive only helper never runs a capture, whisper or soundboard command" {
+    for action in ["ptt","mic","mode","renew","focus","whisper","board","test","record","meter"] {
+        assert !listener_command(action)
+    }
+    assert listener_command("setup") && listener_command("balance") && listener_command("levels")
+}

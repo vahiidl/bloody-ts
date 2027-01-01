@@ -1,0 +1,241 @@
+namespace sonora
+// A row summarizes a conversation. "first" anchors navigation, "through"
+// acknowledges only the tail represented when the action was chosen.
+struct CatchUp {
+    undo_until:u64 = 0,
+    profile:str = "",
+    opened: bool = false, mentions_only: bool = false,
+    address: str, session: u64, scope: str, first: u64, through: u64,
+    host: str, place: str, name: str, uid: str, body: str, at: u64,
+    count: u64, tagged: u64, quiet: bool = false
+}
+struct Inbox {
+    room: i32 = 0, reminders: bool = false,
+    rows: Vec<CatchUp> = [], mentions: bool = false, focus: i32 = 0,
+    selected: i32 = 0, top: i32 = 0, anchor: str = "", server: str = "",
+    action: str = "", jump: Option<CatchUp> = .None,
+    tagged: u64 = 0, last: u64 = 0, change: u64 = 0, total: u64 = 0
+}
+priv fn inbox_active(a: App) -> bool {a.guard.mode == "find" && a.finder.messages.page == "activity"}
+priv fn inbox_open(mut a: App,back: bool) {
+    find_open(mut a)
+    if a.guard.mode != "find" {return}
+    if !back {
+        let reminders = alarm_count(a) > 0
+        a.deck.inbox = Inbox {reminders,tagged:a.deck.inbox.tagged,total:a.deck.inbox.total}
+    }
+    a.deck.inbox.focus = 0
+    a.finder.messages.page = "activity"
+    a.finder.pending = true
+}
+priv fn inbox_visible(a: App,h: Chat,key: str) -> bool {
+    if !h.connected || (!h.live.contains(key) && !key.starts_with("direct/${h.session}/")) {return false}
+    let room = if key.starts_with("room/") {review_room(key)} else {0u64}
+    // DND and desktop delivery choices do not discard unread messages.
+    let server = 0u8
+    let channel = 0u8
+    for rule in a.alerts.prefs.rules {
+        if rule.pin != h.pin || (rule.channel != 0 && rule.channel != room) {continue}
+        if rule.muted {return false}
+        if rule.channel == 0 {server = rule.mode} else {channel = rule.mode}
+    }
+    if channel != 0 {channel != 3} else {server != 3}
+}
+priv fn inbox_quiet(a: App,h: Chat,key: str) -> bool {
+    let p: view AlertPrefs = a.alerts.prefs
+    if p.pauses.is_empty() {return p.dnd}
+    if quiet_on(p,h.pin,if key.starts_with("room/") {review_room(key)} else {0}) {return true}
+    let prefix = "direct/${h.session}/"
+    key.starts_with(prefix) && private_quiet_on(p,h.pin,key[prefix.len()..key.len()])
+}
+priv fn inbox_loud(a: App,h: Chat) -> bool {
+    for k in h.unread.keys_view() {
+        if inbox_visible(a,h,k) && !inbox_quiet(a,h,k) && (h.unread.get(k) ?? 0) > 0 {return true}
+    }
+    false
+}
+priv fn inbox_tagged(a: App,h: Chat) -> u64 {
+    let count = 0u64
+    for k in h.unread.keys_view() {
+        if !inbox_visible(a,h,k) || inbox_quiet(a,h,k) {continue}
+        let n = h.unread.get(k) ?? 0
+        count += if k.starts_with("direct/") {n} else {std.num.min(n,h.mentions.get(k) ?? 0)}
+    }
+    count
+}
+priv fn inbox_count(a: App,h: Chat) -> u64 {
+    if h.unread.is_empty() {return 0}
+    let n = 0u64
+    for k in h.unread.keys_view() {
+        if inbox_visible(a,h,k) {n += h.unread.get(k) ?? 0}
+    }
+    n
+}
+priv fn inbox_group(a: App,h: Chat,mentions: bool) -> Vec<CatchUp> {
+    let rows: Vec<CatchUp> = []
+    if !h.connected || h.unread.is_empty() {return rows}
+    let left = h.unread.clone()
+    let positions = Map.new<str,u64>()
+    let host = h.live.get(server_scope(h)) ?? h.address.clone()
+    let saved = saved_index(a.chat,h.address)
+    if saved < a.chat.saved.len() && !a.chat.saved[saved].alias.is_empty() {host = a.chat.saved[saved].alias.clone()}
+    for j in 0..h.posts.len() {
+        let p: view Post = h.posts[post_slot(h,h.posts.len()-1-j)]
+        if p.welcome || p.hidden || p.own || p.mention_read {continue}
+        let n = left.get(p.scope) ?? {continue}
+        if n == 0 {continue}
+        left.insert(p.scope.clone(),n-1)
+        if relationship(h,p.sender) == "blocked" {continue}
+        if mentions && !p.mention {continue}
+        if positions.lookup(p.scope) is .Some(i) {
+            if !mentions {rows[i].first = p.number}
+            continue
+        }
+        if !inbox_visible(a,h,p.scope) {continue}
+        let place = if p.scope.starts_with("direct/") {"Private message"} else if p.scope == server_scope(h) {"Server chat"} else {h.live.get(p.scope) ?? p.audience.clone()}
+        let through = h.latest.get(p.scope) ?? {continue}
+        positions.insert(p.scope.clone(),rows.len())
+        rows.push(CatchUp {profile:h.profile.clone(),mentions_only:mentions,address:h.address.clone(),session:h.session,host:host.clone(),scope:p.scope.clone(),
+            first:p.number,through,quiet:inbox_quiet(a,h,p.scope),place,name:local_name(h,p.sender,post_name(p)),uid:p.sender.clone(),
+            body:p.body.replace("\n"," "),at:p.at,count:h.unread.get(p.scope) ?? 0,tagged:h.mentions.get(p.scope) ?? 0})
+    }
+    rows.sort_by {x,y => if x.at == y.at {y.through.cmp(x.through)} else {y.at.cmp(x.at)}}
+    rows
+}
+priv fn inbox_anchor(mut v: Inbox) {
+    if v.selected < 0 || v.selected >= v.rows.len().to_i32() {return}
+    let r: view CatchUp = v.rows[v.selected.to_u64()]
+    v.anchor = r.scope.clone()
+    v.server = r.address.clone()
+}
+priv fn inbox_reveal(mut a: App) {
+    let cap = most(1,inbox_layout(a).count)
+    a.deck.inbox.room = most(a.deck.inbox.room,cap)
+    let v = move a.deck.inbox
+    v.selected = std.num.clamp(v.selected,0,most(0,v.rows.len().to_i32()-1))
+    v.top = std.num.clamp(v.top,most(0,v.selected-cap+1),least(v.selected,most(0,v.rows.len().to_i32()-cap)))
+    inbox_anchor(mut v)
+    a.deck.inbox = move v
+}
+priv fn inbox_refresh(mut a: App,list: Vec<Background>) {
+    let mentions = a.deck.inbox.mentions
+    if a.deck.inbox.room == 0 {
+        // Use the tallest tab for this visit so the tabs stay under the pointer.
+        let chats = inbox_group(a,a.chat,false).len()
+        for b in list {chats += inbox_group(a,b.state.chat,false).len()}
+        let alarms = a.deck.remote.rows.len().to_i32()
+        for r in a.deck.reminders.rows {if reminder_visible(a,r.item) {alarms += 1}}
+        a.deck.inbox.room = most(1,most(chats.to_i32(),alarms))
+    }
+    if a.deck.inbox.reminders {alarm_refresh(mut a);return}
+    let groups: Vec<Vec<CatchUp>> = []
+    let local = inbox_group(a,a.chat,mentions)
+    if !local.is_empty() {groups.push(move local)}
+    for b in list {
+        let group = inbox_group(a,b.state.chat,mentions)
+        if !group.is_empty() {groups.push(move group)}
+    }
+    groups.sort_by {x,y => y[0].at.cmp(x[0].at)}
+    let rows: Vec<CatchUp> = []
+    for group in groups {
+        for item in group {
+            if item.address == a.deck.inbox.server && item.scope == a.deck.inbox.anchor {a.deck.inbox.selected = rows.len().to_i32()}
+            rows.push(item.clone())
+        }
+    }
+    a.deck.inbox.rows = move rows
+    inbox_reveal(mut a)
+    a.deck.inbox.change = a.deck.change
+    a.deck.inbox.last = a.chat.next_post
+    a.finder.pending = false
+    a.finder.revision += 1
+}
+priv fn inbox_ack(mut h: Chat,r: CatchUp) {
+    if h.address != r.address || h.session != r.session {return}
+    if r.mentions_only {
+        let left = h.unread.get(r.scope) ?? {return}
+        let removed = 0u64
+        // Sparse acknowledgements leave the normal tail receipt intact.
+        for j in 0..h.posts.len() {
+            if left == 0 {break}
+            let i = post_slot(h,h.posts.len()-1-j)
+            let p: view Post = h.posts[i]
+            if p.scope != r.scope || p.hidden || p.own || p.mention_read {continue}
+            left -= 1
+            if !p.mention || p.number > r.through {continue}
+            h.posts[i].mention_read = true
+            removed += 1
+        }
+        let count = h.unread.get(r.scope) ?? 0
+        if removed < count {
+            let tags = h.mentions.get(r.scope) ?? 0
+            if tags <= removed {let _ = h.mentions.remove(r.scope)}
+            else {h.mentions.insert(r.scope.clone(),tags-removed)}
+            h.unread.insert(r.scope.clone(),count-removed)
+            if chat_scope(h) == r.scope {h.manual_read = r.scope.clone()}
+            return
+        }
+    }
+    if acknowledge_view(mut h,r.scope,r.through) {
+        if h.manual_read == r.scope {h.manual_read = ""}
+    }
+}
+priv fn inbox_service(mut a: App,mut others: Vec<Background>) {
+    let cmd = std.mem.take(mut a.deck.inbox.action)
+    if cmd == "read" || cmd == "all" {
+        for i in 0..a.deck.inbox.rows.len() {
+            if cmd == "read" && i.to_i32() != a.deck.inbox.selected {continue}
+            let r: view CatchUp = a.deck.inbox.rows[i]
+            if r.address == a.chat.address && r.profile == a.chat.profile {inbox_ack(mut a.chat,r)}
+            else {for j in 0..others.len() {inbox_ack(mut others[j].state.chat,r)}}
+        }
+        refresh_badges(mut a,others)
+        a.finder.pending = true
+        a.deck.inbox.focus = 0
+    }
+    if !inbox_active(a) {a.deck.inbox.rows.clear();return}
+    if a.finder.pending || a.deck.inbox.last != a.chat.next_post || a.deck.inbox.change != a.deck.change {
+        inbox_refresh(mut a,others)
+    }
+}
+priv fn inbox_arrive(mut a: App,time: u64) {
+    let .Some(r) = std.mem.replace(mut a.deck.inbox.jump,.None) else {return}
+    if !a.chat.connected || a.chat.address != r.address || a.chat.session != r.session {return}
+    if at_start(a) {return_chat(mut a)}
+    if !open_scope(mut a,r.scope) {
+        if !r.scope.starts_with("direct/") || relationship(a.chat,r.uid) == "blocked" {return}
+        a.chat.peer = r.name.clone()
+        destination(mut a.chat,"past",r.scope)
+        jump_latest(mut a)
+    }
+    a.chat.manual_read = ""
+    if r.mentions_only {inbox_ack(mut a.chat,r)}
+    a.jump = SearchJump {inbox:true,scope:r.scope.clone(),origin:r.scope.clone(),session:r.session,number:r.first,until:time+if r.mentions_only {1000000000} else {2000000000}}
+    a.scroll_byte = r.first
+    a.anchor_char = 0
+}
+priv fn mark_unread(mut h: Chat,number: u64) {
+    let scope = chat_scope(h)
+    let n = 0u64
+    let tagged = 0u64
+    let through = 0u64
+    for j in 0..h.posts.len() {
+        let i = post_slot(h,j)
+        let p: view Post = h.posts[i]
+        if p.number < number || p.scope != scope || p.welcome || p.hidden || p.own {continue}
+        n += 1
+        if p.mention {tagged += 1}
+        through = p.number
+        h.posts[i].mention_read = false
+    }
+    if n == 0 {return}
+    h.manual_read = scope.clone()
+    let _ = h.seen.remove(scope)
+    h.latest.insert(scope.clone(),through)
+    h.unread.insert(scope.clone(),n)
+    let _ = h.mentions.remove(scope)
+    if tagged > 0 {h.mentions.insert(scope,tagged)}
+    h.live_first = 0
+    h.read_boundary = 0
+    h.read_until = 0
+}

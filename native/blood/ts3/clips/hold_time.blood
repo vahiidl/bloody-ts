@@ -1,0 +1,6 @@
+namespace clips
+
+// Nanoseconds, shared by the independent UI and capture watchdogs.
+pub const DESKTOP_QUIET: u64 = 10000000000
+pub const DESKTOP_WARN: u64 = 80000000000
+pub const DESKTOP_LIMIT: u64 = 90000000000

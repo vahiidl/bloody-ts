@@ -1,0 +1,92 @@
+namespace sonora
+// The two rows of assets/icons.svg are rasterized together at build time.
+const ICONS: [str; 57] = ["talking","idle","mic","mic-off","sound","sound-off","leave","away","lock","star","star-on","right","down","search","plus","close","send","server","room","person","friend","check","alert","offline","signal","copy","retry","volume","volume-off","tree","eye","join","lab","sliders","left","more","people","info","reply","chain","external","bookmark","folder","file","bell","edit","unfriend","attach","board","globe","smile","import","shield-crown","shield-star","shield-check","shield-voice","shield-user"]
+
+priv fn icon(mut c: Canvas,name: str,x: i32,y: i32,color: u32) {
+    icon_at(mut c,name,x,y,16,color)
+}
+priv fn icon_at(mut c: Canvas,name: str,x: i32,y: i32,size: u64,color: u32) {
+    cover(mut c,area(x,y,size.to_i32(),size.to_i32()))
+    if name == "ear" {
+        // A listening ear at 16 px. Short strokes describe the two folds.
+        for point in [0x36u32,0x34,0x43,0x52,0x62,0x72,0x82,0x92,0xa3,0xb4,0xb5,0xb6,0xb7,0xa8,0x99,0x8a,0x8b,0x7c,0x6d,0x5d,0x4c,0x66,0x65,0x75,0x86,0x87] {
+            rounded(mut c,x+(if c.lang.rtl {14-(point >> 4).to_i32()} else {(point >> 4).to_i32()}),y+(point & 15).to_i32(),2,2,1,color)
+        }
+        return
+    }
+    if name == "check" {c.ui.cues.marks.push(ControlCue {box:area(x,y,size.to_i32(),size.to_i32()),kind:CHECKMARK})}
+    if name == "keyboard" {
+        let w = size.to_i32()
+        let step = w/4
+        rounded_border(mut c,x,y+2,w,w-4,3,color,1)
+        for i in 0i32..4 {rect(mut c,x+step/2-1+i*step,y+w/2-2,2,2,color)}
+        rect(mut c,x+step,y+w/2+2,2*step,1,color)
+        return
+    }
+    if name == "play" {
+        let half = size.to_i32()/3
+        let cx = x+size.to_i32()/2
+        let cy = y+size.to_i32()/2
+        for i in 0i32..half*2 {rect(mut c,if c.lang.rtl {cx+half-2-i} else {cx-half+1+i},cy-half+i/2,1,2*half-2*(i/2),color)}
+        return
+    }
+    if name == "up" {
+        let mid = size.to_i32()/2
+        for i in 0i32..mid/2 {
+            rect(mut c,x+mid-1-i,y+mid-2+i,2,2,color)
+            rect(mut c,x+mid+i,y+mid-2+i,2,2,color)
+        }
+        return
+    }
+    if name == "bell-off" || name == "eye-off" {
+        icon_at(mut c,if name == "bell-off" {"bell"} else {"eye"},x,y,size,color)
+        for i in 1i32..size.to_i32()-2 {rect(mut c,x+(if c.lang.rtl {size.to_i32()-2-i} else {i}),y+i,2,2,color)}
+        return
+    }
+    if name == "bubble" {
+        let w = size.to_i32()
+        let unit = w/8
+        rounded_border(mut c,x+1,y+unit,w-2,w-3*unit,2*unit,color,unit)
+        for i in 0i32..2*unit {rect(mut c,x+2*unit,y+w-3*unit+i,2*unit-i,1,color)}
+        return
+    }
+    if name == "unread" {
+        // A message with an unread dot, distinct from the reminder bell.
+        let w = size.to_i32()
+        let unit = w/8
+        let r = w/5
+        rounded_border(mut c,x+1,y+2*unit,w-2,w-3*unit,unit,color,unit)
+        fill(mut c,area(x+w-3*r,y,3*r,3*r),r,c.theme.floating)
+        fill(mut c,area(x+w-2*r-1,y+1,2*r,2*r),r,color)
+        return
+    }
+    if name == "record" {
+        let r = size.to_i32()/3
+        let pad = size.to_i32()/2-r
+        fill(mut c,area(x+pad,y+pad,2*r,2*r),r,color)
+        return
+    }
+    let row = if size == 16 {0u64} else {16u64}
+    let .Some(sheet) = c.images.get_view("icons") else { return }
+    if (size != 16 && size != 20) || sheet.h != 36 || sheet.w != 20*ICONS.len() { return }
+    for k in 0..ICONS.len() {
+        if ICONS[k] != name { continue }
+        let start = screen_x(c,x,size.to_i32())
+        let flip = c.lang.rtl && (name == "left" || name == "right" || name == "send" || name == "reply" || name == "leave" || name == "join" || name == "external" || name == "import")
+        let left = most(0,0-start)
+        let right = least(size.to_i32(),c.width-start)
+        let top = most(0,most(0,c.clip_top)-y)
+        let bottom = least(size.to_i32(),least(c.height,c.clip_bottom)-y)
+        if left >= right || top >= bottom {return}
+        for j in top.to_u64()..bottom.to_u64() {
+            let src = ((j+row)*sheet.w+k*size)*4+3
+            let dst = ((y+j.to_i32())*c.width+start+left).to_u64()
+            for i in 0..(right-left).to_u64() {
+                let offset = left.to_u64()+i
+                let alpha = sheet.pixels[src+(if flip {size-1-offset} else {offset})*4].to_u32()
+                if alpha != 0 {c.pixels[dst+i] = blend(c.pixels[dst+i],color,alpha)}
+            }
+        }
+        return
+    }
+}

@@ -1,0 +1,37 @@
+namespace probe
+
+priv fn run(args: Vec<str>) -> u8 needs { std.sys.Env,std.sys.Fs,wire.Native, std.sys.Net, std.sys.Clock, std.sys.Stdio, std.os.Libc } {
+    if args.len() != 2 { return 2 }
+    let port = std.num.parse_u64(args[0]) ?? { return 2 }
+    if port == 0 || port > 65535 { return 2 }
+    let c = wire.open("127.0.0.1",port.to_u16(),args[1])
+    defer wire.release(move c)
+    while wire.state(c) == .Handshaking {
+        wire.tick(mut c)
+        std.sys.Clock.sleep(std.time.Duration {ns:1000000})
+    }
+    if wire.state(c) == .AwaitingClientInit {
+        if wire.server_pin(c) != args[1] || wire.uid(c).len() != 28 ||
+           wire.send(mut c,"ignored") || wire.receive(mut c) is .Some(_) { return 3 }
+        std.sys.Stdio.eprintln("Pinned proof verified. Awaiting authorized clientinit. Keys unconfirmed.")
+        wire.close(mut c)
+        return 4
+    }
+    if wire.state(c) != .Secure {
+        std.sys.Stdio.eprintln(wire.error(c))
+        return 1
+    }
+    if wire.server_pin(c) != args[1] || wire.uid(c).len() != 28 { return 3 }
+    std.sys.Stdio.eprintln("Authenticated clientek acknowledgment")
+    wire.close(mut c)
+    wire.close(mut c)
+    if wire.state(c) != .Closed || wire.send(mut c,"ignored") { return 3 }
+    0
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host, wire.Native } {
+        let args = std.os.args()
+        provide { std.os.Libc } { return run(args) }
+    }
+}

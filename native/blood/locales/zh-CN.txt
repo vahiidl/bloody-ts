@@ -1,0 +1,2091 @@
+# English source, tab, translation. Keep every {placeholder}.
+@name	简体中文
+    Search	    搜索
+  ·  TS3 default	  ·  TS3 默认
+ · Cancelling…	 · 正在取消…
+ · Checking…	 · 正在检查…
+ · Connecting	 · 正在连接
+ · Listening	 · 正在收听
+ · Mic here	 · 麦克风在此
+ · Not listening	 · 未收听
+ · Offline	 · 离线
+ · Queued	 · 排队中
+ · Server muted	 · 服务器已静音
+ · Text kept	 · 文字已保留
++ Add sound	+ 添加音效
++10 min · {time}	+10 分钟 · {time}
+1 day	1 天
+1 for yes, 0 for no	1 表示是，0 表示否
+1 hour	1 小时
+1 hour later	推迟 1 小时
+1 min	1 分钟
+10 min	10 分钟
+10 min later	推迟 10 分钟
+15 minutes	15 分钟
+18:00 has passed. Choose another time.	18:00 已经过了，请选择其他时间。
+3 to 30 characters	3 到 30 个字符
+3D sound	3D 声音
+8 hours	8 小时
+8 KiB limit	上限 8 KiB
+# Unread badge for more than 99 messages
+99+	99+
+<1 min	<1 分钟
+<1 ms	<1 ms
+A privilege key can grant a group on this server. Most keys work once.	权限密钥可以让你加入此服务器上的某个组。大多数密钥只能使用一次。
+A server address is required	需要服务器地址
+A time alone sets the next occurrence.	只填时间则取下一次到达该时间的时刻。
+A transfer is in progress.	正在传输文件。
+About	关于
+Absolute path	绝对路径
+Accent	强调色
+Accepted later	后来已送达
+Access	访问权限
+Across the entire server	整个服务器
+Action accepted.	操作已接受。
+Action not confirmed.	操作未确认。
+Action refused.	操作被拒绝。
+Action unavailable	操作不可用
+Active	已启用
+Add	添加
+Add bookmark	添加书签
+Add contact or note	添加联系人或备注
+Add emoji	添加表情
+Add friend	添加好友
+Add list	添加列表
+Add people from their menu on a server.	在服务器上打开对方的菜单即可添加。
+Add server	添加服务器
+Add sound	添加音效
+Add WAV…	添加 WAV…
+Add words	添加词语
+Add {name} to {title}?	将 {name} 添加到 {title}？
+Adjust speech volume automatically.	自动调整说话音量。
+After	晚于
+Alert output unavailable.	通知输出设备不可用。
+Alert settings full. Reset another channel first.	通知设置已满，请先重置其他频道。
+alerts quiet keywords desktop channel do not disturb	通知 提醒 静默 关键词 桌面 频道 免打扰
+All	全部
+All channels	所有频道
+All except blocked	除已屏蔽的人以外
+All off	全部关闭
+all servers	所有服务器
+All shortcuts	所有快捷键
+All {number} messages	全部 {number} 条消息
+All {total} {ascii_lower_str}	显示全部 {total} 个{ascii_lower_str}
+Allow	允许
+Allow in desktop dialog…	请在桌面对话框中允许…
+Allow request…	允许请求…
+Allow to talk…	允许发言…
+Allow whispers	允许密语
+Allow {name} to talk in {name2}.	允许 {name} 在 {name2} 中发言。
+Already in Hyprland settings	已在 Hyprland 设置中
+Already in Transfers. Resume or remove it there.	已在“传输”中，请在那里继续或移除。
+Also on	同时在线于
+Always show pictures	始终显示图片
+An invitation includes the password. Share it only with your guests.	邀请中包含密码，请只分享给你的客人。
+Answer last whisper	回复上一条密语
+App	应用
+Appearance	外观
+Applause	掌声
+April	4月
+as {name}	身份：{name}
+Ask a moderator for permission to talk in {name}.	请向管理员申请在 {name} 中发言的权限。
+Ask first. Others can see you record.	请先征得同意。其他人能看到你在录音。
+Ask to talk	申请发言
+Ask to talk?	申请发言？
+Assign	分配
+Assign a key to Talk in your desktop shortcut settings.	请在桌面快捷键设置中为“说话”分配按键。
+Assign {title} to {name} in {name2}?	在 {name2} 中将 {title} 分配给 {name}？
+At least 10 characters	至少 10 个字符
+At the top	置于顶部
+Attempt {number} · {reason}	第 {number} 次尝试 · {reason}
+Audio error · F4	音频错误 · F4
+Audio unavailable	音频不可用
+August	8月
+Automatic	自动
+Automatic ({device})	自动（{device}）
+# Presence status
+Away	离开
+Away message	离开留言
+B	B
+# Return to previous view
+Back	返回
+Back to chat	返回聊天
+Back to files	返回文件
+Back to Inbox	返回收件箱
+Back to reply	返回回复
+Back to results	返回结果
+Back to review	返回检查
+Back to servers	返回服务器
+Back to Sounds	返回音效
+Back to speakers  ‹	返回说话的人  ‹
+Background noise	背景噪音
+Backup	备份
+Backup file	备份文件
+Backup password	备份密码
+Backup saved.	备份已保存。
+Backups include bookmarks, folders, settings, profiles and contacts. Messages, saved passwords and media files stay on this computer.	备份包含书签、文件夹、设置、配置和联系人。消息、已保存的密码和媒体文件会留在这台电脑上。
+Balance voices before per-person volume.	先平衡每个人的音量，再应用单独调节。
+Ban	封禁
+Ban accepted.	封禁已接受。
+Ban lifted.	封禁已解除。
+Ban until removed	永久封禁，直到解除
+Ban {name}?	封禁 {name}？
+Banned from the server	已被服务器封禁
+Banner image URL	横幅图片 URL
+Banner link	横幅链接
+Banner unavailable	横幅不可用
+Bans	封禁
+Bans and complaints	封禁与投诉
+Before	早于
+Behind	后方
+Below	下方
+Bind	绑定
+Bind {key} in Hyprland · {command}	在 Hyprland 中绑定 {key} · {command}
+# Local contact action
+Block	屏蔽
+Blocked	已屏蔽
+Bloody TS and Blood use the MIT licence. The licences folder includes the Blood runtime notices, Unicode licence and tsdeclarations notice.	Bloody TS 和 Blood 采用 MIT 许可证。许可证文件夹中包含 Blood 运行时声明、Unicode 许可证和 tsdeclarations 声明。
+Bloody TS needs a text font. Install Liberation Sans or Noto Sans and reopen the app.	Bloody TS 需要文字字体。请安装 Liberation Sans 或 Noto Sans，然后重新打开应用。
+Bloody TS {release_version}	Bloody TS {release_version}
+Bloody TS · Channel message	Bloody TS · 频道消息
+Bloody TS · Mention	Bloody TS · 提及
+Bloody TS · MIC LIVE	Bloody TS · 麦克风已开启
+Bloody TS · MIC LIVE · Under 10 s left	Bloody TS · 麦克风已开启 · 剩余不到 10 秒
+Bloody TS · Poke	Bloody TS · 戳一下
+Bloody TS · Private message	Bloody TS · 私聊消息
+Bloody TS · Reminder	Bloody TS · 提醒
+Bloody TS · Server message	Bloody TS · 服务器消息
+Bloody TS · Voice	Bloody TS · 语音
+# A saved server
+Bookmark	书签
+Bookmarks	书签
+Bookmarks changed. Review them again.	书签已更改，请重新检查。
+Bookmarks without a matching imported identity use Bloody TS Default.	没有匹配到已导入身份的书签，将使用 Bloody TS 的默认身份。
+Bright	明亮
+Browse	浏览
+Browse public servers	浏览公共服务器
+Bubbles	气泡
+Busy. Wait for confirmation.	正忙，请等待确认。
+Button image URL	按钮图片 URL
+Button link	按钮链接
+Button tooltip	按钮提示
+# Administrator who set a ban
+By {name}	操作者：{name}
+Cancel	取消
+Cancel and switch servers to review.	取消并切换服务器后再检查。
+Cancel file	取消文件
+Cancel to keep uploading.	点“取消”可继续上传。
+Cancel · Esc	取消 · Esc
+Cancelled	已取消
+Cancelled. Original kept.	已取消，保留原件。
+Cannot create Downloads. Choose a different folder.	无法创建下载文件夹，请选择其他文件夹。
+Cannot open the folder.	无法打开文件夹。
+Cannot paste picture. Choose a PNG or JPEG up to 16 MB.	无法粘贴图片。请选择不超过 16 MB 的 PNG 或 JPEG。
+Cannot read directory	无法读取文件夹
+Cannot read partial file.	无法读取未完成的文件。
+Cannot read this backup.	无法读取此备份。
+Cannot read this file. Check its permissions.	无法读取此文件，请检查它的权限。
+Cannot read this picture.	无法读取此图片。
+Cannot restore. Check the file, private keys option and folder permissions.	无法恢复。请检查文件、私钥选项和文件夹权限。
+Cannot resume this file.	无法继续传输此文件。
+Cannot run the identity helper.	无法运行身份辅助程序。
+Cannot show this picture. Use a PNG or JPEG up to 16 MB.	无法显示此图片。请使用不超过 16 MB 的 PNG 或 JPEG。
+Cannot start bloody-ts-helper. Reinstall Bloody TS.	无法启动 bloody-ts-helper，请重新安装 Bloody TS。
+Cannot start bloody-ts-transport.	无法启动 bloody-ts-transport。
+Cannot start the picture upload.	无法开始上传图片。
+Cannot start the transfer helper.	无法启动传输辅助程序。
+Can’t access message storage. Check permissions and disk space.	无法访问消息存储，请检查权限和磁盘空间。
+Can’t read this sound. Choose a short WAV file.	无法读取此音效，请选择较短的 WAV 文件。
+Can’t save chat preferences.	无法保存聊天偏好。
+Can’t stay on top here.	这里无法保持窗口置顶。
+Can’t tell repeated messages apart.	无法区分重复的消息。
+Change	更改
+Change group	更改组
+Change nickname	更改昵称
+Change reminder	更改提醒
+Change the audio shortcut for {name} first.	请先更改 {name} 的音频快捷键。
+Change time	更改时间
+Change time or remove reminder	更改时间或移除提醒
+Changing channel or server stops recording.	切换频道或服务器会停止录音。
+Channel	频道
+Channel #{id}	频道 #{id}
+Channel access denied	无权访问频道
+Channel alerts	频道通知
+Channel Commander	频道指挥官
+Channel Commander off.	频道指挥官已关闭。
+Channel Commander on.	频道指挥官已开启。
+Channel Commanders	频道指挥官
+Channel created.	频道已创建。
+Channel creator group	频道创建者组
+Channel deleted.	频道已删除。
+Channel details	频道详情
+Channel family	频道及子频道
+Channel files	频道文件
+Channel full	频道已满
+Channel group	频道组
+Channel group changed.	频道组已更改。
+Channel groups	频道组
+Channel join	加入频道
+Channel kick accepted.	已将对方踢出频道。
+Channel leave	离开频道
+Channel moved.	频道已移动。
+Channel name	频道名称
+Channel password	频道密码
+Channel password required	需要频道密码
+Channel playback unavailable.	无法在频道中播放。
+Channel saved.	频道已保存。
+Channel unavailable	频道不可用
+Channel {related}	频道 {related}
+Channel {room} · {server}	频道 {room} · {server}
+Channel · {channel}	频道 · {channel}
+Channel · {name}	频道 · {name}
+Channels	频道
+Channels changed. Refresh first.	频道已更改，请先刷新。
+Channels {count}	频道 {count}
+Channels, people and servers	频道、成员和服务器
+Chat	聊天
+Chat and privacy	聊天与隐私
+Chat drafts will stay.	聊天草稿会保留。
+Chat preferences changed for this run only.	聊天偏好仅在本次运行中生效。
+Chat {count_label}	聊天 {count_label}
+Chat · {target}	聊天 · {target}
+Check access and the input device.	请检查访问权限和输入设备。
+Check audio devices	检查音频设备
+Check mic access and the selected device.	请检查麦克风权限和所选设备。
+Check pending messages and local copies.	检查待处理的消息和本地副本。
+Check speakers	检查扬声器
+Check the channel password and try again.	请检查频道密码后重试。
+Check the destination and draft before replying.	回复前请检查接收对象和草稿。
+Check the invitation link.	请检查邀请链接。
+Check the password and backup file. Decryption requires libsodium.	请检查密码和备份文件。解密需要 libsodium。
+Check the server address or invitation.	请检查服务器地址或邀请。
+Check the server password and try again.	请检查服务器密码后重试。
+Check this group’s permissions. New members may gain or lose access.	请检查该组的权限。新成员可能获得或失去访问权限。
+Check your destination and draft before adding emoji.	添加表情前请检查接收对象和草稿。
+Check your microphone	检查你的麦克风
+Check your name and note.	请检查名称和备注。
+Check your playback device.	请检查播放设备。
+Check your server address.	请检查服务器地址。
+Check your settings and identities before exporting.	导出前请检查你的设置和身份。
+Checking desktop shortcuts…	正在检查桌面快捷键…
+Checking microphone	正在检查麦克风
+Checking upload…	正在检查上传…
+Choose	选择
+Choose a channel	选择频道
+Choose a different name.	请换一个名称。
+Choose a duration or use × to end quiet mode.	选择时长，或用 × 结束静默模式。
+Choose a fixed channel in Shortcuts.	请在“快捷键”中选择固定频道。
+Choose a folder with WAV files or drop it here.	选择包含 WAV 文件的文件夹，或将其拖到这里。
+Choose a free function key or Ctrl or Alt shortcut.	请选择未占用的功能键，或带 Ctrl 或 Alt 的快捷键。
+Choose a free shortcut.	请选择未占用的快捷键。
+Choose a group	选择组
+Choose a group for {room}	为 {room} 选择组
+Choose a local file or enter its full path.	选择本地文件或输入完整路径。
+Choose a local WAV file.	选择本地 WAV 文件。
+Choose a name, key and recipients.	选择名称、按键和接收人。
+Choose a new file in a writable folder.	请在可写入的文件夹中选择新文件。
+Choose a new name in this folder.	请为此文件夹中的文件取一个新名称。
+Choose a person	选择成员
+Choose a picture up to 8 MB.	选择不超过 8 MB 的图片。
+Choose a PNG or JPEG within the size limits.	请选择符合大小限制的 PNG 或 JPEG。
+Choose a recipient	选择接收人
+Choose a regular file.	请选择普通文件。
+Choose a server group	选择服务器组
+Choose a shortcut in your Server groups.	在你的服务器组中选择快捷键。
+Choose a shortcut with Shift free to move back.	请选择不含 Shift 的快捷键，Shift 用于向后切换。
+Choose a valid filename.	请选择有效的文件名。
+Choose an available channel.	请选择可用的频道。
+Choose an available identity.	请选择可用的身份。
+Choose an earlier After date or a later Before date.	请将“晚于”日期提前，或将“早于”日期推后。
+Choose another picture	选择其他图片
+Choose file	选择文件
+Choose file to send	选择要发送的文件
+Choose how long {name} must stay off the server.	选择 {name} 被禁止进入服务器的时长。
+Choose local files to share.	选择要分享的本地文件。
+Choose location	选择位置
+Choose picture	选择图片
+Choose Remind me on a message.	在消息上选择“提醒我”。
+Choose Save message in a message’s menu.	在消息菜单中选择“保存消息”。
+Choose Save to keep the name or Esc to discard.	选择“保存”保留名称，按 Esc 放弃。
+Choose Send file to share a file here.	选择“发送文件”在此分享文件。
+Choose Set to keep the time or Esc to discard.	选择“设定”保留时间，按 Esc 放弃。
+Choose sound folder	选择音效文件夹
+Choose sound · {clip}	选择声音 · {clip}
+Choose up to 16 recipients.	最多选择 16 个接收人。
+Choose WAV sound	选择 WAV 声音
+Choose what to import…	选择要导入的内容…
+Choose who hears you when you hold a list’s shortcut.	选择按住列表快捷键时谁能听到你。
+Choose who will hear you.	选择谁能听到你。
+Choose your current channel	选择你所在的频道
+Classic	经典
+Clean up my voice	优化我的声音
+Clear all	全部清除
+Clear all filters	清除所有筛选
+Clear dates	清除日期
+Clear search	清除搜索
+Clear selection	清除选择
+Clear the new password before removing the old one.	请先清空新密码，再移除旧密码。
+Clear voices	清晰人声
+Click a sound or press its key. Everyone here hears it, including you.	点击音效或按下对应按键即可播放，这里的所有人都能听到，包括你。
+Click the field.	点击输入框。
+Click the map or use arrow keys to position this voice.	点击地图或用方向键放置这个声音的位置。
+Click to stop · {joined}	点击停止 · {joined}
+Client identity	客户端身份
+clips pads	音效 片段 按钮
+Close	关闭
+Close Bloody TS?	关闭 Bloody TS？
+Close chat	关闭聊天
+Close folder	关闭文件夹
+Close search	关闭搜索
+Close settings	关闭设置
+Close · Esc	关闭 · Esc
+Closed	已关闭
+Closing stops the upload.	关闭会停止上传。
+Closing stops uploads and discards unsent text.	关闭会停止上传，并丢弃未发送的文字。
+Collapse	收起
+Collapse channel	收起频道
+Collecting	正在收集
+Colour	颜色
+Compact	紧凑
+Complaint removed.	投诉已移除。
+Complaint sent.	投诉已发送。
+Complaints	投诉
+Confirm discard	确认放弃
+Connect	连接
+Connect and move voice to	连接并将语音移至
+Connect to a server to see its channels and people.	连接服务器后即可查看频道和成员。
+Connect to choose a channel.	连接后才能选择频道。
+Connect to test relay	连接测试中继
+Connect to use keys in other apps.	连接后才能在其他应用中使用按键。
+Connect when Bloody TS starts	启动 Bloody TS 时连接
+Connected	已连接
+Connected as {name}	已以 {name} 的身份连接
+Connected to test relay	已连接测试中继
+Connected · {name}	已连接 · {name}
+Connecting	正在连接
+Connecting to test relay…	正在连接测试中继…
+Connecting to {address}…	正在连接 {address}…
+Connection cancelled.	连接已取消。
+Connection lost	连接已断开
+Connection lost · Drafts kept	连接已断开 · 草稿已保留
+Connection lost · Drafts kept in Review	连接已断开 · 草稿保留在“检查”中
+Connection quality	连接质量
+Connection timed out.	连接超时。
+Connection timeout	连接超时
+Connection to the server lost	与服务器的连接已断开
+Contact	联系人
+Contact actions	联系人操作
+Contact changed. Open it again.	联系人已更改，请重新打开。
+Contact options	联系人选项
+Contacts	联系人
+Contacts and notes stay on this computer.	联系人和备注只保存在这台电脑上。
+Contacts for this identity	此身份的联系人
+Contacts updated.	联系人已更新。
+Context	上下文
+Copied	已复制
+Copied message.	已复制消息。
+Copied. No personal data included.	已复制，不含个人数据。
+Copies the group permissions without adding members.	复制组权限，但不添加成员。
+Copy	复制
+Copy address	复制地址
+Copy all	全部复制
+Copy binding · Ctrl+C	复制按键绑定 · Ctrl+C
+Copy bottom message   Ctrl+C	复制最下方消息   Ctrl+C
+Copy channel link	复制频道链接
+Copy current	复制当前设置
+Copy details	复制详情
+Copy details for a bug report	复制详情用于报告问题
+Copy failed	复制失败
+Copy full ID	复制完整 ID
+Copy group	复制组
+Copy invite link	复制邀请链接
+Copy kept in {chord_label} until you close.	副本保留在 {chord_label} 中，关闭后消失。
+Copy key	复制密钥
+Copy link	复制链接
+Copy text	复制文字
+Could not connect	无法连接
+Could not copy. Refresh the list.	无法复制，请刷新列表。
+Could not disconnect. Try again.	无法断开连接，请重试。
+Could not load a PNG or JPEG up to 2 MB.	无法加载不超过 2 MB 的 PNG 或 JPEG。
+Could not load contacts. Saved blocks are unavailable.	无法加载联系人，已保存的屏蔽不可用。
+Could not open link. Copy it instead.	无法打开链接，请改为复制。
+Could not open {folder}	无法打开 {folder}
+Could not prepare this picture.	无法处理此图片。
+Could not read voice profiles.	无法读取语音配置。
+Could not save alerts.	无法保存通知设置。
+Could not save appearance.	无法保存外观设置。
+Could not save contacts. Changes apply only until you quit.	无法保存联系人，更改只在退出前有效。
+Could not save reminders. Check local storage.	无法保存提醒，请检查本地存储。
+Could not save servers or identities.	无法保存服务器或身份。
+Could not save shortcuts.	无法保存快捷键。
+Could not save the password privately.	无法安全地保存密码。
+Could not save voice profiles.	无法保存语音配置。
+Could not save voice settings.	无法保存语音设置。
+Could not save your identity list.	无法保存你的身份列表。
+Could not send the request.	无法发送请求。
+Could not update Hyprland · Check your config	无法更新 Hyprland · 请检查你的配置
+Couldn’t read messages on this computer	无法读取这台电脑上的消息
+Country	国家/地区
+Create	创建
+Create a backup	创建备份
+Create a list	创建列表
+Create a one-use key granting {name}?	创建一个授予 {name} 的一次性密钥？
+Create a single-use key for a group	为组创建一次性密钥
+Create channel	创建频道
+Create folder	创建文件夹
+Create group	创建组
+Create sub-channel…	创建子频道…
+Creating	正在创建
+Ctrl+R   Reconnect	Ctrl+R   重新连接
+current channel	当前频道
+Current channel	当前频道
+Custom	自定义
+Cut	剪切
+Cyan	青色
+Dark	深色
+December	12月
+# Standard interface size
+Default	默认
+Default already has a bookmark for {name}.	默认身份已有 {name} 的书签。
+Default groups	默认组
+Delete	删除
+Delete a list before adding another.	请先删除一个列表，再添加新的。
+Delete channel	删除频道
+Delete channel?	删除频道？
+Delete everything	全部删除
+Delete everything kept	删除所有保留内容
+Delete group	删除组
+Delete history older than 7 days?	删除 7 天前的历史记录？
+Delete history, saves and reminders?	删除历史记录、已保存的消息和提醒？
+Delete identity	删除身份
+Delete {current}?	删除 {current}？
+Delete {name} from this channel?	从此频道删除 {name}？
+Delete {name}? The server will refuse if someone is still in the channel.	删除 {name}？如果频道中还有人，服务器会拒绝。
+Delete “{title}” from this server?	从此服务器删除“{title}”？
+Deleted	已删除
+Deleting a group cannot be undone. You or other members may lose access to this server.	删除组后无法撤销。你或其他成员可能会失去对此服务器的访问权限。
+Delivery unconfirmed. Check the original message.	发送未确认，请检查原消息。
+Delivery unknown	发送状态未知
+Delivery unknown. Check before retrying.	发送状态未知，重试前请先检查。
+Denoise	降噪
+Describe what happened.	描述发生了什么。
+Description	描述
+Desktop	桌面
+Desktop alerts	桌面通知
+Desktop alerts appear when the window is in the background.	窗口在后台时会显示桌面通知。
+Desktop did not assign this key	桌面未分配此按键
+Desktop microphone live	桌面麦克风已开启
+Desktop permission refused	桌面拒绝了权限
+Desktop shortcut request failed	桌面快捷键请求失败
+Desktop shortcut service unavailable	桌面快捷键服务不可用
+Desktop shortcuts unsupported	不支持桌面快捷键
+Destination unavailable.	接收对象不可用。
+Destination unavailable. Draft kept.	接收对象不可用，草稿已保留。
+Destination unknown · Copy to use this text	接收对象未知 · 复制后可使用这段文字
+Destination · {name}	接收对象 · {name}
+Details include version, platform, interface size and protocol.	详情包含版本、平台、界面大小和协议。
+Details requested.	已请求详情。
+Devices	设备
+Dialog and disconnect	弹窗后断开连接
+Direct	私聊
+Direct   /   {recipient}	私聊   /   {recipient}
+Direct unavailable	私聊不可用
+Discard	放弃
+Discard all	全部放弃
+Discard all held text?	放弃所有暂存文字？
+Discard and close	放弃并关闭
+Discard changes?	放弃更改？
+Discard copy?	放弃副本？
+Discard draft?	放弃草稿？
+Discard everything and close?	放弃全部内容并关闭？
+Discard held text?	放弃暂存文字？
+Discard message?	放弃消息？
+Discard text?	放弃文字？
+Disconnect	断开连接
+Disconnect all servers and finish your drafts before restoring.	恢复前请断开所有服务器并处理完草稿。
+Disconnect before removing this server.	移除此服务器前请先断开连接。
+Disconnect from {name} before switching bookmarks.	切换书签前请先与 {name} 断开连接。
+Disconnected	已断开连接
+Disconnected · Drafts kept here	已断开连接 · 草稿保留在此
+Disconnected. Delivery unknown.	已断开连接，发送状态未知。
+Disconnected. Draft kept.	已断开连接，草稿已保留。
+Disconnected. Drafts are in Review.	已断开连接，草稿在“检查”中。
+Disconnecting	正在断开连接
+Dismiss	忽略
+Dismiss all	全部忽略
+Display name	显示名称
+Do not disturb	免打扰
+Do not disturb is on.	免打扰已开启。
+Do not disturb silences sounds and desktop alerts.	免打扰会关闭提示音和桌面通知。
+Do not disturb until {stamp}	免打扰至 {stamp}
+Done	完成
+# Group action result. The first number counts successes.
+Done · {done} of {total}	已完成 · {done}/{total}
+Double knock	两声敲门
+Down	下
+Download	下载
+Downloading {name}	正在下载 {name}
+Downloads resume where they stopped. Uploads restart.	下载会从中断处继续，上传会重新开始。
+Draft	草稿
+Draft storage full	草稿存储已满
+Draft storage full. Edit rejected.	草稿存储已满，修改未保存。
+Draft · {position} of {count} · {address}	草稿 · {position}/{count} · {address}
+Drafts and handled copies will be lost.	草稿和已处理的副本将会丢失。
+Drafts stay on this device.	草稿只保存在此设备上。
+Drag to move · Scroll to zoom	拖动移动 · 滚轮缩放
+Drop a picture here or paste with Ctrl+V.	将图片拖到这里，或按 Ctrl+V 粘贴。
+Due · {date}	到期 · {date}
+Each identity has its own contacts and messages. Keep exported keys private.	每个身份都有自己的联系人和消息。请妥善保管导出的密钥。
+Each person receives a private message.	每个人都会收到一条私聊消息。
+Earlier chat. Esc opens Channels.	较早的聊天，按 Esc 打开频道。
+Earlier messages	较早的消息
+Earlier {origin}	较早 {origin}
+Earlier {origin} #{number}	较早 {origin} #{number}
+Earlier {origin} · Channel	较早 {origin} · 频道
+Earlier {origin} · Server	较早 {origin} · 服务器
+Edit	编辑
+Edit bookmark	编辑书签
+Edit channel	编辑频道
+Edit contact and note	编辑联系人和备注
+Edit contact…	编辑联系人…
+Edit direct rules	编辑直接权限
+Edit filename	编辑文件名
+Edit folder…	编辑文件夹…
+Edit message	编辑消息
+Edit refused. Maximum 8192 bytes.	修改被拒绝，最多 8192 字节。
+Edit {server_title}	编辑 {server_title}
+Emoji does not fit in the draft.	草稿放不下这个表情。
+Emoji usage could not be saved.	无法保存表情使用记录。
+Empty rooms	空频道
+Enable microphone	启用麦克风
+Enable sound	启用声音
+Ends {visit_time}, {stamp}	{visit_time}结束，{stamp}
+Enter   Review original	Enter   检查原消息
+Enter   Send	Enter   发送
+Enter   Send    Shift+Enter   New line	Enter   发送    Shift+Enter   换行
+Enter   Send    Shift+Enter   New line    Ctrl+U   Review	Enter   发送    Shift+Enter   换行    Ctrl+U   检查
+Enter a backup password of at least 10 characters.	请输入至少 10 个字符的备份密码。
+Enter a channel name up to 40 bytes.	请输入不超过 40 字节的频道名称。
+Enter a description up to 128 bytes.	请输入不超过 128 字节的描述。
+Enter a display name up to 64 bytes.	请输入不超过 64 字节的显示名称。
+Enter a file name without slashes.	请输入不含斜杠的文件名。
+Enter a folder name.	请输入文件夹名称。
+Enter a full path	请输入完整路径
+Enter a full path ending in .wav.	请输入以 .wav 结尾的完整路径。
+Enter a group name up to 30 bytes.	请输入不超过 30 字节的组名称。
+Enter a message.	请输入消息。
+Enter a password up to 64 bytes.	请输入不超过 64 字节的密码。
+Enter a password.	请输入密码。
+Enter a server address, such as ts.example.com or 192.0.2.1:9987.	请输入服务器地址，例如 ts.example.com 或 192.0.2.1:9987。
+Enter a server name up to 64 bytes.	请输入不超过 64 字节的服务器名称。
+Enter a server name.	请输入服务器名称。
+Enter a short identity name.	请输入简短的身份名称。
+Enter a short profile name.	请输入简短的配置名称。
+Enter a subject up to 128 bytes and a message up to 1024 bytes.	请输入不超过 128 字节的主题和不超过 1024 字节的消息。
+Enter a valid value.	请输入有效值。
+Enter a whole number from 1 to 65535.	请输入 1 到 65535 之间的整数。
+Enter a whole number from −2147483648 to 2147483647.	请输入 −2147483648 到 2147483647 之间的整数。
+Enter a whole number.	请输入整数。
+Enter again	再次输入
+Enter chats   Ctrl+Enter details	Enter 聊天   Ctrl+Enter 详情
+Enter opens   Ctrl+Enter joins	Enter 打开   Ctrl+Enter 加入
+Enter opens conversation	按 Enter 打开对话
+Enter opens message	按 Enter 打开消息
+Enter opens server	按 Enter 打开服务器
+Enter searches messages	按 Enter 搜索消息
+Enter sends files	按 Enter 发送文件
+Enter shows person	按 Enter 显示成员
+Enter the full path to a file.	请输入文件的完整路径。
+Enter the full path, including a filename.	请输入包含文件名的完整路径。
+Enter the original password	请输入原密码
+Enter to change a shortcut	按 Enter 更改快捷键
+Enter valid text.	请输入有效文字。
+Entire server	整个服务器
+Equaliser	均衡器
+Esc to leave chat input · Hold {key} in this window	按 Esc 离开聊天输入 · 在此窗口按住 {key}
+Esc to show again	按 Esc 再次显示
+Esc to stop · Mic off	按 Esc 停止 · 麦克风已关闭
+Esc to type	按 Esc 输入文字
+Even out loud and quiet	平衡大小声
+Even out voices	平衡人声
+Everyone	所有人
+Everyone here can read your message.	这里的所有人都能看到你的消息。
+Everyone in this channel can read this	此频道中的所有人都能看到
+Everyone on this server	此服务器上的所有人
+Everyone on this server can read this	此服务器上的所有人都能看到
+Everything	全部
+Expand	展开
+Expand channel	展开频道
+Experimental · Reduce speaker feedback.	实验性 · 减少扬声器回授。
+Expiry unknown	到期时间未知
+Explore offline sample	浏览离线示例
+Explore rooms and write a local draft. Nothing is sent. Back or Esc returns here.	浏览频道并写一份本地草稿，不会发送任何内容。点“返回”或按 Esc 回到这里。
+Explore TeamSpeak test servers.	浏览 TeamSpeak 测试服务器。
+Export	导出
+Export backup	导出备份
+Export identity	导出身份
+export restore	导出 恢复 备份
+Exported. Keep the file private.	已导出，请妥善保管该文件。
+Extra text not held. {keys}	多余的文字未保留。{keys}
+F1 on a person · Volume and mute	在成员上按 F1 · 音量和静音
+Faces	笑脸
+Failed	失败
+Family limit	含子频道上限
+Favorites	收藏
+February	2月
+Fewer options	收起选项
+File not found. Check the full path.	找不到文件，请检查完整路径。
+File picker unavailable. Type or paste a path.	文件选择器不可用，请输入或粘贴路径。
+File picker unavailable. Use built-in sounds.	文件选择器不可用，请使用内置声音。
+File removed	文件已移除
+File transfers	文件传输
+File unavailable.	文件不可用。
+Filename	文件名
+Files in {title}	{title} 中的文件
+Files removed	文件已移除
+Files unavailable	文件不可用
+Fill in readable passwords at the next sign-in	下次登录时自动填入可读取的密码
+Filter by person	按成员筛选
+Filter servers	筛选服务器
+Find	查找
+Find a setting	查找设置
+Find an emoji	查找表情
+Find by name or address	按名称或地址查找
+Find by name or ID	按名称或 ID 查找
+Find in saved messages	在已保存的消息中查找
+Find people and channels	查找成员和频道
+Find someone	查找某人
+Finish the current action and choose a bookmark again.	请先完成当前操作，再重新选择书签。
+Finish typing first	请先完成输入
+Finish your drafts and disconnect before changing identity.	更改身份前请处理完草稿并断开连接。
+Finish your drafts and disconnect first.	请先处理完草稿并断开连接。
+Finish your drafts before changing identity.	更改身份前请处理完草稿。
+Flat	平直
+Folder	文件夹
+Folder created.	文件夹已创建。
+Folder name	文件夹名称
+Follow	关注
+Food	食物
+For	时长
+For Arabic text, install Noto Sans Arabic and reopen the app.	要显示阿拉伯文，请安装 Noto Sans Arabic 并重新打开应用。
+For example, Headset	例如“耳机”
+Forget	忘记
+Forget contact…	忘记联系人…
+Forget this contact? This also removes the local name, note and any block.	忘记此联系人？本地名称、备注和屏蔽也会一并移除。
+Formatting exceeds 1024 bytes. Shorten to send.	格式超过 1024 字节，缩短后才能发送。
+Found {bookmarks} and {identities}	找到 {bookmarks}和 {identities}
+Found {count} items @other	找到 {count} 项
+Found {items}	找到 {items}
+Friday rehearsal	周五排练
+Friend	好友
+Friends	好友
+Friends only	仅限好友
+From	来自
+From a person	来自某人
+From TeamSpeak 3	来自 TeamSpeak 3
+# Who filed a complaint
+From {name}	来自 {name}
+From {name} · {date}, {time}	来自 {name} · {date} {time}
+From {sender_label}	来自 {sender_label}
+Front	前方
+Full path	完整路径
+GB	GB
+Give a reason	说明原因
+Give permission to talk?	允许发言？
+Global key	全局按键
+Go to message	转到消息
+Go to original message	转到原消息
+Go to servers	转到服务器
+Good	良好
+Group changed. Choose a group again.	组已更改，请重新选择。
+Group copied.	组已复制。
+Group created.	组已创建。
+Group deleted.	组已删除。
+Group name	组名称
+Group renamed.	组已重命名。
+Group shortcut assigned	已分配组快捷键
+Group shortcut removed	已移除组快捷键
+Group whisper	群组密语
+Groups	组
+Groups and permissions	组和权限
+Groups for {name}	{name} 的组
+Guest password	访客密码
+Guest password created.	访客密码已创建。
+Guest password removed.	访客密码已移除。
+Guest passwords	访客密码
+Guest passwords are no longer available.	访客密码已不可用。
+Handle	处理
+Handle this to clear the warning.	处理此项以清除警告。
+Handle this to write again.	处理此项后才能继续输入。
+Handled copies are deleted on close.	已处理的副本会在关闭时删除。
+Handled locally	已在本地处理
+# Search keyword in has:link, before the colon.
+Has	包含
+Has link	包含链接
+Hear myself	听到自己的声音
+Hear · {server_title_for}	收听 · {server_title_for}
+Held text	暂存文字
+Held text full. Extra text not kept.	暂存空间已满，多余的文字未保留。
+Held text full. Extra text not kept. {keys}	暂存空间已满，多余的文字未保留。{keys}
+Held text {count}	暂存文字 {count}
+Held text · {keys}	暂存文字 · {keys}
+Held {keys}	已暂存 {keys}
+Held · {held}	已暂停 · {held}
+Held. Esc to continue.	已暂停，按 Esc 继续。
+HH:MM or YYYY-MM-DD HH:MM	HH:MM 或 YYYY-MM-DD HH:MM
+Hidden	已隐藏
+Hide banner	隐藏横幅
+Hide now	立即隐藏
+Hide private details	隐藏私密信息
+History is off. Only messages from this session are available.	历史记录已关闭，只能查看本次会话的消息。
+history messages typing reactions hide	历史记录 消息 输入状态 回应 隐藏
+History unavailable. Install SQLite 3 and restart.	历史记录不可用，请安装 SQLite 3 并重新启动。
+History · {history}    Saved · {saved}    Reminders · {reminders}	历史记录 · {history}    已保存 · {saved}    提醒 · {reminders}
+Hold a key while you speak	说话时按住按键
+Hold to mute	按住静音
+Hold {binding}	按住 {binding}
+Hold {key} to talk from other windows.	按住 {key} 可在其他窗口中说话。
+Hold {key} to talk · All windows	按住 {key} 说话 · 所有窗口
+Hold {key} to talk · Focused window only	按住 {key} 说话 · 仅当前窗口
+# Server list
+Home	主页
+Host message	服务器公告
+How you talk	你的说话方式
+ID · {id}	ID · {id}
+Identities	身份
+# TeamSpeak identity
+Identity	身份
+Identity list full.	身份列表已满。
+Identity name	身份名称
+Identity operation timed out. Check the file before retrying.	身份操作超时，重试前请检查文件。
+Identity options	身份选项
+Identity unavailable	身份不可用
+Identity unavailable. Edit this bookmark.	身份不可用，请编辑此书签。
+Idle	空闲
+Import	导入
+Import folder	导入文件夹
+Import from TeamSpeak 3	从 TeamSpeak 3 导入
+Import identity	导入身份
+Import WAV folder	导入 WAV 文件夹
+Imported {count} items from TeamSpeak 3. @other	已从 TeamSpeak 3 导入 {count} 项。
+Imported · {done}    Skipped · {skipped} (duplicates or unavailable)	已导入 · {done}    已跳过 · {skipped}（重复或不可用）
+# Search keyword for a channel or conversation, before the colon.
+In	位于
+In 1 hour	1 小时后
+In 10 minutes	10 分钟后
+In a conversation	在对话中
+In a dialog	在弹窗中
+In chat, hold the list key to whisper.	在聊天中按住列表按键即可密语。
+In other apps	在其他应用中
+In server chat	在服务器聊天中
+In your channel	在你的频道中
+In {room}	在 {room} 中
+in {room}	在 {room} 中
+In-app alerts only	仅应用内通知
+Inbox	收件箱
+Inbox · {due} due	收件箱 · {due} 条到期
+Include my sent voice	包含我发送的语音
+Include private keys	包含私钥
+Incorrect password. Try again or ask an administrator for the password.	密码错误，请重试或向管理员索取密码。
+Input during focus change. Copy to use it.	切换焦点时输入的内容，复制后可使用。
+Input too large. Draft unchanged.	输入内容过多，草稿未更改。
+Inside	内部
+Install libsodium to protect private keys.	安装 libsodium 以保护私钥。
+Interface settings	界面设置
+Interface size	界面大小
+Invalid backup.	备份无效。
+Invalid directory	文件夹无效
+Invalid measurements	测量值无效
+Invalid message	消息无效
+Invalid or duplicate identity	身份无效或重复
+Invalid or duplicate server	服务器无效或重复
+Invalid page	页面无效
+Invalid session	会话无效
+Invitation copied. Share it privately.	邀请已复制，请私下分享。
+Invitation queued · Waiting: {count}	邀请已排队 · 等待中：{count}
+Invitation {invite_index} of {invite_total}	邀请 {invite_index}/{invite_total}
+It may still have arrived.	对方可能仍已收到。
+I’ll meet you in the lobby.	大厅见。
+January	1月
+# Enter a voice channel
+Join	加入
+Join a channel to share files.	加入频道后才能分享文件。
+Join a server to add friends from their menus.	加入服务器后，可从成员菜单中添加好友。
+Join a server to make a whisper list.	加入服务器后才能创建密语列表。
+Join a TeamSpeak 3 server.	加入 TeamSpeak 3 服务器。
+Join a voice channel to play sounds.	加入语音频道后才能播放音效。
+Join before sending	发送前请先加入
+Join channel	加入频道
+Join fixed channel	加入固定频道
+Join next channel	加入下一个频道
+Join not confirmed.	加入未确认。
+Join or leave chosen group	加入或离开所选的组
+Join previous channel	加入上一个频道
+Join the original channel first.	请先加入原频道。
+Join this channel first.	请先加入此频道。
+Join to send	加入后发送
+Join to send · To	加入后发送 · 发给
+Join {channel_title} to read and write here	加入 {channel_title} 后即可在此查看和发言
+Join {title}	加入 {title}
+# Directory filter prefix, as in is:friend.
+Is	状态
+# Badge on the channel where you are in voice.
+Joined	当前频道
+# Recent activity when a person connects.
+Joined the server	加入了服务器
+Joined   {joined}	当前   {joined}
+Joined room	已加入的频道
+Joined room unavailable	已加入的频道不可用
+Joining	正在加入
+Joins	加入
+July	7月
+June	6月
+KB	KB
+Keep	保留
+Keep 7 days	保留 7 天
+Keep current password	保留当前密码
+Keep editing	继续编辑
+Keep hidden	保持隐藏
+Keep in bookmarks	保留在书签中
+Keep leaves the original in Review.	选择“保留”会把原件留在“检查”中。
+Keep listening here	继续在此收听
+Keep messages after closing	关闭后保留消息
+Keep running in the bar when closed	关闭窗口后在状态栏中继续运行
+Keep the mic open after release	松开后麦克风继续开启
+Keep them for	保留时长
+Keep your current choices for saving messages and how long to keep them.	保持你当前的消息保存方式和保留时长。
+Keep your password safe. It can’t be recovered.	请妥善保管密码，丢失后无法找回。
+Kept in {origin}	保留在 {origin}
+Kept on {title} until deleted.	保留在 {title} 上，直到被删除。
+# Keyboard binding
+Key	按键
+Key already in use	按键已被使用
+Key copied. Share it privately.	密钥已复制，请私下分享。
+Key created.	密钥已创建。
+Key or side button…	按键或鼠标侧键…
+Key removed.	密钥已移除。
+keyboard keys bindings hotkeys	键盘 按键 绑定 热键 快捷键
+Keys	按键
+Keys work only in Bloody TS.	按键仅在 Bloody TS 中有效。
+Keywords	关键词
+Kick	踢出
+Kick from channel…	踢出频道…
+Kick from server…	踢出服务器…
+Kick selection ({count})	踢出所选（{count}）
+Kick {name} from channel?	将 {name} 踢出频道？
+Kick {name} from server?	将 {name} 踢出服务器？
+Kicked from channel	已被踢出频道
+Kicked from server	已被踢出服务器
+Kicks	踢出
+Kind	类型
+Language	语言
+language theme size text compact motion window font	语言 主题 大小 文字 紧凑 动效 窗口 字体
+Last joined	上次加入的频道
+Last messages	最近的消息
+Last minute	最近一分钟
+Last visit	上次访问
+Last week	上周
+Late press ignored. Press Enter again.	按键过晚，已忽略。请再按一次 Enter。
+Latest	最新
+Latest   Ctrl+J	最新   Ctrl+J
+Latest message	最新消息
+Leave offline message	留下离线消息
+Leave unchanged	保持不变
+Leave {voice_host}	离开 {voice_host}
+Leaves	离开
+# Direction, opposite of Right.
+Left	左
+# Recent activity when a person disconnects.
+Left the server	离开了服务器
+Left {voice_host}	已离开 {voice_host}
+Less bass	减少低音
+Let others see when I’m typing	让其他人看到我正在输入
+Lift ban	解除封禁
+Lift the ban on {title}?	解除对 {title} 的封禁？
+Light	浅色
+Limit	上限
+Limit 8192 bytes	上限 8192 字节
+Limit reached. Reset another person first.	已达上限，请先重置其他人。
+Lines {range}	第 {range} 行
+Link	链接
+Links	链接
+Links must start with https:// or http://.	链接必须以 https:// 或 http:// 开头。
+List changed. Choose the entry again.	列表已更改，请重新选择条目。
+List name	列表名称
+List name and shortcut	列表名称和快捷键
+List storage full. Clear a list first.	列表存储已满，请先清空一个列表。
+List {number}	列表 {number}
+Listen only · Moderated channel	仅收听 · 管制频道
+Listen to {name}	收听 {name}
+Listeners	听众
+# Settings heading or page name. Use a noun, not an activity in progress.
+Listening (heading)	收听
+# Current listening status in the voice dock.
+Listening	正在收听
+Listening to {name}	正在收听 {name}
+lists recipients	列表 接收人 密语
+Loading	正在加载
+Loading banner	正在加载横幅
+Loading files	正在加载文件
+Loading picture	正在加载图片
+Local chat	本地聊天
+Local draft	本地草稿
+Local draft only	仅本地草稿
+Local draft only · Nothing sent	仅本地草稿 · 未发送任何内容
+Local draft · {channel_title}	本地草稿 · {channel_title}
+Local only	仅本地
+Local relay	本地中继
+Local test · Mic off	本地测试 · 麦克风已关闭
+Local tests only.	仅限本地测试。
+Local time · {reminder_label}	本地时间 · {reminder_label}
+Lock	锁定
+Login nickname	登录昵称
+Louder	调大
+Lowering the limit may prevent people from reconnecting.	降低上限后，有些人可能无法重新连接。
+Manage	管理
+March	3月
+Mark all read	全部标为已读
+Mark as read	标为已读
+Mark handled	标为已处理
+Mark handled?	标为已处理？
+Mark mentions read	将提及标为已读
+Mark this conversation read	将此对话标为已读
+Mark unread from here	从这里起标为未读
+Marked as read.	已标为已读。
+Maximum people	最多人数
+May	5月
+MB	MB
+Measuring	正在测量
+Measuring voice…	正在测量语音…
+Mentions	提及
+Mentions includes private messages and pokes.	提及包括私聊消息和戳一下。
+Menu	菜单
+Message	消息
+Message actions	消息操作
+Message deleted.	消息已删除。
+Message history	消息历史记录
+Message history unavailable	消息历史记录不可用
+Message on {name}	在 {name} 上发消息
+Message previews	消息预览
+Message privately	私聊
+Message saved on this computer.	消息已保存到这台电脑。
+Message selected…	给所选的人发消息…
+Message selection ({count})	给所选的人发消息（{count}）
+Message spacing	消息间距
+Message text · {size} px	消息文字 · {size} px
+Message unavailable.	消息不可用。
+Message {recipient_label}	发消息给 {recipient_label}
+Message {recipient_label} privately	私聊 {recipient_label}
+Messages	消息
+Mic	麦克风
+Mic closed · Press again	麦克风已关闭 · 请再按一次
+Mic closed. Press again to talk.	麦克风已关闭，再按一次即可说话。
+Mic closes in under 10 seconds. Release and press again.	麦克风将在 10 秒内关闭，请松开后再按。
+Mic live	麦克风已开启
+Mic live · Desktop	麦克风已开启 · 桌面
+Mic live · Release to stop	麦克风已开启 · 松开停止
+Mic live · Under 10 s	麦克风已开启 · 不到 10 秒
+Mic live · Under 10 s left · Release and press again	麦克风已开启 · 剩余不到 10 秒 · 松开后再按
+Mic live · Voice activation stays on in the background	麦克风已开启 · 语音激活在后台保持开启
+Mic may resume · {chord_label} to mute	麦克风可能会重新开启 · 按 {chord_label} 静音
+Mic off	麦克风已关闭
+Mic off · F2 mic  F3 sound  F4 settings	麦克风已关闭 · F2 麦克风  F3 声音  F4 设置
+Mic off · F2 microphone   F3 sound   F4 voice settings	麦克风已关闭 · F2 麦克风   F3 声音   F4 语音设置
+Mic on	麦克风已开启
+Mic paused	麦克风已暂停
+Mic · {owner}	麦克风 · {owner}
+Microphone	麦克风
+Microphone check paused	麦克风检查已暂停
+Microphone level	麦克风音量
+microphone mic speakers device volume noise echo input output push to talk activation release key	麦克风 扬声器 设备 音量 噪音 回声 输入 输出 按键说话 语音激活 松开 按键
+Microphone unavailable	麦克风不可用
+More	更多
+More actions	更多操作
+More details	更多详情
+More options	更多选项
+Move	移动
+Move accepted.	移动已接受。
+Move between areas	在区域间切换
+Move channel	移动频道
+Move down	下移
+Move selected…	移动所选的人…
+Move selection ({count})	移动所选的人（{count}）
+Move server down	下移服务器
+Move server up	上移服务器
+Move the files from {name} or return there first.	请移走来自 {name} 的文件，或先回到那里。
+Move to channel…	移动到频道…
+Move to {name}	移动到 {name}
+Move up	上移
+Move {count} files to {channel_title} @other	将 {count} 个文件移动到 {channel_title}
+Move {name}	移动 {name}
+Moved from {name}	从 {name} 移来
+Moves	移动
+Moves your voice	会转移你的语音
+Moves your voice to {title}	会将你的语音转移到 {title}
+Moving a band switches to Custom.	调整任一频段都会切换为“自定义”。
+Mute all servers	将所有服务器静音
+Mute microphone	麦克风静音
+Mute sound	关闭声音
+Mute this server	将此服务器静音
+Mute voice for me	只对我静音
+Muted while held · {held}	按住时静音 · {held}
+My groups…	我的组…
+My picture	我的头像
+My profile	我的资料
+# Display name
+Name	名称
+Name limit is 64 bytes.	名称最多 64 字节。
+Name shown here	此处显示的名称
+Names	改名
+Names, addresses, IDs and chat are hidden.	名称、地址、ID 和聊天已隐藏。
+Nature	自然
+# Permission flag
+Negate	取反
+Neutral	中性
+New	新
+New connection. Chat unverified.	新连接，聊天未验证。
+New folder	新建文件夹
+New group	新建组
+New guest password	新建访客密码
+New identity	新建身份
+New mentions will appear here.	新的提及会显示在这里。
+New message	新消息
+New messages will appear here.	新消息会显示在这里。
+New name	新名称
+New password	新密码
+New profile name	新配置名称
+New server folder…	新建服务器文件夹…
+Newer	较新
+Next	下一个
+Next day	后一天
+Next page	下一页
+Next results	后面的结果
+Next sounds	后面的音效
+Nickname	昵称
+Nickname changed.	昵称已更改。
+Nickname taken · Connected as {name}	昵称已被占用 · 已以 {name} 的身份连接
+Night	夜间
+No	否
+No active guest passwords.	没有有效的访客密码。
+No activity yet	暂无动态
+No alerts	不通知
+No available targets.	没有可用的目标。
+No channels found	未找到频道
+No complaints.	没有投诉。
+No days between these dates	这两个日期之间没有可选日期
+No emoji found	未找到表情
+No expiry	永不过期
+No files yet	暂无文件
+No groups available.	没有可用的组。
+No incoming speech yet	尚未收到语音
+No key	无按键
+No longer connected	已不在线
+No matches	没有匹配项
+No matches this session	本次会话没有匹配项
+No matches this session. Message history is off.	本次会话没有匹配项。消息历史记录已关闭。
+No matches. Try another name or address.	没有匹配项，请尝试其他名称或地址。
+No matching activity	没有匹配的动态
+No matching assignments. Turn off Set only to see all permissions.	没有匹配的分配。关闭“仅已设定”可查看所有权限。
+No matching channels, people or servers	没有匹配的频道、成员或服务器
+No matching contacts.	没有匹配的联系人。
+No matching permissions.	没有匹配的权限。
+No matching servers	没有匹配的服务器
+No matching settings	没有匹配的设置
+No messages found	未找到消息
+No messages yet	暂无消息
+No names or addresses	不含名称或地址
+No offline messages.	没有离线消息。
+No other channels available.	没有其他可用的频道。
+No other people or saved contacts.	没有其他成员或已保存的联系人。
+No people found	未找到成员
+No readable passwords found. Encrypted passwords stay behind.	未找到可读取的密码。加密的密码不会导入。
+No recent speech	近期无人说话
+No reminders	没有提醒
+No results	没有结果
+No saved messages	没有已保存的消息
+No saved servers	没有已保存的服务器
+No server storage available.	没有可用的服务器存储空间。
+No supported items found. Close TeamSpeak 3 and try again.	未找到支持的内容。请关闭 TeamSpeak 3 后重试。
+No topic	无主题
+No transfers yet.	暂无传输。
+No unread mentions	没有未读的提及
+No unsent text remains.	没有未发送的文字了。
+No unused keys to show.	没有未使用的密钥。
+No upload permission reported.	服务器未报告上传权限。
+No visible rooms	没有可见的频道
+No whisper lists	没有密语列表
+Nobody	没有人
+Nobody is banned.	没有人被封禁。
+Nobody is in {name} now	{name} 中现在没有人
+Nobody online · mic paused	没有人在线 · 麦克风已暂停
+None	无
+None found	未找到
+Not available	不可用
+Not confirmed	未确认
+Not connected	未连接
+Not followed	未关注
+Not followed · Follow channel	未关注 · 关注频道
+Not sent	未发送
+Not sent   ·   {failure_reason}	未发送   ·   {failure_reason}
+Not sent. Copy to use this text.	未发送，复制后可使用这段文字。
+Not testing	未在测试
+Not visible	不可见
+Not visible · {title}	不可见 · {title}
+Note	备注
+Notifications	通知
+November	11月
+October	10月
+Off	关闭
+Off by default. Stored only on this computer.	默认关闭，仅保存在这台电脑上。
+Off · Keep Bloody TS in front to talk.	已关闭 · 说话时请保持 Bloody TS 在前台。
+# Connection state
+Offline	离线
+Offline directory	离线目录
+Offline directory   ·   Local draft only	离线目录   ·   仅本地草稿
+Offline draft	离线草稿
+Offline draft · {name}	离线草稿 · {name}
+Offline message	离线消息
+Offline message sent.	离线消息已发送。
+Offline messages	离线消息
+Offline messages fit 1024 bytes. Shorten this draft first.	离线消息最多 1024 字节，请先缩短此草稿。
+Offline or not visible	离线或不可见
+Offline sample	离线示例
+Offline · {title}	离线 · {title}
+Older	较旧
+Older messages. Join to see new ones.	这些是较旧的消息，加入后才能看到新消息。
+Omarchy bar	Omarchy 状态栏
+Omarchy bar unavailable	Omarchy 状态栏不可用
+On	开启
+On server	服务器上的名称
+On this server · {real}	在此服务器上 · {real}
+One file per person instead of one for all.	每人一个文件，而不是所有人共用一个。
+One WAV per speaker in a .tracks folder.	每位说话者一个 WAV，放在 .tracks 文件夹中。
+Online	在线
+Online elsewhere	在其他位置在线
+Online on	在线于
+Only Bloody TS users see reactions	只有 Bloody TS 用户能看到回应
+Only Bloody TS users see reactions and channel typing.	只有 Bloody TS 用户能看到回应和频道输入状态。
+Only events seen while connected appear here.	这里只显示连接期间发生的动态。
+Only followed channels show people	只有已关注的频道会显示成员
+Only one login per address. Saving turns off startup for {server} ({name}).	每个地址只能有一个登录。保存后将关闭 {server}（{name}）的启动时连接。
+Only when your microphone transmits.	仅在你的麦克风发送声音时。
+Only you	仅自己
+Only you hear the test.	只有你能听到测试。
+Only you see this name and note. They follow this TeamSpeak ID.	只有你能看到此名称和备注，它们与此 TeamSpeak ID 绑定。
+Only you see this.	只有你能看到。
+Only you · {pad_label}	仅自己 · {pad_label}
+# Switch to an already connected server or open an item
+Open	打开
+Open a private draft · Ctrl+Enter	打开私聊草稿 · Ctrl+Enter
+Open at	开启阈值
+Open channel files	打开频道文件
+Open chat	打开聊天
+Open Client identity to create your first key before including keys.	要包含密钥，请先打开“客户端身份”创建你的第一个密钥。
+Open draft	打开草稿
+Open folder	打开文件夹
+Open licences	打开许可证
+Open link	打开链接
+Open menu	打开菜单
+Open picture	打开图片
+Open sample	打开示例
+Open server	打开服务器
+Open someone’s menu and choose Add friend.	打开某人的菜单，然后选择“添加好友”。
+Open the original chat first.	请先打开原来的聊天。
+Open this address?	打开此地址？
+Open this identity first.	请先打开此身份。
+Opened	已打开
+Opened the licences folder.	已打开许可证文件夹。
+Opened · {date}	已打开 · {date}
+Opens when you speak	说话时开启
+Optional	选填
+Or start here	或从这里开始
+Or type a name, such as :joy:	或输入名称，例如 :joy:
+Orange	橙色
+Organize servers	整理服务器
+Original chat unavailable. Copy the draft to keep it.	原来的聊天不可用，复制草稿可将其保留。
+Original message unavailable.	原消息不可用。
+Original unavailable. Showing the kept copy.	原消息不可用，正在显示保留的副本。
+Original unavailable. Showing the kept excerpt.	原消息不可用，正在显示保留的摘录。
+Other	其他
+Other contacts	其他联系人
+Out	输出
+Outgoing voice loss is not available.	没有发送语音的丢包数据。
+Outgoing voice loss not available. Incoming loss uses gaps in server voice packet IDs.	没有发送语音的丢包数据。接收丢包根据服务器语音数据包 ID 的缺口计算。
+Over 1024 bytes. Shorten to send.	超过 1024 字节，缩短后才能发送。
+Overdue	已逾期
+Overdue · {date}	已逾期 · {date}
+Overview	概览
+P to preview · Enter to turn a sound on or off	按 P 试听 · 按 Enter 开关声音
+P to preview · Space to choose a sound	按 P 试听 · 按空格选择声音
+Parent channel	上级频道
+Parent folder	上级文件夹
+Participant {count}	参与者 {count}
+Password	密码
+Paste	粘贴
+Paste exceeds 8192 bytes.	粘贴内容超过 8192 字节。
+Pause	暂停
+Pause or resume recording	暂停或继续录音
+Paused	已暂停
+Paused while muted	静音时暂停
+Pending	待处理
+Pending server confirmation	等待服务器确认
+People	成员
+People  {count}	成员  {count}
+People and channels	成员和频道
+People and mail	成员和消息
+People in your channel can hear you.	你所在频道的人能听到你。
+People watching will see names and messages.	观看的人会看到名称和消息。
+Permanent	永久
+Permanent · Stays until deleted	永久 · 删除前一直保留
+Permission denied	没有权限
+Permission removed.	权限已移除。
+Permission saved.	权限已保存。
+Permission to talk granted.	已授予发言权限。
+Permissions	权限
+Permissions in this person’s channel at the time of lookup.	查询时此人在其频道中的权限。
+Person	成员
+Person details	成员详情
+Person no longer available.	此人已不可用。
+Person volume	成员音量
+Picture file	图片文件
+Picture preview	图片预览
+Picture removed.	头像已移除。
+Picture updated.	头像已更新。
+Picture was removed	图片已被移除
+Ping	延迟
+Ping good	延迟良好
+Ping poor	延迟较高
+Ping unavailable	延迟不可用
+Ping unstable	延迟不稳定
+Ping variation	延迟波动
+Ping {latency}	延迟 {latency}
+Pink	粉色
+# Emoji category, including games and sport. Play is a playback command.
+Games and sports	游戏与运动
+Play	播放
+Play to {room}	在 {room} 中播放
+Play {name} to {room}	在 {room} 中播放 {name}
+Playing	正在播放
+Playing {name}	正在播放 {name}
+Playing {name} · You hear it too	正在播放 {name} · 你也能听到
+Playing · {name}	正在播放 · {name}
+Please wait for the current transfer and try again.	请等待当前传输完成后重试。
+Please wait…	请稍候…
+PNG or JPEG · Max 8 MB and 4096×4096	PNG 或 JPEG · 最大 8 MB、4096×4096
+# Send an attention request
+Poke	戳一下
+Poke sent to {name}	已戳了 {name} 一下
+Poke {name}	戳一下 {name}
+Poor	较差
+Preset	预设
+Press a key	请按一个键
+Press a key combination. Esc cancels.	请按组合键，按 Esc 取消。
+Press a key. Backspace clears it.	请按一个键，按 Backspace 清除。
+Press again	再按一次
+Press Enter again.	请再按一次 Enter。
+Press Enter to save or Esc to discard.	按 Enter 保存，按 Esc 放弃。
+Press Enter to save the name.	按 Enter 保存名称。
+Press keys	请按键
+Preview	预览
+Preview hidden	预览已隐藏
+Preview locally	本地试听
+Preview sound	试听声音
+Preview {name} · Only you	试听 {name} · 仅自己
+Preview · Only you	试听 · 仅自己
+Preview · Only you hear {pad_label}	试听 · 只有你能听到 {pad_label}
+Preview · Voice in {name}	预览 · 语音在 {name}
+Previous chat	上一个聊天
+Previous page	上一页
+Previous results	前面的结果
+Previous sounds	前面的音效
+Priority speaker for me	设为我的优先发言人
+Privacy	隐私
+Private	私聊
+Private details hidden	私密信息已隐藏
+Private draft · {name} · {address}	私聊草稿 · {name} · {address}
+Private message	私聊消息
+Private messages	私聊消息
+Private test build	内部测试版
+Private to	私聊给
+Private · Ctrl+Enter	私聊 · Ctrl+Enter
+Private · Not visible	私聊 · 不可见
+Private · Offline	私聊 · 离线
+Private · Only the two of you can read this	私聊 · 只有你们两人能看到
+Privilege key	权限密钥
+Privilege key accepted.	权限密钥已接受。
+Privilege keys	权限密钥
+# User profile
+Profile	个人资料
+Programs you run can read these files.	你运行的程序可以读取这些文件。
+Public servers	公共服务器
+Purple	紫色
+Push to talk	按键说话
+Push to talk works in other apps. Click to change.	“按键说话”可在其他应用中使用。点击更改。
+Push to talk works only in Bloody TS. Click for settings.	“按键说话”仅在 Bloody TS 中有效。点击打开设置。
+Push to talk works only while Bloody TS is in front.	“按键说话”仅在 Bloody TS 位于前台时有效。
+Put back	放回原处
+Quality must be between 0 and 10.	质量必须在 0 到 10 之间。
+Quality {value}	质量 {value}
+Quality · 0 to 10	质量 · 0 到 10
+Queued	排队中
+Quiet channel	静默频道
+Quiet now · {len}	正在静默 · {len}
+Quiet private chat	静默私聊
+Quiet server	静默服务器
+Quiet stops alerts. Voice and unread counts stay on.	静默会停止通知，语音和未读计数不受影响。
+Quiet until turned off	静默，直到手动关闭
+# Mute notifications until a local time
+Quiet until {stamp}	静默至 {stamp}
+Quit	退出
+Quote does not fit in the draft.	草稿放不下引用内容。
+# TeamSpeak identity security level and number of attempts
+Raising identity level · {level} of {goal} · Attempts {attempts}	正在提升身份等级 · {level}/{goal} · 已尝试 {attempts} 次
+React	回应
+React with emoji	用表情回应
+React · :{name}:	回应 · :{name}:
+Reaction limit reached. Remove a reaction first.	回应已达上限，请先移除一个。
+Reactions	回应
+Reactions and typing	回应和输入状态
+Read mentions	查看提及
+Read only. Esc opens Channels.	只读，按 Esc 打开频道。
+Ready for another round?	再来一局？
+Reason	原因
+Reason (optional)	原因（选填）
+Reason · {len} / 80 bytes	原因 · {len} / 80 字节
+Reassign & delete	重新分配并删除
+Reassign {count} to {name} before deleting this identity.	删除此身份前，请将 {count}重新分配给 {name}。
+Recent	最近
+Recent activity	最近动态
+Recent activity · {server}	最近动态 · {server}
+Recent and suggested	最近和推荐
+Recipient ID · {uid}	接收人 ID · {uid}
+Reconnect	重新连接
+Reconnect stopped.	已停止重新连接。
+Reconnect stopped. Drafts kept.	已停止重新连接，草稿已保留。
+Reconnect to continue browsing files.	重新连接后可继续浏览文件。
+Reconnect to open this inbox.	重新连接后可打开此收件箱。
+Reconnect to the original server or copy the draft.	请重新连接原服务器，或复制草稿。
+Reconnect to {voice_host}	重新连接 {voice_host}
+Reconnected	已重新连接
+Reconnected · Microphone off	已重新连接 · 麦克风已关闭
+Reconnected. Previous channel unavailable.	已重新连接，之前的频道不可用。
+Reconnecting in {seconds} s	{seconds} 秒后重新连接
+Reconnecting · Attempt {number}	正在重新连接 · 第 {number} 次尝试
+Record conversation…	录制对话…
+Record · {recording_server}	录音 · {recording_server}
+# Settings heading or page name. Use a noun, not an activity in progress.
+Recording (heading)	录音
+# Live status on a person who is recording.
+Recording	正在录音
+Recording controls · {recording_server}	录音控制 · {recording_server}
+Recording · Stop	正在录音 · 停止
+Recording · {state}	正在录音 · {state}
+Recovered draft · {name}	已恢复的草稿 · {name}
+Redo	重做
+Reduce background noise	降低背景噪音
+Reduce echo	降低回声
+Reduce motion	减少动效
+Refresh	刷新
+Refresh the list to copy this key.	刷新列表后可复制此密钥。
+Registering with Hyprland…	正在向 Hyprland 注册…
+Rejected	已拒绝
+# Time the microphone stays on after key-up
+Release delay	松开延迟
+Release the talk key first.	请先松开说话键。
+Release to return to your usual talk mode.	松开后回到你平常的说话模式。
+Release to stop	松开停止
+Release {chord_label}	松开 {chord_label}
+Release {chord_label} to stop	松开 {chord_label} 停止
+Reload settings	重新加载设置
+Remember on this computer	在这台电脑上记住
+Remind me	提醒我
+Reminder cleared	提醒已清除
+Reminder set · Inbox	提醒已设置 · 收件箱
+Reminder · {author} · {place}	提醒 · {author} · {place}
+Reminders	提醒
+Remove	移除
+Remove #{name}. Channel no longer exists.	移除 #{name}，频道已不存在。
+Remove #{name}. Channel renamed.	移除 #{name}，频道已改名。
+Remove a contact first. Limit 256.	请先移除一个联系人，上限为 256 个。
+Remove a shortcut or sound first.	请先移除一个快捷键或音效。
+Remove an older handled copy first.	请先移除一个较早的已处理副本。
+Remove finished transfers first.	请先移除已完成的传输。
+Remove friend	移除好友
+Remove from folder	移出文件夹
+Remove from list	从列表中移除
+Remove from saved	取消保存
+Remove guest password?	移除访客密码？
+Remove my priority	取消我的优先设置
+Remove password	移除密码
+Remove permission	移除权限
+Remove picture	移除图片
+Remove quote	移除引用
+Remove server?	移除服务器？
+Remove server…	移除服务器…
+Remove these people from this server?	将这些人从此服务器中移除？
+Remove this key for {name}?	移除 {name} 的这个密钥？
+Remove {actor}’s complaint about {title}?	移除 {actor} 对 {title} 的投诉？
+Remove {label}	移除 {label}
+Remove {name} from {name2}.	将 {name} 从 {name2} 中移除。
+Remove {name} from {title}?	将 {name} 从 {title} 中移除？
+Rename	重命名
+Rename group	重命名组
+Rename identity	重命名身份
+Rename server	重命名服务器
+Rename sound · Enter to save	重命名音效 · 按 Enter 保存
+Rename {name}	重命名 {name}
+Renamed	已重命名
+Repair the contacts file before editing contacts.	编辑联系人前请先修复联系人文件。
+Replace	替换
+Replace the existing local file?	替换现有的本地文件？
+Reply	回复
+Replying to {colon}	正在回复 {colon}
+Report {name}	投诉 {name}
+Request	申请
+Request limit reached.	请求已达上限。
+Request rejected.	请求被拒绝。
+Request sent.	请求已发送。
+Requested	已申请
+Required	需要
+Resend is off.	重新发送已关闭。
+Resend original	重新发送原消息
+Resending may create a duplicate.	重新发送可能会产生重复消息。
+Reserved key. Press another key or Esc.	此键已被保留，请按其他键或 Esc。
+Reset	重置
+Resolve delivery before editing.	编辑前请先确认发送结果。
+Resolve this chat’s previous message first.	请先处理此聊天的上一条消息。
+Restore	恢复
+Restore and close	恢复并关闭
+Restore backup	恢复备份
+Restore defaults	恢复默认设置
+Restore private keys	恢复私钥
+Restore the identities file before editing identities.	编辑身份前请先恢复身份文件。
+Restored	已恢复
+Restored the key for {name}.	已恢复 {name} 的按键。
+Restoring replaces settings and closes Bloody TS. Only open a file you trust.	恢复会替换设置并关闭 Bloody TS。请只打开你信任的文件。
+Results	结果
+Resume	继续
+Resume offline sample	继续离线示例
+Resume sample	继续示例
+Resume the sample and clear its drafts before connecting.	连接前请继续示例并清空其中的草稿。
+Retry	重试
+Retry audio	重试音频
+Retry picture	重试图片
+Retry · Space	重试 · 空格
+Return from away	我回来了
+Returning to channel…	正在返回频道…
+Review	检查
+Review invitation	查看邀请
+Review messages to free space.	检查消息以释放空间。
+Review resend	检查重新发送
+Review unsent messages	检查未发送的消息
+Review · {delivery_title}	检查 · {delivery_title}
+Right	右
+Roster unavailable	成员列表不可用
+Same as system	跟随系统
+# Keep changes
+Save	保存
+Save a bookmark in Bloody TS to connect here.	在 Bloody TS 中保存书签后即可连接这里。
+Save as	另存为
+Save bookmark	保存书签
+Save keywords	保存关键词
+Save message	保存消息
+Save permission	保存权限
+Save recording	保存录音
+Save to	保存到
+Saved	已保存
+Saved messages	已保存的消息
+Saved messages do not expire.	已保存的消息不会过期。
+Saved to {path}	已保存到 {path}
+Saved until you remove them	保存到你移除为止
+Saved · {amount}	已保存 · {amount}
+Saved · {label}	已保存 · {label}
+Scroll  ·  Line {start1} of {len}	滚动  ·  第 {start1} 行，共 {len} 行
+Scroll · {start1} of {len}	滚动 · {start1}/{len}
+Search	搜索
+Search channels, people, messages and servers	搜索频道、成员、消息和服务器
+Search limit is 64 characters.	搜索最多 64 个字符。
+Search people and channels	搜索成员和频道
+Search permissions	搜索权限
+Search · {chord_label}	搜索 · {chord_label}
+Searching	正在搜索
+Searching messages	正在搜索消息
+See the licences folder beside the app.	请查看应用旁边的许可证文件夹。
+Select	选择
+Select all	全选
+Select another person.	请选择其他人。
+Selected channels	所选频道
+Selected · {name}	已选择 · {name}
+Selecting a channel here only changes its alerts.	在这里选择频道只会更改它的通知。
+Selection changed. Choose the target again.	选择已更改，请重新选择目标。
+Selection changed. Open the menu again.	选择已更改，请重新打开菜单。
+Selection no longer available.	所选内容已不可用。
+Semi-perm.	半永久
+Semi-permanent	半永久
+Semi-permanent · Until server restart	半永久 · 直到服务器重启
+Send	发送
+Send a complaint to the server administrators.	向服务器管理员发送投诉。
+Send a private message below.	在下方发送私聊消息。
+Send complaint	发送投诉
+Send file	发送文件
+Send file to {channel_title}	发送文件到 {channel_title}
+Send file to {title} · {path}	发送文件到 {title} · {path}
+Send files · Enter	发送文件 · Enter
+Send message	发送消息
+Send or cancel files before adding more.	添加更多文件前，请先发送或取消现有文件。
+Send text only	仅发送文字
+Sending as {name} · {voice_host}	以 {name} 的身份发送 · {voice_host}
+Sending {name}	正在发送 {name}
+Sent messages cannot be recalled.	已发送的消息无法撤回。
+Sent {file}.	已发送 {file}。
+Separate tracks	分轨录制
+Separate with commas · Enter saves · Esc cancels	用逗号分隔 · Enter 保存 · Esc 取消
+September	9月
+Server	服务器
+Server  Draft	服务器  草稿
+Server  {count_label}	服务器  {count_label}
+Server accepted	服务器已接受
+Server address	服务器地址
+Server address not found	找不到服务器地址
+Server address or invite link	服务器地址或邀请链接
+Server alerts	服务器通知
+Server changed. Open the bookmark again.	服务器已更改，请重新打开书签。
+Server chat	服务器聊天
+Server default	服务器默认
+Server details	服务器详情
+Server folder	服务器文件夹
+Server group	服务器组
+Server group added.	服务器组已添加。
+Server group changed.	服务器组已更改。
+Server group removed.	服务器组已移除。
+Server groups	服务器组
+Server invitation	服务器邀请
+Server kick accepted.	已将对方踢出服务器。
+Server list full. Remove a server first.	服务器列表已满，请先移除一个服务器。
+Server name	服务器名称
+Server not found. Check the address and spelling.	找不到服务器，请检查地址和拼写。
+Server options	服务器选项
+Server password	服务器密码
+Server removed · Ctrl+Z to undo	服务器已移除 · 按 Ctrl+Z 撤销
+Server settings	服务器设置
+Server settings saved.	服务器设置已保存。
+Server stopped	服务器已停止
+Server volume	服务器音量
+Server volume · Double-click to reset	服务器音量 · 双击重置
+Server welcome	服务器欢迎信息
+Server · {server}	服务器 · {server}
+Servers	服务器
+Servers {number}	服务器 {number}
+Session	会话
+Session limit reached.	会话已达上限。
+Session timed out	会话超时
+# Apply the value
+Set	设定
+Set away	设为离开
+Set away message	设置离开留言
+Set key	设置按键
+Set only	仅已设定
+Set talk power above 0 to moderate.	将发言权力设为 0 以上即可管制发言。
+Settings	设置
+Settings could not be saved	无法保存设置
+Settings folder unavailable.	设置文件夹不可用。
+Shift+Up/Down	Shift+上/下
+Shift+↑ ↓	Shift+↑ ↓
+Shortcut already in use.	快捷键已被使用。
+Shortcut changed · Left your config alone	快捷键已更改 · 未改动你的配置
+Shortcut was edited · Check Hyprland settings	快捷键已被修改 · 请检查 Hyprland 设置
+Shortcuts	快捷键
+Shorten the message to 1024 bytes.	请将消息缩短到 1024 字节以内。
+Shorten the reason to 80 bytes.	请将原因缩短到 80 字节以内。
+Shorten the topic or description.	请缩短主题或描述。
+Show details	显示详情
+Show host message	显示服务器公告
+Show less	收起
+Show more	展开更多
+Show on click only	仅点击时显示
+Show once	显示一次
+Show picture	显示图片
+Show preview	显示预览
+Show private details?	显示私密信息？
+Show server banner	显示服务器横幅
+Show typing notices	显示输入状态
+Side buttons are available for Push to talk.	鼠标侧键可用于“按键说话”。
+Signs	符号
+# Permission flag
+Skip	跳过
+Skip interface animations.	跳过界面动画。
+Skip · Negate	跳过 · 取反
+Small voice window	语音小窗
+Small voice window off	语音小窗已关闭
+Small voice window on when you switch apps	切换应用时显示语音小窗
+Snooze 1 hour	1 小时后再提醒
+Snooze 10 min	10 分钟后再提醒
+Snooze or mark done	稍后提醒或标为完成
+So your last word is not cut off.	以免最后一个字被切掉。
+Soft	柔和
+Soften fans, keyboards and street noise.	减弱风扇、键盘和街道的噪音。
+Softer	调小
+Some data couldn’t be read	部分数据无法读取
+Some emoji are missing. Install Noto Color Emoji and reopen the app.	缺少部分表情。请安装 Noto Color Emoji 并重新打开应用。
+Some may already have arrived.	有些可能已经送达。
+Some TeamSpeak 3 data couldn’t be read. Close TeamSpeak 3 and try again. Locked or unsupported items stay behind.	部分 TeamSpeak 3 数据无法读取。请关闭 TeamSpeak 3 后重试。已锁定或不支持的内容不会导入。
+# Playback
+Sound	声音
+Sound is off · {chord_label} to enable	声音已关闭 · 按 {chord_label} 开启
+Sound louder	调大声音
+Sound name	音效名称
+Sound off	声音已关闭
+Sound options	声音选项
+Sound removed · Ctrl+Z to undo	音效已移除 · 按 Ctrl+Z 撤销
+Sound restored.	音效已恢复。
+Sound set	提示音方案
+sound set cues background noise comfort volume	提示音方案 提示音 背景噪音 舒适噪音 音量
+Sound softer	调小声音
+Sound unavailable · Using the built-in cue	声音不可用 · 正在使用内置提示音
+Sound · {level}%	声音 · {level}%
+# Audio clips
+Soundboard	音效板
+Soundboard settings	音效板设置
+Soundboard · Open {listener_title} to play	音效板 · 打开 {listener_title} 后播放
+Sounds	音效
+Sounds · {count} · Choose a sound to preview it.	音效 · {count} · 选择一个音效试听。
+Space to retry · Enter to change key	按空格重试 · 按 Enter 更改按键
+Space to use this channel · Enter to change key	按空格使用此频道 · 按 Enter 更改按键
+Speak above this level to open the mic.	说话音量高于此值时开启麦克风。
+Speak to check your level.	说话以检查你的音量。
+Speak to check your level. Only you see this meter.	说话以检查你的音量，只有你能看到此音量条。
+Speakers	扬声器
+Speaking	正在说话
+Start Bloody TS	启动 Bloody TS
+Start channel	初始频道
+Start in	初始位置
+Start recording	开始录音
+Starting recording…	正在开始录音…
+Stop	停止
+Stop channel playback before previewing.	试听前请先停止频道播放。
+Stop listening to {name}	停止收听 {name}
+Stop preview	停止试听
+Stop reconnecting	停止重新连接
+Stop recording	停止录音
+Stop test	停止测试
+Stopping recording…	正在停止录音…
+Subchannels	子频道
+Subject	主题
+Switch talk mode	切换说话模式
+Switch voice	切换语音
+Switch voice from {source}?	从 {source} 切换语音？
+System	系统
+Tab   Message	Tab   消息
+Tab changes the filter	按 Tab 切换筛选
+# Voice action
+Talk	说话
+Talk here · {name}	在此说话 · {name}
+Talk here · {server_title_for}	在此说话 · {server_title_for}
+Talk power	发言权力
+Talk power must be between 0 and 75.	发言权力必须在 0 到 75 之间。
+Talk power · 0 to 75	发言权力 · 0 到 75
+Talk with friends on any TeamSpeak 3 server.	在任意 TeamSpeak 3 服务器上和朋友聊天。
+# Settings heading or page name. Use a noun, not an activity in progress.
+Talking (heading)	通话
+# Active speaker status in the dock, Find and the desktop bar.
+Talking	正在说话
+Talking in {channel}	正在 {channel} 中说话
+Talking with you	正在和你说话
+Target unavailable or busy.	目标不可用或正忙。
+Teal	蓝绿色
+TeamSpeak can’t send pictures in private chats. Send one in a channel.	TeamSpeak 无法在私聊中发送图片，请在频道中发送。
+TeamSpeak connections are unavailable in this build.	此版本无法使用 TeamSpeak 连接。
+TeamSpeak error {code}	TeamSpeak 错误 {code}
+TeamSpeak identity	TeamSpeak 身份
+TeamSpeak identity file	TeamSpeak 身份文件
+TeamSpeak is unavailable. Local tests only. Voice is off.	TeamSpeak 不可用，仅限本地测试。语音已关闭。
+TeamSpeak only shows messages sent while you’re here.	TeamSpeak 只显示你在场时发送的消息。
+TeamSpeak sends no earlier messages.	TeamSpeak 不提供更早的消息。
+TeamSpeak test servers	TeamSpeak 测试服务器
+TeamSpeak unavailable.	TeamSpeak 不可用。
+TeamSpeak’s short name service is not answering. Try again in a few minutes, or use the full server address.	TeamSpeak 的短名称服务没有响应。请过几分钟再试，或使用完整的服务器地址。
+Tell them why	告诉对方原因
+Temporary	临时
+Temporary · Disappears when empty	临时 · 无人时消失
+Test	测试
+Test relay	测试中继
+Test relay   ·   Local messages only	测试中继   ·   仅本地消息
+Test relay   ·   Only clients on this computer receive messages.	测试中继   ·   只有这台电脑上的客户端能收到消息。
+Test relay   ·   Voice off	测试中继   ·   语音已关闭
+Test relay  {address}	测试中继  {address}
+Test sound	测试声音
+Test your audio locally.	在本地测试你的音频。
+Testing locally	正在本地测试
+Testing locally · Mic off on server	正在本地测试 · 服务器上的麦克风已关闭
+Text and copies here will be lost.	这里的文字和副本将会丢失。
+Text kept here will be lost.	保留在这里的文字将会丢失。
+Text on other servers will be lost.	其他服务器上的文字将会丢失。
+Text size	文字大小
+That address is too long.	该地址过长。
+That file does not exist.	该文件不存在。
+That nickname is in use. Choose another nickname.	该昵称已被使用，请换一个昵称。
+The channel list changed. Open the menu again.	频道列表已更改，请重新打开菜单。
+The connection changed. Cancel and try again.	连接已更改，请取消后重试。
+The connection changed. Reopen this page from the server.	连接已更改，请从服务器重新打开此页面。
+The destination or draft changed. Emoji not inserted.	接收对象或草稿已更改，未插入表情。
+The file changed. Download it again.	文件已更改，请重新下载。
+The file size changed. Download it again.	文件大小已更改，请重新下载。
+The file transfer stopped unexpectedly.	文件传输意外停止。
+The invitation will stop working.	该邀请将会失效。
+The newer draft stays unchanged.	较新的草稿保持不变。
+The server cannot find that path.	服务器找不到该路径。
+The server controls who can read and send files.	谁能读取和发送文件由服务器决定。
+The server did not answer. Check the address and port, then try again.	服务器没有响应。请检查地址和端口后重试。
+The server does not allow this file operation.	服务器不允许此文件操作。
+The server has not confirmed the upload. Refresh to check.	服务器尚未确认上传，请刷新查看。
+The server is full. Try again when someone leaves.	服务器已满，请等有人离开后重试。
+The server refused that nickname. Choose another nickname.	服务器拒绝了该昵称，请换一个昵称。
+The server refused the connection. Ask its administrator about the error below.	服务器拒绝了连接。请就下方错误咨询其管理员。
+The server refused this request.	服务器拒绝了此请求。
+The server refused your picture change. {reason}	服务器拒绝了你的头像更改。{reason}
+The server rejected this identity	服务器拒绝了此身份
+The server returned an invalid name.	服务器返回了无效的名称。
+Theme	主题
+There are no changes to save.	没有需要保存的更改。
+Things	物品
+This affects every server. You cannot undo it.	这会影响所有服务器，且无法撤销。
+This can change your own access. Make sure another administrator can restore it.	这可能会改变你自己的权限。请确保有其他管理员可以恢复。
+This can turn message history on or off and change how long messages are kept.	这可能会开启或关闭消息历史记录，并更改消息的保留时长。
+This can’t be undone.	此操作无法撤销。
+This changes their permissions on the server.	这会更改对方在服务器上的权限。
+This changes who can connect. Check the password before saving.	这会改变谁能连接，保存前请检查密码。
+This changes your permissions on the server.	这会更改你在服务器上的权限。
+This channel	此频道
+This channel changed. Cancel and select it again.	此频道已更改，请取消后重新选择。
+This channel doesn’t allow uploads.	此频道不允许上传。
+This channel is full.	此频道已满。
+This channel may not allow uploads.	此频道可能不允许上传。
+This chat	此聊天
+this chat	此聊天
+This connection only    Tab  Filter	仅限本次连接    Tab  筛选
+This destination is offline.	该接收对象离线。
+This evening · 18:00	今晚 · 18:00
+This forgets the bookmark, visit history and saved identity for this address.	这会忘记此地址的书签、访问记录和已保存的身份。
+This identity is already in your list.	此身份已在你的列表中。
+This is {channel_title}	这里是 {channel_title}
+this list	此列表
+This may already have arrived.	这条消息可能已经送达。
+This mode disconnects people after showing the host message.	此模式会在显示服务器公告后断开对方的连接。
+This name is in use.	此名称已被使用。
+This only clears the warning here.	这只会清除此处的警告。
+This permanently deletes the private key. Without a backup you will lose access to your server groups, permissions and local conversations.	这会永久删除私钥。如果没有备份，你将失去服务器组、权限和本地对话。
+This person is no longer available on that server.	此人已不在该服务器上。
+This person moved.	此人已换到其他频道。
+This server	此服务器
+this server	此服务器
+This server sent something Bloody TS does not understand yet, so the connection was closed.	此服务器发送了 Bloody TS 尚不支持的内容，因此连接已关闭。
+This server’s identity has changed. It may have been reinstalled, or someone may be intercepting the connection.	此服务器的身份已改变。它可能被重新安装过，也可能有人在拦截连接。
+This session   Tab  Filter   Enter  Person   Ctrl+Enter  Channel	本次会话   Tab  筛选   Enter  成员   Ctrl+Enter  频道
+This session and up to {days} days back	本次会话及最近 {days} 天
+This session only	仅本次会话
+This site will see your IP address.	此网站会看到你的 IP 地址。
+This text will be deleted.	这段文字将被删除。
+Time unknown	时间未知
+To	发给
+To keep your server permissions on another computer, include your private keys and protect the backup with a password.	要在另一台电脑上保留你的服务器权限，请包含私钥并用密码保护备份。
+To {name}	发给 {name}
+Today	今天
+Today {stamp}	今天 {stamp}
+Tomorrow	明天
+Tomorrow · 09:00	明天 · 09:00
+Too many messages	消息过多
+Top matches	最佳匹配
+Topic	主题
+tracks wav	分轨 录音 wav
+Traffic in	接收流量
+Traffic out	发送流量
+Transfers	传输
+Transfers · {len}	传输 · {len}
+Trust new identity and connect	信任新身份并连接
+Try again	重试
+Try another name or a shorter search.	请尝试其他名称或更短的搜索词。
+Try another name or filter.	请尝试其他名称或筛选条件。
+Try another word or fewer filters.	请换个词，或减少筛选条件。
+Try searching after a few messages.	有几条消息后再搜索试试。
+ts.example.com or ts3server://…	ts.example.com 或 ts3server://…
+TS3 default	TS3 默认
+Turn off	关闭
+Turn off Channel Commander	关闭频道指挥官
+Turn off history and delete it?	关闭历史记录并删除？
+Turn off in other apps · Space	在其他应用中关闭 · 空格
+Turn off voice activation first.	请先关闭语音激活。
+Turn on	开启
+Turn on ({chord_label})	开启（{chord_label}）
+Turn on sound first.	请先开启声音。
+Turn on sound to listen.	开启声音后才能收听。
+Turn on sound to preview.	开启声音后才能试听。
+Turn on the mic to play to the channel.	开启麦克风后才能在频道中播放。
+Turn sound on to hear yourself.	开启声音后才能听到自己。
+Turn your mic on to play to the channel. Previews work without it.	开启麦克风后才能在频道中播放，试听不受影响。
+Turn your sound on to use the soundboard.	开启声音后才能使用音效板。
+Type a message first.	请先输入消息。
+Type a name and press Enter.	输入名称后按 Enter。
+Type a new password	请输入新密码
+Type a reply first.	请先输入回复。
+Type or click the field.	输入或点击输入框。
+Type or paste a WAV path	输入或粘贴 WAV 路径
+Typing is held. Press Esc to continue.	输入已暂停，按 Esc 继续。
+Unassigned	未分配
+Unassigned input	未分配的输入
+Unassigned keys work only in Bloody TS.	未分配的按键仅在 Bloody TS 中有效。
+Unavailable	不可用
+Unavailable · in-app alerts only	不可用 · 仅应用内通知
+Unbind	解绑
+Unblock	取消屏蔽
+Unblock this person before sending a message.	发消息前请先取消屏蔽此人。
+Uncommitted input	未确认的输入
+Unconfirmed. Copy lost on close.	未确认，关闭后副本会丢失。
+Undo	撤销
+Undo old key · {binding}	恢复旧按键 · {binding}
+Unexpected file response.	意外的文件响应。
+Unfollow	取消关注
+Unfollowed channels hide names and counts.	未关注的频道会隐藏名称和人数。
+Ungroup servers	取消服务器分组
+Unknown	未知
+Unknown date · Type YYYY-MM-DD or {yesterday}	日期未知 · 请输入 YYYY-MM-DD 或“{yesterday}”
+Unknown person	未知成员
+Unknown sender	未知发送者
+Unknown server	未知服务器
+Unlimited	无限制
+Unlock	解锁
+Unmute voice for me	恢复此人的声音
+Unmute {server_title_for}	取消 {server_title_for} 的静音
+Unofficial   ·   Voice off	非官方   ·   语音已关闭
+Unofficial client for TeamSpeak servers	TeamSpeak 服务器的非官方客户端
+Unofficial Linux client for TeamSpeak 3. No affiliation with TeamSpeak.	非官方的 TeamSpeak 3 Linux 客户端，与 TeamSpeak 没有任何关联。
+Unread	未读
+Unsent	未发送
+Unsent draft	未发送的草稿
+Unsent text and copies will be lost.	未发送的文字和副本将会丢失。
+Unsent text will be lost.	未发送的文字将会丢失。
+Unsent text, including offline mail, will be lost.	未发送的文字（包括离线消息）将会丢失。
+Unset	未设定
+Unstable	不稳定
+Unsupported operation	不支持的操作
+Until I turn it off	直到我关闭
+Until removed	直到解除
+Until tomorrow	直到明天
+Until turned off	直到手动关闭
+Until {stamp}	直到 {stamp}
+Up Down	上 下
+Updating your picture	正在更新你的头像
+Upload first, then send	先上传，再发送
+Upload first, then send · Enter	先上传，再发送 · Enter
+Upload in progress	正在上传
+Upload unconfirmed.	上传未确认。
+Use a function key or a free Ctrl or Alt shortcut.	请使用功能键，或未占用的 Ctrl 或 Alt 快捷键。
+Use a nickname of 3 to 30 characters.	请使用 3 到 30 个字符的昵称。
+Use a shorter server name.	请使用更短的服务器名称。
+Use a shorter value without extra lines.	请使用更短且不含多余换行的值。
+Use a single file or folder name.	请只使用一个文件名或文件夹名。
+Use a single line up to 128 bytes.	请使用不超过 128 字节的单行文字。
+Use a single line.	请只使用一行。
+Use a whole number or leave the limit empty.	请输入整数，或将上限留空。
+Use backup’s history settings	使用备份中的历史记录设置
+Use bloody-ts control status, watch, show, hide, mic, sound, volume, ptt, away, dnd, join, connect, disconnect or quit.	用法：bloody-ts control status, watch, show, hide, mic, sound, volume, ptt, away, dnd, join, connect, disconnect 或 quit。
+Use bloody-ts omarchy install or remove.	用法：bloody-ts omarchy install 或 remove。
+Use current	使用当前设置
+Use HH:MM or a future YYYY-MM-DD HH:MM.	请使用 HH:MM 或将来的 YYYY-MM-DD HH:MM。
+Use in games and other apps	在游戏和其他应用中使用
+Use in offline message	用于离线消息
+Use in other apps	在其他应用中使用
+Use in other apps · Space	在其他应用中使用 · 空格
+Use key	使用密钥
+Use one line up to {count} characters.	请使用不超过 {count} 个字符的单行文字。
+Use picture	使用图片
+Use privilege key	使用权限密钥
+Use server setting	使用服务器设置
+Use {key} in games and other apps too?	也在游戏和其他应用中使用 {key}？
+Use {key} in other apps?	在其他应用中使用 {key}？
+Used by a whisper list or sound.	已被密语列表或音效使用。
+Used by sound · {name}	已被音效使用 · {name}
+Used by the desktop talk shortcut.	已被桌面说话快捷键使用。
+Used by whisper · {name}	已被密语使用 · {name}
+# A shortcut is already in use
+Used by {name}.	已被 {name} 使用。
+Used often	常用
+Valid for	有效期
+Value	值
+version licences	版本 许可证
+View chat	查看聊天
+View poke	查看戳一下
+View reminders	查看提醒
+Viewing {name}	正在查看 {name}
+# Settings page for microphone and playback
+Voice	语音
+Voice activation	语音激活
+Voice activation stays on in other windows.	语音激活在其他窗口中保持开启。
+Voice in {name}	语音在 {name}
+Voice in {owner}	语音在 {owner}
+Voice loss · in	语音丢包 · 接收
+Voice lost	语音已断开
+Voice off	语音已关闭
+Voice profile	语音配置
+Voice settings	语音设置
+Volume	音量
+Volume for you	你听到的音量
+Wait	稍候
+Wait a moment before reacting again.	请稍候再回应。
+Wait before speaking…	说话前请稍候…
+Wait for confirmation.	请等待确认。
+Wait for the current transfer.	请等待当前传输。
+Wait for the previous request, then refresh.	请等待上一个请求完成，然后刷新。
+Wait for the previous selection to finish.	请等待上一次选择完成。
+Wait for the server and try again.	请等待服务器响应后重试。
+Wait for the server.	请等待服务器响应。
+Waiting for desktop approval…	正在等待桌面批准…
+Waiting for the server…	正在等待服务器…
+Waiting for your last session to end…	正在等待你的上次会话结束…
+# Previous nickname
+Was {name}	曾用名：{name}
+Welcome message	欢迎信息
+Welcome to Bloody TS	欢迎使用 Bloody TS
+What happened?	发生了什么？
+When voice moves here, switch devices, levels, talk mode, shortcuts and sounds.	语音切换到这里时，一并切换设备、音量、说话模式、快捷键和声音。
+When you switch away · {chord_label}	切换到其他窗口时 · {chord_label}
+# Settings heading or page name. Use a noun, not an activity in progress.
+Whisper (heading)	密语
+# Badge when a person is whispering to you.
+Whisper	正在密语
+Whisper from {recipient_name}	来自 {recipient_name} 的密语
+Whisper keys · known servers only	密语按键 · 仅限已知服务器
+Whisper · {sending}	密语 · {sending}
+Whispering	正在密语
+Whispering to {name}	正在对 {name} 密语
+Whispering to {name} · {detail}	正在对 {name} 密语 · {detail}
+Who may whisper to you	谁可以对你密语
+Whole number	整数
+# Shortcut group for app windows.
+Windows	窗口
+Without keys, your server permissions won’t move.	不包含密钥，你的服务器权限就不会转移。
+Word	词语
+Working	正在处理
+Working on {name}	正在处理 {name}
+Working · {done} of {total}	正在处理 · {done}/{total}
+Write a local draft	写一份本地草稿
+Write a message	输入消息
+Yes	是
+Yesterday	昨天
+# Label next to your name
+You	你
+You are already connected to this server with this identity.	你已使用此身份连接到此服务器。
+You are away.	你已离开。
+You are back.	你回来了。
+You are banned from this server. Contact its administrator.	你已被此服务器封禁，请联系其管理员。
+You are in	你在
+You are in {room} on {host}.	你在 {host} 的 {room} 中。
+You are muted.	你已静音。
+You can review and remember each password at sign-in.	登录时可以逐个检查并记住密码。
+You can write again in this chat.	你可以在此聊天中继续输入了。
+You don’t have permission to do this.	你没有权限执行此操作。
+You don’t have permission to make this change.	你没有权限进行此更改。
+You don’t have permission to read offline messages.	你没有权限读取离线消息。
+You don’t have permission to send offline messages.	你没有权限发送离线消息。
+You don’t have permission to view this list.	你没有权限查看此列表。
+You have reminders waiting.	你有待处理的提醒。
+You listen here	你在此收听
+You may need another administrator to restore your access.	你可能需要其他管理员来恢复你的权限。
+You talk in	你说话的频道：
+You talk in {room}	你在 {room} 中说话
+You talk in {room} on {host}.	你在 {host} 的 {room} 中说话。
+You were moved	你被移动了
+You whisper to	你的密语对象：
+Your account cannot change settings on this server.	你的账号无法更改此服务器上的设置。
+your channel	你的频道
+Your contacts	你的联系人
+Your data	你的数据
+Your desktop reduces motion.	你的桌面已减少动效。
+Your effective permissions here and where they come from.	你在此处实际生效的权限及其来源。
+Your identity level is too low. Retry to raise it or ask the server administrator for help.	你的身份等级过低。请重试以提升等级，或请服务器管理员帮忙。
+Your local draft is kept until you close the app. Nothing is sent. Back or Esc returns here.	本地草稿会保留到你关闭应用为止，不会发送任何内容。点“返回”或按 Esc 回到这里。
+Your microphone is off.	你的麦克风已关闭。
+Your microphone works	你的麦克风工作正常
+Your name for them	你给对方起的名称
+Your previous keys stay in the profile folder.	你之前的按键会保留在配置文件夹中。
+Your saved messages will stay on this computer.	你保存的消息会留在这台电脑上。
+Your servers	你的服务器
+Your whisper lists	你的密语列表
+You’re all caught up	已全部看完
+You’re here with {count} other people. Say hello. @other	你和其他 {count} 人在这里，打个招呼吧。
+You’re here with {first} and {second}. Say hello.	你和 {first}、{second} 在这里，打个招呼吧。
+You’re here with {name}. Say hello.	你和 {name} 在这里，打个招呼吧。
+You’re in this channel.	你在此频道中。
+You’re the first one here. Invite a friend.	你是第一个来的，邀请朋友吧。
+Zoom	缩放
+{caption} · {config} · {hint} · Ctrl+C to copy	{caption} · {config} · {hint} · 按 Ctrl+C 复制
+{channel_title} visible again · {stamp}	{channel_title} 再次可见 · {stamp}
+{codec}, quality {value}	{codec}，质量 {value}
+{count_label} new   Ctrl+J	{count_label} 条新消息   Ctrl+J
+{count} bookmarks @other	{count} 个书签
+{count} days @other	{count} 天
+{count} drafts @other	{count} 份草稿
+{count} found	找到 {count} 项
+{count} held items @other	{count} 项暂存内容
+{count} identities @other	{count} 个身份
+{count} messages @other	{count} 条消息
+{count} new	{count} 条新消息
+{count} of 16 selected	已选择 {count}/16
+{count} people @other	{count} 人
+{count} results @other	{count} 条结果
+{count} selected	已选择 {count} 项
+{count} selected · Right-click for actions	已选择 {count} 项 · 右键查看操作
+{count} servers @other	{count} 个服务器
+{count} unread messages @other	{count} 条未读消息
+{day} {month}	{month}{day}日
+{done} of {total}	{done}/{total}
+{error} · Only in Bloody TS	{error} · 仅在 Bloody TS 中
+{filter} · Choose a date or type YYYY-MM-DD	{filter} · 选择日期或输入 YYYY-MM-DD
+{flag} · Draft	{flag} · 草稿
+{found} · All servers · {coverage}	{found} · 所有服务器 · {coverage}
+{group} in subchannels will hear you.	子频道中的{group}会听到你。
+{group} in the parent channel will hear you.	上级频道中的{group}会听到你。
+{group} in this channel family will hear you.	此频道及其子频道中的{group}会听到你。
+{group} in this channel will hear you.	此频道中的{group}会听到你。
+{group} on this server will hear you.	此服务器上的{group}会听到你。
+{hours} h {minutes} min	{hours} 小时 {minutes} 分钟
+{key} works in Bloody TS only.	{key} 仅在 Bloody TS 中有效。
+{label} · By name	{label} · 按名称
+{label} · Private	{label} · 私聊
+{lead} {room}. You also hear {hear}.	{lead} {room}。你还能听到 {hear}。
+{len} more  ·  Next ›	还有 {len} 个  ·  下一页 ›
+{len} quiet · Next ends {stamp}	{len} 项静默 · 下一项结束于 {stamp}
+{link_host} will see your IP	{link_host} 会看到你的 IP
+{mark} Draft	{mark} 草稿
+{name} (channel group)	{name}（频道组）
+{name} (server group)	{name}（服务器组）
+{name} (you)	{name}（你）
+{name} can come back unless you ban them.	如果不封禁，{name} 还可以回来。
+{name} is typing…	{name} 正在输入…
+{name} is typing…  ·  Bloody TS	{name} 正在输入…  ·  Bloody TS
+{name} poked you	{name} 戳了你一下
+{name} will be disconnected and cannot return until someone removes the ban.	{name} 将被断开连接，在封禁解除前无法返回。
+{name} will see your message at once.	{name} 会立即看到你的消息。
+{name} · {count} online	{name} · {count} 人在线
+{n} B/s	{n} B/s
+{n} dB	{n} dB
+{n} kB/s	{n} kB/s
+{n} min	{n} 分钟
+{n} ms	{n} ms
+{n} px	{n} px
+{n} s collected	已收集 {n} 秒
+{n}%	{n}%
+{people}  ·  Bloody TS	{people}  ·  Bloody TS
+{place} on {server}	{server} 上的 {place}
+{prefix}Files to {channel_title}	{prefix}发往 {channel_title} 的文件
+{reason} · Stayed in {name}	{reason} · 留在 {name}
+{state} · {done} of {total}	{state} · {done}/{total}
+{summary}. TS3 files stay unchanged.	{summary}。TS3 文件不会改变。
+{tip}  ·  Only Bloody TS users see reactions	{tip}  ·  只有 Bloody TS 用户能看到回应
+{title} · Assigned	{title} · 已分配
+{title} · Unavailable	{title} · 不可用
+{title} · You	{title} · 你
+{verb} {chord_label} to join or leave	{verb} {chord_label} 以加入或离开
+← → Tabs   ↑ ↓ Move   Enter Open   Tab Actions	← → 标签页   ↑ ↓ 移动   Enter 打开   Tab 操作
+↑ ↓  Choose    Enter  Apply    Esc  Cancel	↑ ↓  选择    Enter  应用    Esc  取消
+↑ ↓  Select     Enter  Open message	↑ ↓  选择     Enter  打开消息
+✓ Remove password	✓ 移除密码

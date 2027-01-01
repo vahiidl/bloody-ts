@@ -1,0 +1,158 @@
+namespace sonora
+test "opening or clearing mentions leaves ordinary messages unread across contact updates" {
+    provide {Unicode,Native} {
+        for cmd in ["open","read","all"] {
+            let a = find_fixture()?
+            let list: Vec<Background> = []
+            let scope = chat_scope(a.chat)
+            inbox_post(mut a.chat,scope,"First",1)
+            inbox_post(mut a.chat,scope,"@Riley",2)
+            tag_mention(mut a.chat,Notice {event:"message",session:1,kind:a.chat.kind.clone(),target:a.chat.target.clone(),uid:"Kai",body:"@Riley"})
+            inbox_post(mut a.chat,scope,"Last",3)
+            inbox_open(mut a,false)
+            inbox_command(mut a,"mentions",0)
+            inbox_service(mut a,mut list)
+            assert a.deck.inbox.rows[0].first == 2
+            inbox_command(mut a,cmd,0)
+            inbox_service(mut a,mut list)
+            if cmd == "open" {inbox_arrive(mut a,1);assert a.jump.number == 2}
+            filter_history(mut a.chat)
+            assert !record_present(mut a.chat,Canvas {shown:3,shown_scope:scope.clone()})
+            assert inbox_group(a,a.chat,true).is_empty()
+            let left = inbox_group(a,a.chat,false)
+            assert left[0].count == 2 && left[0].first == 1 && left[0].body == "Last"
+            mark_unread(mut a.chat,1)
+            assert inbox_group(a,a.chat,true)[0].first == 2
+        }
+    }
+}
+test "in-app reminders survive restart and Open clears only the bell, Snooze resets, Done removes" {
+    provide {LocalDB,std.os.Libc,std.sys.Host,Native,std.Unsafe,Unicode} {
+        let tmp = std.r#test.TempDir.new()?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let a = find_fixture()?
+        a.start.store = "${tmp.path()}/bloody-ts/servers.json"
+        a.alerts.prefs = AlertPrefs {desktop:false,previews:false}
+        let k = Kept {owner:a.chat.uid.clone(),chat:"room/1",body:"secret",author:"Kai"}
+        let r = Reminder {item:k.clone(),key:reminder_id(k)}
+        let list: Vec<Background> = []
+        change_reminder(mut a,r,100)
+        assert service_reminders(mut a,101)
+        a.deck.reminders = load_reminders(reminder_path(a))
+        assert alarm_count(a) == 1 && a.alerts.popups.is_empty()
+        inbox_open(mut a,false)
+        inbox_service(mut a,mut list)
+        assert a.deck.inbox.reminders && a.deck.inbox.rows[0].body == "secret"
+        inbox_command(mut a,"open",0)
+        open_reminder(mut a,list)
+        assert service_reminders(mut a,103)
+        a.deck.reminders = load_reminders(reminder_path(a))
+        assert alarm_count(a) == 0 && a.deck.reminders.rows[0].opened
+        find_close(mut a)
+        inbox_open(mut a,true)
+        inbox_service(mut a,mut list)
+        inbox_command(mut a,"snooze",0)
+        assert service_reminders(mut a,104) && a.deck.reminders.deadline > 104
+        assert service_reminders(mut a,a.deck.reminders.deadline) && alarm_count(a) == 1
+        inbox_service(mut a,mut list)
+        inbox_command(mut a,"done",0)
+        assert service_reminders(mut a,105) && a.deck.reminders.rows.is_empty()
+    }
+}
+test "a custom local minute rolls past times to tomorrow" {
+    provide {Native} {
+        let t = reminder_time("2026-03-01 14:30")
+        assert custom_minute("15:00",t) == reminder_time("2026-03-01 15:00")
+        assert custom_minute("09:00",t) == reminder_time("2026-03-02 09:00")
+        assert custom_minute("25:40",t) == 0
+    }
+}
+test "filters survive incoming rows but reject a changed query, date gaps and tree spacers" {
+    provide {Unicode,Native} {
+        let a = find_fixture()?
+        open_library(mut a,"search")
+        let idx = a.d.rooms.lookup("1/1") ?? {assert false;return}
+        a.d.entries[idx].row.name = "[cspacer1]Friends"
+        assert filter_choices(a,1,"Friends").is_empty()
+        a.finder.pending = false
+        let box = area(40,100,100,32)
+        a.finder.messages.view.buttons.push(LibraryHit {cmd:"facet",index:4,box})
+        let c = Canvas {}
+        c.ui.items.push(box)
+        let g = Gesture {}
+        let ev = center_event(box)
+        assert press_action(mut g,a,c,ev) && g.action.starts_with("filter/")
+        ev[0] = 0x402
+        a.finder.revision += 1
+        a.chat.roster += 1
+        assert release_matches(g,a,c.ui,ev)
+        a.finder.query = "changed"
+        assert !release_matches(g,a,c.ui,ev)
+        a.finder.query = "before:2024-03-01 after:2024-02-29"
+        parse_filters(mut a)
+        assert empty_dates(a.finder.messages)
+        put_facet(mut a.finder.messages.chips,SearchFacet {kind:3,label:"2024-02-28"})
+        assert !empty_dates(a.finder.messages)
+        apply_filter_press(mut a,box)
+        assert filter_command(mut a,"dates",0) && a.finder.messages.chips.len() == 1
+        assert filter_command(mut a,"reset",0) && a.finder.messages.chips.is_empty()
+    }
+}
+test "remote suggestions need an explicit private action and preserve the original draft" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        a.width = 2560
+        let _ = bind_editor(mut a)
+        let key = chat_scope(a.chat)
+        typed_token(mut a,"hello @caf")
+        assert suggestion_key(mut a,"Down",false)
+        let uid = a.suggest.rows[1].uid.clone()
+        assert suggestion_key(mut a,"Tab",false) && current_text(a) == "hello @caf"
+        let box = suggestion_layout(a,area(0,600,1400,36),800).box
+        assert box.w == 480 && box.x == 800
+        a.compact = true
+        assert suggestion_layout(a,area(0,600,1400,36),800).box.w == 400
+        assert suggestion_key(mut a,"PrivateOffer",false)
+        assert a.chat.kind == "direct" && a.chat.target == uid && a.chat.drafts.get(key)? == "hello @caf"
+        assert a.chat.outbound.is_empty()
+    }
+}
+test "another identity contributes reminders to the bell but keeps its own store" {
+    provide {LocalDB,std.os.Libc,std.sys.Host,Native,std.Unsafe,Unicode} {
+        let tmp = std.r#test.TempDir.new()?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let a = find_fixture()?
+        let b = find_fixture()?
+        a.start.store = "${tmp.path()}/bloody-ts/servers.json"
+        a.alerts.prefs = AlertPrefs {desktop:false,previews:false}
+        b.start.store = a.start.store.clone()
+        b.chat.profile = "0123456789abcdef0123456789abcdef"
+        b.chat.address = "second"
+        b.silent = true
+        b.alerts.prefs = a.alerts.prefs.clone()
+        let k = Kept {owner:b.chat.uid.clone(),chat:"room/1",body:"Study",server:"Second",author:"Kai"}
+        let r = Reminder {item:k.clone(),key:reminder_id(k)}
+        change_reminder(mut b,r,100)
+        assert service_reminders(mut b,101)
+        let list = [Background {state:b,helper:Helper {process:2},ready:SendReadiness {}}].to_vec()
+        refresh_badges(mut a,list)
+        let _ = sync_other_alarms(mut a,mut list)
+        assert alarm_count(a) == 1 && a.deck.reminders.rows.is_empty()
+        inbox_open(mut a,false)
+        inbox_service(mut a,mut list)
+        assert a.deck.inbox.rows[0].host == "Second" && a.deck.inbox.rows[0].body == "Study"
+        inbox_command(mut a,"snooze",0)
+        assert sync_other_alarms(mut a,mut list)
+        assert alarm_count(a) == 0 && a.deck.remote.deadline > 100 && a.deck.reminders.rows.is_empty()
+        inbox_service(mut a,mut list)
+        inbox_command(mut a,"open",0)
+        open_reminder(mut a,list)
+        let helper = Helper {process:1}
+        let ready = SendReadiness {}
+        assert connection_switch(mut a,mut helper,mut ready,mut list,2)
+        refresh_profile(mut a)
+        assert a.chat.address == "second" && a.deck.reminders.open == reminder_id(k)
+        open_reminder(mut a,list)
+        assert a.deck.reminders.open.is_empty() && a.deck.reminders.deadline > 100
+    }
+}

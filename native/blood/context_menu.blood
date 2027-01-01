@@ -1,0 +1,606 @@
+namespace sonora
+// Capture commands and their identity once. A menu never changes which
+// conversation owns the editor, and commands never infer a target by name.
+struct MenuChoice {slot: u64 = 0, action: str, text: str, icon: str, danger: bool = false}
+@derive(std.Json) struct LatencyQuery {op: str = "latency",session: u64}
+struct ContextMenu {
+    shortcut:u64 = 0,
+    quiet_key: str = "", quiet_label: str = "",
+    panel_focus: i32 = 0, parent_width: i32 = 0, shield: bool = false, ping_due: u64 = 0,
+    rail:bool = false, header: bool = false, width: i32 = 0, about: bool = false, latency: u64 = 0,
+    routes: Vec<FriendRoute> = [], parent: Vec<MenuChoice> = [], previous: i32 = 0, scroll: i32 = 0,
+    kind: str = "", title: str = "", uid: str = "", scope: str = "", address: str = "",
+    session: u64 = 0, roster: u64 = 0, revision: u64 = 0, pos: u64 = 0,
+    adjusting: i32 = -1, ticket: u64 = 0, room: u64 = 0, first: i32 = 0, keyboard: bool = false, panel: bool = false,
+    x: i32 = 0, y: i32 = 0, options: Vec<MenuChoice> = []
+}
+priv fn offer(mut m: ContextMenu,action: str,text: str,icon: str) {
+    m.options.push(MenuChoice {action:action.clone(),text:text.clone(),icon:icon.clone(),danger:action == "remove" || action == "leave"})
+}
+priv fn offer_tool(mut m: ContextMenu,slot: u64,text: str,icon: str) {
+    m.options.push(MenuChoice {action:"tool",slot,text:text.clone(),icon:icon.clone(),
+        danger:slot == DROP_ROOM || slot == KICK_CHANNEL || slot == KICK_SERVER || slot == BAN_PERSON || slot == BLOCK_PERSON})
+}
+priv fn own_area(a: App) -> Area {
+    let s = sizes(a)
+    area(s.frame,a.height-dock_self(a),voice_button(a,if voice_live(a) {-1} else if voice_controls(a) {0} else {2}).x-s.frame,s.self_row)
+}
+priv fn own_commands(mut m: ContextMenu,a: App) {
+    if !a.chat.live.contains(server_scope(a.chat)) {return}
+    if a.d.people.lookup("1/${a.chat.uid}") is .Some(i) {
+        if a.d.entries[i].away {offer_tool(mut m,BACK,"Return from away","check")}
+        else {offer_tool(mut m,AWAY,"Set away message…","away")}
+    }
+    offer_quiet(mut m,a,"")
+    offer(mut m,"my_profile","My profile","person")
+    offer(mut m,"contacts","Contacts","friend")
+    if voice_live(a) {
+        if voice_button(a,-1).w == 0 {offer(mut m,"board","Soundboard","board")}
+        offer(mut m,"record",if a.audio.recorder.state == 0 {"Record conversation…"} else {"Stop recording"},"talking")
+    }
+}
+priv fn profile_commands(mut m: ContextMenu,a: App) {
+    offer_tool(mut m,CHANGE_NAME,"Change nickname…","edit")
+    offer(mut m,"portrait","My picture…","person")
+    group_choice(mut m,a,"My groups…")
+    if a.d.people.lookup("1/${a.chat.uid}") is .Some(i) {
+        if a.chat.limited.contains("b_client_use_channel_commander") {return}
+        let on = a.d.entries[i].commander
+        offer_tool(mut m,if on {COMMANDER_OFF} else {COMMANDER_ON},if on {"Turn off Channel Commander"} else {"Channel Commander"},if on {"check"} else {"talking"})
+    }
+}
+priv fn menu_server(mut m: ContextMenu,a: App,id: u64) {
+    let v = selected_server(a,id)
+    if v.address.is_empty() {return}
+    m.kind = "server"; m.pos = id; m.shortcut = v.shortcut; m.address = v.address.clone()
+    m.title = server_title(v)
+    let current = a.chat.connected && a.chat.address == v.address && id == saved_index(a.chat,v.address)
+    if !current || at_start(a) {
+        offer(mut m,"open",if home_action(a,v).live {"Open chat"} else {"Connect"},"server")
+    } else if m.header && a.chat.live.contains(server_scope(a.chat)) {
+        offer(mut m,"people_mail","People and mail","people")
+    }
+    if a.chat.teamspeak && current {offer(mut m,"following","Channels","volume")}
+    if id < a.chat.saved.len() {offer(mut m,"server_sound","Sound","sound")}
+    offer_quiet(mut m,a,if current {a.chat.pin.clone()} else {v.pin.clone()})
+    if m.rail && id < a.chat.saved.len() {offer(mut m,"folders","Organize servers","folder")}
+    offer(mut m,"about","Server details","info")
+    if current && !at_start(a) {
+        bookmark_commands(mut m,a)
+        if a.chat.live.contains(server_scope(a.chat)) {offer_management(mut m,a)}
+        // The dock already has a disconnect button.
+    } else {bookmark_commands(mut m,a)}
+}
+priv fn channel_commands(mut m: ContextMenu,a: App,e: Entry) {
+    if !a.chat.limited.contains("create_child") && !a.chat.limited.contains("create") && !a.chat.denied.contains("create_channel/${m.scope}") {offer_tool(mut m,NEW_ROOM,"Create sub-channel…","plus")}
+    offer_tool(mut m,EDIT_ROOM,"Edit channel…","edit")
+    if e.info.default_room {return}
+    offer_tool(mut m,MOVE_ROOM,"Move channel…","right")
+    if e.children.is_empty() && !a.chat.denied.contains("delete_channel/${m.scope}") {offer_tool(mut m,DROP_ROOM,"Delete channel…","close")}
+}
+priv fn menu_entry(mut m: ContextMenu,a: App,pos: u64) {
+    if pos >= live_rows(a) {return}
+    let e: view Entry = a.d.entries[a.d.roster_rows[pos]]
+    let row: view Row = e.row
+    m.scope = row_scope(a,pos)
+    m.pos = pos
+    m.title = row.name.clone()
+    if row.uid.is_empty() {
+        m.title = clean_name(row.name)
+        m.kind = "channel"; m.room = e.rid
+        if e.rid != a.chat.joined && a.chat.pending.kind.is_empty() {offer(mut m,"join","Join channel","join")}
+        offer(mut m,"view","View chat","room")
+        offer(mut m,"channel","Channel details","info")
+        offer(mut m,"files","Channel files","folder")
+        offer(mut m,"channel_link","Copy channel link","copy")
+        offer_quiet(mut m,a,a.chat.pin)
+        if a.chat.teamspeak && a.chat.follow.selected && e.rid != a.chat.joined {
+            if follows(a.chat,e.rid) {offer(mut m,"unfollow","Unfollow","close")}
+            else {offer(mut m,"follow","Follow","plus")}
+        }
+        if branch(e) {offer(mut m,"collapse",if e.collapsed {"Expand"} else {"Collapse"},if e.collapsed {"right"} else {"down"})}
+        if channel_revision(a) != 0 {offer_management(mut m,a)}
+        return
+    }
+    person_commands(mut m,a,e)
+}
+priv fn person_commands(mut m: ContextMenu,a: App,e: Entry) {
+    let row: view Row = e.row
+    m.kind = "person"; m.room = e.rid; m.uid = row.uid.clone(); m.ticket = e.ticket
+    m.title = local_name(a.chat,row.uid,row.name)
+    if label_collision(a,row.uid,m.title) {m.title = actor(e.sid,row.uid,m.title)}
+    if selected_peer(a.chat.chosen,e) {people_menu(mut m,a.chat.chosen.peers.len(),a.lang);return}
+    if row.uid != a.chat.uid {
+        offer(mut m,"message","Open chat","bubble")
+        if a.chat.poke_uid == row.uid && a.chat.poke_until == 1 && !a.chat.poke.is_empty() {offer(mut m,"read_poke","View poke","bell")}
+        if e.ticket != 0 {offer_tool(mut m,POKE,"Poke…","bell")}
+        if can_adjust_voice(a) {
+            let level = level_for(a.audio,row.uid)
+            offer(mut m,"volume","Volume for you","volume")
+            offer(mut m,"spatial","3D sound…","sound")
+            offer(mut m,"priority",if level.priority {"Remove my priority"} else {"Priority speaker for me"},"sound")
+            offer(mut m,"mute",if level.muted {"Unmute voice for me"} else {"Mute voice for me"},if level.muted {"sound"} else {"sound-off"})
+        }
+        offer_quiet(mut m,a,a.chat.pin)
+    } else {own_commands(mut m,a)}
+    offer(mut m,"details","Person details","info")
+    if row.uid == a.chat.uid || e.ticket == 0 {return}
+    if needs_talk(a,e) {offer_tool(mut m,GIVE_TALK,if e.profile.requesting {"Allow request…"} else {"Allow to talk…"},"mic")}
+    if editable_contact(a,row.uid) {offer(mut m,"person_contact","Contact options","friend")}
+    else {offer_tool(mut m,COMPLAIN,"Send complaint…","alert")}
+    offer_management(mut m,a)
+}
+priv fn menu_ready(a: App) -> bool {
+    a.manager && a.chat.teamspeak && a.focused && a.guard.mode.is_empty() && a.chat.preedit.is_empty() &&
+    a.home.page.is_empty() && !a.chat.connecting && !a.home.switching && a.chat.retry.room == 0
+}
+priv fn context_at(mut a: App,x: i32,y: i32) {
+    if !menu_ready(a) || (has_poke(a) && poke_box(a).has(x,y)) {return}
+    let m = ContextMenu {x,y,session:a.chat.session,roster:a.chat.roster,revision:a.home.revision}
+    let p = plan(a)
+    let slot = home_at(a,x,y)
+    if a.home.book.active && at_start(a) && slot >= CONTACT_ROW && slot < CONTACT_ROW+512 {
+        select_contact(mut a,slot,true,0)
+        return
+    }
+    if !at_start(a) && a.chat.connected && own_area(a).has(x,y) {
+        let i = a.d.people.get("1/${a.chat.uid}") ?? {return}
+        m.kind = "own"; m.uid = a.chat.uid.clone(); m.title = a.d.entries[i].row.name.clone()
+        own_commands(mut m,a)
+    } else if !at_start(a) && beside_details(a) && visible_person(a) && person_box(a).has(x,y) {
+        panel_menu(mut a,x,y)
+        return
+    } else if slot >= FOLDER && slot != NO_SLOT {folder_menu(mut m,a,slot-FOLDER)}
+    else if slot >= RAIL && slot != NO_SLOT {m.rail = true;menu_server(mut m,a,slot-RAIL)}
+    else if at_start(a) {
+        if !a.shown_start.valid || a.shown_start.session != a.chat.session || slot < CARD || slot == NO_SLOT {return}
+        menu_server(mut m,a,((slot-CARD)/2)%256)
+    } else if quiet_thread(mut m,a,p,x,y) {show_commands(mut a,move m);return}
+    else if p.tree && x >= rail_width(a) && x < p.width && y < sizes(a).header {
+        m.header = true
+        menu_server(mut m,a,saved_index(a.chat,a.chat.address))
+    } else if p.tree && y >= tree_top(a) && y < tree_top(a)+chat_capacity(a).to_i32()*p.row {
+        for k in 0..painted_rows(a) {
+            if chat_row(a,k).has(x,y) {menu_entry(mut m,a,chat_start(a)+k);break}
+        }
+    }
+    show_commands(mut a,move m)
+}
+priv fn panel_menu(mut a: App,x: i32,y: i32) {
+    if !visible_person(a) {return}
+    let i = a.d.people.get("1/${a.person}") ?? {return}
+    let focus = a.guard.focus
+    if a.guard.mode == "person" {resume_editing(mut a)}
+    if !menu_ready(a) {return}
+    let m = ContextMenu {x,y,panel:true,panel_focus:focus,session:a.chat.session,roster:a.chat.roster,revision:a.home.revision}
+    person_commands(mut m,a,a.d.entries[i])
+    show_commands(mut a,move m)
+}
+priv fn show_commands(mut a: App,move m: ContextMenu) {
+    if m.options.is_empty() {return}
+    release_ptt(mut a.audio)
+    seal_input(mut a.input)
+    disarm(mut a)
+    a.editor.dragging = false
+    a.guard.menu = move m
+    a.guard.mode = "menu"
+}
+priv fn current_menu(a: App,m: ContextMenu) -> bool {
+    let h: view Chat = a.chat
+    if !a.focused || h.session != m.session || a.home.revision != m.revision || h.retry.room != 0 ||
+       !a.home.page.is_empty() || h.connecting || a.home.switching || !h.preedit.is_empty() {return false}
+    if m.kind == "contact" {return present_contact(a,m)}
+    if m.kind == "server" || m.kind == "folder" {return !m.address.is_empty() && selected_server(a,m.pos).address == m.address && (m.kind == "folder" || selected_server(a,m.pos).shortcut == m.shortcut)}
+    if at_start(a) || !h.connected {return false}
+    if m.kind == "channel" {
+        return a.d.rooms.contains("1/${m.room}") &&
+            scope_key(h,"room","${m.room}") == m.scope
+    }
+    if m.kind == "person" {
+        let i = a.d.people.get("1/${m.uid}") ?? {return false}
+        return a.d.entries[i].ticket == m.ticket && (m.ticket != 0 || m.roster == h.roster) &&
+            (!m.panel || (a.person == m.uid && visible_person(a)))
+    }
+    if m.kind == "thread" {
+        for t in h.threads {if t.key == m.scope && t.uid == m.uid && thread_visible(a,t) {return true}}
+        return false
+    }
+    if m.kind == "own" {return h.uid == m.uid && a.d.people.contains("1/${m.uid}")}
+    false
+}
+priv fn menu_count(a: App) -> i32 {
+    menu_rows(a,a.guard.menu.options.len())
+}
+priv fn menu_rows(a: App,n: u64) -> i32 {
+    let s = sizes(a)
+    let room = rail_bottom(a)-2*s.gap-s.menu_head-2*s.menu_pad
+    least(n.to_i32(),most(1,room/s.menu_row))
+}
+priv fn menu_scroll(mut a: App,delta: f32,flipped: bool) {
+    if delta == 0.0 {return}
+    let limit = a.guard.menu.options.len().to_i32()-menu_count(a)
+    let step = if (delta < 0.0) != flipped {1} else {-1}
+    a.guard.menu.first = std.num.clamp(a.guard.menu.first+step,0,limit)
+}
+// The original popup keeps its measured size while its child is open.
+priv fn parent_box(a: App) -> Area {
+    let m: view ContextMenu = a.guard.menu
+    let s = sizes(a)
+    let desired = if m.header {s.side-2*s.inset} else {s.menu}
+    let measured = if m.parent.is_empty() {m.width} else {m.parent_width}
+    let w = if a.width < NARROW {a.width-2*s.gap} else {least(a.width-2*s.gap,most(measured,desired))}
+    let h = s.menu_head+2*s.menu_pad+menu_rows(a,if m.parent.is_empty() {m.options.len()} else {m.parent.len()})*s.menu_row
+    let end = most(s.gap,rail_bottom(a)-s.gap-h)
+    let offset = m.kind == "channel" || m.kind == "person"
+    let anchor = if m.header {rail_width(a)+s.inset} else if !offset {m.x} else if m.x+2*s.gap+w <= a.width {m.x+s.gap} else {m.x-w-s.gap}
+    let x = std.num.clamp(anchor,s.gap,a.width-w-s.gap)
+    let top = if m.header {s.header} else {m.y}
+    let y = if a.width < NARROW {end} else if top > end {most(s.gap,top-h)} else {most(s.gap,top)}
+    area(x,least(end,y),w,h)
+}
+priv fn option_row(a: App,b: Area,first: i32,i: i32) -> Area {
+    let s = sizes(a)
+    let top = if flat_child(a.guard.menu) && b.x != parent_box(a).x {0i32} else {s.menu_head}
+    area(b.x+s.menu_pad,b.y+s.row_space+top+s.menu_pad+(i-first)*s.menu_row,b.w-2*s.menu_pad,s.menu_row-2*s.row_space)
+}
+priv fn flat_child(m:ContextMenu) -> bool {
+    !m.parent.is_empty() && !m.about && !follow_menu(m) && !m.options.is_empty() && m.options[0].action != "parent"
+}
+priv fn menu_box(a: App) -> Area {
+    let m: view ContextMenu = a.guard.menu
+    let b = parent_box(a)
+    if m.parent.is_empty() {return b}
+    let s = sizes(a)
+    let w = least(a.width-2*s.gap,most(m.width,s.menu))
+    let top = if flat_child(m) {0i32} else {s.menu_head}
+    let h = top+2*s.menu_pad+menu_count(a)*s.menu_row
+    let end = most(s.gap,rail_bottom(a)-s.gap-h)
+    let y = std.num.clamp(option_row(a,b,m.scroll,m.previous).y-top-s.menu_pad,s.gap,end)
+    if b.x+b.w+w+2*s.gap <= a.width {return area(b.x+b.w+s.gap,y,w,h)}
+    if b.x >= w+2*s.gap {return area(b.x-w-s.gap,y,w,h)}
+    if a.width < NARROW {return area(b.x,least(b.y,end),b.w,h)}
+    area(least(b.x,a.width-w-s.gap),least(b.y,end),w,h)
+}
+priv fn beside_parent(a: App) -> bool {
+    if a.guard.menu.parent.is_empty() {return false}
+    let child = menu_box(a)
+    let b = parent_box(a)
+    child.x >= b.x+b.w || child.x+child.w <= b.x
+}
+priv fn command_row(a: App,i: i32) -> Area {
+    option_row(a,menu_box(a),a.guard.menu.first,i)
+}
+priv fn shielded(a: App,x: i32,y: i32) -> bool {
+    let m: view ContextMenu = a.guard.menu
+    m.shield && !m.parent.is_empty() && (menu_box(a).has(x,y) || option_row(a,parent_box(a),m.scroll,m.previous).has(x,y))
+}
+priv fn menu_slider(a: App,row: Area) -> Area {
+    let s = sizes(a)
+    let x = row.x+s.indent+s.gap+s.knob/2
+    area(x,row.y,row.x+row.w-x-s.percent-s.gap-s.knob/2,row.h)
+}
+priv fn menu_volume(mut a: App,x: i32,step: i32) {
+    if !current_menu(a,a.guard.menu) {return}
+    let i = a.guard.menu.adjusting
+    if a.guard.menu.kind == "server" {
+        let j = a.guard.menu.pos
+        if j >= a.chat.saved.len() {return}
+        let value = server_volume(a)
+        if step != 0 {value += step}
+        else if i >= 0 {
+            let b = menu_slider(a,command_row(a,i))
+            value = (x-b.x)*100/most(1,b.w-1)
+        } else {return}
+        a.chat.saved[j].listening.volume = std.num.clamp(value,0,100).to_u8()
+        a.chat.save_due = true
+        return
+    }
+    if !can_adjust_voice(a) {return}
+    let l = level_for(a.audio,a.guard.menu.uid)
+    if step != 0 {l.volume = std.num.clamp(l.volume.to_i32()+step,0,200).to_u8()}
+    else if i >= 0 {
+        let b = menu_slider(a,command_row(a,i))
+        l.volume = std.num.clamp((x-b.x)*200/most(1,b.w-1),0,200).to_u8()
+    } else {return}
+    store_level(mut a.audio,move l)
+}
+priv fn context_screen(mut c: Canvas,a: App) needs {Native,std.Unsafe} {
+    let m: view ContextMenu = a.guard.menu
+    if beside_parent(a) {draw_commands(mut c,a,parent_box(a),m.parent,m.scroll,true)}
+    draw_commands(mut c,a,menu_box(a),m.options,m.first,false)
+}
+priv fn draw_commands(mut c: Canvas,a: App,b: Area,options: view Vec<MenuChoice>,first: i32,parent: bool) needs {Native,std.Unsafe} {
+    let m: view ContextMenu = a.guard.menu
+    let count = menu_rows(a,options.len())
+    let about = !parent && m.about
+    let t = c.theme
+    let s = sizes(a)
+    ui_menu(mut c,b)
+    let x = b.x+s.menu_pad+s.menu_inside
+    let latency = if m.latency == 0 {if a.chat.connected && m.address == a.chat.address {"…"} else {""}} else if m.latency < 1000000 {"<1 ms"} else {"${m.latency/1000000} ms"}
+    let head = area(x,b.y,b.w-2*(s.menu_pad+s.gap),s.menu_head)
+    if about && m.pos < a.chat.saved.len() {
+        let v:view Saved = a.chat.saved[m.pos]
+        server_badge(mut c,area(x,b.y+(s.menu_head-s.logo)/2,s.logo,s.logo),server_title(v),home_action(a,v).live,false,v.pin)
+        head.x += s.logo+s.gap; head.w -= s.logo+s.gap
+    }
+    if about && m.pos < a.chat.saved.len() && !a.chat.saved[m.pos].server.is_empty() {
+        head.h = s.menu_head/2
+        ui_text(mut c,head,a.chat.saved[m.pos].server,s.small,true,t.ink,false)
+        head.y += head.h
+    }
+    if about && !latency.is_empty() {
+        let w = most(s.code,if c.styles.is_empty() {s.code} else {shape_text(c.styles[0],phrase(c.lang,"Ping {latency}",["latency","$latency"]),false,true).width+s.gap})
+        ui_aligned(mut c,head,phrase(c.lang,"Ping {latency}",["latency",local_digits(c.lang,"$latency")]),s.small,false,t.dim,false,true)
+        head.w -= w
+    }
+    let top = if !parent && flat_child(m) {0i32} else {s.menu_head}
+    if !parent && follow_menu(m) {ui_text(mut c,head,follow_note(c.lang),s.small,false,t.dim,false)}
+    else if top > 0 {ui_text(mut c,head,if about {m.address.clone()} else {m.title.clone()},if about {s.small} else {s.body},true,t.ink,false)}
+    if top > 0 {rect(mut c,b.x+s.hair,b.y+top,b.w-2*s.hair,s.hair,t.popup.divider)}
+    let limit = options.len().to_i32()-count
+    let scroll_top = b.y+top+s.menu_pad
+    for i in first.to_u64()..(first+count).to_u64() {
+        let row = option_row(a,b,first,i.to_i32())
+        let action: view MenuChoice = options[i]
+        let focus = !parent && i.to_i32() == a.guard.focus && m.keyboard
+        if action.action == "volume" {
+            let server = m.kind == "server"
+            let value = if server {server_volume(a)} else {level_for(a.audio,m.uid).volume.to_i32()}
+            if server {let _ = hot(mut c,row,tr(c.lang,"Server volume · Double-click to reset"))}
+            icon(mut c,if server && (menu_enabled(a,"server_mute") || !a.audio.prefs.sound || value == 0) {"sound-off"} else {"volume"},x,row.y+(row.h-s.icon)/2,t.dim)
+            ui_slider(mut c,menu_slider(a,row),if server {value} else {value/2},focus,true)
+            ui_text(mut c,area(row.x+row.w-s.percent,row.y,s.percent,row.h),unit_value(c.lang,"{n}%","$value"),s.small,false,t.ink,true)
+            continue
+        }
+        if parent && i.to_i32() != m.previous {let _ = hot(mut c,row,"")}
+        else if parent || !shielded(a,c.ui.x,c.ui.y) {ui_row(mut c,row,t.floating,parent && i.to_i32() == m.previous,focus)}
+        if menu_switch(action.action) {
+            let switch = area(row.x+row.w-s.menu_inside-s.switch_w,row.y+(row.h-s.switch_h)/2,s.switch_w,s.switch_h)
+            icon(mut c,action.icon,x,row.y+(row.h-s.icon)/2,t.dim)
+            let paused_here = action.action == "listen" && menu_enabled(a,"listen") &&
+                (menu_enabled(a,"server_mute") || !a.audio.prefs.sound || server_volume(a) == 0)
+            if paused_here {
+                ui_text(mut c,area(x+s.icon+s.gap,row.y,row.x+row.w-x-s.icon-2*s.gap,row.h),tr(c.lang,"Paused while muted"),s.body,false,t.warn,false)
+                continue
+            }
+            ui_text(mut c,area(x+s.icon+s.gap,row.y,switch.x-x-s.icon-2*s.gap,row.h),tr(c.lang,action.text),s.body,false,t.ink,false)
+            ui_switch(mut c,switch,menu_enabled(a,action.action),false,true)
+            continue
+        }
+        if submenu(action.action) {icon(mut c,if parent && menu_box(a).x < b.x {"left"} else {"right"},row.x+row.w-s.gap-s.icon,row.y+(row.h-s.icon)/2,t.dim)}
+        icon(mut c,action.icon,x,row.y+(row.h-s.icon)/2,if action.danger {t.alert} else {t.dim})
+        let box = area(x+s.icon+s.gap,row.y,row.w-s.icon-3*s.gap,row.h)
+        if action.action == "quiet" && paused(a.alerts.prefs,m.quiet_key) {ui_text(mut c,box,quiet_status(a.lang,a.alerts.prefs,m.quiet_key),s.body,false,t.ink,false)}
+        else {ui_text(mut c,box,tr(c.lang,action.text),s.body,false,if action.danger {t.alert} else {t.ink},false)}
+    }
+    scrollbar(mut c,a,if parent {"parent"} else {"menu"},b.x+b.w,scroll_top,b.h-top-2*s.menu_pad,count,limit,first)
+}
+priv fn menu_accept(mut a: App,i: i32,time: u64) needs {Native} {
+    if i >= 0 && i.to_u64() < a.guard.menu.options.len() {
+        let kind = a.guard.menu.options[i.to_u64()].action.clone()
+        if submenu(kind) || kind == "parent" {manage_menu(mut a,i);return}
+    }
+    let m = std.mem.replace(mut a.guard.menu,ContextMenu {})
+    let valid = current_menu(a,m)
+    resume_editing(mut a)
+    if !valid || i < 0 || i.to_u64() >= m.options.len() {return}
+    let action = m.options[i.to_u64()].action.clone()
+    if action == "close_thread" {close_thread(mut a,m.scope);return}
+    if action == "welcome" {open_greeting(mut a);return}
+    if action.starts_with("folder_") {folder_command(mut a,m.pos,m.options[i.to_u64()]);return}
+    if action.starts_with("group_") {people_open(mut a,action);return}
+    if action == "follow" || action == "unfollow" || action == "all_rooms" || action == "selected_rooms" {
+        change_following(mut a,action,m.room)
+        return
+    }
+    if m.kind == "server" && m.pos < a.chat.saved.len() {
+        if action == "listen" || action == "server_mute" {
+            let s = a.chat.saved[m.pos].listening
+            if action == "listen" {s.keep = !s.keep} else {s.muted = !s.muted}
+            a.chat.saved[m.pos].listening = s
+            a.chat.save_due = true
+            a.guard.menu = move m
+            a.guard.mode = "menu"
+            a.guard.focus = i
+            return
+        }
+        if action == "volume" {return}
+    }
+    if action == "end_quiet" {stop_quiet(mut a,m.quiet_key);return}
+    if action == "duration" {request_quiet(mut a,m.quiet_key,m.quiet_label,m.options[i.to_u64()].slot);return}
+    if m.kind == "contact" && action == "route" {
+        if m.options[i.to_u64()].slot < m.routes.len() {message_friend(mut a,m.routes[m.options[i.to_u64()].slot])}
+        return
+    }
+    if m.kind == "contact" {contact_command(mut a,m,action,time);return}
+    if action == "read_poke" && m.uid == a.chat.poke_uid {a.chat.poke_until = 0;return}
+    if action == "recent" && a.chat.connected && a.chat.address == m.address {open_library(mut a,"recent");return}
+    if action == "portrait" && m.uid == a.chat.uid {open_portrait(mut a);return}
+    if action == "contacts" {show_contacts(mut a);return}
+    if action == "contact" {
+        let j = a.d.people.get("1/${m.uid}") ?? {return}
+        edit_contact(mut a,m.uid[65..m.uid.len()].clone(),a.d.entries[j].row.name.clone())
+        return
+    }
+    if action == "tool" {
+        if (m.kind == "person" && m.uid != a.chat.uid) || m.options[i.to_u64()].slot == ADMIN_GROUPS || m.options[i.to_u64()].slot == ADMIN_ROLES {open_tools(mut a,"direct",m.uid)}
+        else if m.kind == "channel" {open_tools(mut a,"room","${m.room}")}
+        else {open_tools(mut a,"server","")}
+        if a.home.page != "tools" {return}
+        let slot = m.options[i.to_u64()].slot
+        if m.panel && slot == POKE {panel_poke(mut a,m.panel_focus)}
+        tools_activate(mut a,slot,time)
+        if a.home.page == "tools" && a.home.error.is_empty() && (slot == FRIEND_PERSON || slot == BLOCK_PERSON) {
+            close_tools(mut a)
+        }
+    } else if action == "channel_link" {
+        copy_message(mut a,channel_url(a,m.room))
+    } else if action == "files" {
+        open_room_files(mut a,m.room)
+    } else if action == "channel" {
+        inspect_channel(mut a,"${m.room}")
+    } else if action == "view" || action == "join" || action == "collapse" {
+        let room = a.d.rooms.get("1/${m.room}") ?? {return}
+        for pos in 0..live_rows(a) {
+            if a.d.roster_rows[pos] != room {continue}
+            if action == "collapse" {toggle_room(mut a,pos);return}
+            choose(mut a,pos)
+            if action == "join" {request_join(mut a.chat,m.room,time)}
+            return
+        }
+    }
+    else if action == "details" || action == "message" {
+        inspect_person(mut a,m.uid)
+        if action == "message" {message_person(mut a)}
+    } else if (action == "volume" || action == "spatial") && can_adjust_voice(a) {
+        let j = a.d.people.get("1/${m.uid}") ?? {return}
+        voice_open(mut a)
+        a.audio.row = if action == "spatial" {5} else {0}
+        a.audio.peer = m.uid.clone()
+        a.audio.peer_name = a.d.entries[j].row.name.clone()
+    }
+    else if action == "board" && voice_live(a) {quick_sounds(mut a)}
+    else if action == "record" && voice_live(a) {record_open(mut a)}
+    else if (action == "mute" || action == "priority") && can_adjust_voice(a) {
+        let l = level_for(a.audio,m.uid)
+        if action == "priority" {l.priority = !l.priority} else {l.muted = !l.muted}
+        store_level(mut a.audio,move l)
+    } else if m.kind == "server" {
+        if action == "copy" {copy_message(mut a,m.address);return}
+        if action == "open" {choose_server(mut a,m.pos,time);return}
+        if action == "home" {show_home(mut a);return}
+        if action == "server" || action == "leave" {
+            if !a.chat.connected || a.chat.address != m.address {return}
+            let b = if action == "leave" {link_area(a)} else {plan(a).server}
+            chat_click(mut a,b.x,b.y,false,time)
+            return
+        }
+        a.home.selection = m.pos
+        if action == "edit_bookmark" {open_bookmark(mut a);return}
+        if action == "bookmark" {edit_saved(mut a,BOOKMARK)}
+        else {saved_dialog(mut a,if action == "nick" {NICK} else if action == "rename" {RENAME} else {REMOVE})}
+    }
+}
+priv fn menu_click(mut a: App,x: i32,y: i32) needs {Native} {
+    if voice_controls(a) && a.audio.want_mic && voice_button(a,0).has(x,y) {
+        voice_toggle(mut a.audio,0)
+        resume_editing(mut a)
+        return
+    }
+    if beside_parent(a) && parent_box(a).has(x,y) {
+        let prior = a.guard.menu.previous
+        manage_menu(mut a,0)
+        if a.guard.mode != "menu" || command_row(a,prior).has(x,y) {return}
+    } else if shielded(a,x,y) {return}
+    for i in a.guard.menu.first..a.guard.menu.first+menu_count(a) {
+        let row = command_row(a,i)
+        if !row.has(x,y) {continue}
+        if a.guard.menu.options[i.to_u64()].action == "volume" {
+            let bar = menu_slider(a,row)
+            if inset(bar,0-sizes(a).knob/2).has(x,y) {a.guard.menu.adjusting = i;menu_volume(mut a,x,0)}
+            return
+        }
+        menu_accept(mut a,i,now())
+        return
+    }
+    resume_editing(mut a)
+}
+priv fn menu_key(mut a: App,key: str,shift: bool) needs {Native} {
+    let command = a.guard.menu.options[a.guard.focus.to_u64()].action.clone()
+    if ((key == "Left" && command != "volume") || key == "Escape") && !a.guard.menu.parent.is_empty() {manage_menu(mut a,0);return}
+    if (key == "Return" || key == "Right") && (a.guard.focus < a.guard.menu.first || a.guard.focus >= a.guard.menu.first+menu_count(a)) {
+        a.guard.menu.keyboard = true
+        a.guard.menu.first = least(a.guard.focus,a.guard.menu.options.len().to_i32()-menu_count(a))
+        return
+    }
+    if key == "Right" && submenu(command) {manage_menu(mut a,a.guard.focus);return}
+    if key == "Escape" {resume_editing(mut a);return}
+    if (key == "Left" || key == "Right") && command == "volume" {
+        menu_volume(mut a,0,if key == "Left" {-5} else {5})
+        return
+    }
+    if key == "Return" {menu_accept(mut a,a.guard.focus,now());return}
+    if key == "PageDown" || key == "PageUp" {
+        let page = list_page(key,a.guard.menu.first,a.guard.focus,menu_count(a),a.guard.menu.options.len().to_i32())
+        a.guard.menu.first = page.first
+        a.guard.focus = page.selected
+        a.guard.menu.keyboard = true
+    }
+    if key == "Tab" || key == "Up" || key == "Down" {
+        let n = a.guard.menu.options.len().to_i32()
+        a.guard.menu.keyboard = true
+        a.guard.focus = (a.guard.focus+if key == "Up" || (key == "Tab" && shift) {n-1} else {1})%n
+        a.guard.menu.first = std.num.clamp(a.guard.menu.first,most(0,a.guard.focus-menu_count(a)+1),least(n-menu_count(a),a.guard.focus))
+    }
+}
+
+// Replace the command list without leaving the modal or reacquiring a target.
+priv fn manage_menu(mut a: App,index: i32) {
+    if !current_menu(a,a.guard.menu) {resume_editing(mut a);return}
+    let m = std.mem.replace(mut a.guard.menu,ContextMenu {})
+    m.about = false
+    m.ping_due = 0
+    m.shield = false
+    if m.parent.is_empty() {
+        m.parent_width = m.width
+        m.width = 0
+        m.shield = true
+        m.about = m.options[index.to_u64()].action == "about"
+        m.parent = std.mem.replace(mut m.options,[])
+        m.previous = index
+        m.scroll = m.first
+        m.first = 0
+        offer(mut m,"parent","Back","left")
+        if m.about {
+            if a.chat.connected && a.chat.address == m.address && !at_start(a) && has_greeting(a.chat.greeting) {offer(mut m,"welcome","Welcome message","info")}
+            offer(mut m,"copy","Copy address","copy")
+            if a.chat.connected && a.chat.address == m.address {m.ping_due = 1}
+        } else if m.parent[index.to_u64()].action == "quiet" {
+            quiet_options(mut m)
+            if paused(a.alerts.prefs,m.quiet_key) {offer(mut m,"end_quiet","Turn off","close")}
+        }
+        else if m.parent[index.to_u64()].action == "folders" {folder_options(mut m,a)}
+        else if m.parent[index.to_u64()].action == "following" {follow_options(mut m,a.chat)}
+        else if m.parent[index.to_u64()].action == "server_sound" {
+            offer(mut m,"listen","Keep listening here","sound")
+            offer(mut m,"server_mute","Mute this server","sound-off")
+            offer(mut m,"volume","Server volume","volume")
+        } else if m.parent[index.to_u64()].action == "my_profile" {profile_commands(mut m,a)}
+        else if m.parent[index.to_u64()].action == "people_mail" {
+            offer(mut m,"contacts","Contacts","friend")
+            offer(mut m,"recent","Recent activity","people")
+            offer_tool(mut m,MAIL,"Offline messages…","room")
+        } else if m.parent[index.to_u64()].action == "person_contact" {person_contact_commands(mut m,a)}
+        else {management_commands(mut m,a)}
+        if m.options.len() < 2 {resume_editing(mut a);return}
+        a.guard.focus = 1
+    } else {
+        m.options = std.mem.replace(mut m.parent,[])
+        m.width = m.parent_width
+        m.first = m.scroll
+        a.guard.focus = m.previous
+    }
+    m.keyboard = true
+    a.guard.menu = move m
+}
+// The first network sample can arrive after the menu opened. Never
+// replace another command or show one connection's data on another.
+priv fn query_ping(mut a: App,time: u64) {
+    if a.guard.mode != "menu" || a.guard.menu.ping_due == 0 || time < a.guard.menu.ping_due {return}
+    if !a.guard.menu.about || !a.chat.connected || a.chat.address != a.guard.menu.address || a.chat.session != a.guard.menu.session {
+        a.guard.menu.ping_due = 0
+        return
+    }
+    a.guard.menu.ping_due = time+1000000000
+    if a.chat.outbound.is_empty() && a.chat.pending.kind.is_empty() {
+        a.chat.outbound = std.json.encode(LatencyQuery {session:a.chat.session})
+    }
+}
+priv fn person_management(mut m: ContextMenu,a: App) {
+    group_choice(mut m,a,"Groups…")
+    if a.d.rooms.len() > 1 && !a.chat.denied.contains("move/${m.uid}") {offer_tool(mut m,MOVE_PERSON,"Move to channel…","right")}
+    if !a.chat.denied.contains("kick_channel/${m.uid}") {offer_tool(mut m,KICK_CHANNEL,"Kick from channel…","leave")}
+    if !a.chat.denied.contains("kick_server/${m.uid}") {offer_tool(mut m,KICK_SERVER,"Kick from server…","leave")}
+    if !a.chat.denied.contains("ban/${m.uid}") {offer_tool(mut m,BAN_PERSON,"Ban…","alert")}
+}

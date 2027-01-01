@@ -1,0 +1,123 @@
+namespace sonora
+
+// Empty id is the original installation. Names are labels only, never paths.
+@derive(std.Json) struct ClientProfile {nickname:str = "",ts_default:bool = false,id: str = "", name: str = "Default", uid: str = "", level: str = ""}
+@derive(std.Json) struct ProfilePin {id: str, pin: str, follow: Following, landing: Landing}
+priv const PROFILE_PICK: u64 = 2400
+priv const PROFILE_NEW: u64 = 2401
+priv const PROFILE_RENAME: u64 = 2402
+priv const PROFILE_DELETE: u64 = 2403
+priv const PROFILE_CANCEL: u64 = 2404
+priv const PROFILE_SAVE: u64 = 2405
+priv const PROFILE_COPY: u64 = 2406
+priv const PROFILE_ROW: u64 = 2410
+
+priv fn profile_folder(a: App) -> str {
+    let dir = std.path.parent(a.start.store) ?? {return ""}
+    if a.chat.profile.is_empty() {return dir.clone()}
+    if a.chat.profile.len() != 32 || !std.enc.is_lower_hex(a.chat.profile) {return ""}
+    "$dir/profile-${a.chat.profile}"
+}
+priv fn load_profiles(mut a: App) needs {std.sys.Fs} {
+    let dir = std.path.parent(a.start.store) ?? {return}
+    if !(std.sys.Fs.exists("$dir/identities.json") ?? true) {return}
+    a.deck.profiles_damaged = true
+    let bytes = std.sys.Fs.read_regular_bounded("$dir/identities.json",131072) ?? {return}
+    let rows = std.json.decode_bytes<Vec<ClientProfile>>(bytes) ?? {return}
+    if rows.is_empty() || rows.len() > 128 || !rows[0].id.is_empty() {return}
+    let seen = Set.new<str>()
+    for p in rows {
+        if (!p.id.is_empty() && (p.id.len() != 32 || !std.enc.is_lower_hex(p.id))) || !valid(p.name) || seen.contains(p.id) {return}
+        let _ = seen.insert(p.id.clone())
+    }
+    a.deck.profiles_damaged = false
+    a.deck.profiles = move rows
+}
+priv fn save_profiles(a: App) -> bool needs {std.sys.Fs} {
+    let dir = std.path.parent(a.start.store) ?? {return false}
+    let path = "$dir/identities.json"
+    try {
+        std.sys.Fs.make_dir_all(dir)?
+        std.sys.Fs.write("$path.next",std.bytes.of_str(std.json.encode(a.deck.profiles)))?
+        std.sys.Fs.rename("$path.next",path)?
+        true
+    } catch {std.sys.IoError {..} => false}
+}
+priv fn profile_index(a: App,id: str) -> u64 {
+    for i in 0..a.deck.profiles.len() {if a.deck.profiles[i].id == id {return i}}
+    a.deck.profiles.len()
+}
+priv fn assigned_profile(h: Chat,address: str) -> str {
+    let i = saved_index(h,address)
+    if i < h.saved.len() {return h.saved[i].profile.clone()}
+    ""
+}
+priv fn chosen_profile(a: App) -> str {
+    if a.home.profile is .Some(id) {return id.clone()}
+    assigned_profile(a.chat,if a.home.page == "bookmark" {a.home.start_in.address.clone()} else {plain_address(a.home.address)})
+}
+// Group the two login choices on one row, stacking on small screens.
+priv fn login_fields(mut f: Flow,a: App) {
+    let width = f.w
+    let x = f.x
+    let y = f.y
+    let paired = width >= sizes(a).panel_min
+    if paired {f.w = (width-f.gap)/2}
+    home_field(mut f,tr(a.lang,"Nickname"),tr(a.lang,"3 to 30 characters"),SLOT_NAME)
+    if paired {
+        f.x += f.w+f.gap
+        f.w = width-(f.x-x)
+        f.y = y
+    }
+    let i = profile_index(a,chosen_profile(a))
+    tile(mut f,"section",tr(a.lang,"Identity"),NO_SLOT,f.line)
+    f.y += f.label_gap-f.gap
+    tile(mut f,"placement",if i < a.deck.profiles.len() {a.deck.profiles[i].name.clone()} else {tr(a.lang,"Identity unavailable")},PROFILE_PICK,f.field)
+    f.y += f.gap
+    f.w = width
+    f.x = x
+}
+// Pins survive a round trip through another identity. Never transfer trust.
+priv fn bind_profile(mut s: Saved,id: str) {
+    if s.profile == id {return}
+    let old = ProfilePin {id:s.profile.clone(),pin:s.pin.clone(),follow:s.follow.clone(),landing:s.landing.clone()}
+    s.pin = ""
+    s.landing = Landing {}
+    s.follow = Following {}
+    s.last_name = ""
+    for i in 0..s.pins.len() {
+        if s.pins[i].id != id {continue}
+        s.pin = s.pins[i].pin.clone()
+        s.follow = s.pins[i].follow.clone()
+        s.landing = s.pins[i].landing.clone()
+        let _ = s.pins.try_remove(i)
+        break
+    }
+    if !old.pin.is_empty() {s.pins.push(old)}
+    s.profile = id.clone()
+}
+priv fn can_bind(mut a: App,address: str,id: str) -> bool {
+    if profile_index(a,id) == a.deck.profiles.len() {a.home.error = "Choose an available identity.";return false}
+    if id == assigned_profile(a.chat,address) {return true}
+    if background_open(a,address) || (a.chat.address == address && (a.chat.connected || a.chat.retry.room != 0 || reviewable(a))) {
+        a.home.error = "Finish your drafts and disconnect before changing identity."
+        return false
+    }
+    true
+}
+
+// Called before any input from a new helper is processed.
+priv fn refresh_profile(mut a: App) needs {std.sys.Fs} {
+    if !a.chat.reload_profile {return}
+    a.chat.reload_profile = false
+    a.chat.contacts_damaged = false
+    load_contacts(mut a)
+    let reminders = load_reminders(reminder_path(a))
+    if a.deck.reminders.arriving == a.chat.session && a.chat.session != 0 {
+        reminders.arriving = a.chat.session
+        reminders.from_bell = a.deck.reminders.from_bell
+        reminders.open = std.mem.take(mut a.deck.reminders.open)
+    }
+    a.deck.remote = OtherAlarms {epoch:std.u64.MAX}
+    a.deck.reminders = move reminders
+}

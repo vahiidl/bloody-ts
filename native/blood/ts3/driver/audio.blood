@@ -1,0 +1,315 @@
+namespace ts3
+
+@derive(std.Json) priv struct MixLevel { priority: bool = false, placed: bool = false, x: i32 = 0, y: i32 = 0, uid: str, volume: u8, muted: bool }
+@derive(std.Json) priv struct VoiceRequest {
+    hold_id: u64 = 0,
+    resume_device: str = "", server_gain: u8 = 100, streams: u64 = 1,
+    board_id: u64 = 0, clip: u8 = 0, volume: u8 = 40, pin: str = "", ticket: u64 = 0,
+    record_id: u64 = 0, path: str = "", include_mic: bool = false, tracks: bool = false,
+    targets: Vec<voice.Target> = [], policy: u8 = 0, friends: Vec<str> = [],
+    blocked: Vec<str> = [], test_id: u64 = 0,
+    op: str, session: u64, room: u64, action: str, on: bool = false,
+    levels: Vec<MixLevel> = [], background: bool = false,
+    input: str = "", output: str = "", sound: bool = true,
+    tone: clips.Tone = clips.Tone {},
+    comfort:bool = false, comfort_level:u8 = 50, echo_cancel: bool = false, noise: bool = false, automatic_gain: bool = false,
+    input_gain: u8 = 100, output_gain: u8 = 100,
+    activation: bool = false, threshold: u8 = 13
+}
+@derive(std.Json) priv struct AudioStatus {
+    stopped_hold: u64 = 0,
+    event: str = "voice", session: u64, room: u64, mic_device: str = "",
+    board_id: u64 = 0, playing: bool = false, board_message: str = "",
+    record_id: u64 = 0, record_state: u8 = 0, record_frames: u64 = 0, record_paused: bool = false, record_message: str = "",
+    whispers: Vec<str> = [], testing: bool, test_id: u64, mic: bool, sound: bool, talking: Vec<str>, error: str
+}
+@derive(std.Json) priv struct Inventory {
+    event: str = "devices", session: u64, room: u64,
+    inputs: Vec<str>, outputs: Vec<str>, auto_input: str = "", auto_output: str = ""
+}
+@derive(std.Json) priv struct Meter {
+    event: str = "level", session: u64, room: u64, level: u8
+}
+priv struct Controls {
+    stopped_hold: u64 = 0,
+    empty_list: bool = false, passive: bool = false,
+    mic_device: str = "",
+    board_id: u64 = 0, playing: bool = false, board_message: str = "",
+    rec: Recording = Recording {},
+    whispers: Vec<str> = [], hold: Hold = Hold {}, test_id: u64 = 0,
+    refresh: u64 = 0, monitor: bool = false, next: u64 = 0, room: u64 = 0,
+    error: str = "", changed: bool = false, lost: bool = false
+}
+
+pub fn voice_request(data: [u8]) -> bool {
+    if data.len() > 131072 { return false }
+    let q = std.json.decode_bytes<VoiceRequest>(data) ?? { return false }
+    if q.op != "voice" || q.session == 0 || q.room == 0 || q.input.len() > 1024 ||
+        q.output.len() > 1024 || q.threshold == 0 || q.threshold > 100 { return false }
+    if q.server_gain > 100 || q.streams == 0 || q.streams > 1024 {return false}
+    if q.input_gain > 200 || q.output_gain > 200 { return false }
+    if q.policy > 2 || q.friends.len() > 256 || q.targets.len() > 16 {return false}
+    if q.blocked.len() > 256 {return false}
+    for uid in q.blocked {if (uid.len() != 93 && uid.len() != 109) || uid.byte(64) != 58 {return false}}
+    if q.levels.len() > 256 { return false }
+    for item in q.levels { if item.x < -100 || item.x > 100 || item.y < -100 || item.y > 100 || item.uid.is_empty() || item.uid.len() > 128 || item.volume > 200 { return false } }
+    match q.action {
+        "board" => !q.on || valid_pad(q),
+        "park" => q.test_id != 0 && !q.on,
+        "pause" => true,
+        "record" => !q.on || (std.path.is_abs_in(std.path.host_flavor(),q.path) && q.path.ends_with(".wav") && q.path.len() <= 4096 && !q.path.contains("\0")),
+        "listen" | "balance" | "quality" | "whisper" | "gain" | "test" | "levels" | "renew" | "setup" | "devices" | "mic" | "sound" | "ptt" | "focus" | "mode" | "meter" => true,
+        _ => false
+    }
+}
+
+priv fn names(list: Vec<voice.Device>) -> Vec<str> {
+    let out = Vec.new<str>()
+    for item in list {
+        if out.len() == 32 { break }
+        if !item.name.is_empty() && !out.contains(item.name) { out.push(item.name.clone()) }
+    }
+    out
+}
+
+// Without a chosen name, open the system default itself. The sound service
+// then keeps the stream on that default when the person switches devices.
+priv fn selected(list: Vec<voice.Device>, name: str, automatic: u32) -> u32 {
+    if name.is_empty() { return if list.is_empty() {0u32} else {automatic} }
+    for device in list { if name == device.name { return device.id } }
+    0
+}
+priv fn named_id(list: Vec<voice.Device>,name: str) -> u32 {
+    for device in list {if device.name == name {return device.id}}
+    0
+}
+
+// SDL IDs belong to one helper. For automatic recovery only trust an
+// unambiguous name from the exact list used to open the capture device.
+priv fn input_name(list: Vec<voice.Device>,id: u32) -> str {
+    if id == 0 {return ""}
+    for entry in list {
+        if entry.id != id {continue}
+        if entry.name.is_empty() || entry.name.len() > 1024 {return ""}
+        for other in list {if other.id != id && other.name == entry.name {return ""}}
+        return entry.name.clone()
+    }
+    ""
+}
+
+priv fn setup(mut v: voice.Session, mut c: wire.Connection, s: ts3session.Session, q: VoiceRequest,mut a: Controls) -> str
+    needs { Helper, voice.Audio, voice.Opus, wire.Native, std.os.Libc, std.Unsafe } {
+    let promote = q.action == "setup" && a.passive && voice.active(v) && voice.current(v,s)
+    if q.action == "setup" {
+        a.passive = false
+        a.mic_device = ""
+        if !promote {voice.stop(mut v,mut c)}
+        let _ = voice.ptt(mut v,.Release)
+        voice.configure(mut v,q.activation,q.threshold)
+        let _ = voice.mute_output(mut v,!q.sound)
+    }
+    if !voice.prepare(mut v) { return "Audio unavailable. Check your sound service." }
+    let inputs = voice.devices(true) ?? []
+    let outputs = voice.devices(false) ?? []
+    let current = voice.default_name(true)
+    let _ = Helper.event(std.json.encode(Inventory {session:q.session,room:q.room,inputs:names(inputs),outputs:names(outputs),
+        auto_input:current.clone(),auto_output:voice.default_name(false)}))
+    if q.action == "devices" { return "" }
+    let output = selected(outputs,q.output,voice.DEFAULT_OUTPUT)
+    let input = selected(inputs,q.input,voice.DEFAULT_INPUT)
+    if output == 0 { voice.stop(mut v,mut c);return "No playback device. Choose another output." }
+    if promote && voice.same_output(v,output) {voice.restore_input(mut v,input)}
+    else if !voice.start(mut v,mut c,s,input,output) { return "Cannot open audio. Check the output device or room codec." }
+    a.mic_device = input_name(inputs,if input == voice.DEFAULT_INPUT {named_id(inputs,current)} else {input})
+    voice.focus(mut v,q.on)
+    if input == 0 { return "No microphone. Choose an input in Voice settings." }
+    if !q.resume_device.is_empty() {
+        if q.resume_device != a.mic_device {return "Microphone changed. Choose an input in Voice settings."}
+        voice.mute_mic(mut v,false)
+    }
+    ""
+}
+
+priv fn adjust(mut v: voice.Session, mut c: wire.Connection, s: ts3session.Session, mut a: Controls, q: VoiceRequest, now: u64)
+    needs { Helper, voice.Audio, voice.Opus, wire.Native, std.os.Libc, std.Unsafe } {
+    if q.action == "park" {
+        if q.session != ts3session.generation(s) {return}
+        // Close the WAV before granting another server voice. Keep the
+        // server-side stop receipt alive even after devices have closed.
+        park_controls(mut v,mut a)
+        voice.stop(mut v,mut c)
+        let _ = Helper.event(std.json.encode(AudioStatus {event:"parked",session:q.session,room:q.room,
+            record_message:a.rec.message.clone(),testing:false,test_id:q.test_id,mic:false,sound:false,talking:[],error:""}))
+        return
+    }
+    if q.action == "listen" {
+        if q.session != ts3session.generation(s) {return}
+        park_controls(mut v,mut a)
+        a.passive = true
+        // Revoke first, even if a channel change raced the request.
+        voice.receive_only(mut v,mut c)
+        if q.test_id != 0 {
+            let _ = Helper.event(std.json.encode(AudioStatus {event:"listening",session:q.session,room:q.room,
+                record_message:a.rec.message.clone(),testing:false,test_id:q.test_id,mic:false,
+                sound:voice.playback(v),talking:[],error:""}))
+        }
+        if !q.on {voice.stop(mut v,mut c);return}
+    }
+    if a.passive && !listener_command(q.action) {return}
+    let room = ts3session.audio_room(s) ?? { return }
+    if room.room != q.room || room.generation != q.session { return }
+    if q.action == "renew" {if q.hold_id == a.hold.id {renew(mut a.hold,now)}; return}
+    a.room = room.room
+    a.changed = true
+    if q.action == "setup" || q.action == "balance" || q.action == "listen" {
+        voice.balance(mut v,q.server_gain,q.streams)
+    }
+    if q.action == "balance" || q.action == "listen" {voice.volume(mut v,q.input_gain,q.output_gain)}
+    if q.action == "gain" || q.action == "setup" {
+        voice.listening_tone(mut v,q.tone)
+        voice.volume(mut v,q.input_gain,q.output_gain)
+        voice.comfort(mut v,q.comfort,q.comfort_level)
+        voice.echo_control(mut v,q.echo_cancel)
+        voice.processing(mut v,voice.Processing {noise:q.noise,automatic_gain:q.automatic_gain})
+    }
+    match q.action {
+        "listen" => {
+            a.error = start_listener(mut v,mut c,s,q)
+            // Starting a fresh decoder resets the per-call permissions.
+            update_levels(mut v,q)
+            voice.permissions(mut v,q.policy,q.friends,q.blocked)
+        },
+        "balance" => {
+            if !voice.mute_output(mut v,!q.sound) {a.error = "Check your playback device."}
+        },
+        "board" => {play_pad(mut v,mut c,s,mut a,q,now)},
+        "pause" => {
+            if a.rec.state == 2 && a.rec.id == q.record_id {
+                voice.pause_recording(mut v,q.on)
+                a.rec.paused = q.on
+            }
+        },
+        "record" => {record_request(mut v,mut c,mut a,q,now)},
+        "whisper" => {
+            drop_hold(mut v,mut a.hold)
+            if q.on {
+                if voice.begin_whisper(mut v,mut c,s,q.targets) {
+                    a.error = ""
+                    a.hold = Hold {down:true,until:now+1000000000}
+                } else if voice.microphone(v) {a.empty_list = true}
+                else {a.error = "Whisper stopped. Check your microphone."}
+            } else {voice.finish_whisper(mut v)}
+        },
+        "test" => {
+            if q.on {finish_file(mut v,mut a,"Mic test started. Recording stopped.")}
+            a.test_id = q.test_id
+            drop_hold(mut v,mut a.hold)
+            if !voice.local_test(mut v,q.on && a.monitor) { a.error = "Check your microphone and turn sound on to test." }
+            else if q.on { a.error = "" }
+        },
+        "levels" => { update_levels(mut v,q); voice.permissions(mut v,q.policy,q.friends,q.blocked) },
+        "setup" | "devices" => {
+            if q.action == "setup" {finish_file(mut v,mut a,"Devices changed. Recording stopped.")}
+            let why = setup(mut v,mut c,s,q,mut a)
+            if q.action == "setup" { a.hold = Hold {}; update_levels(mut v,q); voice.permissions(mut v,q.policy,q.friends,q.blocked) }
+            if q.action == "setup" || !why.is_empty() { a.error = why }
+        },
+        "meter" => { a.monitor = q.on; a.next = 0; if !q.on { voice.end_test(mut v) } },
+        "focus" => {
+            if !q.on && !a.hold.background { drop_hold(mut v,mut a.hold) }
+            voice.focus(mut v,q.on)
+        },
+        "mode" => { drop_hold(mut v,mut a.hold); voice.configure(mut v,q.activation,q.threshold) },
+        "mic" => {
+            if !q.on { drop_hold(mut v,mut a.hold) }
+            if q.on && !q.input.is_empty() && q.input != a.mic_device {
+                voice.mute_mic(mut v,true)
+                a.error = "Microphone changed. Choose an input in Voice settings."
+            } else if q.on && !voice.has_input(v) { a.error = "No microphone. Choose an input in Voice settings." }
+            else { voice.mute_mic(mut v,!q.on); if q.on {a.error = ""} }
+        },
+        "sound" => {
+            if !voice.mute_output(mut v,!q.on) { a.error = "Playback device busy. Choose another output." }
+        },
+        "ptt" => {
+            // The UI can coalesce a release and fresh press into one command.
+            if !q.on || (a.hold.down && q.hold_id != a.hold.id) {drop_hold(mut v,mut a.hold)}
+            if q.on && !a.hold.down {
+                if press(mut v,mut a.hold,q.background,now) {a.hold.id = q.hold_id}
+                else {a.error = "Microphone busy. Choose another input."}
+            }
+        },
+        _ => {}
+    }
+}
+
+priv fn service_audio(mut v: voice.Session, mut c: wire.Connection, s: ts3session.Session, mut a: Controls, now: u64)
+    needs {std.sys.Threads, Helper, voice.Audio, voice.Opus, wire.Native, std.os.Libc, std.Unsafe } {
+    service_recording(mut v,mut c,s,mut a,now)
+    if a.room == 0 { return }
+    guard_hold(mut v,mut a,now)
+    let g = ts3session.generation(s)
+    if voice.active(v) {
+        if !voice.current(v,s) {
+            voice.changing_room(mut v,mut c)
+            a.error = ""
+            a.changed = true
+        } else if !voice.tick(mut v,mut c,s,now) {
+            a.lost = voice.removed(mut v)
+            a.error = if a.lost { "Device disconnected. Choose a device in Voice settings." }
+                else { "Audio stopped. Check for a busy microphone or speaker." }
+            a.changed = true
+        }
+    } else if a.changed { voice.stop(mut v,mut c) }
+    if voice.route_lost(mut v) {
+        drop_hold(mut v,mut a.hold)
+        a.empty_list = true
+        a.changed = true
+    }
+    if a.playing != voice.playing(v) {a.playing = voice.playing(v);a.changed = true}
+    let incoming = voice.whispers(v)
+    if incoming != a.whispers {a.whispers = move incoming; a.changed = true}
+    while voice.take_talking(mut v) is .Some(_) { a.changed = true }
+    if a.changed {
+        let event = if a.lost { "device_lost" } else if !a.error.is_empty() { "voice_error" } else if a.empty_list {"whisper_empty"} else { "voice" }
+        let status = AudioStatus {event,stopped_hold:a.stopped_hold,session:g,room:a.room,mic:voice.microphone(v),mic_device:a.mic_device.clone(),
+            board_id:a.board_id,playing:a.playing,board_message:a.board_message.clone(),
+            record_id:a.rec.id,record_state:a.rec.state,record_frames:a.rec.frames,record_paused:a.rec.paused,record_message:a.rec.message.clone(),
+            whispers:a.whispers.clone(),testing:voice.testing(v),test_id:a.test_id,sound:voice.playback(v),talking:voice.talkers(v),error:a.error.clone()}
+        let _ = Helper.event(std.json.encode(status))
+        a.stopped_hold = 0
+        a.changed = false
+        a.empty_list = false
+        a.lost = false
+    }
+    if a.monitor && now >= a.refresh {
+        a.refresh = now+2000000000
+        if voice.prepare(mut v) {
+            let inputs = names(voice.devices(true) ?? [])
+            let outputs = names(voice.devices(false) ?? [])
+            let _ = Helper.event(std.json.encode(Inventory {session:g,room:a.room,inputs,outputs,auto_input:voice.default_name(true),auto_output:voice.default_name(false)}))
+        }
+    }
+    if a.monitor && now >= a.next {
+        a.next = now + 100000000
+        let _ = Helper.event(std.json.encode(Meter {session:g,room:a.room,level:voice.monitoring(v)}))
+    }
+}
+
+test "auto microphone changes and ambiguous names cannot authorize retry" {
+    let a = voice.Device {id:1,name:"Headset"}
+    let b = voice.Device {id:2,name:"Laptop"}
+    let c = voice.Device {id:3,name:"Headset"}
+    let first: Vec<voice.Device> = [a.clone(),b.clone()]
+    let other: Vec<voice.Device> = [b.clone(),a.clone()]
+    let duplicate: Vec<voice.Device> = [a,c.clone()]
+    let gone: Vec<voice.Device> = [b.clone()]
+    let same: Vec<voice.Device> = [c,b]
+    let saved = input_name(first,selected(first,"",1))
+    assert saved == "Headset"
+    assert input_name(other,selected(other,"",2)) != saved
+    assert input_name(duplicate,selected(duplicate,"",1)).is_empty()
+    assert input_name(gone,selected(gone,saved,2)).is_empty()
+    assert selected([],"",voice.DEFAULT_INPUT) == 0 && selected(first,"",voice.DEFAULT_OUTPUT) == voice.DEFAULT_OUTPUT
+    assert input_name(same,selected(same,saved,2)) == saved
+}

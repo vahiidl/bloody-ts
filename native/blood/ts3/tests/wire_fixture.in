@@ -1,0 +1,10 @@
+namespace wire
+
+// Compiled only in the disposable test workspace. No descriptor, key,
+// packet processing, peer, trust change or call to open.
+pub fn memory_connection(status: State, pin: str) -> Connection {
+    let identity = Identity {uid:"AAAAAAAAAAAAAAAAAAAAAAAAAAA=",offset:1}
+    Connection {core:Core {status,pin:pin.clone(),id:identity,why:"UDP receive failed"}}
+}
+
+pub fn queued(c: Connection) -> u64 { c.core.outbox.len() }

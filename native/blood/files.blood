@@ -1,0 +1,302 @@
+namespace sonora
+
+@derive(std.Json) struct FileEntry {name: str, folder: bool, size: u64, date: u64}
+@derive(std.Json) struct FileReply {
+    session: u64, id: u64, room: u64, kind: str, entries: Vec<FileEntry>, error: str,
+    address: str, key: str, size: u64, remote: u64, port: u64
+}
+@derive(std.Json) struct FileRequest {
+    op: str = "files", session: u64, id: u64, kind: str, room: u64, target: str,
+    body: str = "", ticket: u64 = 0, password: str = ""
+}
+@derive(std.Json) struct Transfer {
+    partial: str = "", seek: u64 = 0,
+    address: str, port: u64, key: str, local: str, size: u64, put: bool, replace: bool
+}
+@derive(std.Json) struct Progress {done: bool, bytes: u64, error: str}
+struct Files {
+    queue: bool = false, partial: str = "", seek: u64 = 0,
+    checked: str = "", readable: bool = false, browse: bool = false, dropped: bool = false,
+    scope: str = "",
+    menu: u64 = 0, focus: i32 = -1,
+    session: u64 = 0, room: u64 = 0, title: str = "", path: str = "/", next: str = "",
+    entries: Vec<FileEntry> = [], offset: i32 = 0, view: LibraryView = LibraryView {},
+    id: u64 = 0, pending: str = "", outbound: str = "", submit: bool = false,
+    form: str = "", value: str = "", name: str = "", error: str = "", note: str = "",
+    local: str = "", plan: str = "", remote: u64 = 0, size: u64 = 0, bytes: u64 = 0,
+    verifying: bool = false, loading: bool = false, stopped: bool = false, started: u64 = 0, downloads: str = ""
+}
+priv fn safe_leaf(name: str) -> bool {
+    if name.trim().is_empty() || name.len() > 255 || name == "." || name == ".." ||
+        name.contains("/") || name.contains("\\") {return false}
+    for b in name.chars() {
+        if b < 32 || (b >= 127 && b <= 159) || (b >= 0x2028 && b <= 0x202e) ||
+           (b >= 0x2066 && b <= 0x2069) {return false}
+    }
+    true
+}
+priv fn child_path(dir: str,name: str) -> str {
+    if !safe_leaf(name) {return ""}
+    if dir == "/" {"/$name"} else {"$dir/$name"}
+}
+priv fn file_button(a: App,p: Plan) -> Area {
+    let b = message_search_button(a,p)
+    b.x -= sizes(a).gap+b.w
+    b
+}
+priv fn file_input(form: str) -> bool {
+    form == "mkdir" || form == "rename" || form == "put" || form == "get"
+}
+priv fn file_query(mut f: Files,kind: str,path: str,body: str,ticket: u64) {
+    if f.id == 16383 || f.id >= 32767 {f.error = "Reconnect to continue browsing files.";return}
+    f.id += 1
+    f.focus = -1
+    f.view = LibraryView {}
+    f.started = 0
+    f.loading = false
+    f.error = ""
+    f.pending = kind.clone()
+    f.next = path.clone()
+    f.outbound = std.json.encode(FileRequest {session:f.session,id:f.id,room:f.room,
+        kind:kind.clone(),target:path.clone(),body:body.clone(),ticket})
+}
+priv fn open_files(mut a: App) {
+    if !a.chat.connected || a.chat.kind != "room" || !a.guard.mode.is_empty() || !a.chat.preedit.is_empty() {return}
+    let room = std.num.parse_u64(a.chat.target) ?? {return}
+    open_room_files(mut a,room)
+}
+priv fn open_room_files(mut a: App,room: u64) {
+    if a.shares.active != 0 || !a.shares.wanted.is_empty() {a.chat.status = "A transfer is in progress.";return}
+    if a.privacy || !a.chat.connected || !a.guard.mode.is_empty() || !a.chat.preedit.is_empty() {return}
+    let i = a.d.rooms.lookup("1/$room") ?? {return}
+    release_ptt(mut a.audio)
+    seal_input(mut a.input)
+    disarm(mut a)
+    a.unsaved = false
+    a.discard = false
+    a.guard.mode = "files"
+    a.files = Files {session:a.chat.session,scope:scope_key(a.chat,"room","$room"),room:a.d.entries[i].rid,title:a.d.entries[i].row.name.clone(),
+        id:a.files.id,downloads:a.files.downloads.clone()}
+    file_query(mut a.files,"list","/","",0)
+}
+priv fn file_result(mut f: Files,r: FileReply) {
+    if r.id != f.id || r.session != f.session || f.pending.is_empty() || f.pending == "transfer" {return}
+    let kind = std.mem.replace(mut f.pending,"")
+    f.focus = -1
+    f.view = LibraryView {}
+    if kind == "stop" {
+        f.error = if r.error.is_empty() {f.note.clone()} else {"${f.note} ${r.error}"}
+        f.note = ""
+        return
+    }
+    let verifying = f.verifying
+    f.verifying = false
+    f.error = r.error.clone()
+    if !f.error.is_empty() {return}
+    if r.room != f.room || r.kind != kind {f.error = "Unexpected file response.";return}
+    if kind == "access" {return}
+    if kind == "list" {
+        for e in r.entries {if !safe_leaf(e.name) {f.error = "The server returned an invalid name.";return}}
+        if verifying {
+            f.note = ""
+            f.error = "The server has not confirmed the upload. Refresh to check."
+            for e in r.entries {
+                if e.name == f.name && !e.folder && e.size == f.size {
+                    f.error = ""
+                    f.note = "Sent ${f.name}."
+                    break
+                }
+            }
+        }
+        f.path = f.next.clone()
+        f.offset = 0
+        f.entries = r.entries.clone()
+    } else if kind == "get" || kind == "put" {
+        f.remote = r.remote
+        f.size = r.size
+        f.bytes = f.seek
+        f.plan = std.json.encode(Transfer {partial:f.partial.clone(),seek:f.seek,address:r.address.clone(),port:r.port,key:r.key.clone(),
+            size:r.size,local:f.local.clone(),put:kind == "put",replace:f.form == "replace"})
+        f.pending = "transfer"
+    } else if kind != "stop" {
+        f.form = ""
+        f.note = if kind == "delete" {"Deleted."} else if kind == "mkdir" {"Folder created."} else {"Renamed."}
+        let dir = f.path.clone()
+        file_query(mut f,"list",dir,"",0)
+    }
+}
+priv fn file_submit(mut f: Files) needs {std.os.Libc,std.sys.Fs} {
+    f.submit = false
+    if !f.pending.is_empty() {return}
+    let kind = f.form.clone()
+    let dir = f.path.clone()
+    let target = child_path(dir,f.name)
+    f.error = ""
+    if kind == "delete" {
+        file_query(mut f,"delete",target,"",0)
+    } else if kind == "rename" || kind == "mkdir" {
+        let path = child_path(dir,f.value)
+        if path.is_empty() {f.error = "Use a single file or folder name.";return}
+        if kind == "mkdir" {file_query(mut f,"mkdir",path,"",0)}
+        else {file_query(mut f,"rename",target,path,0)}
+    } else if kind == "put" || kind == "get" || kind == "replace" {
+        let value = f.value.clone()
+        let leaf = std.path.file_name(value) ?? ""
+        if !std.path.is_abs_in(std.path.host_flavor(),value) || value.contains("\0") || !safe_leaf(leaf) || value.ends_with("/") {
+            f.error = "Enter the full path, including a filename."
+            return
+        }
+        f.local = value.clone()
+        if kind == "put" {
+            let st = local_info(value) ?? {f.error = "File not found. Check the full path.";return}
+            if !st.regular {f.error = "Choose a regular file.";return}
+            f.name = leaf.clone()
+            file_query(mut f,"put",child_path(dir,leaf),"",st.size)
+        } else {
+            if (std.path.parent(value) ?? "") == f.downloads {
+                std.sys.Fs.make_dir_all(f.downloads) ?? {f.error = "Cannot create Downloads. Choose a different folder.";return}
+            }
+            if kind != "replace" && (file_exists(value,true)) {f.form = "replace";return}
+            file_query(mut f,"get",target,"",0)
+        }
+    }
+}
+priv fn file_command(mut a: App,cmd: str,index: u64) {
+    a.files.submit = false
+    if cmd == "submit" && a.files.form == "put" && !upload_ready(a.files) {return}
+    a.files.focus = -1
+    a.files.view = LibraryView {}
+    if a.files.menu > 0 {
+        a.files.menu = 0
+        if cmd == "cancel" {return}
+    }
+    if cmd == "queue" || (a.files.queue && cmd != "close") {
+        transfer_command(mut a,if cmd == "cancel" {"back_files"} else {cmd.clone()},index)
+        return
+    }
+    if cmd == "more" {
+        if index < a.files.entries.len() {a.files.menu = index+1}
+        return
+    }
+    if !a.files.pending.is_empty() {
+        if cmd == "stop" || cmd == "close" || cmd == "cancel" {a.files.stopped = true}
+        return
+    }
+    if cmd == "close" || cmd == "cancel" {
+        a.files.browse = false
+        if !a.files.dropped && !a.files.form.is_empty() && cmd == "cancel" {
+            a.files.form = ""
+            a.files.error = ""
+            a.chat.preedit = ""
+            a.editor.reset = true
+            return
+        }
+        a.chat.preedit = ""
+        resume_editing(mut a)
+        return
+    }
+    if !a.chat.preedit.is_empty() {return}
+    a.files.error = ""
+    a.files.note = ""
+    if cmd == "browse" {a.files.browse = true;return}
+    if cmd == "submit" {if !a.files.browse {a.files.submit = true};return}
+    let dir = a.files.path.clone()
+    if cmd == "up" || cmd == "refresh" {
+        let path = if cmd == "up" {std.path.parent(dir) ?? "/"} else {dir.clone()}
+        file_query(mut a.files,"list",path,"",0)
+        return
+    }
+    a.files.checked = ""
+    a.files.value = ""
+    if cmd == "open" || cmd == "rename" || cmd == "delete" || cmd == "get" {
+        if index >= a.files.entries.len() {return}
+        let name = a.files.entries[index].name.clone()
+        if !safe_leaf(name) {return}
+        if cmd == "open" {file_query(mut a.files,"list",child_path(dir,name),"",0);return}
+        if cmd == "get" {
+            let leaf = if name.starts_with(".") {"download-$name"} else {name.clone()}
+            a.files.value = child_path(a.files.downloads,leaf)
+        }
+        if cmd == "rename" {a.files.value = name.clone()}
+        a.files.name = name
+    }
+    a.files.browse = cmd == "put"
+    a.files.form = cmd.clone()
+    a.editor.reset = true
+}
+priv fn file_click(mut a: App,x: i32,y: i32) needs {Native} {
+    if side_width(a) > 0 && x < side_width(a) && y >= rail_bottom(a) {
+        if a.files.pending.is_empty() && a.chat.preedit.is_empty() {
+            if dock_click(mut a,x,y,false,now()) {return}
+        } else if voice_live(a) {
+            for i in 0i32..2 {if voice_button(a,i).has(x,y) {voice_toggle(mut a.audio,i);return}}
+        }
+        if record_stop_area(a).has(x,y) {
+            if a.audio.recorder.state != 0 {recording_press(mut a,x,y)}
+            else if a.audio.board.playing >= 0 {stop_board(mut a.audio)}
+        }
+        return
+    }
+    // Resolve child buttons before the background of their row. A row is
+    // another pointer target for its action, never an extra tab stop.
+    for background in [false,true] {
+        for h in a.files.view.buttons {
+            if !(if background {h.row} else {h.box}).has(x,y) {continue}
+            let cmd = h.cmd.clone()
+            let index = h.index
+            file_command(mut a,cmd,index)
+            return
+        }
+    }
+    if a.files.menu > 0 {file_command(mut a,"cancel",0)}
+}
+// File buttons are rebuilt for each viewport. Bind keyboard focus to
+// the logical entry, never to the row that happens to replace it.
+priv fn file_button_id(h: LibraryHit,i: i32) -> i32 {
+    let index = 100000+4*h.index.to_i32()
+    if h.cmd == "pause" {return index}
+    if h.cmd == "retry" {return index+1}
+    if h.cmd == "clear" {return index+2}
+    if h.cmd == "folder" {return index+3}
+    if h.cmd == "more" || h.cmd == "open" || h.cmd == "get" {
+        return 100+2*h.index.to_i32()+if h.cmd == "more" {1} else {0}
+    }
+    i
+}
+priv fn file_button_index(v: LibraryView,focus: i32) -> i32 {
+    for i in 0..v.buttons.len() {
+        if file_button_id(v.buttons[i],i.to_i32()) == focus {return i.to_i32()}
+    }
+    -1
+}
+priv fn file_scroll(mut f: Files,d: i32) {
+    if f.menu != 0 {return}
+    f.offset = std.num.clamp(f.offset+d,0,f.view.limit)
+}
+priv fn file_key(mut a: App,key: str,shift: bool,repeat: bool) needs {Native,std.Unsafe,Unicode} {
+    if key == "Escape" && !repeat {file_command(mut a,"cancel",0);return}
+    let n = a.files.view.buttons.len().to_i32()
+    if key == "Tab" && n > 0 {
+        let i = file_button_index(a.files.view,a.files.focus)
+        let next = if shift && i < 0 {n-1} else {(i+n+if shift {-1} else {1})%n}
+        a.files.focus = file_button_id(a.files.view.buttons[next.to_u64()],next)
+        return
+    }
+    if key == "Return" && !repeat && a.files.focus >= 0 {
+        let i = file_button_index(a.files.view,a.files.focus)
+        if i < 0 {return}
+        let hit = a.files.view.buttons[i.to_u64()].clone()
+        file_command(mut a,hit.cmd,hit.index)
+        return
+    }
+    if !a.files.pending.is_empty() {return}
+    if file_input(a.files.form) && a.editor.owner == "files" {
+        if key == "Return" {if !repeat {file_command(mut a,"submit",0)};return}
+        let _ = edit_key(mut a,key,shift)
+    } else if key == "PageUp" || key == "PageDown" {file_scroll(mut a.files,page_delta(key,a.files.view.rows))}
+    else if key == "Up" || key == "Down" {file_scroll(mut a.files,if key == "Up" {-1} else {1})}
+}
+priv fn file_destination(a: App) -> bool {
+    a.chat.connected && a.files.session == a.chat.session && a.d.rooms.contains("1/${a.files.room}") &&
+        a.files.scope == scope_key(a.chat,"room","${a.files.room}")
+}

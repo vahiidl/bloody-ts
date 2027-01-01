@@ -1,0 +1,134 @@
+namespace sonora
+
+// Pauses overlay the normal rules. A session number or a display name would
+// stop identifying the conversation at the next login.
+@derive(std.Json) struct QuietPeriod {key: str, label: str, until: u64 = 0}
+priv const QUIET_CHOICES: [str;5] = ["15 minutes","1 hour","8 hours","Until tomorrow","Until I turn it off"]
+priv const QUIET_LIST: i32 = 11
+priv const DND: str = "all"
+priv fn quiet_field(i: i32) -> bool {i == 4 || i == 6 || i == 9}
+priv fn quiet_index(p: AlertPrefs,key: str) -> u64 {
+    for i in 0..p.pauses.len() {if p.pauses[i].key == key {return i}}
+    p.pauses.len()
+}
+priv fn paused(p: AlertPrefs,key: str) -> bool {quiet_index(p,key) < p.pauses.len()}
+priv fn quiet_private(a: App,uid: str) -> bool {
+    private_quiet_on(a.alerts.prefs,a.chat.pin,uid)
+}
+priv fn private_quiet_on(p: AlertPrefs,pin: str,uid: str) -> bool {
+    !p.pauses.is_empty() && paused(p,"$pin/direct/$uid")
+}
+priv fn quiet_key(a: App,i: i32) -> str {
+    if i == 4 {return DND}
+    if a.chat.pin.len() != 64 || !a.chat.connected {return ""}
+    if i == 6 {return a.chat.pin.clone()}
+    if rule_channel(a) == 0 {return ""}
+    "${a.chat.pin}/${rule_channel(a)}"
+}
+priv fn quiet_server(a: App) -> str {
+    if a.d.current < a.d.entries.len() {display_host(a.chat,a.d.entries[a.d.current].row.server)} else {"Server"}
+}
+priv fn quiet_label(a: App,i: i32) -> str {
+    if i == 4 {"Do not disturb"} else if i == 6 {"Server · ${quiet_server(a)}"}
+    else {"# ${option_value(a,7)} · ${quiet_server(a)}"}
+}
+priv fn quiet_clock() -> u64 needs {Native} {
+    let ts = [0u64,0u64]
+    if wall_time(mut ts) {ts[0]} else {0}
+}
+// Find the first second of the next local date. A calendar day may have
+// 23 or 25 hours, and even local 00:00 can be skipped.
+priv fn next_date(t: u64) -> u64 needs {Native} {
+    let d = [0i32;9]
+    if !Native.local_time(t.to_i64()*1000000000,mut d,true) {return 0}
+    let today = d[2]
+    let low = t
+    let high = t+36*3600
+    while low+1 < high {
+        let mid = low+(high-low)/2
+        if !Native.local_time(mid.to_i64()*1000000000,mut d,true) {return 0}
+        if d[2] == today {low = mid} else {high = mid}
+    }
+    high
+}
+priv fn quiet_until(t: u64,choice: u64) -> u64 needs {Native} {
+    match choice {0 => t+900,1 => t+3600,2 => t+28800,3 => next_date(t),_ => 0}
+}
+priv fn quiet_time(l:Language,t: u64) -> str needs {Native} {
+    if t == 0 {return tr(l,"Quiet until turned off")}
+    phrase(l,"Quiet until {stamp}",["stamp",local_digits(l,stamp(t))])
+}
+priv fn quiet_status(l:Language,p: AlertPrefs,key: str) -> str needs {Native} {
+    let i = quiet_index(p,key)
+    if i == p.pauses.len() {return ""}
+    if key == DND {
+        let until = p.pauses[i].until
+        return if until == 0 {tr(l,"Do not disturb")} else {phrase(l,"Do not disturb until {stamp}",["stamp",local_digits(l,stamp(until))])}
+    }
+    quiet_time(l,p.pauses[i].until)
+}
+priv fn quiet_changed(mut a: App) {
+    a.alerts.prefs.dnd = paused(a.alerts.prefs,DND)
+    a.alerts.queue.clear()
+    a.alerts.popups.clear()
+    a.alerts.save = true
+    a.alerts.full = false
+}
+priv fn stop_quiet(mut a: App,key: str) {
+    let i = quiet_index(a.alerts.prefs,key)
+    if a.alerts.prefs.pauses.try_remove(i) is .Some(_) {quiet_changed(mut a)}
+}
+struct QuietRequest {key: str,label: str,choice: u64}
+priv fn request_quiet(mut a: App,key: str,label: str,choice: u64) {
+    a.alerts.request = .Some(QuietRequest {key:key.clone(),label:label.clone(),choice})
+}
+priv fn apply_quiet(mut a: App) needs {Native} {
+    let v = std.mem.replace(mut a.alerts.request,.None) ?? {return}
+    let until = quiet_until(quiet_clock(),v.choice)
+    if v.choice != 4 && until == 0 {a.alerts.failed = true;return}
+    start_quiet(mut a,v.key,v.label,until)
+}
+priv fn start_quiet(mut a: App,key: str,label: str,until: u64) {
+    if key.is_empty() || key.len() > 200 {return}
+    let i = quiet_index(a.alerts.prefs,key)
+    if i < a.alerts.prefs.pauses.len() {
+        a.alerts.prefs.pauses[i].until = until
+        quiet_changed(mut a)
+        return
+    }
+    if a.alerts.prefs.pauses.len() >= 512 {a.alerts.full = true;return}
+    let name = ""
+    for ch in label.chars() {
+        if name.len() >= 176 {name.push("…");break}
+        name.push(std.text.from_scalar(ch))
+    }
+    a.alerts.prefs.pauses.push(QuietPeriod {key:key.clone(),label:name,until})
+    quiet_changed(mut a)
+}
+priv fn quiet_deadline(p: AlertPrefs) -> u64 {
+    let t = 0u64
+    for v in p.pauses {if t == 0 || (v.until > 0 && v.until < t) {t = v.until}}
+    t
+}
+priv fn expire_quiet(mut a: App,t: u64) -> bool {
+    let changed = false
+    let close_menu = false
+    let i = a.alerts.prefs.pauses.len()
+    while i > 0 {
+        i -= 1
+        let end = a.alerts.prefs.pauses[i].until
+        if end > 0 && end <= t {
+            if a.guard.mode == "menu" && a.guard.menu.quiet_key == a.alerts.prefs.pauses[i].key {close_menu = true}
+            let _ = a.alerts.prefs.pauses.try_remove(i)
+            changed = true
+        }
+    }
+    if !changed {return false}
+    a.alerts.prefs.dnd = paused(a.alerts.prefs,DND)
+    a.alerts.save = true
+    // An open list owns indices from before expiration.
+    if a.alerts.choice.field == QUIET_LIST {a.alerts.choice = AlertChoice {};a.alerts.row = 4}
+    if a.alerts.row == QUIET_LIST && a.alerts.prefs.pauses.is_empty() {a.alerts.row = 4}
+    if close_menu {resume_editing(mut a)}
+    true
+}

@@ -1,0 +1,443 @@
+namespace sonora
+test "the file browser stays bound to its session and leaves the draft alone" {
+    provide {Unicode,Native,std.Unsafe} {
+        let a = find_fixture()?
+        let _ = bind_editor(mut a)
+        replace_text(mut a,"First draft")
+        let scope = chat_scope(a.chat)
+        open_files(mut a)
+        assert a.guard.mode == "files" && !a.files.outbound.is_empty()
+        let q = std.json.decode<FileRequest>(a.files.outbound)?
+        assert q.kind == "list" && q.room == a.chat.joined && q.session == a.chat.session
+        let r = FileReply {session:q.session+1,id:q.id,kind:"list",room:q.room,key:"",address:"",size:0,port:0,remote:0,error:"",
+            entries:[FileEntry {name:"map.zip",size:42,date:0,folder:false}]}
+        file_result(mut a.files,r)
+        assert a.files.entries.is_empty() && a.files.pending == "list"
+        r.session = q.session
+        file_result(mut a.files,r)
+        assert a.files.entries.len() == 1
+        a.files.downloads = "/data"
+        file_command(mut a,"get",0)
+        let _ = bind_editor(mut a)
+        assert owner(a) == "files" && current_text(a) == "/data/map.zip"
+        replace_text(mut a,".old")
+        assert a.files.value == "/data/map.zip.old"
+        file_command(mut a,"cancel",0)
+        assert !a.unsaved && !a.discard && a.files.form.is_empty() && a.guard.mode == "files"
+        file_command(mut a,"close",0)
+        let _ = bind_editor(mut a)
+        assert current_text(a) == "First draft" && chat_scope(a.chat) == scope && a.chat.outbound.is_empty()
+    }
+}
+test "downloads require replacement consent and unsafe names cannot become destinations" {
+    provide {std.sys.Host,std.os.Libc} {
+        for name in ["","..",".","/etc/file","x/../../a","a\\b","a\0b","a\nb","x‮txt"] {
+            assert child_path("/data",name).is_empty()
+        }
+        let tmp = std.r#test.TempDir.new()?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let path = "${tmp.path()}/old.txt"
+        std.sys.Fs.write(path,std.bytes.of_str("hello"))?
+        let f = Files {room:1,session:1,value:path.clone(),name:"file.txt",form:"get"}
+        file_submit(mut f)
+        assert f.form == "replace" && f.outbound.is_empty()
+        file_submit(mut f)
+        assert std.json.decode<FileRequest>(f.outbound)?.target == "/file.txt"
+        assert std.sys.Fs.read_regular_bounded(path,64)?.len() == 5
+    }
+}
+test "a transfer wake deadline survives an idle session and stop preserves the real error" {
+    let a = server_app()
+    let p = Helper {}
+    assert files_wait(a,p,p,0) < 0
+    p.process = 1
+    assert files_wait(a,p,p,0) > 0
+    a.files.note = "Out of space"
+    file_query(mut a.files,"stop","/","put",7)
+    let r = FileReply {session:0,id:1,kind:"stop",room:0,entries:[],key:"",address:"",size:0,port:0,remote:0,error:""}
+    file_result(mut a.files,r)
+    assert a.files.error == "Out of space"
+}
+test "picture resource names use an unsigned icon number and the exact uid, never the displayed nickname" {
+    let id = avatar_path("$TEST_PIN:AAAAAAAAAAAAAAAAAAAAAAAAAAA=")
+    assert id == "/avatar_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    assert avatar_path("Riley").is_empty()
+    assert icon_path("-1") == "/icon_4294967295"
+    assert icon_path("0").is_empty() && icon_path("/bad").is_empty()
+    assert web_picture("https://example.test/a.jpg")
+    assert !web_picture("ts3server://example.test") && !web_picture("https://example.test/\"\nfile")
+}
+test "reused channel IDs invalidate a file action and old audio chords win" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        open_files(mut a)
+        assert file_destination(a)
+        a.chat.room_epochs.insert("${a.files.room}",424242)
+        assert !file_destination(a)
+        a.audio.prefs.pads.push(Pad {pin:a.chat.pin.clone(),slot:0,key:Chord {code:102,mods:2}})
+        assert binding(a,15).mods == 3
+    }
+}
+test "file drops need explicit confirmation and never replace a draft or an existing file choice" {
+    provide {Unicode,std.Unsafe} {
+        let a = find_fixture()?
+        let _ = bind_editor(mut a)
+        replace_text(mut a,"First draft")
+        let scope = chat_scope(a.chat)
+        let path = dropped_path(c"/data/My file.txt".as_ptr())
+        assert path == "/data/My file.txt" && dropped_path(0).is_empty()
+        for bad in ["file://other/item","relative","/dir/../name","/photo\n.png","/dir/"] {assert !drop_upload(mut a,bad)}
+        assert drop_upload(mut a,path)
+        assert a.shares.items[0].path == path && !a.shares.items[0].ready
+        assert a.shares.room == a.chat.joined && a.files.outbound.is_empty() && !a.files.submit
+        assert drop_upload(mut a,"/data/other")
+        assert a.shares.items.len() == 2 && a.shares.items[0].name == "My file.txt"
+        share_action(mut a,5)
+        assert a.shares.items[0].cancelled && !a.shares.items[1].cancelled
+        assert a.guard.mode.is_empty() && a.chat.drafts.get(scope)? == "First draft"
+        a.chat.kind = "direct"
+        assert !drop_upload(mut a,path)
+        a.chat.kind = "room"
+        a.privacy = true
+        assert !drop_upload(mut a,path)
+    }
+}
+test "a portal choice belongs to the same channel, session and send form" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        open_files(mut a)
+        a.files.pending = ""
+        a.files.outbound = ""
+        file_command(mut a,"put",0)
+        let f = FilePicker {upload:true,request:a.files.id}
+        f.bus.session = a.chat.session
+        f.bus.room = a.files.room
+        assert upload_matches(f,a)
+        f.bus.session += 1
+        assert !upload_matches(f,a)
+        f.bus.session = a.chat.session
+        f.bus.room += 1
+        assert !upload_matches(f,a)
+        f.bus.room = a.files.room
+        f.request += 1
+        assert !upload_matches(f,a)
+        f.request = a.files.id
+        file_command(mut a,"cancel",0)
+        assert !upload_matches(f,a)
+    }
+}
+
+test "the attachment keeps the room and dock and send requires a readable file" {
+    provide {Unicode,Native,std.sys.Host,std.os.Libc} {
+        let tmp = std.r#test.TempDir.new()?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let path = "${tmp.path()}/example"
+        std.sys.Fs.write(path,std.bytes.of_str("test"))?
+        for compact in [false,true] {
+            let a = find_fixture()?
+            a.compact = compact
+            a.width = 800
+            a.height = 760
+            sync_voice(mut a)
+            let b = attachment(a,plan(a))
+            assert b.w >= 20
+            chat_click(mut a,b.x+10,b.y+10,false,0)
+            assert upload_active(a) && a.files.room == a.chat.joined && a.files.outbound.is_empty()
+            a.files.browse = false
+            file_command(mut a,"submit",0)
+            assert !a.files.submit && a.files.error.is_empty()
+            let mic = voice_button(a,0)
+            guard_click(mut a,mic.x+1,mic.y+1)
+            assert a.audio.want_mic && a.guard.mode == "files"
+            a.files.value = tmp.path()
+            check_upload(mut a.files)
+            assert !upload_ready(a.files)
+            a.files.value = path.clone()
+            check_upload(mut a.files)
+            assert upload_ready(a.files)
+            file_command(mut a,"submit",0)
+            assert a.files.submit
+            a.files.value = "/changed"
+            check_upload(mut a.files)
+            assert !a.files.submit
+            assert !upload_ready(a.files)
+        }
+    }
+}
+
+test "channel attachment acknowledgement leaves the protected composer alone" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        let scope = chat_scope(a.chat)
+        save_edit(mut a.chat,scope,"Keep this text")
+        let revision = a.chat.versions.get(scope)?
+        let e = FileEntry {name:"Two + cats.png",date:1,size:200,folder:false}
+        let link = file_link(a.chat.joined,e)
+        assert link_name(link,a.chat.joined) == e.name
+        assert link_name(link,a.chat.joined+1).is_empty()
+        assert link_name("ts3file://..%2Fcat.png?channel=1&path=/&size=1",1).is_empty()
+        send_payload(mut a.chat,10,false,link)
+        assert a.chat.pending.body == link && a.chat.pending.revision != revision
+        let sent = Notice {event:"sent",session:a.chat.session,id:a.chat.pending.id,at:1}
+        assert receive(mut a.chat,mut a.d,sent)?
+        assert a.chat.drafts.get(scope)? == "Keep this text" && a.chat.versions.get(scope)? == revision
+    }
+}
+test "queued shares require the visible joined channel and successful verification" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        assert drop_upload(mut a,"/data/photo.png")
+        assert drop_upload(mut a,"/data/other.png")
+        a.shares.items[0].name = "Edited name.png"
+        share_action(mut a,0)
+        begin_share(mut a,0)
+        assert a.files.next == "/Edited name.png" && a.shares.items[1].ready
+        a.files.error = "The server does not allow this file operation."
+        end_share(mut a,0)
+        assert a.shares.items[0].link.is_empty() && a.shares.items[0].error.contains("uploads")
+        share_action(mut a,4)
+        assert !a.shares.items[0].ready && a.shares.items[0].refused && !share_enabled(a,4) && !share_enabled(a,0)
+        assert same_share(a)
+        a.chat.kind = "direct"
+        assert !same_share(a) && !drop_upload(mut a,"/data/private.jpg")
+        assert a.chat.status.contains("private") && a.shares.items.len() == 2
+        a.chat.kind = "room"
+        a.chat.session += 1
+        assert !same_share(a)
+    }
+}
+test "typing leaves the share button and preview downloads do not spin" {
+    provide {Unicode,Native} {
+        let a = find_fixture()?
+        let _ = bind_editor(mut a)
+        assert drop_upload(mut a,"/data/test.png")
+        assert share_keys(mut a,"Tab",false,false) && a.shares.focus == 3
+        text_event(mut a,"a",false)
+        assert a.shares.focus == -1 && !a.shares.items[0].ready
+        a.shares.wanted = "photo"
+        a.files.pending = "get"
+        assert files_wait(a,Helper {},Helper {},999999999) == -1
+    }
+}
+
+test "Return in a channel submits a picture with or without a caption" {
+    provide {Unicode,Native} {
+        let a = find_fixture()?
+        let _ = bind_editor(mut a)
+        assert drop_upload(mut a,"/data/one.png")
+        chat_key(mut a,"Return",false,10)
+        assert a.shares.items[0].ready && a.chat.pending.kind.is_empty()
+        assert a.chat.status != "Type a message first."
+        let b = find_fixture()?
+        let _ = bind_editor(mut b)
+        assert drop_upload(mut b,"/data/two.png")
+        text_event(mut b,"Caption",false)
+        b.input.await_intent = true
+        chat_key(mut b,"Return",false,10)
+        assert !b.shares.items[0].ready && b.chat.pending.kind.is_empty()
+        b.input.await_intent = false
+        chat_key(mut b,"Return",false,11)
+        assert b.shares.items[0].ready && b.chat.pending.body.is_empty()
+        submit_caption(mut b,12)
+        assert b.chat.pending.body.is_empty()
+        let link = "ts3file://two.png?channel=1&path=/&size=100&date=1"
+        b.shares.items[0].link = link.clone()
+        submit_caption(mut b,13)
+        assert b.chat.pending.body == "$link\nCaption" && b.chat.posts[b.chat.posts.len()-1].body == "$link\nCaption"
+        let sent = Notice {event:"sent",session:b.chat.session,id:b.chat.pending.id,at:1}
+        assert receive(mut b.chat,mut b.d,sent)?
+        settle_caption(mut b)
+        assert b.shares.items[0].cancelled && b.shares.items[0].caption == 0
+    }
+}
+
+test "discarding a rejected caption never sends its picture" {
+    provide {Unicode,Native} {
+        let a = find_fixture()?
+        let _ = bind_editor(mut a)
+        assert drop_upload(mut a,"/data/test.png")
+        text_event(mut a,"Caption",false)
+        chat_key(mut a,"Return",false,10)
+        assert a.shares.items[0].ready
+        a.shares.items[0].link = "verified"
+        submit_caption(mut a,12)
+        fail_request(mut a.chat,"Rejected",false)
+        let _ = a.chat.failures.remove(a.shares.scope)
+        settle_caption(mut a)
+        assert !a.shares.items[0].ready && share_enabled(a,0)
+    }
+}
+
+test "pasted pictures use local minutes and distinguish consecutive pastes" {
+    let q = Shares {}
+    assert screenshot_name(mut q,[2026i32,12,31,8,2,0],"png") == "Screenshot 2026-12-31 08.02.png"
+    assert screenshot_name(mut q,[2026i32,12,31,8,2,1],"png") == "Screenshot 2026-12-31 08.02 (2).png"
+    assert screenshot_name(mut q,[2026i32,12,31,8,3,0],"jpg") == "Screenshot 2026-12-31 08.03.jpg"
+}
+
+test "seven pictures have distinct names and page controls reach the final file" {
+    provide {Unicode,std.sys.Host} {
+        let a = find_fixture()?
+        a.height = 760
+        let names = Set.new<str>()
+        for i in 0..7 {
+            let name = screenshot_name(mut a.shares,[2026i32,12,31,9,4,0],"png")
+            assert names.insert(name.clone())
+            assert drop_upload(mut a,"/data/$name")
+        }
+        assert composer_send_visible(a)
+        let height = share_height(a)
+        share_action(mut a,2)
+        assert share_first(a) == 3
+        share_action(mut a,2)
+        assert share_first(a)+share_rows(a) == 7 && !share_enabled(a,2)
+        assert share_height(a) == height
+        share_action(mut a,1)
+        assert share_first(a) == 3
+        share_action(mut a,CLEAR_BATCH)
+        let c = Canvas {}
+        let cache = ShareCache {}
+        remove_cancelled(mut a.shares,mut c,mut cache)
+        assert a.shares.items.is_empty() && undo_share(mut a)
+        assert a.shares.items.len() == 7 && a.shares.removed.is_empty()
+        for i in 0..7 {assert !a.shares.items[i].ready && a.shares.items[i].id == i+1}
+    }
+}
+
+test "copied paths stay out of chat and Escape leaves the batch ready for Undo" {
+    provide {Native,Unicode,std.sys.Host} {
+        let a = find_fixture()?
+        let _ = bind_editor(mut a)
+        replace_text(mut a,"Caption")
+        assert stage_uris(mut a,"copy\nfile:///data/A%20file.png\r\nfile:///data/B.txt\r\n",true)
+        assert stage_uris(mut a,"file:///data/C.txt",false)
+        assert a.shares.items.len() == 3 && a.shares.items[0].name == "A file.png"
+        assert !stage_uris(mut a,"Ordinary words",false)
+        assert share_keys(mut a,"Escape",false,false) && !a.shares.items[0].cancelled
+        share_action(mut a,5)
+        let c = Canvas {}
+        let cache = ShareCache {}
+        remove_cancelled(mut a.shares,mut c,mut cache)
+        assert a.shares.items.len() == 2 && undo_share(mut a)
+        assert a.shares.items.len() == 3 && a.shares.items[0].name == "A file.png" && !a.shares.items[0].ready
+        assert current_text(a) == "Caption"
+    }
+}
+
+test "removed pictures stay in their row and no longer offer a download" {
+    provide {Unicode,Native,Child,JPEG,std.Unsafe} {
+        let a = find_fixture()?
+        let body = "ts3file://Desk.png?channel=1&path=/&size=100&date=1"
+        assert receive(mut a.chat,mut a.d,Notice {event:"message",session:1,kind:"room",target:"1",uid:"Kai",author:"Kai",body:body.clone(),at:10})?
+        let p = a.chat.posts[a.chat.posts.len()-1].clone()
+        a.messages.session = 1
+        a.messages.scope = chat_scope(a.chat)
+        a.messages.start = MessagePoint {number:p.number}
+        let height = photo_height(a,p)
+        let old = a.chat.status.clone()
+        a.shares.wanted = photo_key(body)
+        a.files.error = "That file does not exist."
+        let c = Canvas {}
+        let child = Helper {}
+        let cache = ShareCache {}
+        assert receive_photo(mut a,mut c,mut child,mut cache)
+        assert a.chat.status == old && photo_height(a,p) == height && height > 0
+        assert a.shares.missing.contains(photo_key(body)) && !menu_items(a).contains("Show picture")
+    }
+}
+
+test "a join keeps files in the original room until an explicit move" {
+    provide {Unicode,Native,Child,JPEG,std.Unsafe,std.sys.Host,std.os.Libc} {
+        let a = find_fixture()?
+        assert drop_upload(mut a,"/data/notes.txt")
+        a.shares.warning = "No upload permission reported."
+        a.chat.joined = 2
+        destination(mut a.chat,"room","2")
+        let c = Canvas {}
+        let child = Helper {}
+        let cache = ShareCache {}
+        let _ = service_shares(mut a,mut c,mut child,mut cache)
+        assert a.shares.room == 1 && batch_visible(a) && !same_share(a)
+        assert !composer_send_visible(a)
+        send_composer(mut a,100)
+        assert a.chat.outbound.is_empty() && !a.shares.items[0].ready
+        a.draft_focus = true
+        assert share_keys(mut a,"Tab",false,false) && a.shares.focus == MOVE_BATCH
+        a.shares.moving_to = "room/old"
+        assert share_keys(mut a,"Return",false,false) && a.shares.room == 1
+        share_action(mut a,MOVE_BATCH)
+        assert a.shares.room == 2 && a.shares.items.len() == 1 && same_share(a)
+        assert !a.shares.items[0].ready && a.files.outbound.is_empty() && a.shares.warning.is_empty()
+    }
+}
+test "queued downloads verify the same remote object before resuming at the partial length" {
+    provide {std.sys.Host,std.os.Libc,Unicode} {
+        let tmp = std.r#test.TempDir.new()?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let a = find_fixture()?
+        open_files(mut a)
+        a.files.pending = ""
+        a.files.entries = [FileEntry {name:"plan",folder:false,size:100,date:42}]
+        for name in ["one","two"] {
+            a.files.form = "get"
+            a.files.name = "plan"
+            a.files.value = "${tmp.path()}/$name"
+            file_submit(mut a.files)
+            enqueue_transfer(mut a)
+        }
+        assert a.files.queue && a.transfers.jobs.len() == 2 && a.files.outbound.is_empty()
+        transfer_command(mut a,"pause",1)
+        assert a.transfers.jobs[1].state == "Paused"
+        std.sys.Fs.write("${tmp.path()}/${a.transfers.jobs[0].partial}",std.bytes.of_str("hello"))?
+        start_job(mut a.transfers,0)
+        assert a.transfers.work.pending == "list"
+        let r = FileReply {id:a.transfers.work.id,session:a.chat.session,room:a.files.room,kind:"list",entries:a.files.entries.clone(),
+            key:"",address:"",size:0,port:0,remote:0,error:""}
+        transfer_result(mut a.transfers,r)
+        let req = std.json.decode<FileRequest>(a.transfers.work.outbound)?
+        assert req.kind == "get" && req.ticket == 5 && req.id > 16384
+        pause_transfers(mut a.transfers)
+        start_job(mut a.transfers,0)
+        r.id = a.transfers.work.id
+        r.entries[0].date += 1
+        transfer_result(mut a.transfers,r)
+        assert !a.transfers.work.error.is_empty() && a.transfers.work.pending.is_empty()
+        a.transfers.jobs[0].form = "put"
+        assert uploading(a) && confirm_exit(a)
+    }
+}
+
+test "a rejected upload holds the entire caption until explicit text only" {
+    provide {Unicode,Native} {
+        let a = find_fixture()?
+        assert bind_editor(mut a)
+        assert drop_upload(mut a,"/data/test.png")
+        text_event(mut a,"Second shot",false)
+        remember_displayed(mut a,1)
+        chat_key(mut a,"Return",false,10)
+        assert a.chat.outbound.is_empty() && a.shares.revision != 0
+        begin_share(mut a,0)
+        send_composer(mut a,11)
+        assert a.chat.outbound.is_empty()
+        a.files.error = "The server does not allow this file operation."
+        end_share(mut a,0)
+        submit_caption(mut a,12)
+        chat_key(mut a,"Return",false,13)
+        assert upload_denied(a) && current_text(a) == "Second shot" && a.chat.outbound.is_empty() && offer_text(a)
+        submit_attachment(mut a,ONLY_TEXT,14)
+        assert a.chat.pending.body == "Second shot" && !a.shares.items[0].ready
+    }
+}
+test "an upload receipt cannot send an edited caption" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        assert bind_editor(mut a)
+        assert drop_upload(mut a,"/data/test.png")
+        text_event(mut a,"One",false)
+        send_composer(mut a,10)
+        text_event(mut a," more",false)
+        a.shares.items[0].link = "verified"
+        submit_caption(mut a,11)
+        assert a.chat.outbound.is_empty() && current_text(a) == "One more" && !a.shares.items[0].ready
+    }
+}

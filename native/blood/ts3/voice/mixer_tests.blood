@@ -1,0 +1,118 @@
+namespace voice
+
+priv fn audio(id: u16, sender: u16, data: [u8]) -> Frame {
+    let b = std.bytes.Bytes.new()
+    b.push_bytes(data)
+    Frame {id,sender,codec:4,whisper:false,data:b}
+}
+
+test "reorder wrap duplicates loss and end of talk" {
+    provide { Opus } {
+        let enc = encoder(4)
+        defer Opus.free_encoder(enc)
+        let d = compress(enc,signal()) ?? { assert false; return }
+        let m = Mixer {}
+        defer reset(mut m)
+        let pcm = [0i16;960]
+        enqueue(mut m,audio(0,7,d),"")
+        enqueue(mut m,audio(65535,7,d),"")
+        enqueue(mut m,audio(0,7,d),"")
+        enqueue(mut m,audio(2,7,d),"")
+        enqueue(mut m,audio(3,7,[0u8]),"")
+        assert m.speakers[0].queue.len() == 4
+        for _ in 0..2 { mix(mut m,mut pcm) }
+        assert !m.speakers[0].talking
+        mix(mut m,mut pcm)
+        assert m.speakers[0].talking && m.speakers[0].next == 0
+        mix(mut m,mut pcm)
+        enqueue(mut m,audio(0,7,d),"")
+        mix(mut m,mut pcm)
+        assert m.speakers[0].gaps == 1 && m.speakers[0].queue.len() == 2
+        mix(mut m,mut pcm)
+        assert m.speakers[0].gaps == 0
+        mix(mut m,mut pcm)
+        assert m.speakers.is_empty()
+    }
+}
+
+test "mix speakers with saturation and bound missing end" {
+    provide { Opus } {
+        let enc = encoder(4)
+        defer Opus.free_encoder(enc)
+        let d = compress(enc,signal()) ?? { assert false; return }
+        let m = Mixer {}
+        defer reset(mut m)
+        for id in 1u64..35 { enqueue(mut m,audio(5,id.to_u16(),d),"") }
+        assert m.speakers.len() == 32
+        let pcm = [0i16;960]
+        for _ in 0..3 { mix(mut m,mut pcm) }
+        let high = false
+        let low = false
+        for v in pcm {
+            if v == 32767 { high = true }
+            if v == -32768 { low = true }
+        }
+        assert high && low
+        for _ in 0..4 { mix(mut m,mut pcm) }
+        assert m.speakers.is_empty()
+        for v in pcm { assert v == 0 }
+    }
+}
+
+test "rapid PTT restart keeps queued audio after end marker" {
+    provide { Opus } {
+        let enc = encoder(4)
+        defer Opus.free_encoder(enc)
+        let d = compress(enc,signal()) ?? { assert false; return }
+        let m = Mixer {}
+        defer reset(mut m)
+        enqueue(mut m,audio(40,8,d),"a")
+        enqueue(mut m,audio(41,8,""),"a")
+        enqueue(mut m,audio(42,8,d),"a")
+        let pcm = [0i16;960]
+        for _ in 0..3 { mix(mut m,mut pcm) }
+        assert m.speakers[0].talking
+        mix(mut m,mut pcm)
+        assert !m.speakers[0].talking && m.speakers[0].next == 42
+        mix(mut m,mut pcm)
+        assert m.speakers[0].talking
+    }
+}
+
+test "late Opus can fill only concealed slots within a bounded talk burst" {
+    provide { Opus } {
+        let enc = encoder(4)
+        defer Opus.free_encoder(enc)
+        let d = compress(enc,signal()) ?? {assert false;return}
+        let m = Mixer {preroll:0}
+        defer reset(mut m)
+        let pcm = [0i16;960]
+        enqueue(mut m,audio(65534,7,d),"")
+        for _ in 0..3 {mix(mut m,mut pcm)}
+        assert m.speakers[0].gaps == 2 && m.speakers[0].next == 1
+        // Both recovery orders cross the wrap. Ignore the old decoded
+        // packet, the late end marker and any duplicate.
+        enqueue(mut m,audio(65535,7,""),"")
+        assert m.speakers[0].next == 1
+        enqueue(mut m,audio(0,7,d),"")
+        enqueue(mut m,audio(65535,7,d),"")
+        enqueue(mut m,audio(65534,7,d),"")
+        enqueue(mut m,audio(0,7,d),"")
+        assert m.speakers[0].queue.len() == 2 && m.speakers[0].next == 65535
+        for _ in 0..2 {mix(mut m,mut pcm)}
+        assert m.speakers[0].next == 1 && m.speakers[0].gaps == 0
+        mix(mut m,mut pcm)
+        enqueue(mut m,audio(1,7,d),"")
+        assert m.speakers[0].queue.is_empty() && m.speakers[0].next == 2
+        enqueue(mut m,audio(2,7,""),"")
+        enqueue(mut m,audio(3,7,d),"")
+        mix(mut m,mut pcm)
+        assert m.speakers[0].stretched == 0 && m.speakers[0].next == 3
+    }
+}
+
+priv fn mix(mut m: Mixer, mut pcm: [i16]) needs { Opus } {
+    let sum = [0i32;960]
+    accumulate(mut m,mut sum)
+    for j in 0..samples { pcm[j] = saturate(sum[j]) }
+}

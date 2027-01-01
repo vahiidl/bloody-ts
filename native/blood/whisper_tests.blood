@@ -1,0 +1,171 @@
+namespace sonora
+
+test "whisper holds resolve the live roster and release on blur, key up and disconnect" {
+    let a = voice_window(false,480,700)
+    a.chat.pin = TEST_PIN
+    let row = Row {key:"x",server:"s",name:"Team",path:"Team",count:2}
+    a.d.entries.push(Entry {row,room:0,sid:1,rid:2,depth:0,parent:0,index:"",place:""})
+    a.d.rooms.insert("1/2",0)
+    press_row(mut a,V_WHISPER)
+    assert a.audio.whisper.page
+    whisper_action(mut a,0)
+    whisper_key(mut a,"Down",false)
+    whisper_key(mut a,"Return",false)
+    assert a.audio.prefs.policy == 1
+    whisper_action(mut a,1)
+    a.audio.whisper.draft.name = "Team"
+    whisper_action(mut a,3)
+    whisper_action(mut a,1)
+    let key = Chord {code:0x40000042,mods:0}
+    whisper_pick(mut a,binding(a,0))
+    assert a.audio.whisper.picking
+    whisper_pick(mut a,key)
+    whisper_save(mut a)
+    assert whisper_key_used(a,key)
+    resume_editing(mut a)
+    voice_toggle(mut a.audio,0)
+    assert whisper_press(mut a,key,false)
+    assert whisper_indicator(a) == "Whispering to Team" && a.audio.held
+    local_release(mut a.audio,key.code.to_u64()<<32,0)
+    assert !a.audio.held && whisper_indicator(a).is_empty()
+    assert whisper_press(mut a,key,false)
+    voice_focus(mut a.audio,false)
+    assert !a.audio.held
+    for q in a.audio.queue {assert q.action != "ptt" && (q.action != "whisper" || !q.on)}
+    voice_focus(mut a.audio,true)
+    a.d.entries[0].row.name = "Changed"
+    assert whisper_press(mut a,key,false)
+    assert a.audio.want_mic && a.audio.held && a.audio.queue[a.audio.queue.len()-1].targets.is_empty()
+    local_release(mut a.audio,key.code.to_u64()<<32,0)
+    a.d.entries[0].row.name = "Team"
+    assert whisper_press(mut a,key,false)
+    a.chat.connected = false
+    sync_voice(mut a)
+    assert !a.audio.held && a.audio.queue.is_empty() && !a.audio.want_mic
+}
+
+test "whisper shortcuts cannot become channel talk on another server or in a dialog" {
+    let a = voice_window(false,1280,800)
+    a.chat.pin = TEST_PIN
+    let key = Chord {code:0x4000003f,mods:0}
+    a.audio.prefs.code = 0x40000042
+    a.audio.prefs.lists.push(WhisperList {pin:"other",slot:0,key})
+    restore_keys(mut a)
+    assert !a.keys.error.is_empty() && talk_code(a.audio.prefs) == 0x40000042
+    a.audio.prefs.lists[0].pin = TEST_PIN
+    a.audio.prefs.activation = true
+    voice_toggle(mut a.audio,0)
+    assert command_voice(mut a,"",key.code.to_u64(),0,false)
+    assert a.audio.want_mic && a.audio.held && a.audio.queue[a.audio.queue.len()-1].targets.is_empty()
+    local_release(mut a.audio,key.code.to_u64()<<32,0)
+    assert a.audio.want_mic && !a.audio.held
+}
+
+test "list editing only commits on save, filters both groups and preserves its key" {
+    provide {Unicode} {
+        let a = find_fixture()?
+        a.width = 320; a.height = 400
+        sync_voice(mut a)
+        voice_open(mut a)
+        adjust_voice(mut a,V_WHISPER,false)
+        whisper_action(mut a,1)
+        a.audio.whisper.query = "caf"
+        assert filtered_choices(a.audio.whisper).len() == 2
+        a.audio.whisper.draft.name = "Captains"
+        whisper_action(mut a,3)
+        whisper_pick(mut a,Chord {code:0x4000003b,mods:0})
+        assert a.audio.whisper.note.contains("Mute microphone")
+        whisper_pick(mut a,Chord {code:0x40000042,mods:0})
+        whisper_save(mut a)
+        assert a.audio.prefs.lists.len() == 1
+        whisper_action(mut a,2)
+        a.audio.whisper.draft.name = "Other"
+        whisper_key(mut a,"Escape",false)
+        assert a.audio.prefs.lists[0].name == "Captains"
+        whisper_action(mut a,3)
+        assert a.audio.prefs.lists.is_empty()
+    }
+}
+
+test "renamed whisper rooms require explicit removal and reselection" {
+    let a = voice_window(false,480,700)
+    a.chat.pin = TEST_PIN
+    let row = Row {key:"x",server:"s",name:"Team",path:"Team"}
+    a.d.entries.push(Entry {row,room:0,sid:1,rid:2,depth:0,parent:0,index:"",place:""})
+    a.d.rooms.insert("1/2",0)
+    a.audio.prefs.lists.push(WhisperList {pin:TEST_PIN,slot:0,name:"Team",
+        key:Chord {code:0x40000042,mods:0},targets:[WhisperTarget {room:2,name:"Old"}]})
+    whisper_begin(mut a,0)
+    assert a.audio.whisper.choices.len() == 2
+    whisper_save(mut a)
+    assert a.audio.whisper.editing && a.audio.whisper.note.contains("renamed")
+    whisper_action(mut a,3)
+    whisper_action(mut a,4)
+    whisper_save(mut a)
+    assert !a.audio.whisper.editing && a.audio.prefs.lists[0].targets[0].name == "Team"
+}
+
+test "group editor saves one scoped audience and restores direct choices when switching tabs" {
+    let a = voice_window(false,1024,760)
+    a.chat.pin = TEST_PIN
+    a.chat.whisper_groups = [WhisperGroup {server:false,id:8,name:"Guest"},WhisperGroup {server:true,id:8,name:"Guest"}]
+    whisper_begin(mut a,0)
+    a.audio.whisper.draft.name = "Guests"
+    a.audio.whisper.draft.key = Chord {code:0x40000042,mods:0}
+    a.audio.whisper.draft.targets = [WhisperTarget {uid:"a"}]
+    switch_recipients(mut a.audio.whisper,true)
+    whisper_action(mut a,5)
+    whisper_action(mut a,6)
+    whisper_action(mut a,2)
+    whisper_key(mut a,"Down",false)
+    whisper_key(mut a,"Return",false)
+    switch_recipients(mut a.audio.whisper,false)
+    assert a.audio.whisper.draft.targets[0].uid == "a"
+    switch_recipients(mut a.audio.whisper,true)
+    whisper_save(mut a)
+    let l = a.audio.prefs.lists[0].clone()
+    assert l.targets.len() == 1 && l.targets[0].group == "server" && l.targets[0].scope == 2
+    assert whisper_caption(Language {},l.targets).contains("Parent channel")
+    assert group_sentence(Language {},l.targets[0]) == "Guest (server group) in the parent channel will hear you."
+    let changed = l.targets[0].clone()
+    changed.name = "Renamed"
+    assert target_index(l.targets,changed) == l.targets.len()
+    assert resolve_list(a,l) is .Some(_)
+    whisper_begin(mut a,0)
+    assert a.audio.whisper.groups && a.audio.whisper.scope == 2
+    a.chat.whisper_groups.clear()
+    assert resolve_list(a,l) is .None
+}
+
+test "the selected offline name survives filtering and a held key only closes the mic gate" {
+    let a = voice_site(TEST_PIN,11)
+    sync_voice(mut a)
+    let key = Chord {code:0x40000042,mods:0}
+    let l = WhisperList {pin:TEST_PIN,name:"Raid",slot:0,key,targets:[WhisperTarget {uid:"river",name:"River"}]}
+    assert list_status(a,l) == "Raid · 0 online"
+    a.audio.prefs.lists.push(l)
+    whisper_begin(mut a,0)
+    a.audio.whisper.query = "someone else"
+    let shown = for hit in whisper_rows(a) {if hit.label.contains("Offline · River") {break true}} else {false}
+    assert shown
+    voice_toggle(mut a.audio,0)
+    a.audio.queue.clear()
+    assert whisper_press(mut a,key,false)
+    assert a.audio.queue.len() == 1 && a.audio.queue[0].targets.is_empty()
+    assert whisper_indicator(a) == "Nobody online · mic paused"
+    assert whisper_press(mut a,key,true) && whisper_indicator(a) == "Nobody online · mic paused"
+    release_ptt(mut a.audio)
+    assert whisper_indicator(a).is_empty()
+}
+
+test "an empty visible channel is skipped while another available recipient stays" {
+    let a = voice_site(TEST_PIN,11)
+    let l = WhisperList {pin:TEST_PIN,name:"Mixed",slot:0,targets:[
+        WhisperTarget {uid:"absent",name:"Offline"},WhisperTarget {room:3,name:"Team"}]}
+    let live = resolve_list(a,l) ?? {assert false;return}
+    assert live.len() == 1 && live[0].room == 3
+    a.d.entries[1].row.count = 0
+    assert resolve_list(a,l) is .None
+    a.d.entries[1].row.roster_known = false
+    assert resolve_list(a,l) is .Some(_)
+}

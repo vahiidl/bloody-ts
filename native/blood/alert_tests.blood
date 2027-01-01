@@ -1,0 +1,113 @@
+namespace sonora
+
+test "alert sounds fade out, stay bounded and scale independently" {
+    let a = server_app()
+    for i in 0..CUE_COUNT {
+        let pcm = cue_pcm(i,100)
+        let half = cue_pcm(i,50)
+        assert pcm.len() < 9600 && pcm[0] == 0 && pcm[pcm.len()-1] == 0
+        let peak = 0i32
+        for j in 0..pcm.len() {
+            assert half[j].to_i32() == pcm[j].to_i32()/2
+            peak = most(peak,pcm[j].to_i32())
+        }
+        assert peak > 5000 && peak <= 20000
+    }
+    a.alerts.row = MIC_ON.to_i32()
+    adjust_cue(mut a,70)
+    adjust_cue(mut a,-1)
+    let prefs = std.json.decode<AlertPrefs>(std.json.encode(a.alerts.prefs))?
+    assert !prefs.sounds[MIC_ON].enabled && prefs.sounds[MIC_ON].volume == 70
+    assert prefs.sounds[MOVED].enabled && prefs.sounds[MOVED].volume == 45
+}
+
+test "alert changes compare channel identities and ignore stale sessions" {
+    provide {Unicode} {
+        let a = server_app()
+        begin_session(mut a.chat,1,1)
+        let e = server_welcome(a,TEST_PIN)
+        assert receive(mut a.chat,mut a.d,e)?
+        e.event = "roster"
+        assert membership_cue(a,e) == CUE_COUNT
+        e.rooms[0].people.push(Person {uid:"someone",name:"Riley"})
+        assert membership_cue(a,e) == ARRIVE && receive(mut a.chat,mut a.d,e)?
+        assert membership_cue(a,e) == CUE_COUNT
+        e.rooms[0].people[0].uid = "new"
+        assert membership_cue(a,e) == SWAPPED
+        e.rooms[0].people.clear()
+        assert membership_cue(a,e) == LEAVE
+        e.joined = 2
+        assert membership_cue(a,e) == MOVED
+        e.id = 1
+        assert membership_cue(a,e) == CUE_COUNT
+        e.session = 4
+        e.id = 0
+        assert membership_cue(a,e) == CUE_COUNT
+        a.audio.prefs.sound = false
+        queue_cue(mut a,LOST)
+        queue_cue(mut a,SOUND_OFF)
+        assert a.alerts.queue.len() == 1 && a.alerts.queue[0] == SOUND_OFF
+    }
+}
+
+test "alert dummy playback uses the selected output and releases it after playback" {
+    provide {std.sys.Host,Chime,std.Unsafe} {
+        if (std.os.env("SDL_AUDIO_DRIVER") ?? "") != "dummy" {return}
+        let a = server_app()
+        let p = Player {}
+        defer close_player(mut p)
+        queue_cue(mut a,PRIVATE)
+        queue_cue(mut a,PRIVATE)
+        assert a.alerts.queue.len() == 1
+        let _ = play_cues(mut a,mut p,100)
+        assert p.stream != 0 && !a.alerts.silent
+        let _ = play_cues(mut a,mut p,500000000)
+        assert p.stream == 0
+        a.audio.prefs.output = "unplugged"
+        queue_cue(mut a,LOST)
+        let _ = play_cues(mut a,mut p,501000000)
+        assert p.stream == 0 && a.alerts.silent
+    }
+}
+
+test "alert dropdown follows its server and roster and never joins the selected channel" {
+    provide {Unicode} {
+        let a = alert_app()?
+        a.width = 320; a.height = 400
+        a.alerts.page = "options"
+        for compact in [true,false] {
+            a.compact = compact
+            for i in [5i32,7,8] {
+                let b = option_control(a,i)
+                alert_click(mut a,b.x+1,b.y+1)
+                let menu = alert_choice_box(a)
+                assert a.alerts.choice.field == i && menu.x >= 0 && menu.y >= 0 && menu.y+menu.h <= a.height
+                alert_key(mut a,"Down",false)
+                a.chat.roster += 1
+                alert_key(mut a,"Return",false)
+                assert a.alerts.choice.field == 0 && a.alerts.prefs.rules.is_empty() && rule_channel(a) == 1
+            }
+        }
+        alert_choice_open(mut a,7)
+        alert_key(mut a,"Down",false)
+        alert_key(mut a,"Return",false)
+        assert rule_channel(a) == 2 && a.chat.joined == 1
+        alert_choice_open(mut a,8)
+        alert_key(mut a,"Down",false)
+        alert_key(mut a,"Return",false)
+        assert alert_rule(a,2).mode == 1 && alert_rule(a,1).mode == 0
+    }
+}
+
+test "a finished notification stream transfers once and releases before playback resumes" {
+    provide {std.sys.Host,Chime,Changes,std.sys.Threads.Live,std.Unsafe} {
+        if (std.os.env("SDL_AUDIO_DRIVER") ?? "") != "dummy" {return}
+        let p = Player {}
+        defer close_player(mut p)
+        assert playback(mut p,"",ARRIVE,30,1)
+        let release = retire_cue(mut p)
+        let empty = p.stream == 0
+        finish_cue(move release)
+        assert empty && playback(mut p,"",MOVED,30,500000000)
+    }
+}

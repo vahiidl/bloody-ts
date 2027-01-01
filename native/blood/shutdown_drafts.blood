@@ -1,0 +1,44 @@
+namespace sonora
+// A system stop cannot ask for consent. Only an opted-in history can hold
+// recovery copies. They reappear in Review, never as a live outgoing draft.
+@derive(std.Json) struct RecoveryCopy {audience: str,body: str}
+priv fn write_shutdown(db: SqlHandle,a: App,time: u64) needs {LocalDB,std.Unsafe} fails {LocalError} {
+    let h: view Chat = a.chat
+    for k in h.drafts.keys_view() {
+        let version = h.versions.get(k) ?? 0
+        if h.pending.scope == k && h.pending.revision == version {continue}
+        if h.failures.get_view(k) is .Some(f) && f.revision == version {continue}
+        let copy = RecoveryCopy {body:h.drafts.get(k) ?? "",audience:h.labels.get(k) ?? "Unavailable"}
+        change_local(db,c"INSERT INTO recovery(owner,seen,record) VALUES(?1,?2,?3)",[h.uid.clone(),"$time",std.json.encode(copy)])?
+    }
+    for v in a.input.held {
+        let copy = RecoveryCopy {body:v.body.clone(),audience:v.audience.clone()}
+        change_local(db,c"INSERT INTO recovery(owner,seen,record) VALUES(?1,?2,?3)",[h.uid.clone(),"$time",std.json.encode(copy)])?
+    }
+}
+priv fn save_shutdown(mut a: App) needs {LocalDB,std.os.Libc,Native,std.sys.Fs,std.Unsafe,Unicode} {
+    if !a.chat.teamspeak || a.library.days == 0 || !person_key(a.chat.uid) {return}
+    if !a.library.action.is_empty() {let _ = service_library(mut a)}
+    if a.library.days == 0 {return}
+    a.library.action = "shutdown"
+    let _ = service_library(mut a)
+}
+priv fn restore_shutdown(db: SqlHandle,mut a: App,cutoff: u64) needs {LocalDB,std.Unsafe} fails {LocalError} {
+    let owner = a.chat.uid.clone()
+    let st = query_local(db,c"SELECT id,record FROM recovery WHERE owner=?1 AND seen>?2 ORDER BY id LIMIT 128",[owner.clone(),"$cutoff"])?
+    defer {let _ = LocalDB.done(st.api.done,st.raw)}
+    for _i in 0..128 {
+        let code = LocalDB.step(st.api.step,st.raw)
+        if code == 101 {break}
+        if code != 100 {fail LocalError {}}
+        let row = LocalDB.number(st.api.number,st.raw,0)
+        let copy = std.json.decode<RecoveryCopy>(local_text(st,1)?) ?? {fail LocalError {}}
+        if copy.body.len() > 8192 || copy.body.contains("\0") || row <= 0 {fail LocalError {}}
+        if a.input.held.len() >= 128 || a.input.bytes+copy.body.len() > 262144 {a.input.overflow = true;break}
+        change_local(db,c"DELETE FROM recovery WHERE id=?1 AND owner=?2",["$row",owner.clone()])?
+        a.input.sequence += 1
+        let key = "recovered/${a.input.sequence}"
+        a.input.bytes += copy.body.len()
+        a.input.held.push(Item {kind:"Unassigned input",id:a.input.sequence,key,title:phrase(a.lang,"Recovered draft · {name}",["name",copy.audience.clone()]),audience:copy.audience,body:copy.body})
+    }
+}

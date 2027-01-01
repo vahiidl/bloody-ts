@@ -1,0 +1,33 @@
+namespace ts3session
+
+test "login bans include a plain server reason" {
+    let s = new()
+    online(mut s,1)
+    receive(mut s,1,"error id=3329 extra_msg=Too\\smany\\sattempts",0)
+    assert next_event(mut s).contains("Banned from the server: Too many attempts")
+}
+
+test "personal leave notices find self in a batch and keep the reason" {
+    for code in ["5","6"] {
+        let s = new()
+        online(mut s,1)
+        receive(mut s,1,"notifyclientleftview clid=9 reasonid=$code reasonmsg=Wrong\\sroom|clid=42",0)
+        let end = std.json.decode<End>(next_event(mut s))?
+        assert end.error.ends_with("Wrong room") && generation(s) == 0
+        assert if code == "5" {end.error.starts_with("Kicked")} else {end.error.starts_with("Banned")}
+    }
+}
+
+test "unsolicited moves and channel kicks carry their reason once" {
+    for code in ["1","4"] {
+        let s = new()
+        online(mut s,1)
+        receive(mut s,1,"notifyclientmoved clid=9 ctid=7 reasonid=$code reasonmsg=Practice|clid=42",0)
+        let event = std.json.decode<Roster>(next_event(mut s))?
+        assert event.joined == 7 && event.error.ends_with("Practice")
+        assert if code == "4" {event.error.starts_with("Kicked")} else {event.error.starts_with("Moved")}
+        receive(mut s,1,"notifyclientupdated clid=9 client_input_muted=1",0)
+        let next = std.json.decode<Roster>(next_event(mut s))?
+        assert next.error.is_empty()
+    }
+}

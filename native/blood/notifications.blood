@@ -1,0 +1,117 @@
+namespace sonora
+
+// Keep the receipt and route separate from the preview. Neither a server
+// nickname nor message markup may ever name a notification action.
+struct AlertTarget {
+    scope: str, kind: str, target: str, session: u64
+}
+struct Popup {
+    route: AlertTarget, title: str, body: str
+}
+
+priv fn mentions(text: str,name: str,keywords: str) -> bool needs {Unicode} {
+    let source = " ${fold(text)} "
+    let nick = fold(name)
+    if nick == "guest" {
+        let first = true
+        for part in std.text.split(text,"@") {
+            if first {first = false;continue}
+            if !std.text.ascii_lower_str(part).starts_with("guest") {continue}
+            let words = fold(part)
+            if words == "guest" || words.starts_with("guest ") {return true}
+        }
+    } else if !nick.is_empty() && source.contains(" $nick ") {return true}
+    for word in std.text.split(keywords,",") {
+        let term = fold(word)
+        if !term.is_empty() && source.contains(" $term ") {return true}
+    }
+    false
+}
+
+priv fn self_name(a: App) -> str {
+    let i = a.d.people.get("1/${a.chat.uid}") ?? {return a.chat.name.clone()}
+    a.d.entries[i].row.name.clone()
+}
+
+priv fn preview(text: str) -> str {
+    let body = ""
+    for ch in text.chars() {
+        if body.len() >= 320 {body.push("…");break}
+        if ch < 32 || (ch >= 127 && ch <= 159) {body.push(" ");continue}
+        if (ch >= 0x202a && ch <= 0x202e) || (ch >= 0x2066 && ch <= 0x2069) {continue}
+        if ch == 38 {body.push("&amp;")}
+        else if ch == 60 {body.push("&lt;")}
+        else if ch == 62 {body.push("&gt;")}
+        else {body.push(std.text.from_scalar(ch))}
+    }
+    body
+}
+
+priv fn incoming_alert(mut a: App,e: Notice) needs {Unicode} {
+    let poke = e.event == "poke"
+    if !poke && e.event != "message" {return}
+    if !a.chat.connected || e.session != a.chat.session || e.uid == a.chat.uid {return}
+    let direct = e.kind == "direct"
+    if poke && (!direct || e.target != e.uid) {return}
+    let tagged = mentions(e.body,self_name(a),a.alerts.prefs.keywords)
+    if tagged {tag_mention(mut a.chat,e)}
+    let room = if e.kind == "room" {a.chat.joined} else {0u64}
+    if (direct && quiet_private(a,e.uid)) || !notify_message(a,room,direct || tagged) {
+        if poke && a.chat.poke_uid == e.uid {a.chat.poke_until = 1}
+        return
+    }
+    if direct {queue_cue(mut a,if poke {POKED} else {PRIVATE})}
+    if a.privacy || a.focused || !a.alerts.prefs.desktop {return}
+    let scope = scope_key(a.chat,e.kind,e.target)
+    if !readable_scope(a.chat,scope) {return}
+    let route = AlertTarget {scope,kind:e.kind.clone(),target:e.target.clone(),session:e.session}
+    let title = if poke {"Bloody TS · Poke"} else if direct {"Bloody TS · Private message"} else if tagged {"Bloody TS · Mention"} else if room != 0 {"Bloody TS · Channel message"} else {"Bloody TS · Server message"}
+    let body = if a.alerts.prefs.previews {preview("${e.author} — ${e.body}")} else {tr(a.lang,"Open conversation")}
+    if a.alerts.popups.len() >= 8 {let _ = a.alerts.popups.try_remove(0)}
+    a.alerts.popups.push(Popup {route,title:tr(a.lang,title),body})
+}
+
+priv fn follow_alert(mut a: App,r: AlertTarget) -> bool {
+    if a.privacy || !a.chat.teamspeak || !a.chat.connected || r.session != a.chat.session ||
+       a.chat.retry.room != 0 || !a.guard.mode.is_empty() || a.home.switching ||
+       a.chat.pending.kind == "disconnect" || !a.chat.preedit.is_empty() ||
+       !readable_scope(a.chat,r.scope) || scope_key(a.chat,r.kind,r.target) != r.scope {return false}
+    if r.kind == "direct" && (!a.chat.live.contains(r.scope) || !a.d.people.contains("1/${r.target}")) {
+        for t in a.chat.threads {
+            if t.key == r.scope && t.uid == r.target && thread_visible(a,t) {
+                let thread = t.clone()
+                depart_draft(mut a)
+                dismiss_person(mut a)
+                if at_start(a) {return_chat(mut a)}
+                open_thread(mut a,thread)
+                a.tree = false
+                a.draft_focus = false
+                a.highlight = ""
+                a.editor.reset = true
+                return true
+            }
+        }
+        return false
+    }
+    let i = a.d.current
+    if r.kind == "direct" {
+        i = a.d.people.get("1/${r.target}") ?? {return false}
+        if r.target == a.chat.uid {return false}
+    } else if r.kind == "room" {
+        i = a.d.rooms.get("1/${r.target}") ?? {return false}
+    } else if r.kind != "server" || !r.target.is_empty() {return false}
+    // Select for reading only. A click cannot authorize a draft, send,
+    // microphone change, join or reconnect. Presentation owns read receipts.
+    depart_draft(mut a)
+    dismiss_person(mut a)
+    if at_start(a) {return_chat(mut a)}
+    a.d.current = a.d.entries[i].room
+    if r.kind == "direct" {a.chat.peer = a.d.entries[i].row.name.clone()}
+    destination(mut a.chat,r.kind,r.target)
+    a.tree = false
+    a.draft_focus = false
+    a.highlight = ""
+    a.editor.reset = true
+    reset_history(mut a)
+    true
+}

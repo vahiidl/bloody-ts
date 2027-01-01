@@ -1,0 +1,214 @@
+namespace sonora
+priv fn amount(n: u64) -> str {
+    if n < 1024 {return "$n B"}
+    if n < 1048576 {return "${n/1024} KB"}
+    if n < 1073741824 {return "${n/1048576}.${n%1048576*10/1048576} MB"}
+    "${n/1073741824}.${n%1073741824*10/1073741824} GB"
+}
+priv fn file_date(seconds: u64) -> str needs {Native} {
+    let d = [0i32;9]
+    if seconds == 0 || seconds > 9223372036 || !Native.local_time(seconds.to_i64()*1000000000,mut d,true) {return ""}
+    let month = if d[1] < 10 {"0${d[1]}"} else {"${d[1]}"}
+    let day = if d[2] < 10 {"0${d[2]}"} else {"${d[2]}"}
+    "${d[0]}-$month-$day"
+}
+priv fn file_form(mut c: Canvas,a: App,b: Area) needs {Native,std.Unsafe} {
+    let f: view Files = a.files
+    let s = sizes(a)
+    let t = c.theme
+    let line = most(s.line,a.metrics.line)
+    let verb = match f.form {
+        "put" => tr(c.lang,"Send file"), "get" => tr(c.lang,"Download"), "replace" => tr(c.lang,"Replace"),
+        "mkdir" => tr(c.lang,"Create folder"), "rename" => tr(c.lang,"Rename"), "delete" => tr(c.lang,"Delete"), _ => ""
+    }
+    let heading = match f.form {
+        "put" => phrase(c.lang,"Send file to {title} · {path}",["title","${f.title}","path","${f.path}"]), "get" => tr(c.lang,"Save as"),
+        "replace" => tr(c.lang,"Replace the existing local file?"), "mkdir" => tr(c.lang,"New folder"),
+        "rename" => phrase(c.lang,"Rename {name}",["name","${f.name}"]), "delete" => phrase(c.lang,"Delete {name} from this channel?",["name","${f.name}"]),
+        _ => f.name.clone()
+    }
+    ui_text(mut c,area(b.x,b.y,b.w,line),heading,s.sub,true,t.ink,false)
+    let y = b.y+line+s.gutter
+    if file_input(f.form) {
+        let pick = if f.form == "put" {least(s.add_width,b.w/3)} else {0}
+        let field = area(b.x,y,b.w-if pick > 0 {pick+s.gap} else {0},most(s.field,line+2*s.gap))
+        if pick > 0 {library_button(mut c,area(b.x+b.w-pick,y,pick,field.h),"browse",tr(c.lang,"Browse…"),"")}
+        ui_field(mut c,field,true,!f.error.is_empty(),true)
+        composer_text(mut c,field,a.editor,f.value,a.focused,a.chat.preedit,
+            if f.form == "mkdir" {tr(c.lang,"Folder name")} else if f.form == "put" {tr(c.lang,"Enter a full path")} else {tr(c.lang,"Filename")})
+        y += field.h+s.gap
+    } else {
+        let text = if f.form == "replace" {f.value.clone()} else {tr(c.lang,"This cannot be undone.")}
+        ui_text(mut c,area(b.x,y,b.w,line),text,s.body,false,t.dim,false)
+        y += line+s.gap
+    }
+    let error = if !f.error.is_empty() {tr(c.lang,f.error)} else {tr(c.lang,a.editor.error)}
+    if !error.is_empty() {
+        ui_text(mut c,area(b.x,y,b.w,line),error,s.body,false,t.alert,false)
+        y += line
+    }
+    y += s.gap
+    let w = least(s.add_width,(b.w-s.gap)/2)
+    let x = b.x+b.w-w
+    library_button(mut c,area(x-w-s.gap,y,w,s.button),"cancel",tr(c.lang,"Cancel"),"")
+    if f.form == "put" && !upload_ready(f) {
+        ui_button(mut c,area(x,y,w,s.button),verb,"disabled",false)
+        return
+    }
+    library_button(mut c,area(x,y,w,s.button),"submit",verb,if f.form == "delete" || f.form == "replace" {"danger"} else {"primary"})
+}
+priv fn file_row(mut c: Canvas,a: App,b: Area,i: u64) needs {Native,std.Unsafe} {
+    let e: view FileEntry = a.files.entries[i]
+    let s = sizes(a)
+    let t = c.theme
+    let y = b.y+(b.h-s.small_button)/2
+    let right = b.x+b.w
+    let x = b.x+s.icon+s.gutter
+    let row = list_box(s,b)
+    ui_row(mut c,row,t.canvas,false,false)
+    icon(mut c,if e.folder {"folder"} else {"file"},b.x,b.y+(b.h-s.icon)/2,t.dim)
+    right -= s.icon_button
+    let more = area(right,y,s.icon_button,s.small_button)
+    ui_icon(mut c,more,"more",tr(c.lang,"More actions"),"",false)
+    let w = least(s.col_action,b.w/4)
+    right -= w+s.gap
+    let hit = area(right,y,w,s.small_button)
+    let empty = area(0,0,0,0)
+    c.library_view.buttons.push(LibraryHit {box:hit,row:if e.folder {row} else {empty},cmd:if e.folder {"open"} else {"get"},index:i})
+    c.library_view.buttons.push(LibraryHit {box:more,row:if e.folder {empty} else {row},cmd:"more",index:i})
+    ui_button(mut c,hit,if e.folder {tr(c.lang,"Open")} else {tr(c.lang,"Save")},"",false)
+    right -= s.gap
+    if right-x > 330 {
+        right -= 110
+        ui_text(mut c,area(right,b.y,110,b.h),local_date(c.lang,file_date(e.date)),s.small,false,t.dim,false)
+    }
+    if right-x > 210 {
+        right -= s.col_action
+        if !e.folder {ui_text(mut c,area(right,b.y,s.col_action,b.h),local_size(c.lang,e.size),s.small,false,t.dim,false)}
+    }
+    let name = area(x,b.y,right-x,b.h)
+    let _ = hot(mut c,name,e.name)
+    ui_text(mut c,name,e.name,s.body,false,t.ink,false)
+}
+priv fn file_page(mut c: Canvas,a: App) needs {Native,std.Unsafe} {
+    let f: view Files = a.files
+    let s = sizes(a)
+    let t = c.theme
+    let line = most(a.metrics.line,s.line)
+    let left = side_width(a)
+    let boundary = header_end(a)
+    let width = boundary-left
+    let w = least(s.page_max,width-2*s.margin-if boundary == a.width {s.frame} else {0})
+    let x = left+s.margin+(width-w-2*s.margin-if boundary == a.width {s.frame} else {0})/2
+    let end = x+w
+    let header = s.header
+    c.library_view = LibraryView {}
+    rect(mut c,left,0,width,a.height,t.canvas)
+    content_frame(mut c,a,boundary)
+    icon(mut c,"folder",x,(header-s.icon)/2,t.dim)
+    let text = x+s.icon+s.gutter
+    ui_text(mut c,area(text,0,end-text-s.icon_button-s.add_width-s.gap,header),if f.queue {tr(c.lang,"Transfers")} else {phrase(c.lang,"Files in {title}",["title",f.title.clone()])},s.sub,true,t.ink,false)
+    let close = area(end-s.icon_button,(header-s.icon_button)/2,s.icon_button,s.icon_button)
+    ui_icon(mut c,close,"close",tr(c.lang,"Back to chat"),"",false)
+    c.library_view.buttons.push(LibraryHit {box:close,cmd:"close"})
+    if f.form.is_empty() {
+        library_button(mut c,area(end-s.icon_button-s.add_width,(header-s.small_button)/2,s.add_width,s.small_button),
+            if f.queue {"back_files"} else {"queue"},if f.queue {tr(c.lang,"Back to files")} else {phrase(c.lang,"Transfers · {len}",["len","${a.transfers.jobs.len()}"])},"")
+    }
+    if f.queue {transfer_rows(mut c,a,area(x,header+s.gap,w,a.height-header-s.gap));return}
+    ui_text(mut c,area(x,header+s.gap,w,line),tr(c.lang,"The server controls who can read and send files."),s.small,false,t.dim,false)
+    let y = header+s.gap+line+s.block
+    if !f.pending.is_empty() {
+        let action = if f.form == "put" {"Sending {name}"} else if f.form == "get" || f.form == "replace" {"Downloading {name}"} else {"Working on {name}"}
+        if f.pending == "transfer" || f.pending == "put" || f.pending == "get" {
+            let b = area(end-s.col_action,y,s.col_action,s.small_button)
+            library_button(mut c,b,"stop",tr(c.lang,"Stop"),"")
+            ui_text(mut c,area(x,y,b.x-x-s.gap,s.small_button),phrase(c.lang,action,["name",f.name.clone()]),s.body,true,t.ink,false)
+            y += s.small_button+s.gap
+            ui_text(mut c,area(x,y,w,line),phrase(c.lang,"{done} of {total}",["done",local_size(c.lang,f.bytes),"total",local_size(c.lang,f.size)]),s.small,false,t.dim,false)
+            y += line+s.gap
+            fill(mut c,area(x,y,w,s.tight),2,t.line)
+            let fraction = if f.size == 0 {0.0} else {std.num.min(f.bytes,f.size).to_f64()/f.size.to_f64()}
+            fill(mut c,area(x,y,(fraction*w.to_f64()).to_i32(),s.tight),2,t.accent)
+        } else if f.loading {
+            page_prompt(mut c,a,area(x,y,w,a.height-y),"folder",tr(c.lang,"Loading files…"),tr(c.lang,"Waiting for the server."))
+        }
+        return
+    }
+    if !f.form.is_empty() {file_form(mut c,a,area(x,y,w,a.height-y));return}
+    let bw = least(s.add_width,(w-s.icon_button*2-4*s.gap)/2)
+    library_button(mut c,area(end-bw,y,bw,s.small_button),"put",tr(c.lang,"Send file…"),"primary")
+    let right = end-2*bw-s.gap
+    library_button(mut c,area(right,y,bw,s.small_button),"mkdir",tr(c.lang,"New folder"),"")
+    let start = x
+    for cmd in ["refresh","up"] {
+        if cmd == "up" && f.path == "/" {continue}
+        let b = area(start,y,s.icon_button,s.small_button)
+        c.library_view.buttons.push(LibraryHit {box:b,cmd:cmd.clone()})
+        ui_icon(mut c,b,if cmd == "up" {"left"} else {"retry"},if cmd == "up" {tr(c.lang,"Parent folder")} else {tr(c.lang,"Refresh")},"",false)
+        start += s.icon_button+s.gap
+    }
+    ui_text(mut c,area(start,y,right-start-s.gap,s.small_button),f.path,s.body,true,t.ink,false)
+    y += s.small_button+s.block
+    if f.entries.is_empty() && !f.error.is_empty() {
+        let space = area(x,y,w,a.height-y)
+        page_prompt(mut c,a,space,"folder",tr(c.lang,"Files unavailable"),tr(c.lang,f.error))
+        if space.h >= prompt_height(s) {library_button(mut c,prompt_button(a,space),"refresh",tr(c.lang,"Try again"),"")}
+        return
+    }
+    if !f.error.is_empty() || !f.note.is_empty() {
+        let bad = !f.error.is_empty()
+        ui_text(mut c,area(x,y,w,line),if bad {tr(c.lang,f.error)} else {local_status(c.lang,f.note)},s.body,false,if bad {t.alert} else {t.dim},false)
+        y += line+s.gap
+    }
+    if f.entries.is_empty() && f.error.is_empty() {
+        page_prompt(mut c,a,area(x,y,w,a.height-y),"folder",tr(c.lang,"No files yet"),if upload_denied(a) {REFUSED_UPLOAD} else {tr(c.lang,"Choose Send file to share a file here.")})
+        return
+    }
+    let rows = most(0,(a.height-y-s.pad)/s.list_row)
+    c.library_view.rows = rows
+    c.library_view.limit = most(0,f.entries.len().to_i32()-rows)
+    let first = least(f.offset,c.library_view.limit).to_u64()
+    scrollbar(mut c,a,"files",a.width-s.frame,y,rows*s.list_row,rows,c.library_view.limit,first.to_i32())
+    for i in first..std.num.min(f.entries.len(),first+rows.to_u64()) {
+        file_row(mut c,a,area(x,y,w,s.list_row),i)
+        y += s.list_row
+    }
+}
+
+priv fn files_screen(mut c: Canvas,a: App) needs {Native,std.Unsafe} {
+    file_page(mut c,a)
+    let s = sizes(a)
+    if a.files.menu > 0 && a.files.menu <= a.files.entries.len() {
+        let i = a.files.menu-1
+        let y = s.header
+        let x = a.width-s.margin-s.menu
+        for hit in c.library_view.buttons {
+            if hit.cmd == "more" && hit.index == i {
+                y = hit.box.y+hit.box.h+s.tight
+                x = hit.box.x+hit.box.w-s.menu
+                break
+            }
+        }
+        let h = s.menu_row*2+2*s.menu_pad
+        y = least(y,a.height-h-s.gap)
+        c.library_view.buttons.clear()
+        ui_begin(mut c.ui)
+        ui_menu(mut c,area(x,y,s.menu,h))
+        y += s.menu_pad
+        for cmd in ["rename","delete"] {
+            let b = area(x+s.menu_pad,y+s.row_space,s.menu-2*s.menu_pad,s.menu_row-2*s.row_space)
+            c.library_view.buttons.push(LibraryHit {box:b,cmd:cmd.clone(),index:i})
+            ui_row(mut c,b,c.theme.floating,false,false)
+            let danger = cmd == "delete"
+            ui_text(mut c,area(b.x+s.row_pad,b.y,b.w-2*s.row_pad,b.h),if danger {tr(c.lang,"Delete…")} else {tr(c.lang,"Rename…")},
+                s.body,false,if danger {c.theme.alert} else {c.theme.ink},false)
+            y += s.menu_row
+        }
+    }
+    let focused = file_button_index(c.library_view,a.files.focus)
+    if focused >= 0 && c.ui.keyboard {
+        let b = c.library_view.buttons[focused.to_u64()].box
+        rect(mut c,b.x,b.y+b.h+s.hair,b.w,2*s.hair,c.theme.accent)
+    }
+}

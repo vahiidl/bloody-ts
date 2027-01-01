@@ -1,0 +1,119 @@
+namespace wire
+
+@derive(Copy, Eq, Show) pub enum State { Handshaking, AwaitingClientInit, Secure, Failed, Closed }
+@derive(Copy, Eq) priv enum Step { Cookie, Puzzle, License, Confirm, Login, Active }
+priv struct Retry {
+    packet: std.bytes.Bytes, seq: u64, first: u64, due: u64, delay: u64 = 250000000
+}
+priv struct Core {
+    watch: Traffic = Traffic {},
+    fd: i32 = -1, status: State = .Handshaking, why: str = "", step: Step = .Cookie,
+    intro: str = "", pin: str = "", id: Identity = Identity {}, cid: u16 = 0,
+    alpha: [u8;10] = [0u8;10], cookie: [u8;4] = [0u8;4], restarts: u64 = 0,
+    keys: Keys = Keys {}, started: u64 = 0, last: u64 = 0, ping: u64 = 0, sample: u64 = 0, latency_ns: u64 = 0,
+    command: Stream = Stream {expected:0}, low: Stream = Stream {expected:0},
+    license_ack: LicenseAck = LicenseAck {},
+    media: MediaQueue = MediaQueue {},
+    high_ack: u64 = 0, ack_seen: u64 = 0,
+    tx: [u64;8] = [0u64,0,1,1,1,1,0,1],
+    pending: Vec<Retry> = [], outbox: Vec<std.bytes.Bytes> = [], offset: u64 = 0,
+    inbox: Vec<std.bytes.Bytes> = []
+}
+pub linear struct Connection { priv core: Core }
+
+pub fn latency(c: Connection) -> u64 { c.core.latency_ns }
+pub fn state(c: Connection) -> State { c.core.status }
+pub fn error(c: Connection) -> str { c.core.why.clone() }
+priv fn identified(c: Connection) -> bool { state(c) == .Secure || state(c) == .AwaitingClientInit }
+pub fn key_offset(c: Connection) -> u64 { if identified(c) { c.core.id.offset } else { 0 } }
+pub fn uid(c: Connection) -> str { if identified(c) { c.core.id.uid.clone() } else { "" } }
+// TeamSpeak 6 servers name the same key by a longer digest.
+pub fn long_uid(c: Connection) -> str {
+    if identified(c) { std.enc.base64_str(std.crypto.sha256(c.core.id.encoded),.Standard) } else { "" }
+}
+pub fn server_pin(c: Connection) -> str { if identified(c) { c.core.pin.clone() } else { "" } }
+pub fn set_client_id(mut c: Connection, id: u16) -> bool {
+    if state(c) != .Secure || id == 0 || (c.core.cid != 0 && c.core.cid != id) { return false }
+    c.core.cid = id
+    true
+}
+pub fn send(mut c: Connection, command: [u8]) -> bool {
+    if state(c) != .Secure || c.core.outbox.len() >= 16 || !ordinary(command) { return false }
+    c.core.outbox.push(bytes(command))
+    true
+}
+// The session package alone authorizes the application signature. Accept
+// only its single login grammar, with optional password digest and no tokens or hardware ID.
+pub fn send_clientinit(mut c: Connection, command: [u8]) -> bool {
+    if state(c) != .AwaitingClientInit || !c.core.outbox.is_empty() ||
+       !login_shape(command,c.core.id.offset) { return false }
+    c.core.outbox.push(bytes(command))
+    true
+}
+pub fn receive(mut c: Connection) -> Option<std.bytes.Bytes> {
+    if state(c) != .Secure { return .None }
+    c.core.inbox.try_remove(0)
+}
+
+priv fn finish(mut r: Core, status: State, why: str) needs { Native, std.sys.Net, std.os.Libc } {
+    if r.fd >= 0 {close_datagram(r.fd)}
+    erase(mut r.id.secret)
+    erase(mut r.keys.iv)
+    erase(mut r.keys.mac)
+    for item in mut r.outbox { erase(mut item) }
+    r = Core {status,why:why.clone()}
+}
+// Best effort only. Never flush a pending user command during cancellation.
+// If a command is partially sent, closing UDP is safer than continuing a
+// fragmented stream with a disconnect payload.
+pub fn close(mut c: Connection) needs { Native, std.sys.Net, std.os.Libc } {
+    if state(c) == .Secure && c.core.cid != 0 && c.core.pending.is_empty() && c.core.offset == 0 {
+        if seal(c.core.keys.iv,c.core.tx[2],c.core.cid,0x22,"clientdisconnect",false) is .Some(packet) {
+            let _ = transmit(c.core.fd,packet)
+        }
+    }
+    finish(mut c.core,.Closed,"")
+}
+pub fn release(move c: Connection) needs { Native, std.sys.Net, std.os.Libc } {
+    let Connection {core} = move c
+    finish(mut core,.Closed,"")
+}
+
+priv fn track(mut r: Core, seq: u64, move packet: std.bytes.Bytes, now: u64) -> bool needs { std.os.Libc } {
+    if !transmit(r.fd,packet) { return false }
+    if r.watch.due != 0 {r.watch.sent += packet.len()}
+    r.pending.push(Retry {packet,seq,first:now,due:now+250000000})
+    true
+}
+
+pub fn open(host: str, port: u16, pin: str) -> Connection needs { std.sys.Env,std.sys.Fs,Native, std.sys.Net, std.sys.Clock, std.os.Libc } {
+    if pin != FIRST_USE && (pin.len() != 64 || !std.enc.is_lower_hex(pin)) {
+        return Connection {core:Core {status:.Failed,why:"Missing or invalid server pin"}}
+    }
+    if port == 0 || host.len() > 45 {
+        return Connection {core:Core {status:.Failed,why:"Invalid numeric IP address or port"}}
+    }
+    let addr = std.sys.SocketAddr.parse_ip(host,port) ?? {
+        return Connection {core:Core {status:.Failed,why:"A numeric IP address is required"}}
+    }
+    let r = Core {pin:pin.clone()}
+    let problem = if Native.init() { load_identity(mut r.id) } else { "Crypto unavailable" }
+    if !problem.is_empty() {
+        finish(mut r,.Failed,problem)
+        return Connection {core:r}
+    }
+    Native.random(mut r.alpha)
+    r.intro = introduction(addr,r.alpha,r.id.encoded) ?? {
+        finish(mut r,.Failed,"Numeric address and identity exceed the 500-byte Init4 limit")
+        return Connection {core:r}
+    }
+    let socket = open_datagram(addr)
+    if socket < 0 {
+        finish(mut r,.Failed,if socket == -1 {"UDP connection failed"} else {"Nonblocking UDP unavailable"})
+        return Connection {core:r}
+    }
+    r.fd = socket
+    r.started = std.sys.Clock.now()
+    if !initial(mut r,r.started) { finish(mut r,.Failed,"Initial datagram failed") }
+    Connection {core:r}
+}

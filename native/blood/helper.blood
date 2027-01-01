@@ -1,0 +1,288 @@
+namespace sonora
+// SDL owns the pipes. A turn may assemble one split batch across several reads.
+extern service Child {
+    fn launch(@ptr argv: [u64],pipe: bool) -> u64 = "SDL_CreateProcess";
+    fn stdin(process: u64) -> u64 = "SDL_GetProcessInput";
+    fn stdout(process: u64) -> u64 = "SDL_GetProcessOutput";
+    fn read(stream: u64,mut bytes: [u8]) -> u64 = "SDL_ReadIO";
+    fn write(stream: u64,bytes: [u8]) -> u64 = "SDL_WriteIO";
+    fn status(stream: u64) -> i32 = "SDL_GetIOStatus";
+    fn terminate(process: u64,force: bool) -> bool = "SDL_KillProcess";
+    fn wait(process: u64,block: bool,code: u64) -> bool = "SDL_WaitProcess";
+    fn destroy(process: u64) = "SDL_DestroyProcess";
+    fn finish_input(stream: u64) -> bool = "SDL_CloseIO";
+    fn pause(ms: u32) = "SDL_Delay";
+}
+struct Helper {
+    park: u64 = 0, generation: u64 = 0,
+    quiet: bool = false, polite: bool = false, burst: u64 = 0,
+    path: str = "", process: u64 = 0, input: u64 = 0, output: u64 = 0,
+    line: std.bytes.Bytes = std.bytes.Bytes.new(), buffer: Vec<u8> = Vec.filled<u8>(16384,0),
+    offset: u64 = 0, bytes: Vec<u8> = []
+}
+priv fn stop(mut helper: Helper) needs { Child } {
+    helper.burst = 0
+    helper.quiet = false
+    if helper.process == 0 { return }
+    // Closing its input lets a TeamSpeak helper say goodbye, so the server
+    // does not keep showing us. It normally exits within a few milliseconds.
+    let exited = false
+    if helper.polite && helper.input != 0 {
+        let _ = Child.finish_input(helper.input)
+        helper.input = 0
+        for _ in 0..40 {
+            if Child.wait(helper.process,false,0) { exited = true; break }
+            Child.pause(5)
+        }
+    }
+    if !exited && !Child.wait(helper.process,false,0) {
+        let _ = Child.terminate(helper.process,true)
+        // Never grant another microphone if termination is unconfirmed.
+        if !Child.wait(helper.process,true,0) {helper.park = std.u64.MAX;return}
+    }
+    Child.destroy(helper.process)
+    helper.park = 0
+    helper.process = 0
+    helper.polite = false
+    helper.input = 0
+    helper.output = 0
+    helper.offset = 0
+    helper.bytes.clear()
+    helper.line.clear()
+}
+priv fn start(mut helper: Helper,address: str) -> bool needs { Child } {
+    if !local_address(address) || !std.path.is_abs_in(std.path.host_flavor(),helper.path) || helper.process != 0 { return false }
+    provide { std.mem.Arena } {
+        let path = std.ffi.CStr.from_str(helper.path) ?? { return false }
+        let addr = std.ffi.CStr.from_str(address) ?? { return false }
+        let flag = c"--test-relay"
+        let args = [path.as_ptr(),flag.as_ptr(),addr.as_ptr(),0u64]
+        helper.process = Child.launch(args,true)
+    }
+    attach(mut helper)
+}
+priv fn start_server(mut helper: Helper,pin: str,profile: str) -> bool needs { Child } {
+    if !std.path.is_abs_in(std.path.host_flavor(),helper.path) || helper.process != 0 { return false }
+    if pin != FIRST_VISIT && (pin.len() != 64 || !std.enc.is_lower_hex(pin)) { return false }
+    provide { std.mem.Arena } {
+        let path = std.ffi.CStr.from_str(helper.path) ?? { return false }
+        let trust = std.ffi.CStr.from_str(pin) ?? { return false }
+        let mode = c"--ts3"
+        let flag = c"--server"
+        let tag = std.ffi.CStr.from_str(profile) ?? {return false}
+        let args = [path.as_ptr(),mode.as_ptr(),flag.as_ptr(),trust.as_ptr(),if profile.is_empty() {0u64} else {tag.as_ptr()},0u64]
+        helper.process = Child.launch(args,true)
+    }
+    if !attach(mut helper) { return false }
+    helper.polite = true
+    true
+}
+priv fn attach(mut helper: Helper) -> bool needs { Child } {
+    if helper.process == 0 { return false }
+    helper.input = Child.stdin(helper.process)
+    helper.output = Child.stdout(helper.process)
+    if helper.input == 0 || helper.output == 0 { stop(mut helper); return false }
+    true
+}
+priv fn pump(mut helper: Helper,mut a: App) -> bool needs { Native,Child,Unicode } fails { Invalid } {
+    // Only a would-block observation at a record boundary can qualify
+    // this turn. Never carry permission across reads, errors or writes.
+    helper.quiet = false
+    if helper.process == 0 { return false }
+    if !a.chat.group.people.is_empty() && a.chat.group.request == 0 {group_next(mut a,now())}
+    let idle = !a.chat.follow_due && a.signals.queued.id == 0 && a.transfers.work.outbound.is_empty() && a.files.outbound.is_empty() && a.pictures.outbound.is_empty() && a.audio.queue.is_empty() && helper.bytes.is_empty() && a.chat.outbound.is_empty() && helper.line.len() == 0
+    if helper.bytes.is_empty() && !a.chat.outbound.is_empty() {
+        helper.bytes = std.bytes.of_str(a.chat.outbound)
+        helper.bytes.push(10)
+        a.chat.outbound = ""
+    } else if helper.bytes.is_empty() && a.chat.connected && a.chat.follow_due && a.chat.pending.kind.is_empty() {
+        helper.bytes = std.bytes.of_str(std.json.encode(FollowRequest {session:a.chat.session,follow:a.chat.follow.clone()}))
+        helper.bytes.push(10)
+        a.chat.follow_due = false
+    } else if helper.bytes.is_empty() && a.chat.pending.kind.is_empty() && !a.transfers.work.outbound.is_empty() && (!a.pictures.waiting || !a.pictures.outbound.is_empty()) && (a.files.pending.is_empty() || !a.files.outbound.is_empty() || a.files.pending == "transfer") {
+        if a.transfers.session == a.chat.session {
+            helper.bytes = std.bytes.of_str(a.transfers.work.outbound)
+            helper.bytes.push(10)
+        }
+        a.transfers.work.outbound = ""
+    } else if helper.bytes.is_empty() && a.chat.pending.kind.is_empty() && !queue_busy(a.transfers) && !a.pictures.outbound.is_empty() {
+        if a.pictures.session == a.chat.session {
+            helper.bytes = std.bytes.of_str(a.pictures.outbound)
+            helper.bytes.push(10)
+        }
+        a.pictures.outbound = ""
+    } else if helper.bytes.is_empty() && a.chat.pending.kind.is_empty() && !queue_busy(a.transfers) && !a.pictures.waiting && !a.files.outbound.is_empty() {
+        if file_destination(a) {
+            helper.bytes = std.bytes.of_str(a.files.outbound)
+            helper.bytes.push(10)
+        }
+        a.files.outbound = ""
+    } else if helper.bytes.is_empty() && a.signals.queued.id != 0 {
+        let output = signal_output(mut a)
+        if !output.is_empty() {helper.bytes = std.bytes.of_str(output);helper.bytes.push(10)}
+    } else if helper.bytes.is_empty() && voice_live(a) {
+        if a.audio.queue.try_remove(0) is .Some(q) {
+            if q.session == a.chat.session && q.room == a.chat.joined {
+                if q.action == "setup" || q.action == "levels" {
+                    set_levels(mut q,a.chat)
+                    q.streams = a.speaker.streams
+                    q.server_gain = server_gain(a.speaker.setting)
+                }
+                helper.bytes = std.bytes.of_str(std.json.encode(q))
+                helper.bytes.push(10)
+            }
+        }
+    }
+    if !helper.bytes.is_empty() {
+        let n = Child.write(helper.input,helper.bytes[helper.offset..helper.bytes.len()])
+        if n == 0 && Child.status(helper.input) != 3 { fail Invalid {why:"Helper input closed"} }
+        helper.offset += n
+        if helper.offset == helper.bytes.len() { helper.bytes.clear(); helper.offset = 0 }
+    }
+    // A long backlog fills several pipe reads. Drain only readily
+    // available message bursts before painting, in order, within 1 ms.
+    let dirty = false
+    let began = 0u64
+    for i in 0..64 {
+        let count = Child.read(helper.output,mut helper.buffer.items.slice_mut(0,16384))
+        if count == 0 {
+            if Child.status(helper.output) != 3 { fail Invalid {why:"Helper output closed"} }
+            helper.quiet = idle && i == 0
+            if i == 0 && helper.burst > 0 { helper.burst -= 1 }
+            return dirty
+        }
+        helper.burst = 18
+        let prior = helper.line.len()
+        if a.chat.connecting || !a.chat.threads.is_empty() || a.chat.group.request != 0 {
+            let wall = [0u64,0u64]
+            if wall_time(mut wall) {a.chat.wall = wall[0]}
+        }
+        let posts = a.chat.next_post
+        let tick = now()
+        if i == 0 {began = tick}
+        let changed = receive_at(mut helper.line,mut a,helper.buffer[0..count],mut helper.park,helper.generation,tick)?
+        dirty = dirty || changed
+        if helper.line.len() < prior+count && a.chat.next_post < posts+16 {return dirty}
+        if dirty && (i >= 3 || now()-began >= 1000000) {return true}
+    }
+    dirty
+}
+// Retry promptly while the writer is refilling the pipe. A stalled
+// partial line also falls back to the ordinary connected idle interval.
+priv fn helper_timeout(helper: Helper) -> i32 {
+    if helper.burst == 18 {1} else if helper.burst > 0 {4} else {24}
+}
+// Apply one read in order. The caller refreshes Review after the batch.
+priv fn receive_batch(mut line: std.bytes.Bytes,mut a: App,bytes: [u8]) -> bool needs { Unicode } fails { Invalid } {
+    let token = 0u64
+    receive_pipe(mut line,mut a,bytes,mut token,0)?
+}
+priv fn receive_pipe(mut line: std.bytes.Bytes,mut a: App,bytes: [u8],mut token: u64,generation: u64) -> bool needs { Unicode } fails { Invalid } {
+    receive_at(mut line,mut a,bytes,mut token,generation,0)?
+}
+priv fn receive_at(mut line: std.bytes.Bytes,mut a: App,bytes: [u8],mut token: u64,generation: u64,time: u64) -> bool needs { Unicode } fails { Invalid } {
+    let changed = false
+    let start = 0u64
+    while start < bytes.len() {
+        let end = std.bytes.find_byte(bytes,start,bytes.len(),10)
+        if line.len() + (end-start) > 1048576 { fail Invalid {why:"Helper response too large"} }
+        line.push_bytes(bytes[start..end])
+        if end == bytes.len() { break }
+        start = end+1
+        let e = std.json.decode_bytes<Notice>(line) ?? { fail Invalid {why:"Invalid helper response"} }
+        if e.event == "recent" {line.clear();if recent_event(mut a,e) {changed = true};continue}
+        if e.event == "quality_history" {
+            let recent = std.json.decode_bytes<QualityHistory>(line) ?? {fail Invalid {why:"Invalid measurements"}}
+            if quality_history(mut a,move recent) {changed = true}
+            line.clear()
+            continue
+        }
+        if e.event == "quality" {
+            let sample = std.json.decode_bytes<QualitySample>(line) ?? {fail Invalid {why:"Invalid measurements"}}
+            if quality_sample(mut a,move sample) {changed = true}
+            line.clear()
+            continue
+        }
+        if e.event == "files" {
+            let reply = std.json.decode_bytes<FileReply>(line) ?? {fail Invalid {why:"Invalid file response"}}
+            if reply.session == a.chat.session {
+                if reply.id >= 32768 {portrait_result(mut a.pictures,reply);changed = true}
+                else if reply.id >= 16384 {transfer_result(mut a.transfers,reply);changed = true}
+                else {file_result(mut a.files,reply);changed = true}
+            }
+            line.clear()
+            continue
+        }
+        line.clear()
+        if e.event == "signal" || e.event == "signal_ack" {
+            if receive_signal(mut a,e) {changed = true}
+            continue
+        }
+        if e.event == "latency" {
+            if e.session == a.chat.session && a.guard.mode == "menu" && a.guard.menu.about {
+                a.guard.menu.latency = e.id
+                changed = true
+            }
+            continue
+        }
+        if e.event == "parked" || e.event == "listening" {
+            if token != 0 && e.test_id == token && e.session == generation && !e.mic && !e.testing && !e.playing && (!e.sound || e.event == "listening") && e.record_state != 2 {
+                if !e.record_message.is_empty() {a.chat.status = e.record_message.clone()}
+                token = 0
+                changed = true
+            }
+            continue
+        }
+        if e.event == "voice" || e.event == "whisper_empty" || e.event == "devices" || e.event == "level" ||
+            e.event == "voice_error" || e.event == "device_lost" {
+            if a.speaker.passive {
+                if hear_notice(mut a,e) {changed = true}
+                continue
+            }
+            let mic = a.audio.mic
+            let sound = a.audio.sound
+            let record_message = a.audio.recorder.message.clone()
+            let pending_pad = a.audio.board.playing >= 0
+            if voice_live(a) && voice_notice(mut a.audio,e) {
+                if pending_pad && a.audio.board.playing < 0 && !e.board_message.is_empty() {
+                    a.chat.status = e.board_message.clone()
+                }
+                if !a.audio.recorder.message.is_empty() && a.audio.recorder.message != record_message {
+                    a.chat.status = a.audio.recorder.message.clone()
+                }
+                voice_cue(mut a,mic,sound,e)
+                changed = true
+            }
+            continue
+        }
+        if access_notice(mut a,e) {changed = true; continue}
+        let prompt = challenge(a,e)
+        let roster = e.event == "roster" || e.event == "connected"
+        let visible = roster && tree_visible(a)
+        let cue = membership_cue(a,e)
+        let previous = a.chat.joined
+        let version = a.chat.channel_version
+        if receive(mut a.chat,mut a.d,e)? {
+            if e.event == "connected" {server_greeting(mut a.chat,e)}
+            if e.event == "roster" && e.id != 0 && a.chat.arrival.request != e.id &&
+               a.chat.retry.room == 0 && !a.deck.listening.is_empty() {a.deck.take_voice = true}
+            if roster || e.event == "failed" {arrival_event(mut a,e,time,previous,version)}
+            if e.event == "action" {created_channel(mut a,e)}
+            policy_result(mut a,e)
+            accepted_alert(mut a,e,cue)
+            retain_accepted(mut a,e)
+            if e.event == "message" && a.signals.typing.uid == e.uid && signal_scope(a.chat,e.uid,a.signals.typing.room) == scope_key(a.chat,e.kind,e.target) {a.signals.until = 0}
+            if prompt is .Some(p) { challenge_page(mut a,move p) }
+            if roster {
+                park_departed(mut a)
+                if !a.chat.threads.is_empty() || a.chat.kind == "past" {
+                    let at = a.chat.wall
+                    continue_private(mut a,at)
+                }
+                restore_cursor(mut a,visible)
+            }
+            changed = true
+        }
+    }
+    changed
+}

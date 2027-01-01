@@ -1,0 +1,24 @@
+[
+  {"id":1,"name":"Night Shift","rooms":[
+    {"id":1,"name":"Lounge","people":[{"uid":"s","name":"Sasha","talking":true},{"uid":"k","name":"Kian"},{"uid":"m","name":"Maya","muted":true},{"uid":"o","name":"Otis"}]},
+    {"id":2,"name":"Studio","people":[{"uid":"n","name":"Nora"},{"uid":"r","name":"Reza"}]},
+    {"id":3,"name":"Music room"},
+    {"id":4,"name":"Games"},
+    {"id":5,"parent":4,"name":"Counter-Strike","people":[{"uid":"a","name":"Alex"},{"uid":"e","name":"Eli"},{"uid":"z","name":"Zoe"}]},
+    {"id":6,"parent":4,"name":"Rocket League","people":[{"uid":"t","name":"Taro"}]},
+    {"id":7,"parent":4,"name":"Minecraft"},
+    {"id":8,"name":"Away"}
+  ],"messages":[
+    {"target":"server","id":1,"at":1798480800,"author":"Maya","body":"Welcome to Night Shift. Pick a game under Games or meet us in the Lounge."},
+    {"target":{"room":1},"id":1,"at":1798482600,"author":"Sasha","body":"Anyone up for a game after dinner?"},
+    {"target":{"room":1},"id":2,"at":1798482735,"author":"Otis","body":"Count me in. I can play two rounds."},
+    {"target":{"room":1},"id":3,"at":1798482940,"author":"Kian","body":"I’ll be in Rocket League at eight. 🚀","unread":true},
+    {"target":{"direct":"k"},"id":1,"at":1798483010,"author":"Kian","body":"Want to warm up before the match?"},
+    {"target":{"room":6},"id":1,"at":1798483100,"author":"Taro","body":"I’ve got a controller if anyone needs one."}
+  ]},
+  {"id":2,"name":"Atlas Club","rooms":[
+    {"id":1,"name":"Lounge","people":[{"uid":"k","name":"Kim"},{"uid":"h","name":"Hugo","talking":true}]},
+    {"id":2,"name":"✧ Design lab ✧","people":[{"uid":"l","name":"Lena"}]},
+    {"id":3,"name":"Library","people":[{"uid":"p","name":"Parisa"}]}
+  ]}
+]

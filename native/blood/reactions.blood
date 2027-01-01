@@ -1,0 +1,74 @@
+namespace sonora
+
+// TS3 has no shared message id. Hash the exact wire body before BBCode
+// parsing. Local timestamps may differ by a few seconds. Never guess which
+// copy of a repeated message the other client meant.
+priv fn reaction_key(uid: str,body: str) -> str {
+    std.enc.hex_str(std.crypto.sha256("$uid\n$body"))
+}
+priv fn reaction_target(h: Chat,scope: str,key: str,at: u64) -> Option<u64> {
+    if at == 0 || at > 253402300799 || key.len() != 64 {return .None}
+    let found = h.posts.len()
+    for i in 0..h.posts.len() {
+        let p: view Post = h.posts[i]
+        if p.hidden || p.scope != scope || p.at == 0 || (p.own && p.state != "Server accepted") ||
+           p.at > at+5 || at > p.at+5 || p.fingerprint != key {continue}
+        if found != h.posts.len() {return .None}
+        found = i
+    }
+    if found == h.posts.len() {.None} else {.Some(found)}
+}
+priv fn reactable(a: App,p: Post) -> bool {
+    a.signals.prefs.reactions && p.number < EARLY_ID && p.at != 0 && !p.hidden && !p.sender.is_empty() &&
+        (!p.own || p.state == "Server accepted") && p.scope == chat_scope(a.chat) && can_signal(a)
+}
+priv fn reaction_space(hits: Vec<Reaction>,uid: str) -> bool {
+    if hits.len() >= 64 {return false}
+    let count = 0u64
+    for r in hits {if r.uid == uid {count += 1}}
+    count < 5
+}
+priv fn react(mut a: App,number: u64,name: str) {
+    let index = viewed_post(a,number) ?? {return}
+    let p: view Post = displayed_post(a.chat,index)
+    if !reactable(a,p) || face_for(name).is_empty() {return}
+    if a.signals.clock < a.signals.next_react || a.signals.pending.id != 0 {
+        a.chat.status = "Wait a moment before reacting again."
+        return
+    }
+    if reaction_target(a.chat,p.scope,p.fingerprint,p.at) is .None {
+        a.chat.status = "Can’t tell repeated messages apart."
+        return
+    }
+    let op = for r in p.reactions {if r.uid == a.chat.uid && r.name == name {break "r"}} else {"a"}
+    if op == "a" && !reaction_space(p.reactions,a.chat.uid) {
+        a.chat.status = "Reaction limit reached. Remove a reaction first."
+        return
+    }
+    let body = "$op.${p.at}.${p.fingerprint}.$name"
+    queue_signal(mut a,body)
+    a.signals.next_react = a.signals.clock+800000000
+}
+priv fn apply_reaction(mut a: App,scope: str,e: Notice) -> bool {
+    if !a.signals.prefs.reactions || e.body.len() > 130 || !a.chat.live.contains(scope) {return false}
+    let fields = std.text.split(e.body,".")
+    if fields.len() != 4 || (fields[0] != "a" && fields[0] != "r") {return false}
+    let at = std.num.parse_u64(fields[1]) ?? {return false}
+    let i = reaction_target(a.chat,scope,fields[2],at) ?? {return false}
+    let name = fields[3].clone()
+    if name.is_empty() || name.len() > 40 || face_for(name).is_empty() {return false}
+    let hits: view Vec<Reaction> = a.chat.posts[i].reactions
+    let pos = for j in 0..hits.len() {if hits[j].uid == e.uid && hits[j].name == name {break j}} else {hits.len()}
+    if fields[0] == "r" {
+        if pos == hits.len() {return false}
+        let _ = a.chat.posts[i].reactions.try_remove(pos)
+    } else {
+        if pos < hits.len() || !reaction_space(hits,e.uid) {return false}
+        a.chat.posts[i].reactions.push(Reaction {uid:e.uid.clone(),author:e.author.clone(),name})
+    }
+    let number = a.chat.posts[i].number
+    if a.library.days > 0 && number > a.library.since && !a.library.chips.contains(number) {
+        a.library.chips.push(number)
+    }
+    true
+}

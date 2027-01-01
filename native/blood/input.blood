@@ -1,0 +1,138 @@
+namespace sonora
+priv fn click(mut a: App,x: i32,y: i32) needs { Unicode } {
+    let l = layout(a)
+    if x < 0 || y < 0 || x >= l.w || y >= l.h { return }
+    if a.search.open {
+        if l.close.has(x,y) { dispatch(mut a,"Escape",""); return }
+        for i in 0..6 {
+            if tab_area(l,i).has(x,y) { a.filter = i; reload(mut a,0,false); return }
+        }
+        let n = a.search.page.number
+        if l.previous.has(x,y) && n > 0 { reload(mut a,n-1,false); return }
+        if l.next.has(x,y) && (n+1)*96 < a.search.page.total { reload(mut a,n+1,false); return }
+        if l.results.has(x,y) {
+            let at = popup_start(a)+((y-l.results.y)/sizes(a).result_h).to_u64()
+            let i = a.search.page.rows.get(at) ?? { return }
+            pick(mut a,i)
+        }
+        return
+    }
+    if a.width < 720 {
+        if offline_find(a).has(x,y) { dispatch(mut a,"Ctrl+K","") }
+        else if l.draft.has(x,y) { a.draft_focus = true }
+        return
+    }
+    if l.draft.has(x,y) { a.draft_focus = true; return }
+    if y < 62 && x >= l.w-88 && x < l.w-52 {
+        let i = a.d.current
+        a.d.entries[i].row.starred = !a.d.entries[i].row.starred
+        return
+    }
+    let people = people_start(a)
+    for k in 0..l.people_count {
+        if friend_area(l,k).has(x,y) && people+k < a.d.entries[a.d.current].row.count {
+            let i = a.d.current+1+people+k
+            a.d.entries[i].row.contact = !a.d.entries[i].row.contact
+            return
+        }
+    }
+    if x >= 80 && x < 306 && y >= 125 && y < 233 {
+        a.search.open = true; a.filter = ((y-125)/36).to_u64()+1; reload(mut a,0,false); return
+    }
+    if y >= 78 && y < 114 && x >= 80 && x < 306 { dispatch(mut a,"Ctrl+K",""); return }
+    if x >= 228 && x < 318 && y < 62 { dispatch(mut a,if x < 270 {"Alt+Left"} else {"Alt+Right"},""); return }
+    let base = server_start(a)
+    for k in 0..l.server_count {
+        if server_area(k).has(x,y) {
+            let i = a.d.servers.get(base+k) ?? { return }
+            let target = a.d.last.get(a.d.entries[i].sid) ?? i
+            pick(mut a,target)
+            return
+        }
+    }
+    if y >= l.room_top {
+        let k = ((y-l.room_top)/38).to_u64()
+        if k >= l.room_count || !room_area(l,k).has(x,y) { return }
+        let tree = a.d.entries[a.d.current].tree
+        let i = a.d.visible[tree].get(first(a)+k) ?? { return }
+        if !a.d.entries[i].children.is_empty() && x < 107+std.num.min(3u64,a.d.entries[i].depth).to_i32()*13 {
+            a.d.entries[i].collapsed = !a.d.entries[i].collapsed
+            refresh(mut a.d,tree)
+            a.offset = 0
+        } else { pick(mut a,i) }
+    }
+}
+priv fn scrolled(pos: u64,count: u64,limit: u64,down: bool) -> u64 {
+    if down && pos+count < limit { return pos+2 }
+    if !down && pos > 0 { return pos }
+    pos+1
+}
+priv fn wheel(mut a: App,x: i32,y: i32,delta: f32,flipped: bool) needs { Unicode } {
+    if !delta.is_finite() || delta == 0.0 || x < 0 || y < 0 || x >= a.width || y >= a.height { return }
+    let l = layout(a)
+    let zone = if a.search.open {
+        if !l.results.has(x,y) { return }
+        1u64
+    } else if x < 68 && y >= 62 { 2u64 }
+    else if x >= l.roster && y >= 117 { 3u64 }
+    else if x >= 68 && x < 319 && y >= l.room_top && y < l.h-65 { 4u64 }
+    else { return }
+    if zone != a.wheel_region { a.wheel_delta = 0.0; a.wheel_region = zone }
+    a.wheel_delta += if flipped { delta } else { 0.0-delta }
+    a.wheel_delta = std.f32.clamp(a.wheel_delta,-96.0,96.0)
+    while a.wheel_delta >= 1.0 || a.wheel_delta <= -1.0 {
+        let down = a.wheel_delta > 0.0
+        a.wheel_delta += if down { -1.0 } else { 1.0 }
+        if zone == 1 { dispatch(mut a,if down {"Down"} else {"Up"},"") }
+        else if zone == 2 { a.rail = scrolled(server_start(a),l.server_count,a.d.servers.len(),down) }
+        else if zone == 3 { a.people = scrolled(people_start(a),l.people_count,a.d.entries[a.d.current].row.count,down) }
+        else {
+            let n = a.d.visible[a.d.entries[a.d.current].tree].len()
+            a.offset = scrolled(first(a),l.room_count,n,down)
+        }
+    }
+}
+priv fn keyboard(k: u64,mods: u64) -> str {
+    if (mods & 192) != 0 {
+        if k == 122 {return if mods&3 != 0 {"Redo"} else {"Undo"}}
+        if k == 0x40000050 {return "WordLeft"}
+        if k == 0x4000004f {return "WordRight"}
+        if k == 8 {return "WordBackspace"}
+        if k == 127 {return "WordDelete"}
+        if k == 47 {return "Keys"}
+        if k == 44 {return "Appearance"}
+        if k == 106 { return "Latest" }
+        if k == 117 { return "Unsent" }
+        if k == 114 { return "Reconnect" }
+        if k == 113 { return "Quit" }
+        if k == 97 { return "Select" }
+        if k == 99 { return "Copy" }
+        if k == 118 { return "Paste" }
+        if k == 120 { return "Cut" }
+    }
+    if k == 0x4000004b {return "PageUp"}
+    if k == 0x4000004e {return "PageDown"}
+    if k == 127 { return "Delete" }
+    if k == 0x4000004a { return "Home" }
+    if k == 0x4000004d { return "End" }
+    if k == 107 && (mods & 192) != 0 { return "Ctrl+K" }
+    if k == 13 || k == 0x40000058 { return "Return" }
+    if k == 9 { return "Tab" }
+    if k == 27 { return "Escape" }
+    if k == 8 { return "Backspace" }
+    if k == 0x40000051 { return "Down" }
+    if k == 0x40000052 { return "Up" }
+    if (mods & 768) != 0 {
+        if k == 0x40000050 { return "Alt+Left" }
+        if k == 0x4000004f { return "Alt+Right" }
+    }
+    if k == 0x40000050 { return "Left" }
+    if k == 0x4000004f { return "Right" }
+    ""
+}
+priv fn coord(bits: u32) -> i32 {
+    let exp = bits >> 23
+    if exp < 127 { return 0 }
+    if exp > 140 { return -1 }
+    ((0x800000 | (bits & 0x7fffff)) >> (150-exp)).to_i32()
+}

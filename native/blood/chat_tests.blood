@@ -1,0 +1,1044 @@
+namespace sonora
+priv fn connected(mut d: Directory) -> Chat needs { Unicode } fails { Invalid } {
+    let h = Chat { address:"127.0.0.1:8000",name:"Alice" }
+    begin_session(mut h,7,0)
+    h.outbound = ""
+    let event = std.json.decode<Notice>(r#"{"event":"connected","session":7,"server":"Test","self":"a","joined":1,"rooms":[{"id":1,"name":"Lobby","people":[{"name":"Alice","uid":"a"},{"name":"Bob","uid":"b"}]},{"id":2,"name":"Studio"}]}"#) ?? { fail Invalid {why:"event"} }
+    let _ = receive(mut h,mut d,event)?
+    h
+}
+test "only explicit loopback addresses can launch" {
+    assert local_address("127.0.0.1:65535")
+    for addr in ["localhost:1","127.0.0.1:0","127.0.0.1:+1","127.0.0.1:65536","127.0.0.1:1 ","example.invalid:443"] {
+        assert !local_address(addr)
+    }
+}
+test "confirmations are session and revision scoped" {
+    provide { Unicode } {
+        let d = Directory {}
+        let h = connected(mut d)?
+        assert h.uid == "a"
+        edit_chat(mut h,"one",false)
+        send_chat(mut h,1,false)
+        assert h.pending.id == 1
+        h.outbound = ""
+        edit_chat(mut h," two",false)
+        send_chat(mut h,2,false)
+        assert h.outbound.is_empty()
+        assert !receive(mut h,mut d,Notice {event:"sent",session:6,id:1})?
+        assert !receive(mut h,mut d,Notice {event:"sent",session:7,id:2})?
+        destination(mut h,"direct","b")
+        edit_chat(mut h,"private",false)
+        assert receive(mut h,mut d,Notice {event:"sent",session:7,id:1})?
+        assert h.posts.len() == 1
+        assert h.posts[0].scope == "room/7/1/1"
+        assert h.drafts.get("room/7/1/1")? == " two"
+        assert h.drafts.get("direct/7/b")? == "private"
+        assert !receive(mut h,mut d,Notice {event:"sent",session:7,id:1})?
+        send_chat(mut h,3,false)
+        h.outbound = ""
+        assert receive(mut h,mut d,Notice {event:"sent",session:7,id:2})?
+        assert !h.drafts.contains("direct/7/b")
+        assert h.posts.len() == 2
+    }
+}
+test "failure and unknown delivery require explicit retry without losing edits" {
+    provide { Unicode } {
+        let d = Directory {}
+        let h = connected(mut d)?
+        edit_chat(mut h,"first",false)
+        send_chat(mut h,0,false)
+        edit_chat(mut h," newer",false)
+        assert receive(mut h,mut d,Notice {event:"failed",session:7,id:1,error:"busy"})?
+        assert h.failures.get("room/7/1/1")?.body == "first"
+        send_chat(mut h,1,false)
+        assert h.outbound.is_empty()
+        send_chat(mut h,2,true)
+        assert h.pending.id == 2
+        assert h.pending.body == "first"
+        assert expire(mut h,10000000002)
+        assert h.failures.get("room/7/1/1")?.unknown
+        assert h.drafts.get("room/7/1/1")? == " newer"
+        send_chat(mut h,10000000004,true)
+        assert receive(mut h,mut d,Notice {event:"disconnected",session:7})?
+        assert h.failures.get("room/7/1/1")?.unknown
+        assert h.drafts.get("room/7/1/1")? == " newer"
+    }
+}
+test "browse is separate from joining and stale messages" {
+    provide { Unicode } {
+        let d = Directory {}
+        let h = connected(mut d)?
+        destination(mut h,"room","2")
+        edit_chat(mut h,"Studio",false)
+        send_chat(mut h,1,false)
+        assert h.outbound.is_empty()
+        request_join(mut h,2,2)
+        assert h.joined == 1
+        let roster = Notice {event:"roster",session:7,id:1,joined:2,rooms:[Room {id:1,name:"Lobby"},Room {id:2,name:"Studio",people:[Person {name:"Bob",uid:"b"}]}]}
+        assert receive(mut h,mut d,roster)?
+        assert h.joined == 2
+        assert !receive(mut h,mut d,Notice {event:"message",session:7,kind:"room",target:"1",uid:"b",author:"Bob",body:"late"})?
+        assert receive(mut h,mut d,Notice {event:"message",session:7,kind:"direct",target:"b",uid:"b",author:"Bob",body:"hello"})?
+        assert h.posts[0].scope == "direct/7/b"
+        assert h.unread.get("direct/7/b")? == 1
+    }
+}
+
+test "departed recipients and independent failures never block unrelated threads" {
+    provide { Unicode } {
+        let d = Directory {}
+        let h = connected(mut d)?
+        destination(mut h,"direct","b")
+        edit_chat(mut h,"private",false)
+        send_chat(mut h,1,false)
+        edit_chat(mut h,"newer",false)
+        assert receive(mut h,mut d,Notice {event:"failed",session:7,id:1,error:"Unknown recipient"})?
+        let roster = Notice {event:"roster",session:7,joined:1,rooms:[Room {id:1,name:"Lobby",people:[
+            Person {name:"Bob",uid:"b2"},Person {name:"Carol",uid:"c"}]}]}
+        assert receive(mut h,mut d,roster)?
+        send_chat(mut h,2,true)
+        assert h.outbound.is_empty()
+        destination(mut h,"direct","b2")
+        send_chat(mut h,3,false)
+        assert h.outbound.is_empty()
+        edit_chat(mut h,"second",false)
+        send_chat(mut h,4,false)
+        assert receive(mut h,mut d,Notice {event:"failed",session:7,id:2,error:"Rejected"})?
+        for kind in ["direct","room","server"] {
+            let target = if kind == "direct" {"c"} else if kind == "room" {"1"} else {""}
+            destination(mut h,kind,target)
+            edit_chat(mut h,"safe",false)
+            send_chat(mut h,5,false)
+            let req = std.json.decode<Send>(h.outbound)?
+            assert req.target == target && req.kind == kind && req.body == "safe"
+            h.outbound = ""
+            assert receive(mut h,mut d,Notice {event:"sent",session:7,id:req.id})?
+        }
+        assert h.failures.len() == 2
+        assert h.failures.get("direct/7/b")?.body == "private"
+        assert h.failures.get("direct/7/b2")?.body == "second"
+        assert h.drafts.get("direct/7/b")? == "newer"
+        let a = App {manager:true,d,chat:h}
+        review_next(mut a)
+        assert !a.guard.item.body.is_empty()
+    }
+}
+test "room number reuse cannot redirect text after reconnect" {
+    provide { Unicode } {
+        let d = Directory {}
+        let h = connected(mut d)?
+        edit_chat(mut h,"keep",false)
+        offline(mut h,"closed")
+        begin_session(mut h,8,2)
+        h.outbound = ""
+        assert receive(mut h,mut d,Notice {event:"connected",session:8,server:"Test",r#self:"aa",joined:1,rooms:[Room {id:1,name:"New room"}]})?
+        send_chat(mut h,3,false)
+        assert h.outbound.is_empty()
+        assert h.drafts.get("room/7/1/1")? == "keep"
+    }
+}
+
+test "clean quit and idempotent dirty close with held Enter" {
+    provide { Native,std.Unsafe,Unicode } {
+        let d = Directory {}
+        let h = connected(mut d)?
+        let a = App {manager:true,d,chat:h,draft_focus:true}
+        assert !at_risk(a)
+        edit_chat(mut a.chat,"hidden",false)
+        destination(mut a.chat,"direct","b")
+        request_close(mut a)
+        assert !a.guard.quit && a.guard.focus == 0
+        guard_key(mut a,"Tab",true)
+        key_event(mut a,"Return",false,false,true,0)
+        assert a.guard.armed && a.guard.focus == 0
+        guard_key(mut a,"Tab",true)
+        key_event(mut a,"Return",false,true,true,0)
+        assert !a.guard.quit
+        request_close(mut a)
+        assert !a.guard.armed && a.guard.focus == 0
+        key_event(mut a,"Return",false,false,false,0)
+        key_event(mut a,"Return",false,false,true,0)
+        key_event(mut a,"Return",false,true,true,0)
+        assert a.guard.mode.is_empty() && !a.guard.quit
+        assert a.chat.outbound.is_empty() && at_risk(a)
+        let _ = a.chat.drafts.remove("room/7/1/1")
+        a.chat.preedit = "not committed"
+        request_close(mut a)
+        assert !a.guard.quit
+        guard_key(mut a,"Escape",false)
+        assert a.chat.preedit == "not committed"
+        a.chat.preedit = ""
+        request_close(mut a)
+        assert a.guard.quit
+    }
+}
+test "review retains the submission when a receipt arrives beside newer text" {
+    provide { Native,Unicode } {
+        let d = Directory {}
+        let h = connected(mut d)?
+        let a = App {manager:true,d,chat:h,draft_focus:true}
+        edit_chat(mut a.chat,"first",false)
+        send_chat(mut a.chat,10,false)
+        edit_chat(mut a.chat,"new",false)
+        request_close(mut a)
+        guard_key(mut a,"Tab",false)
+        guard_key(mut a,"Return",false)
+        assert a.guard.item.kind == "Pending"
+        assert !removable(a.guard.item)
+        assert receive(mut a.chat,mut a.d,Notice {event:"sent",session:7,id:1})?
+        refresh_review(mut a)
+        assert a.guard.item.kind == "Server accepted" && a.guard.item.body == "first"
+        assert !removable(a.guard.item)
+        guard_key(mut a,"Return",false)
+        assert a.guard.item.body == "new" && !a.guard.armed
+        assert a.chat.drafts.get("room/7/1/1")? == "new"
+        guard_key(mut a,"Escape",false)
+        assert a.chat.kind == "room" && a.draft_focus
+    }
+}
+test "uncertain outcome survives review and Escape cancels the retry" {
+    provide { Native,std.Unsafe,Unicode } {
+        let d = Directory {}
+        let h = connected(mut d)?
+        let a = App {manager:true,d,chat:h,draft_focus:true}
+        edit_chat(mut a.chat,"uncertain",false)
+        send_chat(mut a.chat,10,false)
+        review_next(mut a)
+        offline(mut a.chat,"connection lost")
+        refresh_review(mut a)
+        assert a.guard.item.kind == "Delivery unknown"
+        assert a.guard.item.body == "uncertain"
+        assert at_risk(a)
+        a.guard.resend = true
+        key_event(mut a,"Escape",false,false,true,0)
+        assert !a.guard.resend && a.guard.mode.is_empty()
+        request_close(mut a)
+        guard_key(mut a,"Tab",true)
+        guard_key(mut a,"Return",false)
+        assert !a.guard.quit
+        guard_key(mut a,"Tab",true)
+        guard_key(mut a,"Return",false)
+        assert a.guard.quit
+    }
+}
+test "keyboard navigation selects the exact peer and server without sending" {
+    provide { Unicode } {
+        let d = Directory {}
+        let h = connected(mut d)?
+        let a = App {manager:true,d,chat:h,draft_focus:true}
+        chat_key(mut a,"Tab",false,0)
+        chat_key(mut a,"Down",false,0)
+        assert highlighted(a) == "direct/7/b" && !a.draft_focus && chat_scope(a.chat) == "room/7/1/1"
+        chat_key(mut a,"Return",false,0)
+        assert a.draft_focus && a.chat.outbound.is_empty()
+        chat_key(mut a,"Tab",true,0)
+        chat_key(mut a,"Up",false,0)
+        chat_key(mut a,"Up",false,0)
+        assert highlighted(a) == "server/7/" && chat_scope(a.chat) == "direct/7/b"
+        chat_key(mut a,"Return",false,0)
+        assert a.draft_focus && a.chat.outbound.is_empty()
+    }
+}
+
+test "one plan covers stacked navigation, hidden actions and modal safety" {
+    provide { Native,Unicode } {
+        let d = Directory {}
+        let h = connected(mut d)?
+        let a = App {manager:true,d,chat:h,draft_focus:true}
+        for width in [360i32,750,1152] {
+            a.width = width
+            a.height = 480
+            a.tree = false
+            let p = plan(a)
+            assert p.stacked == (width == 360)
+            assert p.compose.x+p.compose.w <= a.width
+            assert p.compose.y+p.compose.h < a.height
+            assert p.chat.y+p.chat.h < p.compose.y
+            assert review_area(a,3).x+review_area(a,3).w <= width
+            assert exit_area(a,2).x+exit_area(a,2).w <= width
+            let held = "held"
+            hold_input(mut a,held)
+            let after = plan(a)
+            assert after.held.y+after.held.h <= after.chat.y
+            assert p.compose.y == after.compose.y
+            let _ = a.input.held.pop()?
+            a.input.bytes = 0
+            let row = chat_row(a,2)
+            if p.stacked {
+                chat_click(mut a,row.x+3,row.y+3,false,0)
+                assert a.chat.kind == "room"
+                chat_click(mut a,p.toggle.x+3,p.toggle.y+3,false,0)
+            }
+            chat_click(mut a,row.x+3,row.y+3,false,0)
+            assert a.chat.kind == "direct" && a.chat.target == "b" && !a.tree
+            assert a.chat.joined == 1
+            choose(mut a,0)
+        }
+    }
+}
+
+test "foreground transcript records only a visible incoming watermark" {
+    provide { Native,std.Unsafe,Unicode } {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {}
+        defer close_fonts(c)
+        assert fonts(mut c,lib)
+        let d = Directory {}
+        let h = connected(mut d)?
+        let a = App {manager:true,d,chat:h,width:320,height:400}
+        for i in 0..8 { post(mut a.chat,Post {scope:"room/7/1/1",body:"line $i",author:"Bob",at:0}) }
+        desktop(mut c,a)
+        assert c.shown == 8
+        a.tree = true
+        desktop(mut c,a)
+        assert c.shown == 0
+        a.tree = false
+        a.focused = false
+        desktop(mut c,a)
+        assert c.shown == 0
+        a.focused = true
+        a.guard.mode = "close"
+        desktop(mut c,a)
+        assert c.shown == 0
+        a.guard.mode = ""
+        chat_wheel(mut a,100,260,1.0,false)
+        assert a.scroll == 0
+        chat_wheel(mut a,100,140,1.0,false)
+        desktop(mut c,a)
+        assert c.shown == 0 && c.used_scroll > 0
+        a.scroll_byte = c.read_index
+        a.anchor_char = c.read_char
+        post(mut a.chat,Post {scope:"room/7/1/1",body:"another",author:"Bob",at:0})
+        desktop(mut c,a)
+        assert c.read_index == a.scroll_byte && c.read_char == a.anchor_char
+        assert !acknowledge_view(mut a.chat,"room/7/1/1",8)
+        chat_key(mut a,"Latest",false,0)
+        desktop(mut c,a)
+        assert c.shown == 9 && unread_total(a.chat) == 9
+        assert acknowledge_view(mut a.chat,c.shown_scope,c.shown)
+        assert unread_total(a.chat) == 0
+    }
+}
+test "post identifiers survive bounded transcript eviction" {
+    let h = Chat {}
+    h.live.insert("room/7/1/1","Lobby")
+    for i in 0..2050 { post(mut h,Post {scope:"room/7/1/1",body:"one",author:"Bob",at:0}) }
+    assert h.posts.len() == 2048
+    for i in 0..2048 {assert displayed_post(h,i).number == i+3}
+    assert unread_total(h) == 2050
+    assert !acknowledge_view(mut h,"room/7/1/1",2048)
+    assert acknowledge_view(mut h,"room/7/1/1",2050)
+}
+
+test "a quiet unread tail stays visible through another rooms traffic" {
+    let h = Chat {}
+    h.live.insert("room/7/1/1","Lobby")
+    h.live.insert("direct/7/b","Bob")
+    post(mut h,Post {scope:"direct/7/b",body:"one",author:"Bob",at:0})
+    for i in 0..2050 { post(mut h,Post {scope:"room/7/1/1",body:"other",author:"Bob",at:0}) }
+    assert displayed_post(h,0).number == 1 && displayed_post(h,1).number == 5
+    assert acknowledge_view(mut h,"direct/7/b",1)
+    assert unread_total(h) == 2050
+}
+
+test "confirm only the frozen request in this session" {
+    provide { Native,std.Unsafe,Unicode } {
+        let d = Directory {}
+        let h = connected(mut d)?
+        destination(mut h,"server","")
+        edit_chat(mut h,"original",false)
+        send_chat(mut h,0,false)
+        assert receive(mut h,mut d,Notice {event:"failed",session:7,id:1,error:"refused"})?
+        edit_chat(mut h,"new",false)
+        let a = App {manager:true,d,chat:h}
+        review_failure(mut a)
+        guard_key(mut a,"Tab",true)
+        guard_key(mut a,"Return",false)
+        assert valid_confirmation(a) && a.guard.focus == 0
+        assert a.guard.item.body == "original" && a.guard.item.title.starts_with("Server chat")
+        guard_key(mut a,"Return",false)
+        assert a.chat.outbound.is_empty() && failed_here(a.chat)
+        review_failure(mut a)
+        guard_key(mut a,"Tab",true)
+        guard_key(mut a,"Return",false)
+        guard_key(mut a,"Tab",false)
+        edit_chat(mut a.chat,"er",false)
+        guard_key(mut a,"Return",false)
+        assert !a.guard.resend && a.chat.outbound.is_empty()
+        assert a.guard.cancelled
+        guard_key(mut a,"Return",false)
+        guard_key(mut a,"Tab",true)
+        guard_key(mut a,"Return",false)
+        a.chat.roster += 1
+        refresh_review(mut a)
+        assert !a.guard.resend && a.guard.cancelled
+        guard_key(mut a,"Return",false)
+        guard_key(mut a,"Tab",true)
+        guard_key(mut a,"Return",false)
+        guard_key(mut a,"Tab",false)
+        key_event(mut a,"Return",false,true,true,0)
+        assert a.chat.outbound.is_empty()
+        guard_key(mut a,"Return",false)
+        let sent = std.json.decode<Send>(a.chat.outbound)?
+        assert sent.body == "original" && sent.kind == "server" && sent.target == "" && sent.id == 2
+        assert a.chat.drafts.get("server/7/")? == "newer"
+        assert a.guard.mode.is_empty()
+    }
+}
+test "late receipt cancels review and session changes prevent resend" {
+    provide { Native,Unicode } {
+        let d = Directory {}
+        let h = connected(mut d)?
+        edit_chat(mut h,"text",false)
+        send_chat(mut h,1,false)
+        fail_request(mut h,"timeout",true)
+        let a = App {manager:true,d,chat:h}
+        review_failure(mut a)
+        guard_key(mut a,"Tab",true)
+        guard_key(mut a,"Return",false)
+        assert valid_confirmation(a)
+        a.chat.session = 8
+        assert !retry_item(a)
+        send_chat(mut a.chat,2,true)
+        assert a.chat.outbound.is_empty() && a.guard.item.body == "text"
+        a.chat.session = 7
+        assert receive(mut a.chat,mut a.d,Notice {event:"sent",session:7,id:1,at:1})?
+        refresh_review(mut a)
+        assert !a.guard.resend && a.guard.item.kind == "Server accepted"
+        assert a.chat.failures.is_empty() && a.chat.outbound.is_empty()
+    }
+}
+
+test "disarming resend leaves no stale action over either button" {
+    provide { Native,std.Unsafe,Unicode } {
+        let d = Directory {}
+        let h = connected(mut d)?
+        edit_chat(mut h,"private",false)
+        send_chat(mut h,0,false)
+        fail_request(mut h,"rejected",false)
+        let a = App {manager:true,d,chat:h,width:320,height:400}
+        for kind in [0x300u64,0x302,0x303,0x20f,0x207,0x214] {
+            a.focused = true
+            review_failure(mut a)
+            guard_key(mut a,"Tab",true)
+            guard_key(mut a,"Return",false)
+            assert valid_confirmation(a)
+            let ev = [kind,0u64,0u64,120u64 << 32,0u64]
+            if kind == 0x302 || kind == 0x303 {
+                let empty = c""
+                ev[3] = empty.as_ptr()
+                if kind == 0x302 { assert !paint_input(a,ev) }
+            }
+            process_event(mut a,ev)
+            assert a.guard.cancelled
+            guard_click(mut a,110,344)
+            guard_click(mut a,189,345)
+            assert a.guard.cancelled && !a.guard.armed && !a.guard.resend
+            assert a.chat.outbound.is_empty() && failed_here(a.chat)
+            key_event(mut a,"Return",false,true,true,0)
+            key_event(mut a,"Return",false,false,false,0)
+            assert a.guard.cancelled
+            guard_key(mut a,"Return",false)
+            assert !a.guard.cancelled && a.guard.mode == "review"
+        }
+    }
+}
+
+test "departed direct has session identity and a read only keyboard route" {
+    provide { Native,std.Unsafe,Unicode } {
+        let d = Directory {}
+        let h = connected(mut d)?
+        let msg = "Hello\n  \t\n\n\n\n\n"
+        assert receive(mut h,mut d,Notice {event:"message",session:7,kind:"direct",target:"b",uid:"b",author:"Bob",body:msg.clone()})?
+        assert receive(mut h,mut d,Notice {event:"roster",session:7,joined:1,rooms:[Room {id:1,name:"Lobby",people:[Person {name:"Bob",uid:"other"}]}]})?
+        let a = App {manager:true,d,chat:h,tree:true}
+        assert a.chat.history.len() == 1
+        chat_key(mut a,"Down",false,0)
+        assert highlighted(a) == "direct/7/other"
+        chat_key(mut a,"Down",false,0)
+        assert highlighted(a) == "direct/7/b"
+        chat_key(mut a,"Return",false,0)
+        assert a.chat.kind == "past" && owner(a).is_empty()
+        assert a.chat.posts[0].body == msg && a.chat.posts[0].scope == chat_scope(a.chat)
+        assert !send_visible(a.chat)
+        send_chat(mut a.chat,10,false)
+        assert a.chat.outbound.is_empty()
+        offline(mut a.chat,"lost")
+        begin_session(mut a.chat,8,1)
+        assert receive(mut a.chat,mut a.d,Notice {event:"connected",session:8,server:"Test",r#self:"aa",joined:1,rooms:[Room {id:1,name:"Lobby",people:[Person {name:"Bob",uid:"b"}]}]})?
+        assert row_scope(a,1) == "direct/8/b" && row_scope(a,2) == "direct/7/b"
+        assert count_label(100) == "99+" && count_label(99) == "99"
+    }
+}
+test "read only the exact visible incoming post even when hidden later" {
+    provide { Native,std.Unsafe,Unicode } {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {}
+        defer close_fonts(c)
+        assert fonts(mut c,lib)
+        let d = Directory {}
+        let h = connected(mut d)?
+        let a = App {manager:true,d,chat:h,width:320,height:400}
+        for blank in ["","  \t\n\n"] {
+            let refused = try { let _ = receive(mut a.chat,mut a.d,Notice {event:"message",session:7,kind:"room",target:"1",uid:"b",author:"Bob",body:blank.clone()})?; false } catch {Invalid {why} => true}
+            assert refused
+        }
+        let mixed = "Hello\n\n\n\n\t \n \n"
+        post(mut a.chat,Post {scope:"room/7/1/1",body:mixed.clone(),author:"Bob",at:0})
+        desktop(mut c,a)
+        assert c.shown == 1 && a.chat.posts[0].body == mixed
+        post(mut a.chat,Post {scope:"room/7/1/1",body:"a\nb\nc\nd\ne\nf\ng",author:"Alice",own:true,at:0})
+        desktop(mut c,a)
+        assert !record_present(mut a.chat,c)
+        a.scroll = 6
+        desktop(mut c,a)
+        assert c.shown == 1 && !record_present(mut a.chat,c)
+        jump_latest(mut a)
+        desktop(mut c,a)
+        assert c.shown == 0 && record_present(mut a.chat,c)
+        post(mut a.chat,Post {scope:"room/7/1/1",body:"second",author:"Bob",at:0})
+        desktop(mut c,a)
+        c.used_scroll = 1
+        assert !record_present(mut a.chat,c)
+        post(mut a.chat,Post {scope:"room/7/1/1",body:"third",author:"Bob",at:0})
+        c.used_scroll = 0
+        assert !record_present(mut a.chat,c)
+        assert unread_total(a.chat) == 2
+    }
+}
+
+test "handled is local and a late acceptance cannot resolve another request" {
+    provide { Native,Unicode } {
+        let d = Directory {}
+        let h = connected(mut d)?
+        edit_chat(mut h,"old\n ",false)
+        send_chat(mut h,0,false)
+        fail_request(mut h,"uncertain",true)
+        edit_chat(mut h,"still new",false)
+        let a = App {manager:true,d,chat:h}
+        review_failure(mut a)
+        assert a.guard.focus == 3
+        guard_key(mut a,"Tab",true)
+        guard_key(mut a,"Tab",true)
+        guard_key(mut a,"Return",false)
+        assert a.guard.handling && a.guard.focus == 0
+        guard_key(mut a,"Return",false)
+        assert failed_here(a.chat) && a.chat.handled.is_empty()
+        review_failure(mut a)
+        let hit = review_area(a,2)
+        guard_click(mut a,hit.x+4,hit.y+4)
+        guard_key(mut a,"Tab",false)
+        guard_key(mut a,"Return",false)
+        assert !failed_here(a.chat) && a.chat.outbound.is_empty() && a.chat.status.is_empty()
+        assert a.chat.drafts.get("room/7/1/1")? == "still new"
+        assert a.chat.handled[0].body == "old\n " && a.chat.handled[0].unknown
+        assert a.chat.posts[0].state == "Not confirmed"
+        send_chat(mut a.chat,10,false)
+        fail_request(mut a.chat,"refused",false)
+        assert receive(mut a.chat,mut a.d,Notice {event:"sent",session:7,id:1,at:1})?
+        assert !a.chat.handled[0].unknown
+        assert a.chat.failures.get("room/7/1/1")?.id == 2 && a.chat.posts[1].state == "Not sent"
+        assert rooms_badge(152,true) == "Channels 99+ !"
+        assert rooms_badge(2,true) == "Channels 2 !"
+    }
+}
+
+test "private reconnect cannot arm a room or a replacement namesake" {
+    provide { Native,std.Unsafe,Unicode } {
+        for mode in ["empty","draft","sent","unknown"] {
+            let d = Directory {}
+            let h = connected(mut d)?
+            destination(mut h,"direct","b")
+            h.peer = "Bob"
+            if mode == "sent" || mode == "unknown" {
+                edit_chat(mut h,"private",false)
+                send_chat(mut h,1,false)
+                h.outbound = ""
+                if mode == "sent" {assert receive(mut h,mut d,Notice {event:"sent",session:7,id:1})?}
+            }
+            if mode == "draft" || mode == "unknown" {edit_chat(mut h,"later",false)}
+            offline(mut h,"lost")
+            begin_session(mut h,8,2)
+            h.outbound = ""
+            let a = App {manager:true,d,chat:h,draft_focus:false,focused:true}
+            choose(mut a,0)
+            assert receive(mut a.chat,mut a.d,Notice {event:"connected",session:8,server:"Other",r#self:"aa",joined:1,rooms:[Room {id:1,name:"Lobby",people:[Person {name:"Bob",uid:"b"}]}]})?
+            jump_latest(mut a)
+            assert a.chat.history.len() == 1 && a.chat.kind == "past" && chat_scope(a.chat) == "direct/7/b"
+            assert a.chat.history[0].title == actor(1,"b","Bob")
+            assert owner(a).is_empty() && !a.draft_focus && !send_visible(a.chat)
+            receive_edit(mut a,"queued",false,true)
+            assert a.input.held[0].body == "queued"
+            text_event(mut a,"private suffix",false)
+            key_event(mut a,"Return",false,false,true,4)
+            assert a.chat.outbound.is_empty() && !a.chat.drafts.contains(scope_key(a.chat,"room","1"))
+            if mode == "unknown" {assert a.chat.failures.get("direct/7/b")?.body == "private"}
+            if mode == "unknown" || mode == "draft" {assert a.chat.drafts.get("direct/7/b")? == "later"}
+            resume_editing(mut a)
+            choose(mut a,0)
+            edit_chat(mut a.chat,"public",false)
+            send_chat(mut a.chat,9,false)
+            assert a.chat.pending.kind == "room" && a.chat.pending.body == "public"
+        }
+    }
+}
+
+test "review actions match visible discard and capacity controls in both directions" {
+    provide { Native,Unicode } {
+        for reverse in [true,false] {
+            let d = Directory {}
+            let h = connected(mut d)?
+            edit_chat(mut h,"rejected",false)
+            send_chat(mut h,2,false)
+            fail_request(mut h,"refused",false)
+            edit_chat(mut h,"later",false)
+            let a = App {manager:true,d,chat:h,focused:true,width:320,height:400}
+            review_failure(mut a)
+            assert retry_item(a)
+            guard_key(mut a,"Tab",true)
+            assert a.guard.focus == 4
+            guard_key(mut a,"Tab",true)
+            guard_key(mut a,"Return",false)
+            assert a.guard.armed && a.guard.focus == 3 && guard_actions(a).len() == 2
+            guard_key(mut a,"Tab",reverse)
+            assert a.guard.armed && a.guard.focus == 2
+            guard_key(mut a,"Return",false)
+            assert !failed_here(a.chat) && a.chat.drafts.get("room/7/1/1")? == "later" && a.chat.outbound.is_empty()
+            send_chat(mut a.chat,4,false)
+            fail_request(mut a.chat,"lost",true)
+            review_failure(mut a)
+            for i in 0..128 {a.chat.handled.push(Outgoing {id:i+10})}
+            assert !guard_actions(a).contains(2)
+            let hidden = review_area(a,2)
+            review_click(mut a,hidden.x+1,hidden.y+1)
+            assert !a.guard.handling
+            guard_key(mut a,"Left",false)
+            guard_key(mut a,"Left",false)
+            assert a.guard.focus == 1
+            let _ = a.chat.handled.remove(0)?
+            guard_key(mut a,"Right",false)
+            assert a.guard.focus == 2
+        }
+    }
+}
+
+test "archive review starts on the selected generation and advances globally" {
+    provide { Native,Unicode } {
+        let d = Directory {}
+        let h = connected(mut d)?
+        for session in [7u64,8] {
+            destination(mut h,"direct","b")
+            h.peer = "Bob"
+            edit_chat(mut h,"private $session",false)
+            send_chat(mut h,1,false)
+            edit_chat(mut h,"later $session",false)
+            offline(mut h,"lost")
+            begin_session(mut h,session+1,2)
+            h.outbound = ""
+            assert receive(mut h,mut d,Notice {event:"connected",session:session+1,server:"Test",r#self:"aa",joined:1,rooms:[Room {id:1,name:"Lobby",people:[Person {name:"Bob",uid:"b"}]}]})?
+        }
+        let a = App {manager:true,d,chat:h}
+        assert a.chat.history.len() == 2
+        assert archive_label(a.chat,"direct/7/b") == "Earlier 1"
+        assert archive_label(a.chat,"direct/8/b") == "Earlier 2"
+        assert archive_label(a.chat,"direct/9/b") == "Offline"
+        review_next(mut a)
+        assert a.guard.item.body == "private 8" && a.guard.item.title.starts_with("Earlier 2")
+        let older = false
+        for i in 0..3 {
+            review_next(mut a)
+            if a.guard.item.body == "private 7" { older = a.guard.item.title.starts_with("Earlier 1") }
+        }
+        assert older
+        resume_editing(mut a)
+        let _ = a.chat.failures.remove("direct/8/b")
+        review_next(mut a)
+        assert a.guard.item.body == "later 8" && a.guard.item.title.starts_with("Earlier 2")
+        assert a.chat.kind == "past" && a.chat.outbound.is_empty()
+    }
+}
+
+test "close warning covers concurrent drafts, copies and unconfirmed sends" {
+    let a = App {manager:true,d:Directory {}}
+    a.chat.handled.push(Outgoing {id:1,body:"copy"})
+    assert loss_warning(a) == "Handled copies are deleted on close."
+    assert !at_risk(a)
+    edit_chat(mut a.chat,"draft",false)
+    assert loss_warning(a) == "Drafts and handled copies will be lost."
+    a.chat.pending = Outgoing {id:2,kind:"room",body:"pending"}
+    request_close(mut a)
+    assert !a.guard.quit && a.guard.focus == 0
+    assert loss_warning(a) == "Text and copies here will be lost."
+    offline(mut a.chat,"lost")
+    assert loss_warning(a) == "Text and copies here will be lost."
+    assert discard_title("Rejected") == "Discard message?"
+    assert discard_title("Accepted later") == discard_title("Handled locally")
+    assert discard_title("Local draft") == "Discard draft?"
+}
+
+test "close prompt follows a late acknowledgement without claiming non-delivery" {
+    provide { Unicode } {
+        let d = Directory {}
+        let h = connected(mut d)?
+        let a = App {manager:true,d,chat:h}
+        edit_chat(mut a.chat,"one",false)
+        send_chat(mut a.chat,10,false)
+        request_close(mut a)
+        assert delivery_pending(a.chat) && loss_warning(a) == "Text kept here will be lost."
+        fail_request(mut a.chat,"timeout",true)
+        assert loss_warning(a) == "Text kept here will be lost."
+        a.chat.handled.push(Outgoing {scope:chat_scope(a.chat),session:7,kind:"room",target:"1",id:12,body:"copy",unknown:true})
+        assert loss_warning(a) == "Text and copies here will be lost."
+        a.guard.focus = 1
+        assert receive(mut a.chat,mut a.d,Notice {event:"sent",session:7,id:1})?
+        refresh_review(mut a)
+        assert !delivery_pending(a.chat) && a.guard.focus == 0 && !a.guard.quit
+        assert loss_warning(a) == "Handled copies are deleted on close."
+        assert receive(mut a.chat,mut a.d,Notice {event:"sent",session:7,id:12})?
+        assert !a.chat.handled[0].unknown && a.chat.handled[0].body == "copy"
+        edit_chat(mut a.chat,"two",false)
+        send_chat(mut a.chat,14,false)
+        fail_request(mut a.chat,"refused",false)
+        assert !delivery_pending(a.chat) && loss_warning(a) == "Unsent text and copies will be lost."
+    }
+}
+
+test "opening Rooms reveals the selected archive without changing its target" {
+    provide { Native,Unicode } {
+        let d = Directory {}
+        let h = connected(mut d)?
+        for n in 1..7 {
+            let k = "direct/$n/b"
+            h.history.push(Archive {key:k.clone(),title:"Bob"})
+        }
+        let a = App {manager:true,d,chat:h,width:320,height:400}
+        let last = row_count(a)-1
+        choose(mut a,last)
+        let key = chat_scope(a.chat)
+        for action in ["Escape","Tab","button"] {
+            a.list_offset = 0
+            assert last >= chat_start(a)+chat_capacity(a)
+            if action == "button" {
+                let b = plan(a).toggle
+                chat_click(mut a,b.x+2,b.y+2,false,0)
+            } else { chat_key(mut a,action,false,0) }
+            assert a.tree && last < chat_start(a)+chat_capacity(a)
+            assert highlighted(a) == key && !a.draft_focus
+            chat_key(mut a,"Return",false,0)
+            assert !a.tree && chat_scope(a.chat) == key && a.chat.kind == "past"
+            assert a.chat.outbound.is_empty()
+        }
+        a.highlight = "room/7/1/1"
+        chat_key(mut a,"Escape",false,0)
+        assert chat_start(a) == 0 && highlighted(a) == "room/7/1/1"
+        assert chat_scope(a.chat) == key
+    }
+}
+
+test "discard revalidates delivery before activation even with the same warning" {
+    provide { Native,Unicode } {
+        for pointer in [true,false] {
+            let d = Directory {}
+            let h = connected(mut d)?
+            let a = App {manager:true,d,chat:h}
+            edit_chat(mut a.chat,"one",false)
+            send_chat(mut a.chat,10,false)
+            edit_chat(mut a.chat,"new  draft",false)
+            request_close(mut a)
+            guard_key(mut a,"Tab",true)
+            guard_key(mut a,"Return",false)
+            guard_key(mut a,"Tab",true)
+            assert a.guard.armed && a.guard.focus == 2
+            let warning = loss_warning(a)
+            fail_request(mut a.chat,"timeout",true)
+            assert warning == loss_warning(a)
+            if pointer {
+                let b = exit_area(a,2)
+                guard_click(mut a,b.x+1,b.y+1)
+            } else { guard_key(mut a,"Return",false) }
+            assert !a.guard.quit && !a.guard.armed && a.guard.focus == 0
+            assert a.chat.drafts.get("room/7/1/1")? == "new  draft"
+            assert a.chat.failures.get("room/7/1/1")?.body == "one"
+        }
+    }
+}
+
+test "clean receipt gives Close while handled copies still require confirmation" {
+    provide { Native,Unicode } {
+        let d = Directory {}
+        let h = connected(mut d)?
+        let a = App {manager:true,d,chat:h}
+        edit_chat(mut a.chat,"one",false)
+        send_chat(mut a.chat,10,false)
+        request_close(mut a)
+        assert receive(mut a.chat,mut a.d,Notice {event:"sent",session:7,id:1})?
+        refresh_review(mut a)
+        guard_key(mut a,"Tab",true)
+        guard_key(mut a,"Return",false)
+        assert a.guard.quit && !a.guard.armed
+        let b = App {manager:true,d:Directory {}}
+        b.chat.handled.push(Outgoing {id:1,body:"copy",unknown:true})
+        request_close(mut b)
+        assert !b.guard.quit && guard_actions(b).len() == 3
+        guard_key(mut b,"Tab",true)
+        guard_key(mut b,"Return",false)
+        guard_key(mut b,"Tab",true)
+        b.chat.handled[0].unknown = false
+        refresh_review(mut b)
+        assert !b.guard.armed && !b.guard.quit && b.guard.focus == 0
+    }
+}
+
+test "Rooms cursor follows visible identities but respects manual scroll" {
+    provide { Unicode } {
+        let d = Directory {}
+        let h = connected(mut d)?
+        for n in 1..10 { h.history.push(Archive {key:"direct/$n/x",title:"Maya"}) }
+        let a = App {manager:true,d,chat:h,width:360,height:640,tree:true,highlight:"direct/9/x"}
+        let visible = tree_visible(a)
+        assert visible
+        a.width = 320; a.height = 400
+        assert !tree_visible(a)
+        restore_cursor(mut a,visible)
+        assert tree_visible(a)
+        let prior = tree_visible(a)
+        a.chat.history.push(Archive {key:"direct/10/x",title:"Maya"})
+        restore_cursor(mut a,prior)
+        assert tree_visible(a)
+        a.list_offset = 0
+        assert !tree_visible(a)
+        restore_cursor(mut a,tree_visible(a))
+        assert a.list_offset == 0 && !tree_visible(a)
+        a.highlight = "direct/7/gone"
+        restore_cursor(mut a,true)
+        assert tree_visible(a) && highlighted(a) == "room/7/1/1" && a.tree
+        assert a.chat.outbound.is_empty() && !a.draft_focus
+    }
+}
+
+test "held and overflow controls reserve measured space above the transcript" {
+    provide { Native,Unicode } {
+        let d = Directory {}
+        let h = connected(mut d)?
+        let a = App {manager:true,d,chat:h,width:320,height:400}
+        for t in [Type {},Type {body:32,title:59,line:41}] {
+            a.metrics = t
+            let free = plan(a)
+            hold_input(mut a,"private")
+            for overflow in [true,false] {
+                a.input.overflow = overflow
+                let p = plan(a)
+                assert p.held.h >= 36 && p.held.h >= t.line+12
+                assert p.chat.y >= p.held.y+p.held.h && p.chat.h+p.chat.y == free.chat.h+free.chat.y
+                chat_wheel(mut a,p.chat.x,p.chat.y-1,1.0,false)
+                assert a.scroll == 0
+                chat_wheel(mut a,p.chat.x,p.chat.y,1.0,false)
+                assert a.scroll == 1
+                a.scroll = 0
+                chat_click(mut a,p.held.x+1,p.held.y+p.held.h-1,false,0)
+                assert a.guard.item.body == "private"
+                guard_key(mut a,"Escape",false)
+            }
+            a.input.held.clear()
+        }
+    }
+}
+
+test "no read or copy target for an incoming tail without a full measured line" {
+    provide { Native,std.Unsafe,Unicode } {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {library:lib}
+        defer close_fonts(c)
+        assert acquire_type(mut c,"Noto Sans","",Type {body:32,title:59,line:34},320,400)
+        let d = Directory {}
+        let h = connected(mut d)?
+        let a = App {d,chat:h,manager:true,width:320,height:400,metrics:effective_type(c)}
+        post(mut a.chat,Post {scope:"room/7/1/1",body:"tail",author:"Maya",at:0})
+        hold_input(mut a,"held")
+        let b = plan(a).chat
+        b.h = a.metrics.line
+        transcript(mut c,a,b)
+        assert !c.anchored && c.copy_post == 0 && c.shown == 0
+        assert unread_total(a.chat) == 1
+        b.h += 1
+        transcript(mut c,a,b)
+        assert c.anchored && c.copy_post == 1 && c.shown == 1
+        assert unread_total(a.chat) == 1
+        // The pointer over a message must highlight it, never stop the app.
+        c.width = 320;c.height = 400;c.clip_bottom = 400
+        c.pixels = Vec.filled<u32>(128000,0)
+        c.message_rows.clear()
+        a.chat.teamspeak = true
+        a.guard.mode = ""
+        b.h = 200
+        transcript(mut c,a,b)
+        assert c.message_rows.len() == 1
+        let row = c.message_rows[0].box
+        c.ui.x = row.x+row.w-1
+        c.ui.y = row.y+row.h/2
+        let at = (c.ui.y*c.width+c.ui.x).to_u64()
+        let plain = c.pixels[at]
+        transcript(mut c,a,b)
+        assert c.pixels[at] != plain
+    }
+}
+
+test "Return after Review exits waits for presentation and a fresh action" {
+    provide { Native,Unicode,std.Unsafe } {
+        for exit in ["Back","Escape","Keep","Handle"] {
+            let d = Directory {}
+            let h = connected(mut d)?
+            let a = App {manager:true,d,chat:h,draft_focus:true}
+            if exit == "Keep" || exit == "Handle" {
+                edit_chat(mut a.chat,"original",false)
+                send_chat(mut a.chat,10,false)
+                a.chat.outbound = ""
+                fail_request(mut a.chat,"timeout",true)
+            }
+            edit_chat(mut a.chat,"new  draft",false)
+            review_next(mut a)
+            if exit == "Escape" { guard_key(mut a,"Escape",false) }
+            else {
+                guard_key(mut a,"Tab",true)
+                if a.guard.focus == 4 { guard_key(mut a,"Tab",true) }
+                guard_key(mut a,"Return",false)
+                if exit == "Handle" || exit == "Keep" {
+                    assert a.guard.handling && !a.guard.returned
+                    if exit == "Handle" { guard_key(mut a,"Tab",false) }
+                    guard_key(mut a,"Return",false)
+                }
+            }
+            assert a.guard.mode.is_empty() && a.guard.returned
+            key_event(mut a,"Return",false,false,true,3000000000)
+            key_event(mut a,"Return",false,true,true,4000000000)
+            key_event(mut a,"Return",false,false,false,5000000000)
+            assert a.chat.outbound.is_empty() && a.guard.mode.is_empty()
+            assert a.chat.drafts.get("room/7/1/1")? == "new  draft"
+            if exit != "Keep" {
+                edit_chat(mut a.chat,"!",false)
+                key_event(mut a,"Return",false,false,true,5000000010)
+                assert a.chat.pending.body == "new  draft!"
+            }
+        }
+    }
+}
+
+test "departed Rooms highlight respects manual scroll until deliberate reopen" {
+    provide { Unicode } {
+        for width in [320i32,1152] {
+            for manual in [true,false] {
+                let d = Directory {}
+                let h = connected(mut d)?
+                let a = App {manager:true,d,chat:h,width,height:400,tree:true,highlight:"direct/7/b"}
+                for n in 1..11 {
+                    post(mut a.chat,Post {scope:"direct/$n/old",author:"Bob",body:"hello",at:0})
+                }
+                archived(mut a.chat)
+                if manual { chat_wheel(mut a,60,130,-20.0,false) }
+                let visible = tree_visible(a)
+                let top = chat_start(a)
+                assert visible != manual
+                let event = std.json.decode<Notice>(r#"{"event":"roster","session":7,"joined":1,"rooms":[{"id":1,"name":"Lobby","people":[{"name":"Alice","uid":"a"},{"name":"Bob","uid":"new"}]},{"id":2,"name":"Studio"}]}"#)?
+                assert receive(mut a.chat,mut a.d,event)?
+                restore_cursor(mut a,visible)
+                assert highlighted(a) == "room/7/1/1" && chat_start(a) == top
+                assert tree_visible(a) == visible && a.tree && a.chat.outbound.is_empty()
+                open_rooms(mut a)
+                assert tree_visible(a) && chat_start(a) == 0
+                let gate = Gate {}
+                assert blocked_press(mut gate,0x300,"Return",true)
+                assert blocked_press(mut gate,0x401,"",true)
+                assert !blocked_press(mut gate,0x300,"Return",false)
+                chat_key(mut a,"Return",false,10)
+                assert chat_scope(a.chat) == "room/7/1/1" && a.draft_focus && a.chat.outbound.is_empty()
+            }
+        }
+    }
+}
+
+test "server keyboard focus uses both themed edges and leaves Review clear" {
+    provide { Native,std.Unsafe,Unicode } {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {}
+        defer close_fonts(c)
+        assert fonts(mut c,lib)
+        let d = Directory {}
+        let h = connected(mut d)?
+        edit_chat(mut h,"kept",false)
+        let a = App {manager:true,d,chat:h,tree:true,highlight:"server/7/",height:400}
+        for width in [320i32,1152] {
+            a.width = width
+            let p = plan(a)
+            let b = p.server
+            assert b.x+b.w < p.outbox.x
+            for light in [true,false] {
+                c.theme = roles(Palette {light})
+                tree_screen(mut c,a,p)
+                for y in [b.y,b.y+1,b.y+b.h-2,b.y+b.h-1] {
+                    let start = (y*c.width+b.x).to_u64()
+                    for i in 0..b.w.to_u64() {assert c.pixels[start+i] == c.theme.accent}
+                    assert c.pixels[start+b.w.to_u64()] == c.theme.side
+                }
+            }
+        }
+    }
+}
+
+test "a restored draft sends once on a fresh Enter on either desktop" {
+    provide { Native,std.Unsafe,Unicode } {
+        for x11 in [true,false] {
+            for room in [true,false] {
+                let d = Directory {}
+                let h = connected(mut d)?
+                if !room {destination(mut h,"direct","b")}
+                let scope = chat_scope(h)
+                save_edit(mut h,scope,"  saved é  ")
+                let a = App {manager:true,d,chat:h,draft_focus:true,x11}
+                let _ = bind_editor(mut a)
+                destination(mut a.chat,"server","")
+                let _ = bind_editor(mut a)
+                assert current_text(a).is_empty()
+                destination(mut a.chat,if room {"room"} else {"direct"},if room {"1"} else {"b"})
+                let _ = bind_editor(mut a)
+                assert current_text(a) == "  saved é  "
+                assert needs_recipient(a)
+                a.editor.active = true
+                a.editor.shown_since = 10000000
+                assert draft_key_blocked(mut a,"Return",9000000,15000000)
+                assert !draft_key_blocked(mut a,"Return",14000000,15000000)
+                key_event(mut a,"Return",false,false,true,15000000)
+                assert !a.chat.outbound.is_empty() && a.chat.pending.body == "  saved é  "
+                assert a.chat.pending.target == a.chat.target && chat_scope(a.chat) == scope
+                let seq = a.chat.sequence
+                key_event(mut a,"Return",false,true,true,16000000)
+                key_event(mut a,"Return",false,false,false,17000000)
+                assert a.chat.sequence == seq
+            }
+        }
+    }
+}
+
+test "rotating twice keeps the pending post and marks the newest mention and receipt" {
+    let h = Chat {session:7,kind:"room",target:"1",pending:Outgoing {id:3,body:"waiting"}}
+    let key = chat_scope(h)
+    h.live.insert(key.clone(),"Lobby")
+    post(mut h,Post {scope:key.clone(),request:3,own:true,body:"waiting",author:"Me",at:0})
+    for i in 0..4100 {
+        post(mut h,Post {scope:key.clone(),sender:"b",body:"hello",author:"Bob",at:i})
+    }
+    assert displayed_post(h,0).request == 3 && displayed_post(h,1).number == 2055
+    tag_mention(mut h,Notice {event:"message",session:7,kind:"room",target:"1",uid:"b",body:"hello"})
+    assert displayed_post(h,2047).mention
+    mark_unread(mut h,4094)
+    assert unread_total(h) == 8 && (h.mentions.get(key) ?? 0) == 1
+    assert !acknowledge_view(mut h,key,4096) && acknowledge_view(mut h,key,4101)
+}

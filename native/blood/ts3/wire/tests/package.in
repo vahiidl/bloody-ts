@@ -1,0 +1,6 @@
+Package {
+    name: "probe"
+    entry: "probe.main"
+    deps: [Dep {name:"wire",source:.Path {path:"../wire"},allow_ffi:true}]
+    ffi: Ffi {}
+}

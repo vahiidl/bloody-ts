@@ -1,0 +1,11 @@
+Package {
+    name: "ts3"
+    version: "0.1.0"
+    deps: [
+        Dep { name: "clips", source: .Path { path: "../clips" }, caps: [] }
+        Dep { name: "voice", source: .Path { path: "../voice" }, allow_ffi: true }
+        Dep { name: "wire", source: .Path { path: "../wire" }, allow_ffi: true }
+        Dep { name: "ts3session", source: .Path { path: "../session" }, caps: [] }
+    ]
+    ffi: Ffi {}
+}

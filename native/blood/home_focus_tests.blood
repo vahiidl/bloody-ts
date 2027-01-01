@@ -1,0 +1,75 @@
+namespace sonora
+
+test "first launch keeps selection and preedit on Nickname until Tab reaches the address" {
+    provide {Unicode,Native,std.Unsafe} {
+        let a = App {manager:true,d:Directory {},focused:true}
+        a.chat.teamspeak = true
+        init_home(mut a,"")
+        let c = Canvas {}
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        defer close_fonts(c)
+        assert fonts(mut c,lib)
+        server_screen(mut c,a)
+        a.shown_start = c.start_controls
+        a.home.hits = c.home_hits.clone()
+        assert a.start.slot == SLOT_NAME && bind_editor(mut a)
+        assert current_text(a) == "Guest" && a.editor.anchor == 0 && a.editor.caret == 5
+        text_event(mut a,"Ni",true)
+        assert a.chat.preedit == "Ni" && a.home.quick.is_empty()
+        text_event(mut a,"Nico",false)
+        assert a.home.name == "Nico" && a.home.quick.is_empty()
+        server_key(mut a,"Tab",false,2)
+        assert a.start.slot == SLOT_ADDRESS && bind_editor(mut a)
+        text_event(mut a,"127.0.0.1:9987",false)
+        server_key(mut a,"Tab",false,3)
+        assert a.start.slot == SLOT_CONNECT
+        server_key(mut a,"Return",false,4)
+        assert a.chat.name == "Nico" && a.chat.address == "127.0.0.1:9987"
+    }
+}
+
+test "saved Home binds quick typing only outside visible fields" {
+    provide {Unicode,Native,std.Unsafe} {
+        let a = server_app()
+        a.focused = true
+        a.chat.saved = [Saved {address:"local.invalid",name:"Robin",bookmark:true}]
+        show_home(mut a)
+        show_servers(mut a)
+        focus_slot(mut a,ADD_SERVER)
+        assert bind_editor(mut a)
+        text_event(mut a,"voice",true)
+        assert a.start.slot == SLOT_ADDRESS && a.chat.preedit == "voice"
+        text_event(mut a,"voice",false)
+        assert a.home.quick == "voice"
+        activate_server(mut a,ADD_SERVER,1)
+        focus_slot(mut a,SLOT_NAME)
+        assert bind_editor(mut a)
+        assert edit_key(mut a,"Select",false)
+        replace_text(mut a,"Morgan")
+        assert a.home.name == "Morgan" && a.home.quick == "voice"
+    }
+}
+
+test "launch address asks for a nickname only when the target still needs one" {
+    let a = App {manager:true,d:Directory {}}
+    a.chat.teamspeak = true
+    let address = plain_address("ts3server://127.0.0.1?port=9987")
+    init_home(mut a,address)
+    assert a.home.address == address && a.start.slot == SLOT_NAME && a.home.name == "Guest"
+    a.chat.saved = [Saved {address:"other.invalid",name:"Riley",bookmark:true}]
+    init_home(mut a,address)
+    assert a.start.slot == SLOT_NAME
+    a.chat.saved.push(Saved {address:address.clone(),name:"Finn",bookmark:true})
+    init_home(mut a,address)
+    assert a.start.slot == SLOT_CONNECT && a.home.name == "Finn"
+    a.chat.name = "Hi"
+    init_home(mut a,address)
+    assert a.start.slot == SLOT_NAME
+    a.chat.name = "Robin"
+    init_home(mut a,address)
+    assert a.start.slot == SLOT_CONNECT && a.home.name == "Robin"
+    init_home(mut a,"")
+    assert a.start.slot == SLOT_ADDRESS
+}

@@ -1,0 +1,92 @@
+namespace sonora
+test "saved send uses the source timestamp after the exact eligible frame" {
+    provide { Unicode } {
+        let a = App {manager:true,d:Directory {},draft_focus:true}
+        a.chat = connected(mut a.d)?
+        let _ = bind_editor(mut a)
+        edit_chat(mut a.chat,"saved",false)
+        let scope = chat_scope(a.chat)
+        let version = a.chat.versions.get(scope)?
+        let r = SendReadiness {}
+        let ev = [0x300u64,12000000,0,0,0]
+        a.chat.pending = Outgoing {kind:"join",id:9}
+        resolved_send(mut r,a.chat,9)
+        assert r.saved.is_empty()
+        a.chat.pending = Outgoing {}
+        resolved_send(mut r,a.chat,9)
+        assert stale_send(r,a,ev,"Return",13000000)
+        publish_send(mut r,a,false,7000000)
+        assert r.shown == 0
+        publish_send(mut r,a,true,10000000)
+        publish_send(mut r,a,true,11000000)
+        assert r.shown == 10000000
+        assert !stale_send(r,a,ev,"Return",13000000)
+        for t in [0u64,9000000,10000000,10999999,11000000,13000001] {
+            ev[1] = t
+            assert stale_send(r,a,ev,"Return",13000000)
+        }
+        ev[4] = 1
+        assert !stale_send(r,a,ev,"Return",13000000)
+        ev[4] = 0
+        ev[1] = 12000000
+        resolved_send(mut r,a.chat,10)
+        assert r.shown == 0 && stale_send(r,a,ev,"Return",13000000)
+        publish_send(mut r,a,true,14000000)
+        assert stale_send(r,a,ev,"Return",16000000)
+        ev[1] = 16000000
+        assert !stale_send(r,a,ev,"Return",16000000)
+        a.focused = false
+        publish_send(mut r,a,true,17000000)
+        assert r.shown == 0
+        a.focused = true
+        assert stale_send(r,a,ev,"Return",18000000)
+        publish_send(mut r,a,true,18000000)
+        destination(mut a.chat,"server","")
+        edit_chat(mut a.chat,"other",false)
+        let _ = bind_editor(mut a)
+        publish_send(mut r,a,true,19000000)
+        destination(mut a.chat,"room","1")
+        let _ = bind_editor(mut a)
+        assert a.chat.serial != version && a.chat.versions.get(scope)? == version
+        assert stale_send(r,a,ev,"Return",20000000)
+        publish_send(mut r,a,true,20000000)
+        assert stale_send(r,a,ev,"Return",21000000)
+        edit_chat(mut a.chat,"x",false)
+        assert !stale_send(r,a,ev,"Return",21000000)
+        assert !fresh_send(0,20000000,21000000)
+    }
+}
+test "saved send checks only the visible submit hit and exact bound revision at capacity" {
+    provide { Unicode } {
+        let a = App {manager:true,d:Directory {},draft_focus:true,width:320,height:400}
+        a.chat = connected(mut a.d)?
+        for i in 0..127u64 {
+            destination(mut a.chat,"direct","u$i")
+            edit_chat(mut a.chat,"other",false)
+        }
+        destination(mut a.chat,"room","1")
+        edit_chat(mut a.chat,"saved",false)
+        let _ = bind_editor(mut a)
+        let r = SendReadiness {}
+        resolved_send(mut r,a.chat,1)
+        assert a.chat.drafts.len() == 128 && r.saved.len() == 128
+        let ev = [0x401u64,4000000,0,(281.0f32.to_bits().to_u64() << 32) | 1,271.0f32.to_bits().to_u64()]
+        assert stale_send(r,a,ev,"",5000000)
+        publish_send(mut r,a,true,2000000)
+        assert !stale_send(r,a,ev,"",5000000)
+        ev[1] = 1000000
+        assert stale_send(r,a,ev,"",5000000)
+        ev[4] = 0
+        assert !stale_send(r,a,ev,"",5000000)
+        a.chat.preedit = "候補"
+        publish_send(mut r,a,true,6000000)
+        assert r.shown == 0
+        a.chat.preedit = ""
+        a.editor.owner = "other"
+        publish_send(mut r,a,true,7000000)
+        assert r.shown == 0
+        offline(mut a.chat,"closed")
+        resolved_send(mut r,a.chat,0)
+        assert r.saved.is_empty() && r.shown == 0
+    }
+}

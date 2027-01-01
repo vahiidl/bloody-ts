@@ -1,0 +1,148 @@
+namespace sonora
+
+test "quiet choices expire at wall time and midnight is a new local day" {
+    provide {Native} {
+        let t = quiet_clock()
+        assert quiet_until(t,0) == t+900 && quiet_until(t,1) == t+3600
+        assert quiet_until(t,2) == t+28800 && quiet_until(t,4) == 0
+        let end = quiet_until(t,3)
+        assert end > t && next_date(end-1) == end && next_date(end) > end
+        let p = AlertPrefs {pauses:[QuietPeriod {key:DND,label:"DND",until:t+900}]}
+        let poller = Native.epoll(0x80000)
+        assert poller >= 0
+        defer close_shared_fd(poller)
+        let alarm = QuietAlarm {}
+        assert quiet_wait(mut alarm,quiet_deadline(p),poller) == -1 && alarm.fd >= 0
+        assert quiet_wait(mut alarm,0,poller) == -1 && alarm.fd < 0
+    }
+}
+
+test "a restored quiet period expires before the next alert and preserves underlying choices" {
+    provide {Unicode} {
+        let a = alert_app()?
+        change_option(mut a,5,true)
+        change_option(mut a,8,true)
+        start_quiet(mut a,DND,"Do not disturb",10)
+        start_quiet(mut a,TEST_PIN,"Server",20)
+        start_quiet(mut a,"$TEST_PIN/2","Games",30)
+        a.alerts.prefs = std.json.decode<AlertPrefs>(std.json.encode(a.alerts.prefs))?
+        assert quiet_deadline(a.alerts.prefs) == 10 && a.alerts.prefs.dnd
+        assert !expire_quiet(mut a,9) && !notify_message(a,2,true)
+        assert expire_quiet(mut a,25) && !a.alerts.prefs.dnd
+        assert notify_message(a,0,false) && !notify_message(a,1,true) && !notify_message(a,2,true)
+        assert expire_quiet(mut a,30) && notify_message(a,2,false) && !notify_message(a,1,true)
+    }
+}
+
+test "quiet private messages still count mentions and unread without cue, banner or popup" {
+    provide {Unicode} {
+        let a = alert_app()?
+        a.focused = false
+        start_quiet(mut a,"$TEST_PIN/direct/one","Finn",90)
+        let e = Notice {event:"message",session:1,kind:"direct",target:"one",uid:"one",author:"Finn",body:"Hi Riley!"}
+        assert receive(mut a.chat,mut a.d,e)?
+        incoming_alert(mut a,e)
+        assert active_mentions(a.chat) == 1 && (a.chat.unread.get(scope_key(a.chat,"direct","one")) ?? 0) == 1
+        e.event = "poke"
+        a.chat.poke_uid = "one"
+        incoming_alert(mut a,e)
+        assert a.chat.poke_until == 1 && a.alerts.queue.is_empty() && a.alerts.popups.is_empty()
+        assert !quiet_private(a,"two") && !quiet(a,1)
+        a.chat.session += 1
+        assert quiet_private(a,"one")
+        a.chat.pin = "f".repeat(64)
+        assert !quiet_private(a,"one")
+    }
+}
+
+test "quiet settings open, escape, list, and end individual scopes with one click" {
+    provide {Native,Unicode} {
+        for compact in [true,false] {
+            let a = alert_app()?
+            a.alerts.page = "options"
+            a.width = 800;a.height = 760;a.compact = compact
+            for i in [4i32,6,9] {
+                let b = option_control(a,i)
+                alert_click(mut a,b.x+1,b.y+1)
+                assert a.alerts.choice.values.len() == 5
+                alert_key(mut a,"Escape",false)
+                assert a.alerts.choice.field == 0
+                alert_key(mut a,"Return",false)
+                alert_key(mut a,"Down",false)
+                alert_key(mut a,"Return",false)
+                apply_quiet(mut a)
+                assert paused(a.alerts.prefs,quiet_key(a,i))
+            }
+            let b = quiet_summary(a)
+            alert_click(mut a,b.x+1,b.y+1)
+            assert a.alerts.choice.values.len() == 3
+            alert_key(mut a,"Return",false)
+            assert a.alerts.choice.field == QUIET_DURATION && a.alerts.prefs.dnd
+            alert_key(mut a,"Escape",false)
+            for i in [4i32,6,9] {
+                let field = option_control(a,i)
+                alert_click(mut a,field.x+2,field.y+2)
+                assert a.alerts.choice.field == i && paused(a.alerts.prefs,quiet_key(a,i))
+                alert_key(mut a,"Escape",false)
+                let close = quiet_close(a,i)
+                alert_click(mut a,close.x+2,close.y+2)
+                assert !paused(a.alerts.prefs,quiet_key(a,i))
+            }
+            assert !a.alerts.prefs.dnd && !quiet(a,1)
+        }
+    }
+}
+
+test "private chat context menu starts and stops quiet without changing draft owner" {
+    provide {Native,Unicode} {
+        let a = alert_app()?
+        a.width = 1024
+        a.home.page = ""
+        a.focused = true
+        let e = Notice {event:"message",session:1,kind:"direct",target:"one",uid:"one",author:"Finn",body:"Hi!"}
+        assert receive(mut a.chat,mut a.d,e)?
+        let b = thread_area(a,plan(a),0)
+        let owner = chat_scope(a.chat)
+        context_at(mut a,b.x+3,b.y+2)
+        assert a.guard.menu.kind == "person"
+        let quiet_at = for i in 0..a.guard.menu.options.len() {if a.guard.menu.options[i].action == "quiet" {break i.to_i32()}} else {-1i32}
+        assert quiet_at > 0
+        menu_accept(mut a,quiet_at,1)
+        assert a.guard.menu.options.len() == 6
+        menu_accept(mut a,1,2)
+        apply_quiet(mut a)
+        assert quiet_private(a,"one")
+        context_at(mut a,b.x+3,b.y+2)
+        menu_accept(mut a,quiet_at,3)
+        assert quiet_private(a,"one")
+        menu_accept(mut a,6,4)
+        assert !quiet_private(a,"one") && chat_scope(a.chat) == owner
+    }
+}
+
+test "permanent quiet migrates with its server and keeps the alert mode after cancellation" {
+    provide {Unicode} {
+        let a = alert_app()?
+        let p = AlertPrefs {dnd:true,rules:[AlertRule {pin:TEST_PIN,channel:2,muted:true,mode:1}]}
+        a.alerts.prefs = restore_alerts(move p)
+        assert quiet(a,0) && quiet_deadline(a.alerts.prefs) == 0
+        stop_quiet(mut a,DND)
+        assert !quiet(a,0) && quiet(a,2) && legacy_quiet_name(a,"$TEST_PIN/2").contains("Games")
+        stop_quiet(mut a,"$TEST_PIN/2")
+        a.alerts.prefs = restore_alerts(a.alerts.prefs.clone())
+        assert notify_message(a,2,false) && a.alerts.prefs.pauses.is_empty()
+    }
+}
+
+test "expiry retires only menus for that quiet period, including an open submenu" {
+    provide {Unicode} {
+        let a = alert_app()?
+        start_quiet(mut a,DND,"Do not disturb",10)
+        start_quiet(mut a,TEST_PIN,"Server",20)
+        a.guard.mode = "menu"
+        a.guard.menu.quiet_key = TEST_PIN
+        a.guard.menu.parent = [MenuChoice {action:"end_quiet",text:"Quiet",icon:"close"}]
+        assert expire_quiet(mut a,10) && a.guard.mode == "menu"
+        assert expire_quiet(mut a,20) && a.guard.mode.is_empty()
+    }
+}

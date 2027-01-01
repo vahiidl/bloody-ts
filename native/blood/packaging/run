@@ -1,0 +1,26 @@
+#!/bin/bash
+set -eu
+cd_path=$(dirname "$(readlink -f "$0")")
+fail() {
+    printf 'Bloody TS: %s\n' "$1" >&2
+    if [[ ${1-} && ${DISPLAY-}${WAYLAND_DISPLAY-} ]] && command -v notify-send >/dev/null; then
+        notify-send "Bloody TS" "$1" >/dev/null 2>&1 || :
+    fi
+    exit 1
+}
+loader=/lib64/ld-linux-x86-64.so.2
+[[ -x $loader ]] || fail "This build needs x86-64 Linux with glibc."
+for program in bloody-ts bloody-ts-helper; do
+    [[ -x $cd_path/$program ]] || fail "Missing $program. Please reinstall."
+    if ! result=$(LC_ALL=C "$loader" --list "$cd_path/$program" 2>&1); then
+        line=${result%%$'\n'*}
+        case $line in
+            *"error while loading shared libraries: "*)
+                lib=${line#*error while loading shared libraries: }
+                fail "Install ${lib%%:*} for x86-64, then try again." ;;
+            *) fail "Incompatible system library. ${line#*: }" ;;
+        esac
+    fi
+done
+if [[ ${1-} == --check ]]; then exit 0; fi
+exec "$cd_path/bloody-ts" "$@"

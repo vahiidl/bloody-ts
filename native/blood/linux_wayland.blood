@@ -1,0 +1,44 @@
+namespace sonora
+priv fn put(p: u64,v: u64) needs { std.Unsafe } { std.ffi.MutPtr.from_raw<u64>(p).write(v) }
+// Each dispatcher sees only its own live proxy and pinned data. The registry
+// for shared surfaces uses an extra word for the layer-shell global.
+// Queue dispatch is private to the main thread. No callback captures an App.
+@c_fn("bts_dispatch")
+pub fn capture(data: u64,obj: u64,opcode: u32,msg: u64,args: u64) -> i32 {
+    provide { Native,std.Unsafe,Changes } {
+        if ptr(data) == obj {
+            let tag = ptr(data+16)
+            if tag == 6 && opcode == 0 && Native.equalstr(ptr(args+8),c"xdg_activation_v1") == 0 {put(data+8,ptr(args) & 0xffffffff)}
+            if tag == 4 && opcode == 0 && Native.equalstr(ptr(args+8),c"zwlr_layer_shell_v1") == 0 {put(data+24,ptr(args) & 0xffffffff)}
+            if tag == 5 {layer_event(data,obj,opcode,args)}
+            if tag == 4 && opcode == 0 && Native.equalstr(ptr(args+8),c"wl_shm") == 0 {put(data+8,ptr(args) & 0xffffffff)}
+            if tag == 7 {
+                clear_slot(data)
+                let wake = [0u64;16]
+                wake[0] = FRAME_READY
+                let _ = Changes.post_event(mut wake)
+            }
+            if tag == 3 {put(data+8,1)}
+        }
+    }
+    0
+}
+priv fn hook(obj: u64,data: u64,q: u64,tag: u64) -> bool needs {Native,std.Unsafe} {
+    if obj == 0 {return false}
+    Native.assign(obj,q)
+    if Native.register(obj,Native.listener(),data,0) != 0 {Native.drop_proxy(obj); return false}
+    put(data,obj);put(data+8,0);put(data+16,tag)
+    true
+}
+priv fn clear_slot(p: u64) needs {Native,std.Unsafe} {
+    let v = ptr(p)
+    if v != 0 {put(p,0); Native.drop_proxy(v)}
+    put(p+8,0)
+}
+priv fn window_surface(win: u64) -> u64 needs {Native} {
+    Native.prop(Native.props(win),c"SDL.window.wayland.surface",0)
+}
+// 64-bit Wayland message metadata.
+priv fn message(p: u64,n: std.ffi.CStr,s: std.ffi.CStr,types: u64) needs {Native,std.Unsafe} {
+    put(p,Native.dupstr(n));put(p+8,Native.dupstr(s));put(p+16,types)
+}

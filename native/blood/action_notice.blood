@@ -1,0 +1,133 @@
+namespace sonora
+priv const FADE_TIME: u64 = 400000000
+priv fn action_color(h: Chat,t: Theme,stamp: u64) -> u32 {
+    if h.confirm_until <= stamp || h.confirm_until-stamp >= FADE_TIME {return t.dim}
+    mix(t.canvas,t.dim,((h.confirm_until-stamp)*100/FADE_TIME).to_u32())
+}
+priv fn action_wait(h: Chat,t: u64) -> i32 {
+    let delay = if h.poke.is_empty() || h.poke_until <= 1 {-1i32} else {wait_ms(h.poke_until,t)}
+    sooner(delay,confirmation_wait(h,t))
+}
+priv fn confirmation_wait(h: Chat,t: u64) -> i32 {
+    if h.confirm_until == 0 {return -1}
+    if t+FADE_TIME < h.confirm_until {return wait_ms(h.confirm_until-FADE_TIME,t)}
+    least(32,wait_ms(h.confirm_until,t))
+}
+priv fn expire_action(mut h: Chat,t: u64) -> bool {
+    let expired = !h.poke.is_empty() && h.poke_until > 1 && h.poke_until <= t
+    if !h.poke.is_empty() && h.poke_until == 0 {h.poke_until = t+10000000000}
+    if expired {h.poke_until = 1}
+    expire_confirmation(mut h,t) || expired
+}
+priv fn expire_confirmation(mut h: Chat,t: u64) -> bool {
+    if h.confirmation.is_empty() {return false}
+    if h.confirm_until == 0 {h.confirm_until = t+if h.confirm_error {5000000000u64} else {3000000000u64}}
+    if t < h.confirm_until && h.status == h.confirmation {return t+FADE_TIME >= h.confirm_until}
+    let current = h.status == h.confirmation
+    if current {h.status = ""}
+    h.confirmation = "";h.confirm_until = 0
+    current
+}
+priv fn profile_wait(a: App,t: u64) -> i32 {
+    if a.profile_due == 0 || !visible_person(a) || at_start(a) || !a.chat.pending.kind.is_empty() ||
+       !a.chat.outbound.is_empty() || (a.guard.mode != "person" && !a.guard.mode.is_empty()) || a.chat.retry.room != 0 {return -1}
+    wait_ms(a.profile_due,t)
+}
+// Only use idle slots. Never retry a profile across membership changes.
+priv fn request_profile(mut a: App,t: u64) {
+    if !a.manager || !a.chat.teamspeak || !a.chat.connected || at_start(a) || a.chat.retry.room != 0 ||
+       !a.chat.pending.kind.is_empty() || !a.chat.outbound.is_empty() {return}
+    if !visible_person(a) {
+        if channel_revision(a) == 0 || (a.guard.mode != "channel" && (!a.guard.mode.is_empty() || !beside_details(a))) || !show_channel(a) {return}
+        let room = inspected_room(a)
+        let key = scope_key(a.chat,"room",room)
+        if key == a.requested_room || !a.chat.live.contains(key) {return}
+        let i = a.d.rooms.get("1/$room") ?? {return}
+        a.requested_room = key
+        if !a.d.entries[i].info.description.is_empty() || !reserve_request(mut a.chat) {return}
+        let q = ServerAction {session:a.chat.session,id:a.chat.sequence,kind:"channel",room:a.d.entries[i].rid}
+        a.chat.pending = Outgoing {kind:"action",target:q.kind.clone(),id:q.id,session:q.session,deadline:t+patience(a.chat,false)}
+        a.chat.outbound = std.json.encode(q)
+        return
+    }
+    if a.profile_ticket == 0 || t < a.profile_due || (a.guard.mode != "person" && !a.guard.mode.is_empty()) {return}
+    let ticket = a.profile_ticket
+    a.profile_due = 0
+    let i = a.d.people.get("1/${a.person}") ?? {return}
+    if ticket != a.d.entries[i].ticket || a.person == a.chat.uid || !reserve_request(mut a.chat) {a.profile_ticket = 0;return}
+    a.profile_due = t+60000000000
+    let q = ServerAction {session:a.chat.session,id:a.chat.sequence,kind:"person",target:a.person.clone(),ticket}
+    a.chat.pending = Outgoing {kind:"action",target:q.kind.clone(),id:q.id,session:q.session,deadline:t+patience(a.chat,false)}
+    a.chat.outbound = std.json.encode(q)
+}
+priv fn measure_poke(mut a: App,mut c: Canvas) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    a.poke_lines = 0
+    if a.chat.poke_until == 1 || a.chat.poke_body.is_empty() || a.chat.poke.is_empty() {return}
+    let width = poke_box(a).w-2*s.gutter-s.message-s.face_gap
+    a.poke_lines = least(2,wrapped(mut c,a.chat.poke_body,width).len().to_i32())
+}
+priv fn poke_box(a: App) -> Area {
+    let s = sizes(a)
+    let composer = plan(a).compose
+    let w = least(s.dialog-s.primary,composer.w)
+    area(composer.x+composer.w-w,s.header+s.gutter,w,(1+a.poke_lines)*s.line+s.small_button+2*s.gutter+s.gap)
+}
+priv fn poke_button(a: App,reply: bool) -> Area {
+    let s = sizes(a)
+    let b = poke_box(a)
+    let x = b.x+s.gutter+s.message+s.face_gap
+    area(x+if reply || !can_reply(a) {0} else {s.join+s.gap},b.y+b.h-s.gutter-s.small_button,s.join,s.small_button)
+}
+priv fn has_poke(a: App) -> bool {
+    a.manager && a.chat.teamspeak && a.chat.connected && !a.chat.poke.is_empty() && a.chat.poke_until != 1 && a.guard.mode.is_empty() &&
+    !at_start(a) && a.chat.retry.room == 0 && poke_box(a).y+poke_box(a).h <= plan(a).compose.y
+}
+priv fn can_reply(a: App) -> bool {
+    !a.chat.poke_uid.is_empty() && a.d.people.contains("1/${a.chat.poke_uid}") &&
+    a.chat.live.contains(scope_key(a.chat,"direct",a.chat.poke_uid)) && relationship(a.chat,a.chat.poke_uid) != "blocked"
+}
+priv fn poke_click(mut a: App,x: i32,y: i32) {
+    if !a.focused || !a.chat.preedit.is_empty() {return}
+    if can_reply(a) && poke_button(a,true).has(x,y) {
+        let uid = a.chat.poke_uid.clone()
+        let route = AlertTarget {scope:scope_key(a.chat,"direct",uid),kind:"direct",target:uid.clone(),session:a.chat.session}
+        if !follow_alert(mut a,route) {return}
+        a.draft_focus = true
+    } else if !poke_button(a,false).has(x,y) {return}
+    a.chat.poke = "";a.chat.poke_uid = "";a.chat.poke_author = "";a.chat.poke_body = ""
+}
+priv fn poke_screen(mut c: Canvas,a: App) needs {Native,std.Unsafe} {
+    let s = sizes(a)
+    let b = poke_box(a)
+    let h: view Chat = a.chat
+    let t = c.theme
+    ui_menu(mut c,b)
+    let x = b.x+s.gutter
+    let y = b.y+s.gutter
+    let name = h.poke_author.clone()
+    picture(mut c,area(x,y,s.message,s.message),name,false,false,t.floating,person_tint(a,h.poke_uid,name))
+    x += s.message+s.face_gap
+    let w = b.x+b.w-x-s.gutter
+    let timed = h.poke_at > 0
+    ui_text(mut c,area(x,y,w-if timed {s.stamp+s.gap} else {0},s.line),phrase(c.lang,"{name} poked you",["name","$name"]),s.body,true,t.ink,false)
+    if timed {ui_text(mut c,area(x+w-s.stamp,y,s.stamp,s.line),local_digits(c.lang,stamp(h.poke_at)),s.small,false,t.dim,true)}
+    y += s.line
+    let count = 0i32
+    for line in wrapped(mut c,h.poke_body,w) {
+        let end = if count == 1 {h.poke_body.len()} else {line.end}
+        ui_text(mut c,area(x,y,w,s.line),h.poke_body[line.start..end].clone(),s.body,false,t.ink,false)
+        y += s.line
+        count += 1
+        if count == 2 {break}
+    }
+    for reply in [true,false] {
+        if reply && !can_reply(a) {continue}
+        let button = poke_button(a,reply)
+        ui_button(mut c,button,"","neutral",false)
+        ui_text(mut c,button,if reply {tr(c.lang,"Reply")} else {tr(c.lang,"Close")},s.body,true,t.ink,true)
+    }
+}
+priv fn transient_success(h: Chat) -> bool {
+    h.status == "Waiting for the server…" || (!h.confirm_error && !h.confirmation.is_empty() && h.status == h.confirmation)
+}

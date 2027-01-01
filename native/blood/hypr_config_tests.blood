@@ -1,0 +1,91 @@
+namespace sonora
+test "Add and Undo touch only the displayed binding in a private Hyprland config" {
+    provide {std.sys.Host,std.os.Libc} {
+        let tmp = std.r#test.TempDir.new()?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        for lua in [false,true] {
+            let path = if lua {"${tmp.path()}/hyprland.lua"} else {"${tmp.path()}/hyprland.conf"}
+            let original = if lua {"-- personal settings\n"} else {"# personal settings\n"}
+            std.sys.Fs.write(path,std.bytes.of_str(original))?
+            let a = voice_window(false,1280,800)
+            a.audio.desktop.hyprland = true
+            a.audio.desktop.manual[0] = true
+            a.audio.triggers[0] = "CTRL+Mouse4"
+            hypr_parse(mut a.audio,"bloody-ts:talk -> ${desktop_description(0)}",lua)
+            let line = a.audio.desktop.lines[0].clone()
+            assert line.contains("mouse:275") && line.contains("CTRL")
+            hypr_inspect(mut a.audio.desktop,path)
+            assert voice_value(a.audio,V_GLOBAL) == line
+            let b = hypr_copy_box(a,voice_row(a,V_GLOBAL))
+            voice_click(mut a,b.x+2,b.y+2)
+            assert a.audio.desktop.edit
+            hypr_edit(mut a.audio.desktop)
+            assert a.audio.desktop.installed == line
+            a.audio.row = V_GLOBAL
+            assert command_key(a,32,0) == "Space"
+            a.audio.whisper.page = true
+            voice_key(mut a,"Space",false)
+            assert !a.audio.desktop.edit
+            a.audio.whisper.page = false
+            let full = hypr_text(path) ?? ""
+            assert full == "$original${hypr_block(path,line)}"
+            std.sys.Fs.write(path,std.bytes.of_str("${full}other\n"))?
+            voice_click(mut a,b.x+2,b.y+2)
+            assert a.audio.desktop.edit
+            hypr_edit(mut a.audio.desktop)
+            assert hypr_text(path) == .Some("${original}other\n")
+            hypr_edit(mut a.audio.desktop)
+            std.sys.Fs.write(path,std.bytes.of_str("my edits"))?
+            hypr_edit(mut a.audio.desktop)
+            assert hypr_text(path) == .Some("my edits")
+        }
+    }
+    assert hypr_line(true,"F6\ninvalid","app:talk").is_empty()
+}
+test "mouse side buttons use physical up, modifiers and device removal" {
+    let a = voice_window(false,800,760)
+    a.audio.picking = true
+    side_press(mut a,5,192)
+    assert a.audio.prefs.code == SIDE_FORWARD && talk_trigger(a.audio.prefs) == "CTRL+Mouse5"
+    a.guard.mode = ""
+    a.audio.want_mic = true
+    a.audio.mic = true
+    side_press(mut a,5,0)
+    assert !a.audio.held
+    side_press(mut a,5,192)
+    assert a.audio.held && a.audio.scan == SIDE_FORWARD
+    device_release(mut a.audio,0x402,4)
+    assert a.audio.held
+    device_release(mut a.audio,0x402,5)
+    assert !a.audio.held && a.audio.tail_at == 1
+    side_press(mut a,5,192)
+    local_release(mut a.audio,0,0)
+    assert !a.audio.held
+    side_press(mut a,5,192)
+    device_release(mut a.audio,0x405,0)
+    assert !a.audio.held && a.audio.tail_at == 0
+}
+test "unplugging a keyboard stops a portal hold until a fresh activation" {
+    let p = ShortcutPortal {}
+    let v = VoicePanel {room:3,session:11,want_mic:true,mic:true,global_ready:true}
+    v.prefs.global_ptt = true
+    global_edge(mut p,mut v,true)
+    assert v.held
+    device_release(mut v,0x306,0)
+    global_edge(mut p,mut v,true)
+    assert !v.held && v.tail_at == 0
+    global_edge(mut p,mut v,false)
+    global_edge(mut p,mut v,true)
+    assert v.held
+}
+
+test "the old Hyprland key cannot transmit after a change" {
+    let p = ShortcutPortal {}
+    let v = VoicePanel {room:3,session:11,want_mic:true,mic:true,global_ready:true}
+    v.prefs.global_ptt = true
+    v.desktop.manual[0] = true
+    v.desktop.installed = hypr_line(false,"F6","app:talk")
+    v.desktop.lines[0] = hypr_line(false,"F7","app:talk")
+    global_edge(mut p,mut v,true)
+    assert !v.held && hypr_info(v).contains("Undo old key")
+}

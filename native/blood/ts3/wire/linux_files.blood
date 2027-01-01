@@ -1,0 +1,82 @@
+namespace wire
+
+// Serialize only the short read/commit step. Never hold the lock during
+// proof-of-work or while waiting for the server or user.
+priv fn lock_dir(dir: str) -> i32 needs { std.os.Libc } {
+    if dir.is_empty() { return -1 }
+    let fd = std.os.open(dir,std.os.o_directory() | std.os.o_nofollow() | std.os.O_CLOEXEC,0) ?? { return -1 }
+    let st = fd.fstat() ?? { std.os.close_quiet(move fd); return -1 }
+    if std.sys.stat_uid(st) != (std.os.current_euid() ?? std.u32.MAX) || std.sys.stat_mode(st) & 18 != 0 {
+        std.os.close_quiet(move fd)
+        return -1
+    }
+    let raw = std.os.into_raw(move fd)
+    if (std.os.Libc.flock(raw,std.os.LOCK_EX | std.os.LOCK_NB) ?? -1) != 0 {
+        std.os.close_quiet(std.os.from_raw(raw))
+        return -1
+    }
+    raw
+}
+
+priv fn read_file(path: str,private_file: bool) -> FileData needs { std.os.Libc } {
+    let raw = try { std.os.Libc.open(path,std.os.o_nofollow() | std.os.O_NONBLOCK | std.os.O_CLOEXEC,0u32)? }
+        catch {std.os.Errno {code} => {return FileData {missing:code == 2}}}
+    let fd = std.os.from_raw(raw)
+    defer std.os.close_quiet(move fd)
+    let st = fd.fstat() ?? { return FileData {} }
+    let mode = std.sys.stat_mode(st)
+    if mode & 61440 != 32768 { return FileData {} }
+    if std.sys.stat_size(st) < 1 || std.sys.stat_size(st) > 16384 { return FileData {damaged:true} }
+    if private_file && (mode & 63 != 0 || std.sys.stat_uid(st) != (std.os.current_euid() ?? std.u32.MAX)) { return FileData {} }
+    let buf = [0u8;16385]
+    let n = fd.read(mut buf) ?? { return FileData {} }
+    if n != std.sys.stat_size(st).to_u64() { return FileData {} }
+    let body = std.bytes.to_str(buf[..n]) ?? { return FileData {damaged:true} }
+    FileData {text:body.clone()}
+}
+
+priv fn install(path: str,text: str,replace: bool) -> bool needs { Native,std.os.Libc } {
+    if !path.starts_with("/") || path.contains("\0") || text.is_empty() { return false }
+    let parent = std.path.parent(path) ?? { return false }
+    let dir = std.os.DirFd.open_dir_nofollow(parent) ?? { return false }
+    defer dir.close_quiet()
+    let nonce = [0u8;16]
+    Native.random(mut nonce)
+    let tmp = "$parent/.bloody-${std.enc.hex_str(nonce)}"
+    let flags = std.os.O_CREAT | std.os.O_EXCL | std.os.O_CLOEXEC | std.os.O_WRONLY
+    let fd = std.os.open(tmp,flags,384) ?? { return false }
+    defer std.os.unlink_quiet(tmp)
+    defer std.os.close_quiet(move fd)
+    std.os.write_all(fd,text) ?? { return false }
+    std.os.sync(fd) ?? { return false }
+    if replace { std.os.rename(tmp,path) ?? { return false } }
+    else { std.os.link(tmp,path) ?? { return false } }
+    dir.sync() ?? { return false }
+    true
+}
+
+
+priv fn release_lock(lock: i32) needs {std.os.Libc} {std.os.close_quiet(std.os.from_raw(lock))}
+priv fn delete_private(path: str) -> bool needs {std.os.Libc} {
+    std.os.unlink(path) ?? {return false}
+    true
+}
+
+priv fn profile_dir() -> str needs { std.sys.Env,std.sys.Fs } {
+    let root = std.os.env("XDG_CONFIG_HOME") ?? ""
+    if !root.starts_with("/") {
+        let home = std.os.env("HOME") ?? ""
+        if !home.starts_with("/") { return "" }
+        root = "$home/.config"
+    }
+    let dir = "$root/bloody-ts"
+    std.sys.Fs.make_dir_all(root) ?? { return "" }
+    try { std.sys.Fs.create_dir_mode(dir,448)? }
+    catch { std.sys.IoError {kind,..} => { if !(kind is .Exists) {return ""} } }
+    let tag = profile_tag()
+    if tag.is_empty() {return dir}
+    let child = "$dir/profile-$tag"
+    try { std.sys.Fs.create_dir_mode(child,448)? }
+    catch { std.sys.IoError {kind,..} => { if !(kind is .Exists) {return ""} } }
+    child
+}

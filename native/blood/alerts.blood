@@ -1,0 +1,156 @@
+namespace sonora
+
+@derive(Copy,std.Json) struct Cue { file:u64 = 0, enabled: bool = true, volume: u8 = 45 }
+@derive(std.Json) struct AlertPrefs {
+    folder:str = "", clips:Vec<str> = [],
+    pauses: Vec<QuietPeriod> = [], rules: Vec<AlertRule> = [], dnd: bool = false,
+    desktop: bool = true, previews: bool = false, keywords: str = "",
+    bank: u8 = 0, sounds: Vec<Cue> = [] }
+struct Alerts {
+    about: About = About {},
+    choose_pack:bool = false, pack_note:str = "",
+    request: Option<QuietRequest> = .None,
+    retry_desktop: bool = false, desktop_missing: bool = false,
+    choice: AlertChoice = AlertChoice {},
+    channel: u64 = 0, full: bool = false,
+    pending_words:bool = false, editing: bool = false, buffer: str = "", popups: Vec<Popup> = [],
+    prefs: AlertPrefs = AlertPrefs {}, save: bool = false, failed: bool = false,
+    page: str = "", row: i32 = 0, silent: bool = false,
+    preview: u64 = 10, queue: Vec<u64> = [], next: u64 = 0, welcome: bool = false
+}
+
+priv fn alert_path(a: App) -> str {
+    let dir = std.path.parent(a.start.store) ?? {return ""}
+    if !std.path.is_abs_in(std.path.host_flavor(),dir) {return ""}
+    "$dir/alerts.json"
+}
+priv fn load_alerts(path: str) -> AlertPrefs needs {std.sys.Fs} {
+    let data = std.sys.Fs.read_regular_bounded(path,1048576) ?? {return AlertPrefs {}}
+    let prefs = std.json.decode_bytes<AlertPrefs>(data) ?? {return AlertPrefs {}}
+    restore_alerts(move prefs)
+}
+priv fn restore_alerts(move prefs: AlertPrefs) -> AlertPrefs {
+    if prefs.clips.len() > 64 {prefs.clips.clear()}
+    if prefs.bank > 2 || prefs.keywords.len() > 256 || prefs.sounds.len() > CUE_COUNT {return AlertPrefs {}}
+    if prefs.rules.len() > 512 {return AlertPrefs {}}
+    if prefs.pauses.len() > 513 {return AlertPrefs {}}
+    for v in prefs.pauses {
+        if v.key.len() > 200 || v.label.len() > 192 || v.until > 9223372036 {return AlertPrefs {}}
+    }
+    // Existing permanent mutes move to the same list as timed ones.
+    if prefs.dnd && !paused(prefs,DND) {prefs.pauses.push(QuietPeriod {key:DND,label:"Do not disturb"})}
+    for i in 0..prefs.rules.len() {
+        let rule = prefs.rules[i].clone()
+        if rule.muted {
+            let key = if rule.channel == 0 {rule.pin.clone()} else {"${rule.pin}/${rule.channel}"}
+            prefs.pauses.push(QuietPeriod {key,label:""})
+            prefs.rules[i].muted = false
+        }
+        if rule.pin.len() != 64 || !std.enc.is_lower_hex(rule.pin) || rule.mode > 3 ||
+           (rule.channel == 0 && rule.mode == 0) {return AlertPrefs {}}
+    }
+    prefs.dnd = paused(prefs,DND)
+    for item in prefs.sounds {if item.volume > 100 {return AlertPrefs {}}}
+    prefs
+}
+priv fn save_alerts(path: str,prefs: AlertPrefs) -> bool needs {std.sys.Fs} {
+    if path.is_empty() {return false}
+    let dir = std.path.parent(path) ?? {return false}
+    let temp = "$path.new"
+    try {
+        std.sys.Fs.make_dir_all(dir)?
+        std.sys.Fs.write(temp,std.bytes.of_str(std.json.encode(prefs)))?
+        std.sys.Fs.rename(temp,path)?
+        true
+    } catch {std.sys.IoError {..} => false}
+}
+
+priv fn queue_cue(mut a: App,id: u64) {
+    if !a.chat.teamspeak || (!a.audio.prefs.sound && id != SOUND_OFF) {return}
+    let room = if id == ARRIVE || id == LEAVE || id == MOVED {a.chat.joined} else {0u64}
+    if quiet(a,room) {return}
+    let cue = a.alerts.prefs.sounds.get(id) ?? Cue {}
+    if !cue.enabled || cue.volume == 0 {return}
+    if id == LOST || id == SOUND_OFF {a.alerts.queue.clear()}
+    if a.alerts.queue.len() < 3 && !a.alerts.queue.contains(id) {a.alerts.queue.push(id)}
+}
+
+// An explicit local audition ignores server notification policy. Sound mute still wins.
+priv fn preview_cue(mut a: App,id: u64) {
+    if !a.silent && a.audio.prefs.sound {a.alerts.preview = id}
+}
+priv fn sound_wait(s: Alerts,p: Player,t: u64) -> i32 {
+    let delay = if p.stream == 0 {-1i32} else {wait_ms(p.close_at,t)}
+    if s.queue.is_empty() && s.preview >= CUE_COUNT {delay} else {sooner(delay,wait_ms(s.next,t))}
+}
+
+priv fn play_cues(mut a: App,mut p: Player,t: u64) -> bool needs {Chime,std.Unsafe,std.sys.Fs} {
+    if a.alerts.prefs.dnd {a.alerts.queue.clear();if !p.audition && a.alerts.preview >= CUE_COUNT && p.stream != 0 {close_player(mut p)}}
+    if p.stream != 0 && (p.output != a.audio.prefs.output || t >= p.close_at) {close_player(mut p)}
+    if t < a.alerts.next {return false}
+    let preview = a.alerts.preview < CUE_COUNT
+    let id = if preview {std.mem.replace(mut a.alerts.preview,CUE_COUNT)} else {a.alerts.queue.try_remove(0) ?? {return false}}
+    if preview && (a.silent || !a.audio.prefs.sound) {return false}
+    let cue = a.alerts.prefs.sounds.get(id) ?? Cue {}
+    if preview && cue.volume == 0 {cue.volume = 45}
+    if (!preview && !cue.enabled) || cue.volume == 0 || (!a.audio.prefs.sound && id != SOUND_OFF) {return false}
+    a.alerts.next = t+210000000
+    let old = a.alerts.silent
+    p.bank = a.alerts.prefs.bank
+    if p.stream != 0 && (preview || p.audition || Chime.queued(p.stream) > 960000) {let _ = Chime.clear(p.stream)}
+    let custom = pack_pcm(a.alerts.prefs,cue)
+    if cue.file != 0 && custom.is_empty() {a.alerts.pack_note = "Sound unavailable · Using the built-in cue"}
+    a.alerts.silent = !play_samples(mut p,a.audio.prefs.output,id,cue.volume,t,move custom)
+    p.audition = preview
+    if a.alerts.silent {close_player(mut p)}
+    old != a.alerts.silent
+}
+
+priv const SWAPPED: u64 = 11
+
+// Compare stable identities only in our own channel. A snapshot on login,
+// a voluntary join and an unchanged roster must never produce a join storm.
+priv fn membership_cue(a: App,e: Notice) -> u64 {
+    if !a.chat.teamspeak || !a.chat.connected || e.session != a.chat.session ||
+       e.event != "roster" || e.id != 0 {return CUE_COUNT}
+    if e.joined != a.chat.joined {return MOVED}
+    let i = a.d.rooms.get("1/${e.joined}") ?? {return CUE_COUNT}
+    let remaining = 0u64
+    let arrived = false
+    for r in e.rooms {
+        if r.id != e.joined {continue}
+        for person in r.people {
+            if person.uid == a.chat.uid {continue}
+            let j = a.d.people.get("1/${person.uid}") ?? {arrived = true; continue}
+            if a.d.entries[j].rid != e.joined {arrived = true}
+            else {remaining += 1}
+        }
+        let old = a.d.entries[i].row.count
+        if a.d.people.lookup("1/${a.chat.uid}") is .Some(me) {
+            if a.d.entries[me].rid == e.joined && old > 0 {old -= 1}
+        }
+        if old > remaining {return if arrived {SWAPPED} else {LEAVE}}
+        if arrived {return ARRIVE}
+    }
+    CUE_COUNT
+}
+
+priv fn voice_cue(mut a: App,old_mic: bool,old_sound: bool,e: Notice) {
+    if e.event != "voice" && e.event != "voice_error" && e.event != "device_lost" {return}
+    if a.alerts.welcome {
+        a.alerts.welcome = false
+        if a.audio.sound {queue_cue(mut a,CONNECTED)}
+    }
+    if a.audio.mic != old_mic {queue_cue(mut a,if a.audio.mic {MIC_ON} else {MIC_OFF})}
+    if old_sound && !a.audio.sound && !a.audio.prefs.sound {queue_cue(mut a,SOUND_OFF)}
+}
+
+priv fn accepted_alert(mut a: App,e: Notice,id: u64) needs {Unicode} {
+    if !a.chat.teamspeak {return}
+    if id < CUE_COUNT {queue_cue(mut a,id)}
+    if e.event == "connected" {a.alerts.welcome = true}
+    if id == SWAPPED {queue_cue(mut a,LEAVE);queue_cue(mut a,ARRIVE)}
+    // action_notice accepts a verified poke as
+    // {event:"poke",kind:"direct",target:uid,uid,author,body,at}.
+    incoming_alert(mut a,e)
+}

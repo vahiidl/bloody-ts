@@ -1,0 +1,82 @@
+namespace voice
+
+// SDL3, Linux LP64. The three i32s in SDL_AudioSpec are format, channels,
+// frequency. SDL copies the spec and PutAudioStreamData copies the samples.
+pub extern service Audio {
+    fn alloc(n: u64, size: u64) -> u64 = "SDL_calloc";
+    fn swap(p: u64, value: i32) -> i32 = "SDL_SetAtomicInt";
+    fn load(p: u64) -> i32 = "SDL_GetAtomicInt";
+    fn add(p: u64, value: i32) -> i32 = "SDL_AddAtomicInt";
+    fn events(@ptr mut event: [u64]) -> bool = "SDL_PollEvent";
+    fn main_thread() -> bool = "SDL_IsMainThread";
+    fn hint(key: std.ffi.CStr,value: std.ffi.CStr) -> bool = "SDL_SetHint";
+    fn init(flags: u32) -> bool = "SDL_InitSubSystem";
+    fn quit(flags: u32) = "SDL_QuitSubSystem";
+    fn inputs(mut count: i32) -> u64 = "SDL_GetAudioRecordingDevices";
+    fn outputs(mut count: i32) -> u64 = "SDL_GetAudioPlaybackDevices";
+    fn name(id: u32) -> u64 = "SDL_GetAudioDeviceName";
+    fn free(p: u64) = "SDL_free";
+    fn open(id: u32, @ptr spec: [i32], cb: u64, data: u64) -> u64 = "SDL_OpenAudioDeviceStream";
+    fn logical(s: u64) -> u32 = "SDL_GetAudioStreamDevice";
+    fn source(s: u64, @ptr spec: [i32], dest: u64) -> bool = "SDL_SetAudioStreamFormat";
+    fn format(s: u64, @ptr mut src: [i32], dest: u64) -> bool = "SDL_GetAudioStreamFormat";
+    fn device_format(id: u32, @ptr mut spec: [i32], mut frames: i32) -> bool = "SDL_GetAudioDeviceFormat";
+    fn pause(s: u64) -> bool = "SDL_PauseAudioStreamDevice";
+    fn resume(s: u64) -> bool = "SDL_ResumeAudioStreamDevice";
+    fn destroy(s: u64) = "SDL_DestroyAudioStream";
+    fn queued(s: u64) -> i32 = "SDL_GetAudioStreamQueued";
+    fn available(s: u64) -> i32 = "SDL_GetAudioStreamAvailable";
+    fn clear(s: u64) -> bool = "SDL_ClearAudioStream";
+    fn lock(s: u64) -> bool = "SDL_LockAudioStream";
+    fn unlock(s: u64) -> bool = "SDL_UnlockAudioStream";
+    fn get(s: u64, @ptr mut samples: [i16], bytes: i32) -> i32 = "SDL_GetAudioStreamData";
+    fn put(s: u64, @ptr samples: [i16], bytes: i32) -> bool = "SDL_PutAudioStreamData";
+    fn attach(s: u64, cb: std.ffi.CFn<fn(u64,u64,i32,i32) -> ()>, limit: u64) -> bool = "SDL_SetAudioStreamPutCallback";
+    fn detach(s: u64, cb: u64, data: u64) -> bool = "SDL_SetAudioStreamPutCallback";
+    @c_symbol("bloody_ts_capture_limit") fn limiter() -> std.ffi.CFn<fn(u64,u64,i32,i32) -> ()>;
+}
+
+@derive(std.Json) pub struct Device { pub id: u32, pub name: str }
+
+priv fn label(id: u32) -> str needs { Audio, std.Unsafe } {
+    let p = Audio.name(id)
+    if p == 0 { return "" }
+    let bytes = Vec.new<u8>()
+    while bytes.len() < 1024 {
+        let c = std.ffi.Ptr.from_raw<u8>(p + bytes.len()).read()
+        if c == 0 { return std.text.from_utf8(bytes) ?? "" }
+        bytes.push(c)
+    }
+    ""
+}
+
+// A null list is an enumeration error. A valid list may contain no devices.
+pub fn devices(recording: bool) -> Option<Vec<Device>> needs { Audio, std.Unsafe } {
+    let count = 0i32
+    let ids = if recording { Audio.inputs(mut count) } else { Audio.outputs(mut count) }
+    if ids == 0 { return .None }
+    defer Audio.free(ids)
+    let list = Vec.new<Device>()
+    let i = 0i32
+    while i < count {
+        let id = std.ffi.Ptr.from_raw<u32>(ids + i.to_u64()*4).read()
+        list.push(Device { id, name: label(id) })
+        i += 1
+    }
+    .Some(list)
+}
+
+// SDL's names for "whatever the system uses now".
+pub const DEFAULT_OUTPUT: u32 = 0xffffffff
+pub const DEFAULT_INPUT: u32 = 0xfffffffe
+pub fn default_name(recording: bool) -> str needs { Audio, std.Unsafe } {
+    label(if recording {DEFAULT_INPUT} else {DEFAULT_OUTPUT})
+}
+
+priv fn present(id: u32, recording: bool) -> bool needs { Audio, std.Unsafe } {
+    if id == 0 { return false }
+    let .Some(list) = devices(recording) else { return false }
+    if id >= DEFAULT_INPUT { return !list.is_empty() && recording == (id == DEFAULT_INPUT) }
+    for d in list { if d.id == id { return true } }
+    false
+}

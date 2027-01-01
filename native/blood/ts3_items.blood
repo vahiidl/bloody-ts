@@ -1,0 +1,103 @@
+namespace sonora
+// Local Item_Data records. Schema observations and fixture provenance
+// are in docs/TS3-IMPORT.md. Skip unknown fields, never unpack ciphertext.
+@derive(Copy) priv struct TsPart {tag:u64, value:u64 = 0, start:u64 = 0, end:u64 = 0}
+priv fn ts_number(data:[u8],mut pos:u64) -> Option<u64> {
+    let v = 0u64
+    for i in 0..10 {
+        if pos >= data.len() {return .None}
+        let b = data[pos].to_u64()
+        pos += 1
+        if i == 9 && b > 1 {return .None}
+        v |= (b & 127) << (7*i)
+        if b < 128 {return .Some(v)}
+    }
+    .None
+}
+priv fn ts_parts(data:[u8]) -> Option<Vec<TsPart>> {
+    let parts:Vec<TsPart> = []
+    let pos = 0u64
+    while pos < data.len() {
+        let header = ts_number(data,mut pos)?
+        let tag = header >> 3
+        if tag == 0 || parts.len() >= 512 {return .None}
+        let wire = header & 7
+        if wire == 0 {
+            parts.push(TsPart {tag,value:ts_number(data,mut pos)?})
+        } else {
+            let n = match wire {1 => 8u64, 2 => ts_number(data,mut pos)?, 5 => 4u64, _ => {return .None}}
+            if n > data.len()-pos {return .None}
+            if wire == 2 {parts.push(TsPart {tag,start:pos,end:pos+n})}
+            pos += n
+        }
+    }
+    .Some(parts)
+}
+priv fn ts_int(parts:[TsPart],tag:u64) -> u64 {
+    for p in parts {if p.tag == tag && p.start == 0 {return p.value}}
+    0
+}
+priv fn ts_string(data:[u8],parts:[TsPart],tag:u64) -> str {
+    for p in parts {
+        if p.tag == tag && p.start != 0 {return (std.bytes.to_str(data[p.start..p.end]) ?? "").clone()}
+    }
+    ""
+}
+priv fn ts_item(mut rows:Vec<TransferRow>,data:[u8]) -> bool {
+    let header = ts_parts(data) ?? {return false}
+    let id = ts_string(data,header,2)
+    if id.is_empty() {return false}
+    let parent = ts_string(data,header,7)
+    let after = ts_string(data,header,8)
+    for p in header {
+        if p.start == 0 || (p.tag != 16 && p.tag != 17 && p.tag != 22) {continue}
+        let sub = data[p.start..p.end]
+        let parts = ts_parts(sub) ?? {return false}
+        let r = SourceRecord {group:id.clone()}
+        r.fields.insert("uuid",id.clone())
+        r.fields.insert("parent",parent.clone())
+        r.fields.insert("sortorder",after.clone())
+        if p.tag == 17 {
+            let key = ts_string(sub,parts,1)
+            let sep = key.find("V") ?? {return false}
+            if sep == 0 || (std.num.parse_u64(key[0..sep]) ?? std.u64.MAX) == std.u64.MAX {return false}
+            r.fields.insert("identity",key)
+            r.fields.insert("name",ts_string(sub,parts,2))
+            r.fields.insert("nickname",ts_string(sub,parts,3))
+            if ts_int(parts,5) == 1 {r.fields.insert("isdefault","1")}
+        } else if p.tag == 16 {
+            r.fields.insert("name",ts_string(sub,parts,1))
+            let host = ts_string(sub,parts,2)
+            if host.is_empty() {return false}
+            r.fields.insert("address",host)
+            let port = ts_int(parts,3)
+            if port != 0 {r.fields.insert("port","$port")}
+            r.fields.insert("nickname",ts_string(sub,parts,4))
+            r.fields.insert("identity",ts_string(sub,parts,6))
+            r.fields.insert("serverpassword",ts_string(sub,parts,7))
+        } else {
+            if ts_int(parts,2) != 0 {return true}
+            r.fields.insert("name",ts_string(sub,parts,1))
+        }
+        let count = rows.len()
+        add_source(mut rows,r)
+        let expected = if p.tag == 17 {"Identity"} else if p.tag == 16 {"Bookmark"} else {"Folder"}
+        return rows.len() > count && rows[count].kind == expected
+    }
+    // Other classes (e.g. hotkeys) need not have a bookmark payload.
+    let kind = ts_int(header,6)
+    kind != 0 && kind != 1 && kind != 6
+}
+priv fn ts_items(mut rows:Vec<TransferRow>,db:SqlHandle) -> bool needs {LocalDB,std.Unsafe} {
+    // The column may be declared VARCHAR but the client binds blobs.
+    let q = query_local(db,c"SELECT CASE WHEN length(CAST(value AS BLOB)) <= 65536 THEN hex(value) END FROM ProtobufItems WHERE key <> 'Checksum' LIMIT 4096",[]) ?? {return true}
+    defer {let _ = LocalDB.done(q.api.done,q.raw)}
+    let ok = true
+    loop {
+        let status = LocalDB.step(q.api.step,q.raw)
+        if status != 100 {return ok && status == 101}
+        let hex = local_text(q,0) ?? {ok = false;continue}
+        let data = std.enc.hex_decode_vec(hex) ?? {ok = false;continue}
+        if !ts_item(mut rows,data) {ok = false}
+    }
+}

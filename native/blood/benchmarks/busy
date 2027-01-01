@@ -1,0 +1,253 @@
+#!/usr/bin/env python3
+"""Time the release GUI with a fake helper and SDL dummy. Linux only."""
+import argparse
+import base64
+import contextlib
+import ctypes
+import json
+import os
+from pathlib import Path
+import select
+import shutil
+import signal
+import subprocess
+import tempfile
+import time
+
+# Every child starts in its own session. Also stop it when the runner is
+# killed without unwinding its context managers, including nested runs.
+def parent_guard():
+    parent = os.getpid()
+    prctl = ctypes.CDLL(None, use_errno=True).prctl
+
+    def arm():
+        if prctl(1, signal.SIGKILL, 0, 0, 0) != 0 or os.getppid() != parent:
+            os._exit(125)
+
+    return arm
+
+
+now = time.monotonic_ns
+MS = 1_000_000
+
+HELPER = """#!/usr/bin/env python3
+import ctypes, os, signal, sys, json
+
+# The fake client can disappear before this helper opens its command FIFO.
+# Arm before blocking and reject an already orphaned process group.
+if ctypes.CDLL(None).prctl(1, signal.SIGKILL, 0, 0, 0) != 0 or os.getppid() != os.getpgrp():
+    sys.exit(1)
+
+connect = json.loads(sys.stdin.readline())
+assert connect["op"] == "connect" and connect["session"] == 1
+with open("commands", "rb", buffering=0) as commands:
+    while key := commands.read(1):
+        with open(key.decode(), "rb") as f:
+            sys.stdout.buffer.write(f.read())
+            sys.stdout.buffer.flush()
+"""
+
+
+def uid(i):
+    return base64.b64encode(i.to_bytes(20, "little")).decode()
+
+
+def fixtures():
+    def peer(i):
+        return {"uid": uid(9999) + ":" + uid(i), "name": f"Member {i}"}
+
+    def encode(**notice):
+        return (json.dumps(dict(session=1, **notice), separators=(",", ":")) + "\n").encode()
+
+    def rooms(n, moved=False):
+        rows = [dict(id=i+1, name=f"Channel {i+1}", people=[]) for i in range(n)]
+        for i in range(n):
+            room = 0 if i == 1 else (1 if moved and i == n-1 else i)
+            rows[room]["people"].append(peer(i))
+        return rows
+
+    Path("directory.json").write_text(json.dumps([dict(id=1, name="Synthetic", rooms=rooms(5000))]))
+    Path("w").write_bytes(encode(event="connected", server="Synthetic", joined=1,
+                                 self=peer(0)["uid"], rooms=rooms(50, True)))
+    for key, n in zip("abcd", [50, 500, 2000, 2048]):
+        for moved in [False, True]:
+            path = Path(key.upper() if moved else key)
+            path.write_bytes(encode(event="roster", joined=1, rooms=rooms(n, moved)))
+    Path("m").write_bytes(b"".join(
+        encode(event="message", target="1", kind="room", uid=peer(1)["uid"],
+               author="Member 1", at=1750000000+i, body=f"Message {i}\nAnother line {i}")
+        for i in range(2048)))
+
+
+def memory(pid):
+    fields = dict(line.split(":", 1) for line in Path(f"/proc/{pid}/status").read_text().splitlines())
+    return {k: round(int(fields[k].split()[0])/1024, 2) for k in ("VmRSS", "VmHWM")}
+
+
+def cpu(pid):
+    clock = ctypes.c_int()
+    if ctypes.CDLL(None).clock_getcpuclockid(pid, ctypes.byref(clock)):
+        raise RuntimeError("Cannot read client CPU clock")
+    return time.clock_gettime_ns(clock.value)
+
+
+def host_ticks():
+    ticks = list(map(int, Path("/proc/stat").read_text().splitlines()[0].split()[1:9]))
+    return sum(ticks), ticks[3]
+
+
+def sample(exe, directory=False):
+    with contextlib.ExitStack() as stack:
+        for name in ("input", "commands", "frames"):
+            Path(name).unlink(missing_ok=True)
+            os.mkfifo(name)
+        keys, commands, frames = (stack.enter_context(open(k, "r+b", buffering=0))
+                                  for k in ("input", "commands", "frames"))
+        args = ["--directory", "directory.json"] if directory else [
+            "--test-relay", "127.0.0.1:1", "--name", "Member 0"]
+        env = dict(os.environ, LD_PRELOAD=str(Path("events.so").resolve()))
+        start = now()
+        app = subprocess.Popen([str(exe), *args], start_new_session=True, preexec_fn=parent_guard(), env=env)
+
+        def stop():
+            with contextlib.suppress(ProcessLookupError):
+                os.killpg(app.pid, signal.SIGKILL)
+            app.wait()
+        stack.callback(stop)
+
+        def read():
+            if not select.select([frames], [], [], 10)[0]:
+                raise TimeoutError(f"No response, client exit {app.poll()}")
+            return frames.readline().decode().strip()
+
+        records = inputs = 0
+
+        def frame():
+            nonlocal records, inputs
+            finish, records, inputs, last = map(int, read().split())
+            return finish, last
+
+        def send(key, count=1):
+            target = records + count
+            begin = now()
+            commands.write(key)
+            while records < target:
+                finish, last = frame()
+            return [(finish-begin)/MS, (finish-last)/MS]
+
+        launch = (frame()[0]-start)/MS
+        if directory:
+            return dict(launch=launch, **memory(app.pid))
+        result = {"launch": launch, "manager": memory(app.pid)}
+        # Let the initial window and appearance events settle before Enter.
+        time.sleep(0.1)
+        keys.write(b"e")
+        send(b"w")
+        for key, n in zip("abcd", [50, 500, 2000, 2048]):
+            # Prime with exactly the same population, then move one person.
+            if n != 50:
+                send(key.upper().encode())
+            result[str(n)] = send(key.encode())
+        time.sleep(0.15)
+        result["connected"] = memory(app.pid)
+        begin = now()
+        used = cpu(app.pid)
+        time.sleep(2)
+        result["idle_percent"] = 100 * (cpu(app.pid)-used) / (now()-begin)
+        result["after_idle"] = send(b"D")
+        result["history_load"] = send(b"m", 2048)[0]
+        time.sleep(0.03)
+        history = []
+        for _ in range(20):
+            time.sleep(0.005)
+            target = inputs + 1
+            begin = now()
+            keys.write(b"h")
+            while inputs < target:
+                finish, _ = frame()
+            if not finish:
+                raise RuntimeError("History wheel had no frame")
+            history.append((finish-begin)/MS)
+        result["history_scroll"] = history
+        result["history"] = memory(app.pid)
+        # One complete snapshot every 50 ms, independent of pipe backpressure.
+        # Alternate roster scrolling and text input at varying offsets.
+        count = 40
+        offset, first = records, inputs
+        start = now()
+        sent = []
+        for i in range(count):
+            due = start + i*50*MS
+            time.sleep(max(0, (due-now())/1e9))
+            commands.write(b"d" if i%2 == 0 else b"D")
+            time.sleep(max(0, (due+(i*17%43+2)*MS-now())/1e9))
+            sent.append(now())
+            keys.write(b"s" if i%2 == 0 else b"t")
+        end = start + count*50*MS
+        time.sleep(max(0, (end-now())/1e9))
+        lag = []
+        updates = []
+        while inputs < first+count or select.select([frames], [], [], 0)[0]:
+            finish, _ = frame()
+            while len(lag) < inputs-first:
+                lag.append((finish-sent[len(lag)])/MS if finish else None)
+            while len(updates) < records-offset and 0 < finish <= end:
+                updates.append((finish-start)/MS - 50*len(updates))
+        result.update(scroll=lag[::2], typing=lag[1::2], updates=updates, busy=memory(app.pid))
+        # A concurrent roster can legitimately veto Copy. Make a fresh
+        # gesture after the measured window, without bypassing any guard.
+        for _ in range(5):
+            keys.write(b"a")
+            time.sleep(0.03)
+            keys.write(b"c")
+            deadline = now() + 150*MS
+            while select.select([frames], [], [], max(0, (deadline-now())/1e9))[0]:
+                line = read()
+                if line.startswith("copy "):
+                    if line != "copy " + "x"*(count//2):
+                        raise RuntimeError(f"Unexpected draft: {line}")
+                    return result
+        raise TimeoutError("Missing draft")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("binary", nargs="+", type=Path, help="built bloody-ts executable(s)")
+    parser.add_argument("--runs", type=int, default=5)
+    parser.add_argument("--scratch", type=Path, default=Path(tempfile.gettempdir()))
+    args = parser.parse_args()
+    binaries = [p.resolve(strict=True) for p in args.binary]
+    source = Path(__file__).with_name("events.c").resolve()
+    with tempfile.TemporaryDirectory(dir=args.scratch, prefix="bloody-busy.") as tmp:
+        os.chdir(tmp)
+        os.environ.update(HOME=tmp, TMPDIR=tmp, XDG_CONFIG_HOME=tmp+"/config", XDG_CACHE_HOME=tmp+"/cache",
+                          XDG_RUNTIME_DIR=tmp, XDG_STATE_HOME=tmp+"/state", SDL_VIDEO_DRIVER="dummy",
+                          DBUS_SESSION_BUS_ADDRESS="disabled:", GSETTINGS_BACKEND="keyfile")
+        for key in ["DISPLAY", "WAYLAND_DISPLAY", "LD_PRELOAD"]:
+            os.environ.pop(key, None)
+        subprocess.run(["clang", "-shared", "-fPIC", "-O2", str(source), "-ldl", "-pthread",
+                        "-o", "events.so"], check=True)
+        helper = Path("bloody-ts-transport")
+        helper.write_text(HELPER)
+        helper.chmod(0o700)
+        fixtures()
+        for i in range(args.runs):
+            for binary in binaries if i%2 == 0 else reversed(binaries):
+                for old in Path(tmp).glob("bloody-ts.*.png"):
+                    old.unlink()
+                for asset in binary.parent.glob(binary.name+".*.png"):
+                    shutil.copy(asset, "bloody-ts"+asset.name[len(binary.name):])
+                exe = Path(tmp)/"bloody-ts"
+                shutil.copy(binary, exe)
+                load = os.getloadavg()
+                total, idle = host_ticks()
+                data = sample(exe)
+                data["directory_10k"] = sample(exe, directory=True)
+                end, free = host_ticks()
+                busy = round(100*(1-(free-idle)/(end-total)), 2)
+                print(json.dumps(dict(binary=str(binary), run=i+1, load=load,
+                                      host_busy_percent=busy, **data)), flush=True)
+
+
+if __name__ == "__main__":
+    main()

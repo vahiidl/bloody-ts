@@ -1,0 +1,75 @@
+namespace sonora
+
+// One boundary for painting, the held-input target and transcript scrolling.
+// Keep the two small labels beside the controls. At larger sizes give the
+// server a full row below them, independent of the current room name.
+@derive(Copy) struct SampleHeader {
+    line: i32, room: i32, server: i32, warning: i32, bottom: i32, beside: bool
+}
+priv fn sample_header(a: App) -> SampleHeader {
+    let line = units(a.metrics,a.width,a.height).line
+    let beside = line <= 23
+    let room = if beside {28-line} else {most(4,28-line/2)}
+    let server = if beside {28i32} else {most(50,room+line)}
+    let warning = most(56,server+line)
+    SampleHeader {line,room,server,warning,bottom:most(83,warning+line),beside}
+}
+
+// Measure the ellipsis together with the retained text, including kerning
+// and bidi shaping. Directory names are already bounded to 256 bytes.
+priv fn sample_name(fonts: [Font],name: str,bold: bool,width: i32) -> str needs { Native,std.Unsafe } {
+    if width <= 0 {return ""}
+    if shape_text(fonts,name,bold,true).width <= width {return name.clone()}
+    let stops: Vec<u64> = []
+    let at = 0u64
+    while at < name.len() {
+        at = std.text.next_grapheme(name,at)
+        if at < name.len() {stops.push(at)}
+    }
+    let lo = 0u64
+    let hi = stops.len()
+    while lo < hi {
+        let mid = (lo+hi+1)/2
+        let text = name[0..stops[mid-1]].clone()
+        text.push("…")
+        if shape_text(fonts,text,bold,true).width <= width {lo = mid}
+        else {hi = mid-1}
+    }
+    if lo == 0 {return ""}
+    let result = name[0..stops[lo-1]].clone()
+    result.push("…")
+    result
+}
+
+priv fn sample_heading(mut c: Canvas,a: App,room: view Entry) needs { Native,std.Unsafe } {
+    let h = sample_header(a)
+    let back = sample_back(mut c,a)
+    let find = offline_find(a)
+    let t = c.theme
+    if h.line <= find.h-4 && shape_text(c.fonts,tr(c.lang,"Search"),true,true).width <= find.w-10 {
+        control(mut c,find,tr(c.lang,"Search"),"neutral",false)
+    } else {
+        control(mut c,find,"","neutral",false)
+        icon(mut c,"search",find.x+find.w/2-8,find.y+find.h/2-8,t.ink)
+    }
+    let base = h.line/2+a.metrics.body*5/14
+    let side = back.x-16
+    let title = sample_name(c.fonts,room.row.name,true,side)
+    label(mut c,12,h.room+base,side,title,t.ink,true)
+
+    // Keep the bracketed identifier separate so an RTL name cannot reorder it.
+    let id = "[${badge(room.sid,"")}]"
+    let width = shape_text(c.fonts,id,false,true).width
+    let x = if h.beside {8i32} else {12i32}
+    let right = if h.beside {back.x-4} else {a.width-12}
+    label(mut c,x,h.server+base,width,id,t.dim,false)
+    let left = x+width+shape_text(c.fonts," ",false,true).width
+    let name = sample_name(c.fonts,room.row.server,false,right-left)
+    label(mut c,left,h.server+base,right-left,name,t.dim,false)
+    for warning in [tr(c.lang,"Offline directory   ·   Local draft only"),tr(c.lang,"Local draft only"),tr(c.lang,"Local only")] {
+        if shape_text(c.fonts,warning,true,true).width <= a.width-24 {
+            label(mut c,12,h.warning+base,a.width-24,warning,t.warn,true)
+            break
+        }
+    }
+}

@@ -1,0 +1,170 @@
+namespace sonora
+// Keep defaults in the original files. A profile holds only the controls
+// that follow playback. No live microphone, grant, peer mute or quiet rule.
+@derive(std.Json) struct VoiceSet {
+    name:str = "", prefs:VoicePrefs = VoicePrefs {}, changes:Vec<Assignment> = [],
+    bank:u8 = 0, sounds:Vec<Cue> = [], folder:str = "", clips:Vec<str> = []
+}
+struct VoiceSets {
+    rows:Vec<VoiceSet> = [], base:VoiceSet = VoiceSet {}, active:str = "",
+    owner:str = "", dirty:bool = false, damaged:bool = false
+}
+priv const VOICE_SET:u64 = 2800
+
+priv fn audio_fields(mut d:VoicePrefs,p:VoicePrefs) {
+    d.input = p.input.clone();d.output = p.output.clone()
+    d.input_gain = p.input_gain;d.output_gain = p.output_gain
+    d.tone = p.tone
+    d.comfort = p.comfort;d.comfort_level = p.comfort_level
+    d.sound = p.sound;d.noise = p.noise;d.echo_cancel = p.echo_cancel;d.automatic_gain = p.automatic_gain
+    d.activation = p.activation;d.threshold = p.threshold
+    d.key = p.key;d.code = p.code;d.mods = p.mods
+}
+priv fn snapshot_voice(a:App,name:str) -> VoiceSet {
+    let v = VoiceSet {name:name.clone(),changes:a.keys.changes.clone(),bank:a.alerts.prefs.bank,folder:a.alerts.prefs.folder.clone(),clips:a.alerts.prefs.clips.clone(),sounds:a.alerts.prefs.sounds.clone()}
+    audio_fields(mut v.prefs,a.audio.prefs)
+    v
+}
+priv fn default_audio(a:App) -> VoicePrefs {
+    let v = a.audio.prefs.clone()
+    if !a.deck.sets.active.is_empty() {audio_fields(mut v,a.deck.sets.base.prefs)}
+    v
+}
+priv fn default_alerts(a:App) -> AlertPrefs {
+    let p = a.alerts.prefs.clone()
+    if !a.deck.sets.active.is_empty() {
+        p.bank = a.deck.sets.base.bank
+        p.folder = a.deck.sets.base.folder.clone();p.clips = a.deck.sets.base.clips.clone()
+        p.sounds = a.deck.sets.base.sounds.clone()
+    }
+    p
+}
+priv fn voice_set_index(a:App,name:str) -> u64 {
+    for i in 0..a.deck.sets.rows.len() {if a.deck.sets.rows[i].name == name {return i}}
+    a.deck.sets.rows.len()
+}
+priv fn capture_set(mut a:App) {
+    let i = voice_set_index(a,a.deck.sets.active)
+    if i < a.deck.sets.rows.len() {
+        let v = snapshot_voice(a,a.deck.sets.active)
+        a.deck.sets.rows[i] = v
+        a.deck.sets.dirty = true
+    }
+}
+priv fn destination_set(a:App,address:str) -> u64 {
+    let i = saved_index(a.chat,address)
+    if i < a.chat.saved.len() {return voice_set_index(a,a.chat.saved[i].voice_set)}
+    a.deck.sets.rows.len()
+}
+priv fn switch_set(mut a:App,address:str) -> bool {
+    if a.deck.sets.rows.is_empty() || a.deck.sets.owner == address {return false}
+    a.deck.sets.owner = address.clone()
+    let i = destination_set(a,address)
+    let named = i < a.deck.sets.rows.len()
+    if named && a.deck.sets.active == a.deck.sets.rows[i].name || !named && a.deck.sets.active.is_empty() {return false}
+    if a.deck.sets.active.is_empty() {a.deck.sets.base = snapshot_voice(a,"")}
+    else if a.audio.save || a.keys.save || a.alerts.save {capture_set(mut a)}
+    let v = if named {a.deck.sets.rows[i].clone()} else {a.deck.sets.base.clone()}
+    release_ptt(mut a.audio)
+    a.deck.sets.active = v.name
+    audio_fields(mut a.audio.prefs,v.prefs)
+    a.audio.reconnect = true
+    a.keys.changes.clear()
+    apply_assignments(mut a,move v.changes)
+    a.alerts.prefs.bank = v.bank
+    a.alerts.prefs.folder = v.folder;a.alerts.prefs.clips = v.clips
+    a.alerts.prefs.sounds = v.sounds
+    true
+}
+priv fn load_sets(mut a:App) needs {std.sys.Fs} {
+    let path = voice_path(a)
+    if path.is_empty() {return}
+    let bytes = std.sys.Fs.read_regular_bounded("$path.profiles",1048576) ?? {return}
+    a.deck.sets.damaged = true
+    let rows = std.json.decode_bytes<Vec<VoiceSet>>(bytes) ?? {return}
+    if rows.len() > 32 {return}
+    for i in 0..rows.len() {
+        if rows[i].clips.len() > 64 || rows[i].name.is_empty() || !valid(rows[i].name) || rows[i].name.len() > 120 {return}
+        let p = check_voice(rows[i].prefs.clone())
+        rows[i].prefs = p
+        let cues = restore_alerts(AlertPrefs {bank:rows[i].bank,sounds:rows[i].sounds.clone()})
+        rows[i].bank = cues.bank;rows[i].sounds = cues.sounds
+    }
+    a.deck.sets.rows = move rows
+    a.deck.sets.damaged = false
+}
+priv fn save_sets(mut a:App) needs {std.sys.Fs} {
+    if !a.deck.sets.active.is_empty() && (a.audio.save || a.keys.save || a.alerts.save) {capture_set(mut a)}
+    if !a.deck.sets.dirty {return}
+    a.deck.sets.dirty = false
+    let path = "${voice_path(a)}.profiles"
+    let dir = std.path.parent(path) ?? {return}
+    try {
+        std.sys.Fs.make_dir_all(dir)?
+        std.sys.Fs.write("$path.new",std.bytes.of_str(std.json.encode(a.deck.sets.rows)))?
+        std.sys.Fs.rename("$path.new",path)?
+    } catch {std.sys.IoError {..} => {
+        a.home.error = "Could not save voice profiles."
+        a.chat.status = a.home.error.clone()
+        a.keys.error = a.home.error.clone()
+    }}
+}
+priv fn set_label(name:str) -> str {if name.is_empty() {"Default"} else {name.clone()}}
+priv fn set_dialog(mut c:Canvas,mut f:Flow,a:App) needs {Native,std.Unsafe} {
+    tile(mut f,"title",tr(c.lang,"Voice profile"),NO_SLOT,most(sizes(a).heading,f.line))
+    home_copy(mut c,mut f,tr(c.lang,"When voice moves here, switch devices, levels, talk mode, shortcuts and sounds."),"copy")
+    f.y += sizes(a).block-f.gap
+    let chosen = a.home.start_in.voice_set.clone()
+    for i in 0..=a.deck.sets.rows.len() {
+        let name = if i == 0 {""} else {a.deck.sets.rows[i-1].name.clone()}
+        tile(mut f,if chosen == name {"voice_current"} else {"voice_choice"},set_label(name),VOICE_SET+i,f.ctl)
+        f.y += sizes(a).dot-f.gap
+    }
+    f.y += sizes(a).block-sizes(a).dot
+    if a.deck.sets.damaged {home_copy(mut c,mut f,tr(c.lang,"Could not read voice profiles."),"error")}
+    else if a.deck.sets.rows.len() < 32 {
+        home_field(mut f,tr(c.lang,"New profile name"),tr(c.lang,"For example, Headset"),SLOT_NAME)
+        home_copy(mut c,mut f,a.home.error,"error")
+        action_buttons(mut f,tr(c.lang,"Copy current"),false)
+        return
+    }
+    sheet_single(mut f,sizes(a),BACK_HOME,tr(c.lang,"Cancel"))
+}
+priv fn open_sets(mut a:App) {
+    a.home.start_in.nickname = a.home.name.clone()
+    a.home.name = ""
+    a.home.page = "voice_sets"
+    a.home.error = ""
+    a.home.revision += 1
+    a.shown_start.valid = false
+    a.editor.reset = true
+    let index = voice_set_index(a,a.home.start_in.voice_set)
+    focus_slot(mut a,if index < a.deck.sets.rows.len() {VOICE_SET+index+1} else {VOICE_SET})
+}
+priv fn pick_set(mut a:App,slot:u64) {
+    if slot == SLOT_CONNECT {
+        let name = a.home.name.trim().clone()
+        if name.is_empty() || name.len() > 120 || !valid(name) {a.home.error = "Enter a short profile name.";return}
+        if name == "Default" || voice_set_index(a,name) < a.deck.sets.rows.len() {a.home.error = "Choose a different name.";return}
+        a.home.start_in.voice_set = name
+    } else if slot >= VOICE_SET && slot-VOICE_SET <= a.deck.sets.rows.len() {
+        a.home.start_in.voice_set = if slot == VOICE_SET {""} else {a.deck.sets.rows[slot-VOICE_SET-1].name.clone()}
+    } else if slot != BACK_HOME {return}
+    a.home.page = "bookmark"
+    a.home.name = a.home.start_in.nickname.clone()
+    a.home.error = ""
+    a.home.revision += 1
+    a.shown_start.valid = false
+    a.editor.reset = true
+    focus_slot(mut a,VOICE_SET)
+}
+priv fn bind_set(mut a:App,mut s:Saved) {
+    let name = a.home.start_in.voice_set.clone()
+    if !name.is_empty() && name != s.voice_set && voice_set_index(a,name) == a.deck.sets.rows.len() {
+        let v = snapshot_voice(a,name)
+        a.deck.sets.rows.push(v)
+        a.deck.sets.dirty = true
+    }
+    s.voice_set = name
+    a.deck.sets.owner = ""
+}

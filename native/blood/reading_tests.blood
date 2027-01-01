@@ -1,0 +1,104 @@
+namespace sonora
+test "read receipts distinguish a live conversation from a return, without moving text on expiry" {
+    provide {Unicode,Native,std.Unsafe} {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let c = Canvas {width:800,height:760,clip_bottom:760,pixels:Vec.filled<u32>(608000,0)}
+        defer close_fonts(c)
+        assert fonts(mut c,lib)
+        for compact in [false,true] {
+            let a = find_fixture()?
+            a.compact = compact
+            a.width = 800
+            a.height = 760
+            let key = chat_scope(a.chat)
+            a.chat.reading = key.clone()
+            inbox_post(mut a.chat,key,"One",1)
+            assert record_present(mut a.chat,Canvas {shown:1,shown_scope:key.clone()})
+            assert a.chat.read_boundary == 0
+            a.chat.reading = ""
+            inbox_post(mut a.chat,key,"Two",2)
+            inbox_post(mut a.chat,key,"Three",3)
+            assert record_present(mut a.chat,Canvas {shown:3,shown_scope:key.clone()})
+            assert a.chat.read_boundary == 2
+            let b = plan(a).chat
+            a.chat.read_until = 1
+            c.message_rows.clear()
+            transcript_layout(mut c,a,b,22,true)
+            assert c.message_rows.len() == 3
+            let top = c.message_rows[0].box
+            let tail = c.message_rows[2].box
+            a.chat.read_until = 0
+            a.chat.read_boundary = 0
+            c.message_rows.clear()
+            transcript_layout(mut c,a,b,22,true)
+            // The oldest row rejoins the group, the reading edge stays put.
+            assert c.message_rows[0].box.y > top.y && c.message_rows[2].box == tail
+            // Actions float beside text without reserving any wrap width.
+            assert tail.x+tail.w == plan(a).compose.x+plan(a).compose.w
+        }
+    }
+}
+test "a mark owns its click and a raised toolbar cannot take it" {
+    provide {Unicode} {
+        let a = message_fixture()?
+        let b = area(40,40,90,22)
+        let c = Canvas {}
+        let hit = ReactionHit {number:1,name:"@reminder",box:b}
+        c.reaction_hits.push(hit.clone())
+        assert !bar_clear(c,a,MessageHover {post:0,bar:area(50,24,200,32)},0)
+        a.messages.hits.push(hit)
+        assert reaction_press(mut a,60,46,true)
+        a.chat.roster += 1
+        assert reaction_press(mut a,60,46,false)
+        assert a.guard.mode == "chat_reminder" && a.messages.start.number == 1 && a.chat.outbound.is_empty()
+    }
+}
+test "Mentions anchors the exact preview, preserves tab positions and leaves plain messages unread" {
+    provide {Unicode,Native} {
+        let a = find_fixture()?
+        let key = chat_scope(a.chat)
+        let list: Vec<Background> = []
+        for line in ["@Riley earlier","plain","@Riley later"] {
+            inbox_post(mut a.chat,key,line,100)
+            if line == "plain" {continue}
+            tag_mention(mut a.chat,Notice {event:"message",session:1,kind:a.chat.kind.clone(),target:a.chat.target.clone(),uid:"Kai",body:line.clone()})
+        }
+        assert inbox_tagged(a,a.chat) == 2 && inbox_count(a,a.chat) == 3
+        assert tooltip_command(a,"Inbox").contains("Ctrl+I")
+        inbox_open(mut a,false)
+        inbox_service(mut a,mut list)
+        let box = inbox_layout(a).box
+        inbox_command(mut a,"reminders",0)
+        inbox_service(mut a,mut list)
+        assert inbox_layout(a).box == box
+        inbox_command(mut a,"mentions",0)
+        inbox_service(mut a,mut list)
+        assert a.deck.inbox.rows[0].first == 3
+        inbox_command(mut a,"open",0)
+        inbox_arrive(mut a,100)
+        assert a.jump.number == 3 && a.jump.until == 1000000100 && inbox_count(a,a.chat) == 1
+    }
+}
+test "aliases, a smile before a recent smirk and a channel list without yourself" {
+    provide {Unicode,Native} {
+        let a = find_fixture()?
+        used_emoji(mut a.picker,"smirk")
+        assert face_rows(a,"smi")[0].name == "smile" && face_rows(a,"+1")[0].glyph == "👍"
+        for row in mention_rows(a,"",false) {assert row.uid != a.chat.uid}
+        let _ = bind_editor(mut a)
+        replace_text(mut a,":+1")
+        replace_text(mut a,":")
+        assert current_text(a) == "👍 "
+        open_library(mut a,"search")
+        let rooms = filter_choices(a,1,"")
+        assert rooms[0].id == "room/1"
+        a.finder.query = "after:yesterday"
+        parse_filters(mut a)
+        assert a.finder.messages.chips.len() == 1 || a.finder.messages.menu.rows.len() == 1
+        a.finder.query = "before:invalid"
+        parse_filters(mut a)
+        assert a.finder.messages.menu.prompt.starts_with("Unknown date")
+    }
+}

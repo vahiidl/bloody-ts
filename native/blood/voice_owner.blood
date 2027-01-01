@@ -1,0 +1,104 @@
+namespace sonora
+
+// Helpers own their own audio queues. Between service turns the dock,
+// portal and physical key releases operate on the actual owner's panel.
+priv fn voice_controls(a: App) -> bool {
+    voice_live(a) || (!a.deck.listening.is_empty() && a.audio.room != 0)
+}
+priv fn dock_panel(mut a: App,mut list: Vec<Background>,returning: bool) {
+    if a.deck.listening.is_empty() {return}
+    for i in 0..list.len() {
+        if list[i].state.silent || list[i].state.chat.address != a.deck.listening {continue}
+        if returning && (a.audio.save || list[i].state.audio.prefs.sound != a.audio.prefs.sound || list[i].state.audio.prefs.output_gain != a.audio.prefs.output_gain) {list[i].state.audio.prefs = a.audio.prefs.clone()}
+        if !returning {
+            let other:view App = list[i].state
+            a.deck.speaker_name = dock_name(other)
+            a.deck.speaker_uid = other.chat.uid.clone()
+            a.deck.speaker_tint = own_tint(other.chat)
+            a.deck.speaker_room = if other.d.rooms.lookup("1/${other.chat.joined}") is .Some(row) {clean_name(other.d.entries[row].row.name)} else {""}
+        }
+        let meter = returning && meter_visible(a)
+        std.mem.swap(mut a.audio,mut list[i].state.audio)
+        if returning {
+            a.audio.save = list[i].state.audio.save
+            list[i].state.focused = a.focused
+            list[i].state.guard.mode = if a.guard.mode == "voice" {"voice"} else {""}
+            list[i].state.guard.suspend_meter = !meter
+            if list[i].state.audio.monitor != meter || !list[i].state.audio.queue.is_empty() {list[i].armed = false}
+        }
+        return
+    }
+}
+
+priv fn listener_title(a: App) -> str {
+    let address = a.deck.listening.clone()
+    let i = saved_index(a.chat,address)
+    if i < a.chat.saved.len() {return server_title(a.chat.saved[i])}
+    address
+}
+
+// A login request selects a page, not an audio device. After connection
+// loss an automatic retry may restore chat, but cannot steal playback back.
+priv fn route_voice(mut a: App,helper: Helper,mut list: Vec<Background>) -> bool {
+    if !a.chat.teamspeak {return false}
+    let changed = false
+    if !a.deck.listening.is_empty() {
+        for i in 0..list.len() {
+            if list[i].state.chat.address != a.deck.listening {continue}
+            if list[i].state.chat.connected || list[i].helper.process != 0 {
+                if !voice_ready(a) || !a.deck.take_voice || !voice_live(list[i].state) {return false}
+                a.deck.transfer = a.chat.session
+                a.deck.private_key = private_scan(list[i].state.audio)
+                a.deck.unmute = list[i].state.audio.want_mic && !list[i].state.audio.testing
+                a.deck.mic_session = 0
+                a.deck.serial += 1
+                park_audio(mut list[i].state,mut list[i].helper,a.deck.serial)
+                list[i].armed = false
+            } else {list[i].state.silent = true}
+            break
+        }
+        a.deck.listening = ""
+        a.deck.take_voice = false
+        changed = true
+    }
+    // A rail click during the stop receipt cannot redirect the pending grant.
+    if a.deck.transfer != 0 && a.deck.transfer != a.chat.session {
+        if helper.park != 0 {return false}
+        for b in list {if b.helper.park != 0 {return false}}
+        for i in 0..list.len() {
+            if list[i].state.chat.session != a.deck.transfer || !voice_ready(list[i].state) {continue}
+            activate_other(mut a,mut list[i],a.deck.unmute)
+            return true
+        }
+        a.deck.transfer = 0
+        a.deck.unmute = false
+    }
+    if voice_ready(a) {return assign_voice(mut a,helper,list) || changed}
+    if a.chat.connected || (!a.chat.connecting && helper.process != 0) || helper.park != 0 {return changed}
+    for b in list {if b.helper.park != 0 {return changed}}
+    // service_chat has reaped the failed helper. Resume the most recently
+    // visited available server, with a fresh muted setup and no capture.
+    for n in 0..list.len() {
+        let i = list.len()-1-n
+        if !voice_ready(list[i].state) || list[i].helper.process == 0 {continue}
+        a.chat.retry.mic_device = ""
+        activate_other(mut a,mut list[i],false)
+        return true
+    }
+    changed
+}
+priv fn activate_other(mut a: App,mut b: Background,unmute: bool) {
+    a.silent = true
+    a.deck.listening = b.state.chat.address.clone()
+    a.deck.take_voice = false
+    a.deck.transfer = 0
+    a.deck.unmute = false
+    let _ = switch_set(mut a,b.state.chat.address)
+    b.state.audio.prefs = a.audio.prefs.clone()
+    b.state.silent = false
+    b.state.focused = a.focused
+    b.armed = false
+    b.helper.quiet = false
+    sync_voice(mut b.state)
+    if unmute {restore_talk(mut b.state.audio,a.deck.private_key)}
+}

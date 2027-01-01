@@ -1,0 +1,101 @@
+namespace sonora
+priv const BAN_TIME: u64 = 70
+priv const CONFIRM_BAN: u64 = 75
+priv const BAN_SECONDS: [u64;5] = [60,600,3600,86400,0]
+priv fn action_buttons(mut f: Flow,action: str,danger: bool) {
+    form_pair(mut f,BACK_HOME,"Cancel",SLOT_CONNECT,action,danger)
+}
+priv fn form_pair(mut f: Flow,left: u64,cancel_label: str,right: u64,action: str,danger: bool) {
+    let half = (f.w-f.gap)/2
+    let cancel = area(f.x,f.y,half,f.ctl)
+    let submit = area(f.x+half+f.gap,f.y,f.w-half-f.gap,f.ctl)
+    f.items.push(Tile {box:cancel,kind:"neutral",text:cancel_label.clone(),slot:left})
+    f.items.push(Tile {box:submit,kind:if danger {"danger"} else {"primary"},text:action.clone(),slot:right})
+    f.y += f.ctl+f.gap
+}
+priv fn duration_picker(mut f: Flow,t: ServerTools,l:Language) {
+    tile(mut f,"section",tr(l,"For"),NO_SLOT,f.line)
+    let labels = ["1 min","10 min","1 hour","1 day"]
+    let step = (f.w+f.gap)/4
+    for i in 0..4 {
+        let b = area(f.x+step*i.to_i32(),f.y,step-f.gap,f.ctl)
+        f.items.push(Tile {box:b,kind:if t.duration == BAN_SECONDS[i] {"primary"} else {"neutral"},text:tr(l,labels[i]),slot:BAN_TIME+i})
+    }
+    f.y += f.ctl+f.gap
+    home_button(mut f,BAN_TIME+4,tr(l,"Until removed"),if t.duration == 0 {"primary"} else {"neutral"})
+    f.y += f.gap
+}
+priv fn tools_dialog(mut c: Canvas,mut f: Flow,a: App) needs {Native,std.Unsafe} {
+    let t: view ServerTools = a.home.tools
+    if t.kind == "tokens" {token_dialog(mut c,mut f,a);return}
+    if t.kind == "guests" {guest_dialog(mut c,mut f,a);return}
+    if !t.members.is_empty() {group_dialog(mut c,mut f,a,t);return}
+    let name = t.title.clone()
+    if !t.uid.is_empty() && a.d.people.lookup("1/${t.uid}") is .Some(i) {
+        name = a.d.entries[i].row.name.clone()
+    }
+    if t.kind == "mail" {mail_dialog(mut c,mut f,a);return}
+    if room_form(t.kind) {channel_dialog(mut c,mut f,a,name);return}
+    if admin_kind(t.kind) {
+        admin_dialog(mut c,mut f,a,local_name(a.chat,t.uid,name),name)
+        return
+    }
+    let heading = match t.kind {
+        "poke" => phrase(c.lang,"Poke {name}",["name","$name"]), "nickname" => tr(c.lang,"Change nickname"), "away" => tr(c.lang,"Set away message"),
+        "key" => tr(c.lang,"Use privilege key"),
+        "kick_channel" => phrase(c.lang,"Kick {name} from channel?",["name","$name"]), "kick_server" => phrase(c.lang,"Kick {name} from server?",["name","$name"]),
+        "ban" => phrase(c.lang,"Ban {name}?",["name","$name"]), "move" => phrase(c.lang,"Move {name}",["name","$name"]),
+        _ => tr(c.lang,"Action unavailable")
+    }
+    tile(mut f,"title",heading,NO_SLOT,most(f.line,sizes(a).heading))
+    if !current_tools(a,t) {
+        home_copy(mut c,mut f,tr(c.lang,"Selection no longer available."),"error")
+    } else if t.check_ban {
+        home_copy(mut c,mut f,phrase(c.lang,"{name} will be disconnected and cannot return until someone removes the ban.",["name","$name"]),"copy")
+        if !t.value.is_empty() {home_copy(mut c,mut f,t.value,"section")}
+        home_copy(mut c,mut f,a.home.error,"error")
+        f.y += f.gap
+        form_pair(mut f,BACK_HOME,tr(c.lang,"Cancel"),CONFIRM_BAN,tr(c.lang,"Ban until removed"),true)
+        return
+    } else if !t.kind.is_empty() && t.kind != "back" {
+        if !t.uid.is_empty() && needs_code(a.d.known_names,name) {
+            home_copy(mut c,mut f,phrase(c.lang,"ID · {id}",["id",badge(1,t.uid)]),"copy")
+        }
+        let lead = match t.kind {
+            "key" => tr(c.lang,"A privilege key can grant a group on this server. Most keys work once."),
+            "poke" => phrase(c.lang,"{name} will see your message at once.",["name","$name"]),
+            "move" => if t.destination.id == 0 {tr(c.lang,"Choose a channel")} else if c.lang.rtl {move_path(t.source.name,t.destination.name)} else {"${t.source.name} → ${t.destination.name}"},
+            "kick_channel" => phrase(c.lang,"Remove {name} from {name2}.",["name","$name","name2","${t.source.name}"]),
+            "kick_server" => phrase(c.lang,"{name} can come back unless you ban them.",["name","$name"]),
+            "ban" => phrase(c.lang,"Choose how long {name} must stay off the server.",["name","$name"]),
+            _ => name.clone()
+        }
+        home_copy(mut c,mut f,lead,"copy")
+        if t.kind == "move" && t.destination.id == 0 {
+            for i in 0..t.options.len() {
+                let item: view MoveTarget = t.options[i]
+                home_button(mut f,DESTINATION+i,item.name,"neutral")
+            }
+            if t.options.is_empty() {home_copy(mut c,mut f,tr(c.lang,"No other channels available."),"copy")}
+        } else {
+            if t.kind == "ban" {duration_picker(mut f,t,c.lang)}
+            let label = match t.kind {
+                "poke" => tr(c.lang,"Message"), "nickname" => tr(c.lang,"Nickname"), "away" => tr(c.lang,"Away message"),
+                "key" => tr(c.lang,"Privilege key"), _ => if t.value.len() >= 64 {phrase(c.lang,"Reason · {len} / 80 bytes",["len","${t.value.len()}"])} else {tr(c.lang,"Reason")}
+            }
+            let action = match t.kind {
+                "poke" => tr(c.lang,"Poke"), "nickname" => tr(c.lang,"Change nickname"), "away" => tr(c.lang,"Set away"),
+                "key" => tr(c.lang,"Use key"), "move" => tr(c.lang,"Move"), "ban" => tr(c.lang,"Ban"), _ => tr(c.lang,"Kick")
+            }
+            home_field(mut f,label,if moderating(t.kind) {tr(c.lang,"Tell them why")} else {""},SLOT_NAME)
+            home_copy(mut c,mut f,a.editor.error,"error")
+            home_copy(mut c,mut f,a.home.error,"error")
+            action_buttons(mut f,action,moderating(t.kind) && t.kind != "move")
+            return
+        }
+    }
+    home_copy(mut c,mut f,a.home.error,"error")
+    f.x += f.w-sizes(a).close_width
+    f.w = sizes(a).close_width
+    home_button(mut f,BACK_HOME,tr(c.lang,"Close"),"neutral")
+}

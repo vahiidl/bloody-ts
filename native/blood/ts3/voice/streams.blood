@@ -1,0 +1,119 @@
+namespace voice
+
+priv const frame_bytes: i32 = 2 * samples.to_i32()
+priv const backlog: i32 = 6 * frame_bytes
+
+// SDL holds the recursive stream lock during this callback, AFTER insertion.
+// Three stable SDL_AtomicInt slots hold limit, clears and discarded bytes.
+// No Blood heap, runtime
+// scope, owner lock, device API or borrowed state on this foreign thread.
+@c_fn("bloody_ts_capture_limit", signal_safe: true)
+pub fn limit_capture(cookie: u64, s: u64, _additional: i32, _total: i32) needs { Audio } {
+    let limit = Audio.load(cookie)
+    let raw = Audio.queued(s)
+    let ready = Audio.available(s)
+    if raw < 0 || ready < 0 || raw > limit || ready > backlog {
+        if Audio.clear(s) {
+            let _ = Audio.add(cookie+4, 1)
+            if raw > 0 { let _ = Audio.add(cookie+8, raw) }
+        }
+    }
+}
+
+priv struct Stream {
+    stereo: bool = false
+    handle: u64 = 0
+    logical: u32 = 0
+    cookie: u64 = 0
+    clears: u64 = 0
+    discarded: u64 = 0
+    ready: i32 = 0
+    refill: i32 = frame_bytes
+}
+
+// Called under the stream lock or after detaching. Accumulate deltas into
+// session totals, including overflows immediately preceding gate closure.
+priv fn collect(mut stream: Stream) needs { Audio } {
+    if stream.cookie == 0 { return }
+    stream.clears += Audio.swap(stream.cookie+4, 0).to_u32().to_u64()
+    stream.discarded += Audio.swap(stream.cookie+8, 0).to_u32().to_u64()
+}
+
+priv fn attach_limit(mut stream: Stream, limit: i32) -> bool needs { Audio } {
+    stream.cookie = Audio.alloc(3, 4)
+    if stream.cookie == 0 { return false }
+    let _ = Audio.swap(stream.cookie, limit)
+    Audio.attach(stream.handle, Audio.limiter(), stream.cookie)
+}
+
+priv fn close_stream(mut stream: Stream, recording: bool) needs { Audio } {
+    let s = stream.handle
+    if s == 0 { return }
+    // Detach waits out the last put callback. Destruction closes the paired
+    // logical device and discards buffered data and resampler history.
+    if recording {
+        let _ = Audio.pause(s)
+        let _ = Audio.detach(s, 0, 0)
+    }
+    Audio.destroy(s)
+    collect(mut stream)
+    if stream.cookie != 0 { Audio.free(stream.cookie) }
+    stream = Stream { clears: stream.clears, discarded: stream.discarded }
+}
+
+priv fn capture_limit(stream: Stream) -> Option<i32> needs { Audio } {
+    let s = stream.handle
+    let id = stream.logical
+    let src = [0i32, 0, 0]
+    let chunk = 0i32
+    let device = [0i32, 0, 0]
+    if !Audio.format(s, mut src, 0) || !Audio.device_format(id, mut device, mut chunk) { return .None }
+    let bits = src[0] & 255
+    let channels = src[1]
+    let rate = src[2]
+    if (bits != 8 && bits != 16 && bits != 32) || channels < 1 || channels > 8 ||
+        rate < 8000 || rate > 192000 || chunk < 1 || chunk > rate / 10 { return .None }
+    .Some(rate * 120 / 1000 * channels * (bits / 8))
+}
+priv fn install_limit(mut stream: Stream) -> bool needs { Audio } {
+    let limit = capture_limit(stream) ?? { return false }
+    attach_limit(mut stream, limit)
+}
+
+// SDL reports its device period in hardware frames. The output stream
+// counts bytes of unconverted 48 kHz mono PCM. A 1024-sample callback can
+// drain an entire 960-sample packet and still need 64 more samples.
+// Reserve one service turn as well, bounded by the existing queue cap.
+priv fn refill_bytes(rate: i32, period: i32) -> i32 {
+    if rate < 8000 || period <= 0 {return frame_bytes}
+    let frames = (period.to_i64()*48000+rate.to_i64()-1)/rate.to_i64()
+    std.num.clamp((frames+240)*2,frame_bytes.to_i64()/2,(backlog-frame_bytes).to_i64()).to_i32()
+}
+
+// On a large device the first refill and a callback can both run before
+// the next packet. Reserve enough silent mixer steps for those two fills.
+// Keep the two original steps for packet jitter on top of that. The
+// twelve-slot queue must still have a free slot when playout begins.
+priv fn preroll_steps(refill: i32,queued: i32) -> u8 {
+    // At 256 samples or less the callback and service turn fit within
+    // one packet. Count a full packet already waiting in SDL towards
+    // the two jitter steps instead of queuing an extra 20 ms of silence.
+    if refill <= (256+240)*2 {return if queued >= frame_bytes {1} else {2}}
+    std.num.min(11,2+2*refill/frame_bytes).to_u8()
+}
+
+priv fn output_limit(id: u32) -> i32 needs {Audio} {
+    let spec = [0i32,0,0]
+    let period = 0i32
+    if !Audio.device_format(id,mut spec,mut period) {return frame_bytes}
+    refill_bytes(spec[2],period)
+}
+
+priv fn open_stream(mut stream: Stream, id: u32, recording: bool) -> bool needs { Audio } {
+    let s = Audio.open(id, [0x8010, 1, 48000], 0, 0)
+    if s == 0 { return false }
+    stream.handle = s
+    stream.logical = Audio.logical(s)
+    if !recording && stream.logical != 0 {stream.refill = output_limit(stream.logical)}
+    stream.logical != 0 && (!recording || install_limit(mut stream)) && Audio.resume(s)
+}

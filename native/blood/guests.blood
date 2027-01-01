@@ -1,0 +1,118 @@
+namespace sonora
+priv const GUEST_LIST: u64 = 75000
+priv const GUEST_NEW: u64 = 75001
+priv const GUEST_ROOM: u64 = 75002
+priv const GUEST_BACK: u64 = 75003
+priv const GUEST_REMOVE: u64 = 75004
+priv const GUEST_LENGTH: u64 = 75005
+priv const GUEST_COPY: u64 = 76000
+priv const GUEST_DROP: u64 = 77000
+priv const GUEST_START: u64 = 80000
+priv const GUEST_SECONDS: [u64;4] = [900,3600,86400,604800]
+@derive(std.Json) struct GuestPass {password: str,description: str,seconds: u64,channel: u64}
+struct GuestPage {
+    page: str = "", period: u64 = 1, selection: u64 = 0, target: MoveTarget = MoveTarget {},
+    feedback: str = "", copying: u64 = 0
+}
+priv fn guest_active(a: App) -> bool {a.home.page == "tools" && a.home.tools.kind == "guests"}
+priv fn guest_request(mut a: App,kind: str,item: u64,time: u64) {
+    if !a.chat.pending.kind.is_empty() || !a.chat.outbound.is_empty() {a.home.error = "Wait for confirmation.";return}
+    let body = ""
+    if kind == "guest_add" {
+        let v: view GuestPage = a.home.tools.guest
+        let text = a.home.tools.value.trim().clone()
+        if !valid(text) || text.len() > 128 {a.home.error = "Enter a description up to 128 bytes.";return}
+        let password = a.home.password.value.clone()
+        if !valid(password) || password.len() > 64 {a.home.error = "Enter a password up to 64 bytes.";return}
+        if v.target.id != 0 && (v.target.scope != scope_key(a.chat,"room","${v.target.id}") || (a.chat.live.get(v.target.scope) ?? "") != v.target.name) {
+            a.home.error = "Choose an available channel."
+            return
+        }
+        body = std.json.encode(GuestPass {password,description:text,channel:v.target.id,seconds:GUEST_SECONDS[v.period]})
+    }
+    if item > 0 && !token_page(a) && (a.chat.admin.kind != "guests" || a.home.tools.request != a.chat.admin.id ||
+       item > a.chat.admin.records.len() || a.chat.admin.records[item-1].disabled) {return}
+    if !reserve_request(mut a.chat) {return}
+    let id = a.chat.sequence
+    let snapshot = if item > 0 {a.home.tools.request} else {0u64}
+    let q = AdminRequest {session:a.chat.session,id,kind:kind.clone(),body,item,snapshot}
+    if kind == "token_add" {q.room = a.home.tools.guest.target.id}
+    a.chat.pending = Outgoing {kind:"action",target:kind.clone(),id,session:q.session,deadline:time+patience(a.chat,false)}
+    a.chat.outbound = std.json.encode(q)
+    a.home.error = ""
+    if kind == "guest_copy" || kind == "token_copy" {a.home.tools.guest.copying = id;return}
+    a.home.tools.request = id
+    a.chat.admin = AdminView {id,kind:kind.clone()}
+}
+priv fn guest_activate(mut a: App,slot: u64,time: u64) {
+    if slot == BACK_HOME {close_tools(mut a);return}
+    if !current_tools(a,a.home.tools) || a.chat.guest_rights == 0 {return}
+    a.home.tools.guest.feedback = ""
+    if slot == GUEST_LIST {
+        a.home.tools.kind = "guests"
+        home_page(mut a,"tools",GUEST_NEW)
+        a.home.tools.guest = GuestPage {}
+        guest_request(mut a,"guests",0,time)
+        return
+    }
+    if !a.chat.admin.done {return}
+    a.home.error = ""
+    if slot == GUEST_BACK {
+        if a.home.tools.guest.page == "pick" {
+            a.home.tools.guest.page = "edit";focus_slot(mut a,GUEST_ROOM)
+        } else {
+            a.home.tools.guest = GuestPage {}
+            a.home.password = PasswordPrompt {}
+            a.home.tools.value = ""
+            focus_slot(mut a,GUEST_NEW)
+            if a.chat.admin.kind != "guests" {guest_request(mut a,"guests",0,time)}
+        }
+    } else if slot == GUEST_NEW {
+        a.home.tools.guest = GuestPage {page:"edit"}
+        a.home.tools.value = ""
+        focus_slot(mut a,SLOT_NAME)
+    } else if slot == GUEST_ROOM {
+        a.home.tools.guest.page = "pick"
+        focus_slot(mut a,GUEST_START)
+    } else if slot >= GUEST_START && slot-GUEST_START <= a.d.entries.len() {
+        let target = MoveTarget {}
+        if slot > GUEST_START {
+            let e: view Entry = a.d.entries[slot-GUEST_START-1]
+            if !e.row.uid.is_empty() {return}
+            target = MoveTarget {id:e.rid,name:e.row.name.clone(),scope:scope_key(a.chat,"room","${e.rid}")}
+        }
+        a.home.tools.guest.target = move target
+        a.home.tools.guest.page = "edit"
+        focus_slot(mut a,GUEST_ROOM)
+    } else if slot >= GUEST_LENGTH && slot-GUEST_LENGTH < GUEST_SECONDS.len() {
+        a.home.tools.guest.period = slot-GUEST_LENGTH
+    } else if slot == SLOT_CONNECT && a.home.tools.guest.page == "edit" {guest_request(mut a,"guest_add",0,time)}
+    else if slot >= GUEST_COPY && slot-GUEST_COPY < a.chat.admin.records.len() {guest_request(mut a,"guest_copy",slot-GUEST_COPY+1,time)}
+    else if slot >= GUEST_DROP && slot-GUEST_DROP < a.chat.admin.records.len() {
+        a.home.tools.guest.selection = slot-GUEST_DROP+1
+        a.home.tools.guest.page = "remove"
+        focus_slot(mut a,GUEST_BACK)
+    } else if slot == GUEST_REMOVE && a.home.tools.guest.page == "remove" {guest_request(mut a,"guest_remove",a.home.tools.guest.selection,time)}
+    a.start.scroll = 0
+    a.home.revision += 1
+}
+priv fn guest_update(mut a: App,time: u64) -> bool needs {Native} {
+    let code = std.mem.take(mut a.chat.guest_link)
+    if !guest_active(a) || a.chat.guest_rights == 0 || !current_tools(a,a.home.tools) || a.chat.session != a.home.tools.session {return false}
+    if a.home.tools.guest.copying != 0 && a.chat.pending.id == 0 {
+        a.home.tools.guest.copying = 0
+        if code.is_empty() {a.home.error = "Could not copy. Refresh the list.";return true}
+        let base = invitation_url(a.chat.address,Invitation {id:a.chat.guest_room})
+        if base.is_empty() {a.home.error = "Check your server address.";return true}
+        copy_message(mut a,"$base&password=${encoded_path(code)}")
+        a.home.tools.guest.feedback = if a.chat.status == "Copy failed." {"Copy failed."} else {"Invitation copied. Share it privately."}
+        return true
+    }
+    if !a.chat.pending.kind.is_empty() || !a.chat.outbound.is_empty() || !a.chat.admin.done || a.chat.admin.id != a.home.tools.request || !a.chat.admin.error.is_empty() ||
+       (a.chat.admin.kind != "guest_add" && a.chat.admin.kind != "guest_remove") {return false}
+    let added = a.chat.admin.kind == "guest_add"
+    a.home.tools.value = ""
+    guest_activate(mut a,GUEST_LIST,time)
+    a.home.tools.guest.feedback = if added {"Guest password created."} else {"Guest password removed."}
+    true
+}

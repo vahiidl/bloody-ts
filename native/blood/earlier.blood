@@ -1,0 +1,119 @@
+namespace sonora
+// Keep disk pages separate from the live queue, delivery state and receipts.
+// The vector grows backwards, so appending an older page leaves anchors intact.
+priv const EARLY_ID: u64 = 9223372036854775808
+struct Earlier {
+    scope: str = "", owner: str = "", cursor: u64 = 0,
+    rows: Vec<Post> = [], pending: bool = false, fragment: bool = false
+}
+priv fn displayed_post(h: Chat,i: u64) -> view Post from {h} {
+    let n = h.earlier.rows.len()
+    if i < n {return h.earlier.rows[n-1-i]}
+    h.posts[post_slot(h,i-n)]
+}
+priv fn earlier_scope(a: App) -> str {
+    if !a.manager || !a.chat.teamspeak || a.library.days == 0 || !a.chat.connected ||
+       at_start(a) || (a.chat.kind == "past" && past_uid(a).is_empty()) {return ""}
+    let scope = chat_scope(a.chat)
+    if a.chat.live.contains(scope) || a.chat.kind == "past" {scope} else {""}
+}
+priv fn earlier_target(mut a: App) -> bool {
+    let scope = earlier_scope(a)
+    if a.chat.earlier.scope != scope || (!scope.is_empty() && a.chat.earlier.owner != a.chat.uid) {
+        a.chat.earlier = Earlier {scope:scope.clone(),owner:a.chat.uid.clone(),pending:!scope.is_empty(),cursor:a.library.bound}
+        if a.scroll_byte >= EARLY_ID {reset_history(mut a)}
+    }
+    a.chat.earlier.pending
+}
+priv fn earlier_page(db: SqlHandle,mut h: Chat,days: u64,time: u64) needs {LocalDB,std.Unsafe} fails {LocalError} {
+    h.earlier.pending = false
+    if h.earlier.cursor == 0 || days == 0 {return}
+    let chat = conversation_id(h,h.earlier.scope)
+    let cutoff = time-std.num.min(time,days*86400)
+    let st = query_local(db,c"SELECT id,record,(SELECT data FROM reactions WHERE message=id),EXISTS(SELECT 1 FROM messages s WHERE s.saved=1 AND s.record=messages.record) FROM messages WHERE saved=0 AND owner=?1 AND chat=?2 AND id<=?3 AND seen>?4 ORDER BY id DESC LIMIT 24",
+        [h.uid.clone(),chat.clone(),"${h.earlier.cursor}","$cutoff"])?
+    defer {let _ = LocalDB.done(st.api.done,st.raw)}
+    for _i in 0..24 {
+        let code = LocalDB.step(st.api.step,st.raw)
+        if code == 101 {h.earlier.cursor = 0;return}
+        if code != 100 {fail LocalError {}}
+        let id = LocalDB.number(st.api.number,st.raw,0)
+        if id <= 0 {fail LocalError {}}
+        h.earlier.cursor = id.to_u64()-1
+        if chat == "server" || chat.starts_with("direct/") {
+            let present = for p in h.posts {if p.history_id == id.to_u64() && p.owner == h.uid && p.chat_id == chat {break true}} else {false}
+            if present {continue}
+        }
+        let record = local_text(st,1)?
+        let item = std.json.decode<Kept>(record) ?? {fail LocalError {}}
+        if item.owner != h.uid || item.chat != chat || item.body.len() > 32768 || item.body.contains("\0") {fail LocalError {}}
+        if relationship(h,item.sender) == "blocked" {continue}
+        let own = item.sender == h.uid
+        h.earlier_number -= 1
+        let p = Post {starred:LocalDB.number(st.api.number,st.raw,3) != 0,history_id:id.to_u64(),owner:item.owner,chat_id:item.chat,host:item.server,scope:h.earlier.scope.clone(),number:h.earlier_number,
+            nickname:item.author.clone(),author:item.author,audience:item.place,sender:item.sender,body:item.body,at:item.at,own,state:if own {"Server accepted"} else {""}}
+        // Records already contain the readable text. Never interpret BBCode twice.
+        if quote_end(p.body) > 0 {
+            p.body = p.body[2..p.body.len()].clone()
+            p.quote = p.body.find("\n") ?? 0
+            if p.quote > 0 {p.spans.push(Inline {start:0,end:p.quote,tag:"quote"})}
+        }
+        bare_links(mut p)
+        if LocalDB.bytes(st.api.bytes,st.raw,2) > 0 {
+            let rows = std.json.decode<Vec<Reaction>>(local_text(st,2)?) ?? []
+            if rows.len() <= 64 {
+                for r in rows {
+                    if person_key(r.uid) && r.name.len() <= 40 && valid(r.author) && relationship(h,r.uid) != "blocked" && !face_for(r.name).is_empty() {p.reactions.push(r.clone())}
+                }
+            }
+        }
+        p.emoji_px = if big_emoji(p.body) {32u64} else {18u64}
+        h.earlier.rows.push(p)
+    }
+}
+
+// A verified TS3 self ID includes both the server fingerprint and the
+// local identity. Only accepted transcript entries follow a new session.
+// Drafts, failures and receipts keep their original destination.
+priv fn continue_server_chat(mut h:Chat) {
+    if !person_key(h.uid) || !h.uid.starts_with("${h.pin}:") {return}
+    let next = server_scope(h)
+    let last = h.posts.len()
+    let left = h.unread.clone()
+    let count = 0u64
+    let mentions = 0u64
+    let latest = 0u64
+    for i in 0..h.posts.len() {
+        let j = post_slot(h,h.posts.len()-1-i)
+        let p:view Post = h.posts[j]
+        if p.owner != h.uid || p.chat_id != "server" || p.scope == next || (p.own && p.state != "Server accepted") {continue}
+        let old = p.scope.clone()
+        // Count backwards just like Inbox. An old greeting can be in
+        // the unread tail, but must never become an unread message again.
+        let n = left.get(old) ?? 0
+        if n > 0 && !p.own && !p.hidden && !p.mention_read {
+            left.insert(old.clone(),n-1)
+            if !p.sender.is_empty() {
+                if latest == 0 {latest = p.number}
+                count += 1
+                if p.mention {mentions += 1}
+            }
+        }
+        if p.sender.is_empty() {
+            // The new connection supplies its own welcome.
+            h.posts[j].hidden = true
+        } else if !p.hidden && last == h.posts.len() {last = j}
+        h.posts[j].scope = next.clone()
+        h.posts[j].reconnected = 0
+        let _ = h.unread.remove(old)
+        let _ = h.mentions.remove(old)
+        let _ = h.latest.remove(old)
+        let _ = h.seen.remove(old)
+    }
+    if count > 0 {
+        h.unread.insert(next.clone(),count)
+        h.latest.insert(next.clone(),latest)
+        if mentions > 0 {h.mentions.insert(next.clone(),mentions)}
+    }
+    if last < h.posts.len() {h.posts[last].reconnected = 1}
+}

@@ -1,0 +1,215 @@
+namespace voice
+
+// Single serialized main-thread owner. "held" tracks the physical key even
+// across disconnect, refocus and mute. Only a key-up clears that latch.
+pub linear struct Session {
+    priv writer: Option<Writer> = .None
+    priv comfort:u8 = 0
+    priv seed:u64 = 183
+    priv echo_on: bool = false
+    priv call: Duplex = Duplex {}
+    priv initialized: bool = false
+    priv threshold: u8 = 13
+    priv level: u8 = 0
+    priv filter: Filter = Filter {}
+    priv leveler: Leveler = Leveler {}
+    priv noise: bool = false
+    priv automatic_gain: bool = false
+    priv input_gain: u8 = 100
+    priv output_gain: u8 = 100
+    priv server_gain: u8 = 100
+    priv streams: u64 = 1
+    priv testing: bool = false
+    priv pending: bool = false
+    priv local: [i16;960] = [0i16;960]
+    priv lost: bool = false
+    priv input: u32 = 0
+    priv output: u32 = 0
+    priv mic: Stream = Stream {}
+    priv speaker: Stream = Stream {}
+    priv focused: bool = false
+    priv held: bool = false
+    priv spoken: u64 = 0, priv chime: u64 = 0
+    priv global_hold: bool = false
+    priv whisper_wait: bool = false
+    priv mic_muted: bool = true
+    priv activation: bool = false
+    priv onset: Option<[i16;960]> = .None
+    priv tail: u8 = 0
+    priv interrupted: bool = false
+    priv output_muted: bool = false
+}
+
+@derive(Copy, Eq, Show)
+pub enum Transfer { Frame, Empty, Gated, Full, Invalid, Failed }
+
+priv fn initialize_audio() -> bool needs { Audio } {
+    // Ask for a 5.3 ms callback at 48 kHz. Drivers may negotiate a larger one.
+    let _ = Audio.hint(c"SDL_AUDIO_DEVICE_SAMPLE_FRAMES",c"256")
+    Audio.main_thread() && Audio.init(0x10)
+}
+
+pub fn init() -> Option<Session> needs { Audio } {
+    if !initialize_audio() {return .None}
+    .Some(Session {initialized:true})
+}
+
+pub fn active(v: Session) -> bool { v.output != 0 }
+pub fn capturing(v: Session) -> bool { v.mic.handle != 0 }
+
+priv fn disconnect(mut v: Session) needs { Audio } {
+    close_stream(mut v.speaker, false)
+    silence(mut v)
+    v.mic_muted = true
+    v.whisper_wait = false
+    v.focused = false
+    v.input = 0
+    v.output = 0
+}
+
+pub fn shutdown(move v: Session) needs { Audio, Opus, std.os.Libc } {
+    let _ = finish_recording(mut v)
+    release_call(mut v.call)
+    disconnect(mut v)
+    if v.initialized { Audio.quit(0x10) }
+    drop_session(move v)
+}
+
+priv fn select_devices(mut v: Session, input: u32, output: u32) -> bool needs { Audio, std.Unsafe } {
+    disconnect(mut v)
+    if (input != 0 && !present(input, true)) || !present(output, false) { return false }
+    v.input = input
+    v.output = output
+    if !v.output_muted && !open_stream(mut v.speaker, output, false) {
+        disconnect(mut v)
+        return false
+    }
+    true
+}
+
+pub fn focus(mut v: Session, focused: bool) needs { Audio } {
+    if !focused {cancel_sound(mut v)}
+    v.focused = focused
+    if !focused && !v.call.route.targets.is_empty() {let _ = ptt(mut v,.Release)}
+    if !focused && (v.testing || (!v.activation && !v.global_hold)) { silence(mut v) }
+}
+
+pub fn mute_mic(mut v: Session, muted: bool) needs { Audio } {
+    if v.testing && !muted { return }
+    v.mic_muted = muted
+    if muted { v.whisper_wait = false; silence(mut v) }
+}
+
+pub fn mute_output(mut v: Session, muted: bool) -> bool needs { Audio } {
+    if muted == v.output_muted { return true }
+    if v.testing { silence(mut v) }
+    v.output_muted = muted
+    if muted { if v.echo_on {v.call.echo = Echo {}}; cancel_sound(mut v); close_stream(mut v.speaker, false) }
+    else if active(v) && !open_stream(mut v.speaker, v.output, false) {
+        disconnect(mut v)
+        return false
+    }
+    true
+}
+
+@derive(Copy, Eq)
+pub enum Key { Press, Global, Repeat, Release }
+
+// Return false only on a device error. Query capturing for current gate state.
+pub fn ptt(mut v: Session, key: Key) -> bool needs { Audio } {
+    cancel_sound(mut v)
+    if !v.call.route.targets.is_empty() {
+        if key == .Release {
+            silence(mut v)
+            v.held = false
+            v.whisper_wait = true
+        }
+        return true
+    }
+    if v.testing { return true }
+    if v.activation { v.held = key != .Release; return true }
+    if key == .Release {
+        v.held = false
+        v.global_hold = false
+        if v.echo_on && !v.mic_muted {
+            let model = std.mem.replace(mut v.call.echo,Echo {})
+            silence(mut v)
+            pause_echo(mut model)
+            v.call.echo = move model
+        } else {silence(mut v)}
+        return true
+    }
+    if v.held { return true }
+    v.held = true
+    if key == .Repeat || !active(v) || (!v.focused && key != .Global) || v.mic_muted || v.input == 0 { return true }
+    v.global_hold = key == .Global
+    if !open_stream(mut v.mic, v.input, true) {
+        disconnect(mut v)
+        return false
+    }
+    true
+}
+
+// The system default can move to a device with another period or format.
+// Our streams stay open, so only their buffer limits need measuring again.
+priv fn reformatted(mut v: Session, id: u32) needs { Audio } {
+    if v.speaker.handle != 0 && id == v.speaker.logical {v.speaker.refill = output_limit(id)}
+    if v.mic.handle != 0 && id == v.mic.logical && v.mic.cookie != 0 && capture_limit(v.mic) is .Some(limit) {
+        let _ = Audio.swap(v.mic.cookie,limit)
+    }
+}
+
+// Forward SDL_AudioDeviceEvent fields. True means the pair was disconnected.
+pub fn device_event(mut v: Session, kind: u32, id: u32, recording: bool) -> bool needs { Audio } {
+    if id == 0 { return false }
+    if kind == 0x1103 { reformatted(mut v,id); return false }
+    if kind != 0x1101 && kind != 0x1102 { return false }
+    let selected = if recording { v.input } else { v.output }
+    let logical = if recording { v.mic.logical } else { v.speaker.logical }
+    if id != selected && id != logical { return false }
+    disconnect(mut v)
+    v.lost = true
+    true
+}
+
+priv fn play(mut v: Session, pcm: [i16]) -> Transfer needs { Audio } {
+    let channels = if v.speaker.stereo {2i32} else {1}
+    if pcm.len() != samples*channels.to_u64() { return .Invalid }
+    let s = v.speaker.handle
+    if s == 0 { return .Gated }
+    let queued = Audio.queued(s)
+    v.speaker.ready = queued/channels
+    if queued > (backlog - frame_bytes)*channels { return .Full }
+    let ok = queued >= 0
+    if ok && v.comfort > 0 && !v.testing && v.server_gain > 0 && v.output_gain > 0 && silent_frame(pcm) {
+        let hiss = [0i16;1920]
+        comfort_samples(mut v.seed,mut hiss[..pcm.len()],v.server_gain,v.output_gain,v.comfort)
+        ok = Audio.put(s,hiss,frame_bytes*channels)
+    } else if ok {ok = Audio.put(s,pcm,frame_bytes*channels)}
+    if !ok {
+        disconnect(mut v)
+        return .Failed
+    }
+    .Frame
+}
+
+priv fn capture(mut v: Session, mut pcm: [i16]) -> Transfer needs { Audio } {
+    if pcm.len() != samples { return .Invalid }
+    for i in 0..samples { pcm[i] = 0 }
+    let s = v.mic.handle
+    if s == 0 { return .Gated }
+    // Serialize the size check and read against the overflow callback.
+    if Audio.lock(s) {
+        let ready = Audio.available(s)
+        collect(mut v.mic)
+        v.mic.ready = ready
+        let received = if ready >= frame_bytes { Audio.get(s, mut pcm, frame_bytes) } else { 0 }
+        if Audio.unlock(s) && ready >= 0 {
+            if ready < frame_bytes { return .Empty }
+            if received == frame_bytes { return .Frame }
+        }
+    }
+    for i in 0..samples { pcm[i] = 0 }
+    disconnect(mut v)
+    .Failed
+}

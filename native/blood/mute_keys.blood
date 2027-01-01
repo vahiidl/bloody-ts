@@ -1,0 +1,84 @@
+namespace sonora
+
+const HOLD_MUTE: u64 = 17
+const MUTE_ACTIONS: [u64;3] = [1,2,HOLD_MUTE]
+const DESKTOP_IDS: [str;4] = ["talk","mic","sound","hold-mute"]
+
+struct MuteHold {
+    session: u64 = 0, room: u64 = 0, global: bool = false,
+    key: Chord = Chord {code:0,mods:0}
+}
+
+priv fn mute_start(mut v: VoicePanel,global: bool,key: Chord) {
+    if !v.want_mic || v.testing || v.room == 0 {return}
+    let restore = v.mic && v.whisper.sending.is_empty()
+    voice_toggle(mut v,0)
+    if restore {v.mute_hold = MuteHold {session:v.session,room:v.room,global,key}}
+}
+
+priv fn mute_end(mut v: VoicePanel,global: bool) {
+    let h = v.mute_hold
+    if h.room == 0 || h.global != global {return}
+    v.mute_hold = MuteHold {}
+    if h.session == v.session && h.room == v.room && !v.testing && !v.want_mic && v.error.is_empty() {
+        voice_toggle(mut v,0)
+    }
+}
+
+priv fn desktop_index(action: u64) -> u64 {
+    for i in 0..3 {if MUTE_ACTIONS[i] == action {return i+1}}
+    0
+}
+
+priv fn desktop_toggle(mut a: App,i: i32) {
+    let index = desktop_index(shortcut_index(i))
+    if (index == 0 && (i != 0 || a.audio.prefs.activation)) || a.keys.picking {return}
+    keys_select(mut a,i)
+    a.audio.desktop.error[index] = ""
+    if i == 0 {
+        release_ptt(mut a.audio)
+        a.audio.prefs.asked_shortcut = true
+        a.audio.prefs.global_ptt = !a.audio.prefs.global_ptt
+    } else {a.audio.prefs.desktop_mutes ^= 1u8 << index.to_u8()}
+    a.audio.save = true
+    a.audio.reconnect = true
+    a.keys.error = ""
+}
+
+priv fn desktop_edge(mut p: ShortcutPortal,mut v: VoicePanel,i: u64,down: bool) {
+    if i == 0 {global_edge(mut p,mut v,down);return}
+    if i > 3 || (v.desktop_keys[i].is_empty() && !v.desktop.manual[i]) || p.pressed[i] == down {return}
+    p.pressed[i] = down
+    if !down {
+        if i == 3 {mute_end(mut v,true)}
+        return
+    }
+    if i == 3 {mute_start(mut v,true,Chord {code:0,mods:0})}
+    else if i == 1 && (v.want_mic || v.mute_hold.room != 0 || !v.inhibit) {voice_toggle(mut v,0)}
+    else if i == 2 {voice_toggle(mut v,1)}
+}
+
+priv fn desktop_setup(a: App) -> [str;4] needs {ShortcutBus} {
+    let triggers = ["","","",""]
+    if !a.audio.prefs.activation && a.audio.prefs.global_ptt {triggers[0] = portal_trigger(a.audio.prefs) ?? ""}
+    for i in 1..4 {
+        if (a.audio.prefs.desktop_mutes & (1u8 << i.to_u8())) == 0 {continue}
+        let k = binding(a,MUTE_ACTIONS[i-1])
+        triggers[i] = portal_trigger(VoicePrefs {code:k.code,mods:k.mods}) ?? ""
+    }
+    triggers
+}
+
+priv fn prepare_bindings(p: ShortcutPortal,v: VoicePanel) -> bool {
+    if v.room == 0 || (v.prefs.desktop_mutes == 0 && !v.prefs.global_ptt) {return false}
+    v.reconnect || (p.bus != 0 && (p.room != v.room || p.session != v.session)) ||
+        (p.bus == 0 && v.portal_note.is_empty())
+}
+
+// Use the key that began the hold. A portal can replace the requested key.
+priv fn held_mute_key(v: VoicePanel) -> str {
+    let h = v.mute_hold
+    if h.room == 0 || h.session != v.session || h.room != v.room || v.want_mic || v.mic {return ""}
+    if h.global {return if v.desktop_keys[3].is_empty() {"Global key"} else {v.desktop_keys[3].clone()}}
+    chord_label(h.key)
+}

@@ -1,0 +1,55 @@
+namespace sonora
+priv const MOVE_BATCH: i32 = 101
+priv const CLEAR_BATCH: i32 = 102
+priv fn batch_visible(a:App) -> bool {
+    same_share(a) || (a.shares.session == a.chat.session && !a.shares.items.is_empty() &&
+        a.shares.active == 0 && share_room(a))
+}
+priv fn move_box(a:App,b:Area) -> Area {
+    let s = sizes(a)
+    let w = least(3*s.latest,b.w-2*s.gap)
+    area(b.x+b.w-s.gap-w,b.y+s.gap+s.line+s.tight,w,s.small_button)
+}
+priv fn move_batch(mut a:App) {
+    if !batch_visible(a) || same_share(a) || !a.guard.mode.is_empty() || !a.shares.wanted.is_empty() {return}
+    for v in a.shares.items {if !v.link.is_empty() || v.cancelled {return}}
+    for v in mut a.shares.items {
+        v.ready = false
+        v.caption = 0
+        if v.refused {v.error = "";v.refused = false;v.checked = false}
+    }
+    a.shares.room = a.chat.joined
+    a.shares.scope = chat_scope(a.chat)
+    a.shares.origin = channel_title(a)
+    a.shares.audience = a.chat.live.get(a.shares.scope) ?? ""
+    a.shares.focus = -1
+    a.shares.access_checked = false
+    a.shares.warning = ""
+    if a.chat.denied.contains("put/${a.shares.scope}") {refuse_batch(mut a.shares)}
+}
+priv fn can_clear_batch(a:App) -> bool {
+    if a.shares.items.is_empty() || a.shares.active != 0 {return false}
+    for v in a.shares.items {if v.ready || v.cancelled || !v.link.is_empty() {return false}}
+    true
+}
+priv fn clear_box(a:App,b:Area) -> Area {
+    let box = undo_box(a,b)
+    if !a.shares.removed.is_empty() {box.x -= box.w+sizes(a).gap}
+    if a.shares.items.len() == 1 && picture_name(a.shares.items[0].name) {
+        box.x += box.w-144
+        box.w = 144
+    }
+    box
+}
+priv fn clear_batch(mut a:App) {
+    if !same_share(a) || !can_clear_batch(a) {return}
+    a.shares.batch += 1
+    a.shares.undo_until = 0
+    a.shares.undo_version = draft_version(a)
+    a.shares.focus = -1
+    for v in mut a.shares.items {
+        v.batch = a.shares.batch
+        v.cancelled = true
+        v.undoable = true
+    }
+}

@@ -1,0 +1,2097 @@
+# English source, tab, translation. Keep every {placeholder}.
+@name	Ελληνικά
+    Search	    Αναζήτηση
+  ·  TS3 default	  ·  Προεπιλογή TS3
+ · Cancelling…	 · Ακύρωση…
+ · Checking…	 · Έλεγχος…
+ · Connecting	 · Συνδέεται
+ · Listening	 · Ακούς
+ · Mic here	 · Μικρόφωνο εδώ
+ · Not listening	 · Δεν ακούς
+ · Offline	 · Εκτός σύνδεσης
+ · Queued	 · Σε αναμονή
+ · Server muted	 · Διακομιστής σε σίγαση
+ · Text kept	 · Το κείμενο κρατήθηκε
++ Add sound	+ Προσθήκη ήχου
++10 min · {time}	+10 λεπτά · {time}
+1 day	1 ημέρα
+1 for yes, 0 for no	1 για ναι, 0 για όχι
+1 hour	1 ώρα
+1 hour later	1 ώρα αργότερα
+1 min	1 λεπτό
+10 min	10 λεπτά
+10 min later	10 λεπτά αργότερα
+15 minutes	15 λεπτά
+18:00 has passed. Choose another time.	Η ώρα 18:00 πέρασε. Διάλεξε άλλη ώρα.
+3 to 30 characters	3 έως 30 χαρακτήρες
+3D sound	Τρισδιάστατος ήχος (3D)
+8 hours	8 ώρες
+8 KiB limit	Όριο 8 KiB
+# Unread badge for more than 99 messages
+99+	99+
+<1 min	<1 λεπτό
+<1 ms	<1 ms
+A privilege key can grant a group on this server. Most keys work once.	Ένα κλειδί προνομίων μπορεί να σου δώσει μια ομάδα σε αυτόν τον διακομιστή. Τα περισσότερα ισχύουν μία φορά.
+A server address is required	Χρειάζεται διεύθυνση διακομιστή
+A time alone sets the next occurrence.	Αν γράψεις μόνο ώρα, ισχύει η επόμενη φορά που θα φτάσει.
+A transfer is in progress.	Μια μεταφορά είναι σε εξέλιξη.
+About	Σχετικά
+Absolute path	Πλήρης διαδρομή
+Accent	Χρώμα έμφασης
+Accepted later	Έγινε δεκτό αργότερα
+Access	Πρόσβαση
+Across the entire server	Σε όλο τον διακομιστή
+Action accepted.	Η ενέργεια έγινε δεκτή.
+Action not confirmed.	Η ενέργεια δεν επιβεβαιώθηκε.
+Action refused.	Η ενέργεια απορρίφθηκε.
+Action unavailable	Η ενέργεια δεν είναι διαθέσιμη
+Active	Ενεργό
+Add	Προσθήκη
+Add bookmark	Προσθήκη σελιδοδείκτη
+Add contact or note	Προσθήκη επαφής ή σημείωσης
+Add emoji	Προσθήκη emoji
+Add friend	Προσθήκη φίλου
+Add list	Προσθήκη λίστας
+Add people from their menu on a server.	Πρόσθεσε άτομα από το μενού τους σε έναν διακομιστή.
+Add server	Προσθήκη διακομιστή
+Add sound	Προσθήκη ήχου
+Add WAV…	Προσθήκη WAV…
+Add words	Προσθήκη λέξεων
+Add {name} to {title}?	Προσθήκη: {name} στην ομάδα {title};
+Adjust speech volume automatically.	Ρυθμίζει αυτόματα την ένταση των φωνών.
+After	Μετά
+Alert output unavailable.	Η έξοδος για ειδοποιήσεις δεν είναι διαθέσιμη.
+Alert settings full. Reset another channel first.	Πάρα πολλές ρυθμίσεις ειδοποιήσεων. Επανάφερε πρώτα ένα άλλο κανάλι.
+alerts quiet keywords desktop channel do not disturb	ειδοποιήσεις ησυχία λέξεις κλειδιά επιφάνεια εργασίας κανάλι μην ενοχλείτε
+All	Όλα
+All channels	Όλα τα κανάλια
+All except blocked	Όλοι εκτός από τους μπλοκαρισμένους
+All off	Όλα κλειστά
+all servers	όλοι οι διακομιστές
+All shortcuts	Όλες οι συντομεύσεις
+All {number} messages	Όλα τα μηνύματα ({number})
+All {total} {ascii_lower_str}	Εμφάνιση όλων: {ascii_lower_str} ({total})
+Allow	Να επιτρέπεται
+Allow in desktop dialog…	Δώσε άδεια στο παράθυρο του συστήματος…
+Allow request…	Αποδοχή αιτήματος…
+Allow to talk…	Άδεια ομιλίας…
+Allow whispers	Να επιτρέπονται ψίθυροι
+Allow {name} to talk in {name2}.	Άδεια ομιλίας για {name} στο {name2}.
+Already in Hyprland settings	Υπάρχει ήδη στις ρυθμίσεις του Hyprland
+Already in Transfers. Resume or remove it there.	Υπάρχει ήδη στις Μεταφορές. Συνέχισέ τη ή αφαίρεσέ τη από εκεί.
+Also on	Επίσης στον
+Always show pictures	Να εμφανίζονται πάντα οι εικόνες
+An invitation includes the password. Share it only with your guests.	Η πρόσκληση περιέχει τον κωδικό. Μοιράσου τη μόνο με τους καλεσμένους σου.
+Answer last whisper	Απάντηση στον τελευταίο ψίθυρο
+App	Εφαρμογή
+Appearance	Εμφάνιση
+Applause	Χειροκρότημα
+April	Απριλίου
+as {name}	ως {name}
+Ask a moderator for permission to talk in {name}.	Ζήτησε από συντονιστή άδεια να μιλήσεις στο {name}.
+Ask first. Others can see you record.	Ρώτα πρώτα. Οι άλλοι βλέπουν ότι γράφεις ήχο.
+Ask to talk	Ζήτα τον λόγο
+Ask to talk?	Να ζητήσεις τον λόγο;
+Assign	Ανάθεση
+Assign a key to Talk in your desktop shortcut settings.	Όρισε πλήκτρο για το «Ομιλία» στις συντομεύσεις της επιφάνειας εργασίας.
+Assign {title} to {name} in {name2}?	Ανάθεση: {title} σε {name} στο {name2};
+At least 10 characters	Τουλάχιστον 10 χαρακτήρες
+At the top	Τέρμα πάνω
+Attempt {number} · {reason}	Προσπάθεια {number} · {reason}
+Audio error · F4	Σφάλμα ήχου · F4
+Audio unavailable	Ο ήχος δεν είναι διαθέσιμος
+August	Αυγούστου
+Automatic	Αυτόματα
+Automatic ({device})	Αυτόματα ({device})
+# Presence status
+Away	Λείπει
+Away message	Μήνυμα απουσίας
+B	B
+# Return to previous view
+Back	Πίσω
+Back to chat	Πίσω στη συνομιλία
+Back to files	Πίσω στα αρχεία
+Back to Inbox	Πίσω στα Εισερχόμενα
+Back to reply	Πίσω στην απάντηση
+Back to results	Πίσω στα αποτελέσματα
+Back to review	Πίσω στον έλεγχο
+Back to servers	Πίσω στους διακομιστές
+Back to Sounds	Πίσω στους Ήχους
+Back to speakers  ‹	Πίσω σε όσους μιλούν  ‹
+Background noise	Θόρυβος φόντου
+Backup	Αντίγραφο ασφαλείας
+Backup file	Αρχείο αντιγράφου ασφαλείας
+Backup password	Κωδικός αντιγράφου
+Backup saved.	Το αντίγραφο ασφαλείας αποθηκεύτηκε.
+Backups include bookmarks, folders, settings, profiles and contacts. Messages, saved passwords and media files stay on this computer.	Τα αντίγραφα περιέχουν σελιδοδείκτες, φακέλους, ρυθμίσεις, προφίλ και επαφές. Τα μηνύματα, οι αποθηκευμένοι κωδικοί και τα αρχεία πολυμέσων μένουν σε αυτόν τον υπολογιστή.
+Balance voices before per-person volume.	Εξισορροπεί τις φωνές πριν από την ένταση κάθε ατόμου.
+Ban	Αποκλεισμός
+Ban accepted.	Ο αποκλεισμός έγινε δεκτός.
+Ban lifted.	Ο αποκλεισμός άρθηκε.
+Ban until removed	Αποκλεισμός μέχρι να αρθεί
+Ban {name}?	Αποκλεισμός: {name};
+Banned from the server	Αποκλείστηκε από τον διακομιστή
+Banner image URL	URL εικόνας banner
+Banner link	Σύνδεσμος banner
+Banner unavailable	Το banner δεν είναι διαθέσιμο
+Bans	Αποκλεισμοί
+Bans and complaints	Αποκλεισμοί και παράπονα
+Before	Πριν
+Behind	Πίσω
+Below	Από κάτω
+Bind	Όρισε
+Bind {key} in Hyprland · {command}	Όρισε το {key} στο Hyprland · {command}
+# Local contact action
+Block	Μπλοκάρισμα
+Blocked	Μπλοκαρισμένο άτομο
+Bloody TS and Blood use the MIT licence. The licences folder includes the Blood runtime notices, Unicode licence and tsdeclarations notice.	Το Bloody TS και η Blood διατίθενται με άδεια MIT. Ο φάκελος αδειών περιέχει τις σημειώσεις του περιβάλλοντος εκτέλεσης της Blood, την άδεια Unicode και τη σημείωση του tsdeclarations.
+Bloody TS needs a text font. Install Liberation Sans or Noto Sans and reopen the app.	Το Bloody TS χρειάζεται γραμματοσειρά κειμένου. Εγκατάστησε Liberation Sans ή Noto Sans και άνοιξε ξανά την εφαρμογή.
+Bloody TS {release_version}	Bloody TS {release_version}
+Bloody TS · Channel message	Bloody TS · Μήνυμα καναλιού
+Bloody TS · Mention	Bloody TS · Αναφορά
+Bloody TS · MIC LIVE	Bloody TS · ΑΝΟΙΧΤΟ ΜΙΚΡΟΦΩΝΟ
+Bloody TS · MIC LIVE · Under 10 s left	Bloody TS · ΑΝΟΙΧΤΟ ΜΙΚΡΟΦΩΝΟ · Κάτω από 10 δ.
+Bloody TS · Poke	Bloody TS · Σκούντημα
+Bloody TS · Private message	Bloody TS · Προσωπικό μήνυμα
+Bloody TS · Reminder	Bloody TS · Υπενθύμιση
+Bloody TS · Server message	Bloody TS · Μήνυμα διακομιστή
+Bloody TS · Voice	Bloody TS · Φωνή
+# A saved server
+Bookmark	Σελιδοδείκτης
+Bookmarks	Σελιδοδείκτες
+Bookmarks changed. Review them again.	Οι σελιδοδείκτες άλλαξαν. Έλεγξέ τους ξανά.
+Bookmarks without a matching imported identity use Bloody TS Default.	Όσοι σελιδοδείκτες δεν έχουν αντίστοιχη εισαγμένη ταυτότητα χρησιμοποιούν την προεπιλεγμένη του Bloody TS.
+Bright	Λαμπερός
+Browse	Περιήγηση
+Browse public servers	Δες δημόσιους διακομιστές
+Bubbles	Φούσκες
+Busy. Wait for confirmation.	Απασχολημένο. Περίμενε την επιβεβαίωση.
+Button image URL	URL εικόνας κουμπιού
+Button link	Σύνδεσμος κουμπιού
+Button tooltip	Επεξήγηση κουμπιού
+# Administrator who set a ban
+By {name}	Από {name}
+Cancel	Ακύρωση
+Cancel and switch servers to review.	Ακύρωσε και άλλαξε διακομιστή για να ελέγξεις.
+Cancel file	Ακύρωση αρχείου
+Cancel to keep uploading.	Ακύρωσε για να συνεχιστεί η αποστολή.
+Cancel · Esc	Ακύρωση · Esc
+Cancelled	Ακυρώθηκε
+Cancelled. Original kept.	Ακυρώθηκε. Το αρχικό έμεινε.
+Cannot create Downloads. Choose a different folder.	Δεν δημιουργείται ο φάκελος Λήψεις. Διάλεξε άλλον φάκελο.
+Cannot open the folder.	Ο φάκελος δεν ανοίγει.
+Cannot paste picture. Choose a PNG or JPEG up to 16 MB.	Η εικόνα δεν επικολλάται. Διάλεξε PNG ή JPEG έως 16 MB.
+Cannot read directory	Ο φάκελος δεν διαβάζεται
+Cannot read partial file.	Το ημιτελές αρχείο δεν διαβάζεται.
+Cannot read this backup.	Αυτό το αντίγραφο ασφαλείας δεν διαβάζεται.
+Cannot read this file. Check its permissions.	Αυτό το αρχείο δεν διαβάζεται. Έλεγξε τα δικαιώματά του.
+Cannot read this picture.	Αυτή η εικόνα δεν διαβάζεται.
+Cannot restore. Check the file, private keys option and folder permissions.	Η επαναφορά δεν γίνεται. Έλεγξε το αρχείο, την επιλογή για ιδιωτικά κλειδιά και τα δικαιώματα του φακέλου.
+Cannot resume this file.	Αυτό το αρχείο δεν μπορεί να συνεχιστεί.
+Cannot run the identity helper.	Το βοηθητικό πρόγραμμα ταυτοτήτων δεν ξεκινά.
+Cannot show this picture. Use a PNG or JPEG up to 16 MB.	Αυτή η εικόνα δεν εμφανίζεται. Χρησιμοποίησε PNG ή JPEG έως 16 MB.
+Cannot start bloody-ts-helper. Reinstall Bloody TS.	Το bloody-ts-helper δεν ξεκινά. Εγκατάστησε ξανά το Bloody TS.
+Cannot start bloody-ts-transport.	Το bloody-ts-transport δεν ξεκινά.
+Cannot start the picture upload.	Η αποστολή της εικόνας δεν ξεκινά.
+Cannot start the transfer helper.	Το βοηθητικό πρόγραμμα μεταφορών δεν ξεκινά.
+Can’t access message storage. Check permissions and disk space.	Δεν υπάρχει πρόσβαση στα αποθηκευμένα μηνύματα. Έλεγξε τα δικαιώματα και τον χώρο στον δίσκο.
+Can’t read this sound. Choose a short WAV file.	Αυτός ο ήχος δεν διαβάζεται. Διάλεξε ένα σύντομο αρχείο WAV.
+Can’t save chat preferences.	Οι προτιμήσεις συνομιλίας δεν αποθηκεύονται.
+Can’t stay on top here.	Εδώ δεν μπορεί να μένει μπροστά.
+Can’t tell repeated messages apart.	Τα ίδια μηνύματα δεν ξεχωρίζουν μεταξύ τους.
+Change	Αλλαγή
+Change group	Αλλαγή ομάδας
+Change nickname	Αλλαγή ψευδωνύμου
+Change reminder	Αλλαγή υπενθύμισης
+Change the audio shortcut for {name} first.	Άλλαξε πρώτα τη συντόμευση ήχου για {name}.
+Change time	Αλλαγή ώρας
+Change time or remove reminder	Αλλαγή ώρας ή αφαίρεση υπενθύμισης
+Changing channel or server stops recording.	Αν αλλάξεις κανάλι ή διακομιστή, η εγγραφή σταματά.
+Channel	Κανάλι
+Channel #{id}	Κανάλι #{id}
+Channel access denied	Δεν επιτρέπεται η πρόσβαση στο κανάλι
+Channel alerts	Ειδοποιήσεις καναλιού
+Channel Commander	Διοικητής καναλιού
+Channel Commander off.	Ο Διοικητής καναλιού απενεργοποιήθηκε.
+Channel Commander on.	Ο Διοικητής καναλιού ενεργοποιήθηκε.
+Channel Commanders	Διοικητές καναλιού
+Channel created.	Το κανάλι δημιουργήθηκε.
+Channel creator group	Ομάδα δημιουργού καναλιού
+Channel deleted.	Το κανάλι διαγράφηκε.
+Channel details	Λεπτομέρειες καναλιού
+Channel family	Κανάλι και υποκανάλια
+Channel files	Αρχεία καναλιού
+Channel full	Γεμάτο κανάλι
+Channel group	Ομάδα καναλιού
+Channel group changed.	Η ομάδα καναλιού άλλαξε.
+Channel groups	Ομάδες καναλιού
+Channel join	Είσοδος στο κανάλι
+Channel kick accepted.	Η αποβολή από το κανάλι έγινε δεκτή.
+Channel leave	Έξοδος από το κανάλι
+Channel moved.	Το κανάλι μετακινήθηκε.
+Channel name	Όνομα καναλιού
+Channel password	Κωδικός καναλιού
+Channel password required	Χρειάζεται ο κωδικός του καναλιού
+Channel playback unavailable.	Η αναπαραγωγή στο κανάλι δεν είναι διαθέσιμη.
+Channel saved.	Το κανάλι αποθηκεύτηκε.
+Channel unavailable	Το κανάλι δεν είναι διαθέσιμο
+Channel {related}	Κανάλι {related}
+Channel {room} · {server}	Κανάλι {room} · {server}
+Channel · {channel}	Κανάλι · {channel}
+Channel · {name}	Κανάλι · {name}
+Channels	Κανάλια
+Channels changed. Refresh first.	Τα κανάλια άλλαξαν. Κάνε πρώτα ανανέωση.
+Channels {count}	Κανάλια {count}
+Channels, people and servers	Κανάλια, άτομα και διακομιστές
+Chat	Συνομιλία
+Chat and privacy	Συνομιλία και απόρρητο
+Chat drafts will stay.	Τα πρόχειρα της συνομιλίας θα μείνουν.
+Chat preferences changed for this run only.	Οι προτιμήσεις συνομιλίας άλλαξαν μόνο για αυτή τη φορά.
+Chat {count_label}	Συνομιλία {count_label}
+Chat · {target}	Συνομιλία · {target}
+Check access and the input device.	Έλεγξε την πρόσβαση και τη συσκευή εισόδου.
+Check audio devices	Έλεγξε τις συσκευές ήχου
+Check mic access and the selected device.	Έλεγξε την πρόσβαση στο μικρόφωνο και την επιλεγμένη συσκευή.
+Check pending messages and local copies.	Έλεγξε τα μηνύματα σε εκκρεμότητα και τα τοπικά αντίγραφα.
+Check speakers	Έλεγξε τα ηχεία
+Check the channel password and try again.	Έλεγξε τον κωδικό του καναλιού και δοκίμασε ξανά.
+Check the destination and draft before replying.	Έλεγξε τον προορισμό και το πρόχειρο πριν απαντήσεις.
+Check the invitation link.	Έλεγξε τον σύνδεσμο πρόσκλησης.
+Check the password and backup file. Decryption requires libsodium.	Έλεγξε τον κωδικό και το αρχείο αντιγράφου. Η αποκρυπτογράφηση χρειάζεται το libsodium.
+Check the server address or invitation.	Έλεγξε τη διεύθυνση του διακομιστή ή την πρόσκληση.
+Check the server password and try again.	Έλεγξε τον κωδικό του διακομιστή και δοκίμασε ξανά.
+Check this group’s permissions. New members may gain or lose access.	Έλεγξε τα δικαιώματα αυτής της ομάδας. Τα νέα μέλη μπορεί να αποκτήσουν ή να χάσουν πρόσβαση.
+Check your destination and draft before adding emoji.	Έλεγξε τον προορισμό και το πρόχειρο πριν προσθέσεις emoji.
+Check your microphone	Έλεγχος μικροφώνου
+Check your name and note.	Έλεγξε το όνομα και τη σημείωση.
+Check your playback device.	Έλεγξε τη συσκευή αναπαραγωγής.
+Check your server address.	Έλεγξε τη διεύθυνση του διακομιστή σου.
+Check your settings and identities before exporting.	Έλεγξε τις ρυθμίσεις και τις ταυτότητές σου πριν από την εξαγωγή.
+Checking desktop shortcuts…	Έλεγχος συντομεύσεων επιφάνειας εργασίας…
+Checking microphone	Έλεγχος μικροφώνου
+Checking upload…	Έλεγχος αποστολής…
+Choose	Επιλογή
+Choose a channel	Διάλεξε κανάλι
+Choose a different name.	Διάλεξε άλλο όνομα.
+Choose a duration or use × to end quiet mode.	Διάλεξε διάρκεια ή πάτησε × για να τελειώσει η ησυχία.
+Choose a fixed channel in Shortcuts.	Διάλεξε σταθερό κανάλι στις Συντομεύσεις.
+Choose a folder with WAV files or drop it here.	Διάλεξε φάκελο με αρχεία WAV ή άφησέ τον εδώ.
+Choose a free function key or Ctrl or Alt shortcut.	Διάλεξε ένα ελεύθερο πλήκτρο λειτουργίας ή συντόμευση με Ctrl ή Alt.
+Choose a free shortcut.	Διάλεξε ελεύθερη συντόμευση.
+Choose a group	Διάλεξε ομάδα
+Choose a group for {room}	Διάλεξε ομάδα για {room}
+Choose a local file or enter its full path.	Διάλεξε τοπικό αρχείο ή γράψε την πλήρη διαδρομή του.
+Choose a local WAV file.	Διάλεξε τοπικό αρχείο WAV.
+Choose a name, key and recipients.	Διάλεξε όνομα, πλήκτρο και παραλήπτες.
+Choose a new file in a writable folder.	Διάλεξε νέο αρχείο σε φάκελο όπου μπορείς να γράψεις.
+Choose a new name in this folder.	Διάλεξε νέο όνομα σε αυτόν τον φάκελο.
+Choose a person	Διάλεξε άτομο
+Choose a picture up to 8 MB.	Διάλεξε εικόνα έως 8 MB.
+Choose a PNG or JPEG within the size limits.	Διάλεξε PNG ή JPEG μέσα στα όρια μεγέθους.
+Choose a recipient	Διάλεξε παραλήπτη
+Choose a regular file.	Διάλεξε ένα κανονικό αρχείο.
+Choose a server group	Διάλεξε ομάδα διακομιστή
+Choose a shortcut in your Server groups.	Διάλεξε συντόμευση στις ομάδες διακομιστή σου.
+Choose a shortcut with Shift free to move back.	Διάλεξε συντόμευση χωρίς Shift, γιατί αυτό πηγαίνει προς τα πίσω.
+Choose a valid filename.	Διάλεξε έγκυρο όνομα αρχείου.
+Choose an available channel.	Διάλεξε διαθέσιμο κανάλι.
+Choose an available identity.	Διάλεξε διαθέσιμη ταυτότητα.
+Choose an earlier After date or a later Before date.	Διάλεξε πιο παλιά ημερομηνία στο «Μετά» ή πιο πρόσφατη στο «Πριν».
+Choose another picture	Επιλογή άλλης εικόνας
+Choose file	Επιλογή αρχείου
+Choose file to send	Επιλογή αρχείου για αποστολή
+Choose how long {name} must stay off the server.	Διάλεξε για πόσο θα μείνει εκτός διακομιστή: {name}.
+Choose local files to share.	Διάλεξε τοπικά αρχεία για κοινή χρήση.
+Choose location	Επιλογή θέσης
+Choose picture	Επιλογή εικόνας
+Choose Remind me on a message.	Διάλεξε «Υπενθύμιση» σε ένα μήνυμα.
+Choose Save message in a message’s menu.	Διάλεξε «Αποθήκευση μηνύματος» στο μενού ενός μηνύματος.
+Choose Save to keep the name or Esc to discard.	Διάλεξε «Αποθήκευση» για να κρατήσεις το όνομα ή Esc για απόρριψη.
+Choose Send file to share a file here.	Διάλεξε «Αποστολή αρχείου» για να μοιραστείς ένα αρχείο εδώ.
+Choose Set to keep the time or Esc to discard.	Διάλεξε «Ορισμός» για να κρατήσεις την ώρα ή Esc για απόρριψη.
+Choose sound folder	Επιλογή φακέλου ήχων
+Choose sound · {clip}	Επιλογή ήχου · {clip}
+Choose up to 16 recipients.	Διάλεξε έως 16 παραλήπτες.
+Choose WAV sound	Επιλογή ήχου WAV
+Choose what to import…	Επιλογή στοιχείων για εισαγωγή…
+Choose who hears you when you hold a list’s shortcut.	Διάλεξε ποιος σε ακούει όταν κρατάς πατημένη τη συντόμευση μιας λίστας.
+Choose who will hear you.	Διάλεξε ποιος θα σε ακούει.
+Choose your current channel	Διάλεξε το κανάλι όπου βρίσκεσαι
+Classic	Κλασικός
+Clean up my voice	Καθαρισμός της φωνής μου
+Clear all	Καθαρισμός όλων
+Clear all filters	Καθαρισμός όλων των φίλτρων
+Clear dates	Καθαρισμός ημερομηνιών
+Clear search	Καθαρισμός αναζήτησης
+Clear selection	Καθαρισμός επιλογής
+Clear the new password before removing the old one.	Σβήσε τον νέο κωδικό πριν αφαιρέσεις τον παλιό.
+Clear voices	Καθαρές φωνές
+Click a sound or press its key. Everyone here hears it, including you.	Κάνε κλικ σε έναν ήχο ή πάτησε το πλήκτρο του. Τον ακούν όλοι εδώ, κι εσύ.
+Click the field.	Κάνε κλικ στο πεδίο.
+Click the map or use arrow keys to position this voice.	Κάνε κλικ στον χάρτη ή χρησιμοποίησε τα βελάκια για να τοποθετήσεις αυτή τη φωνή.
+Click to stop · {joined}	Κλικ για διακοπή · {joined}
+Client identity	Ταυτότητα πελάτη
+clips pads	ήχοι κλιπ κουμπιά
+Close	Κλείσιμο
+Close Bloody TS?	Να κλείσει το Bloody TS;
+Close chat	Κλείσιμο συνομιλίας
+Close folder	Κλείσιμο φακέλου
+Close search	Κλείσιμο αναζήτησης
+Close settings	Κλείσιμο ρυθμίσεων
+Close · Esc	Κλείσιμο · Esc
+Closed	Κλειστό
+Closing stops the upload.	Αν κλείσεις, η αποστολή σταματά.
+Closing stops uploads and discards unsent text.	Αν κλείσεις, οι αποστολές σταματούν και χάνεται το κείμενο που δεν στάλθηκε.
+Collapse	Σύμπτυξη
+Collapse channel	Σύμπτυξη καναλιού
+Collecting	Συλλογή
+Colour	Χρώμα
+Compact	Συμπαγές
+Complaint removed.	Το παράπονο αφαιρέθηκε.
+Complaint sent.	Το παράπονο στάλθηκε.
+Complaints	Παράπονα
+Confirm discard	Επιβεβαίωση απόρριψης
+Connect	Σύνδεση
+Connect and move voice to	Σύνδεση και μεταφορά φωνής σε
+Connect to a server to see its channels and people.	Συνδέσου σε έναν διακομιστή για να δεις τα κανάλια και τα άτομά του.
+Connect to choose a channel.	Συνδέσου για να διαλέξεις κανάλι.
+Connect to test relay	Σύνδεση στο δοκιμαστικό relay
+Connect to use keys in other apps.	Συνδέσου για να χρησιμοποιείς πλήκτρα σε άλλες εφαρμογές.
+Connect when Bloody TS starts	Σύνδεση όταν ανοίγει το Bloody TS
+Connected	Συνδέθηκες
+Connected as {name}	Σύνδεση ως {name}
+Connected to test relay	Συνδέθηκες στο δοκιμαστικό relay
+Connected · {name}	Συνδέθηκες · {name}
+Connecting	Συνδέεται
+Connecting to test relay…	Σύνδεση στο δοκιμαστικό relay…
+Connecting to {address}…	Σύνδεση στο {address}…
+Connection cancelled.	Η σύνδεση ακυρώθηκε.
+Connection lost	Η σύνδεση χάθηκε
+Connection lost · Drafts kept	Η σύνδεση χάθηκε · Τα πρόχειρα έμειναν
+Connection lost · Drafts kept in Review	Η σύνδεση χάθηκε · Τα πρόχειρα είναι στον Έλεγχο
+Connection quality	Ποιότητα σύνδεσης
+Connection timed out.	Η σύνδεση άργησε πολύ.
+Connection timeout	Λήξη χρόνου σύνδεσης
+Connection to the server lost	Χάθηκε η σύνδεση με τον διακομιστή
+Contact	Επαφή
+Contact actions	Ενέργειες επαφής
+Contact changed. Open it again.	Η επαφή άλλαξε. Άνοιξέ τη ξανά.
+Contact options	Επιλογές επαφής
+Contacts	Επαφές
+Contacts and notes stay on this computer.	Οι επαφές και οι σημειώσεις μένουν σε αυτόν τον υπολογιστή.
+Contacts for this identity	Επαφές για αυτή την ταυτότητα
+Contacts updated.	Οι επαφές ενημερώθηκαν.
+Context	Συμφραζόμενα
+Copied	Αντιγράφηκε
+Copied message.	Το μήνυμα αντιγράφηκε.
+Copied. No personal data included.	Αντιγράφηκε. Δεν περιέχει προσωπικά δεδομένα.
+Copies the group permissions without adding members.	Αντιγράφει τα δικαιώματα της ομάδας χωρίς να προσθέτει μέλη.
+Copy	Αντιγραφή
+Copy address	Αντιγραφή διεύθυνσης
+Copy all	Αντιγραφή όλων
+Copy binding · Ctrl+C	Αντιγραφή ανάθεσης · Ctrl+C
+Copy bottom message   Ctrl+C	Αντιγραφή τελευταίου μηνύματος   Ctrl+C
+Copy channel link	Αντιγραφή συνδέσμου καναλιού
+Copy current	Αντιγραφή τρέχοντος
+Copy details	Αντιγραφή λεπτομερειών
+Copy details for a bug report	Αντιγραφή λεπτομερειών για αναφορά σφάλματος
+Copy failed	Η αντιγραφή απέτυχε
+Copy full ID	Αντιγραφή πλήρους ID
+Copy group	Αντιγραφή ομάδας
+Copy invite link	Αντιγραφή συνδέσμου πρόσκλησης
+Copy kept in {chord_label} until you close.	Το αντίγραφο μένει στο {chord_label} μέχρι να κλείσεις.
+Copy key	Αντιγραφή κλειδιού
+Copy link	Αντιγραφή συνδέσμου
+Copy text	Αντιγραφή κειμένου
+Could not connect	Η σύνδεση απέτυχε
+Could not copy. Refresh the list.	Η αντιγραφή απέτυχε. Ανανέωσε τη λίστα.
+Could not disconnect. Try again.	Η αποσύνδεση απέτυχε. Δοκίμασε ξανά.
+Could not load a PNG or JPEG up to 2 MB.	Δεν φορτώθηκε PNG ή JPEG έως 2 MB.
+Could not load contacts. Saved blocks are unavailable.	Οι επαφές δεν φορτώθηκαν. Τα αποθηκευμένα μπλοκαρίσματα δεν είναι διαθέσιμα.
+Could not open link. Copy it instead.	Ο σύνδεσμος δεν άνοιξε. Αντίγραψέ τον.
+Could not open {folder}	Δεν άνοιξε: {folder}
+Could not prepare this picture.	Η εικόνα δεν ετοιμάστηκε.
+Could not read voice profiles.	Τα προφίλ φωνής δεν διαβάστηκαν.
+Could not save alerts.	Οι ειδοποιήσεις δεν αποθηκεύτηκαν.
+Could not save appearance.	Η εμφάνιση δεν αποθηκεύτηκε.
+Could not save contacts. Changes apply only until you quit.	Οι επαφές δεν αποθηκεύτηκαν. Οι αλλαγές ισχύουν μόνο μέχρι την έξοδο.
+Could not save reminders. Check local storage.	Οι υπενθυμίσεις δεν αποθηκεύτηκαν. Έλεγξε τον τοπικό χώρο αποθήκευσης.
+Could not save servers or identities.	Οι διακομιστές ή οι ταυτότητες δεν αποθηκεύτηκαν.
+Could not save shortcuts.	Οι συντομεύσεις δεν αποθηκεύτηκαν.
+Could not save the password privately.	Ο κωδικός δεν μπόρεσε να αποθηκευτεί με ασφάλεια.
+Could not save voice profiles.	Τα προφίλ φωνής δεν αποθηκεύτηκαν.
+Could not save voice settings.	Οι ρυθμίσεις φωνής δεν αποθηκεύτηκαν.
+Could not save your identity list.	Η λίστα ταυτοτήτων σου δεν αποθηκεύτηκε.
+Could not send the request.	Το αίτημα δεν στάλθηκε.
+Could not update Hyprland · Check your config	Το Hyprland δεν ενημερώθηκε · Έλεγξε τις ρυθμίσεις σου
+Couldn’t read messages on this computer	Τα μηνύματα σε αυτόν τον υπολογιστή δεν διαβάστηκαν
+Country	Χώρα
+Create	Δημιουργία
+Create a backup	Δημιουργία αντιγράφου ασφαλείας
+Create a list	Δημιουργία λίστας
+Create a one-use key granting {name}?	Δημιουργία κλειδιού μίας χρήσης για την ομάδα {name};
+Create a single-use key for a group	Δημιουργία κλειδιού μίας χρήσης για ομάδα
+Create channel	Δημιουργία καναλιού
+Create folder	Δημιουργία φακέλου
+Create group	Δημιουργία ομάδας
+Create sub-channel…	Δημιουργία υποκαναλιού…
+Creating	Δημιουργείται
+Ctrl+R   Reconnect	Ctrl+R   Επανασύνδεση
+current channel	τρέχον κανάλι
+Current channel	Τρέχον κανάλι
+Custom	Προσαρμοσμένο
+Cut	Αποκοπή
+Cyan	Κυανό
+Dark	Σκούρο
+December	Δεκεμβρίου
+# Standard interface size
+Default	Κανονικό
+Default already has a bookmark for {name}.	Η προεπιλεγμένη ταυτότητα έχει ήδη σελιδοδείκτη για {name}.
+Default groups	Προεπιλεγμένες ομάδες
+Delete	Διαγραφή
+Delete a list before adding another.	Διάγραψε μια λίστα πριν προσθέσεις άλλη.
+Delete channel	Διαγραφή καναλιού
+Delete channel?	Να διαγραφεί το κανάλι;
+Delete everything	Διαγραφή όλων
+Delete everything kept	Διαγραφή όλων όσων κρατήθηκαν
+Delete group	Διαγραφή ομάδας
+Delete history older than 7 days?	Να διαγραφεί το ιστορικό πριν από 7 ημέρες;
+Delete history, saves and reminders?	Να διαγραφούν το ιστορικό, τα αποθηκευμένα και οι υπενθυμίσεις;
+Delete identity	Διαγραφή ταυτότητας
+Delete {current}?	Διαγραφή: {current};
+Delete {name} from this channel?	Διαγραφή από αυτό το κανάλι: {name};
+Delete {name}? The server will refuse if someone is still in the channel.	Διαγραφή: {name}; Ο διακομιστής θα αρνηθεί αν υπάρχει ακόμη κάποιος στο κανάλι.
+Delete “{title}” from this server?	Διαγραφή «{title}» από αυτόν τον διακομιστή;
+Deleted	Διαγράφηκε
+Deleting a group cannot be undone. You or other members may lose access to this server.	Η διαγραφή ομάδας δεν αναιρείται. Εσύ ή άλλα μέλη μπορεί να χάσετε την πρόσβαση σε αυτόν τον διακομιστή.
+Delivery unconfirmed. Check the original message.	Η παράδοση δεν επιβεβαιώθηκε. Έλεγξε το αρχικό μήνυμα.
+Delivery unknown	Άγνωστη παράδοση
+Delivery unknown. Check before retrying.	Άγνωστη παράδοση. Έλεγξε πριν ξαναδοκιμάσεις.
+Denoise	Αποθορυβοποίηση
+Describe what happened.	Περίγραψε τι έγινε.
+Description	Περιγραφή
+Desktop	Επιφάνεια εργασίας
+Desktop alerts	Ειδοποιήσεις συστήματος
+Desktop alerts appear when the window is in the background.	Οι ειδοποιήσεις συστήματος εμφανίζονται όταν το παράθυρο είναι στο παρασκήνιο.
+Desktop did not assign this key	Το σύστημα δεν όρισε αυτό το πλήκτρο
+Desktop microphone live	Ανοιχτό μικρόφωνο από το σύστημα
+Desktop permission refused	Το σύστημα δεν έδωσε άδεια
+Desktop shortcut request failed	Το αίτημα συντόμευσης στο σύστημα απέτυχε
+Desktop shortcut service unavailable	Η υπηρεσία συντομεύσεων του συστήματος δεν είναι διαθέσιμη
+Desktop shortcuts unsupported	Το σύστημα δεν υποστηρίζει συντομεύσεις
+Destination unavailable.	Ο προορισμός δεν είναι διαθέσιμος.
+Destination unavailable. Draft kept.	Ο προορισμός δεν είναι διαθέσιμος. Το πρόχειρο έμεινε.
+Destination unknown · Copy to use this text	Άγνωστος προορισμός · Αντίγραψε το κείμενο για να το χρησιμοποιήσεις
+Destination · {name}	Προορισμός · {name}
+Details include version, platform, interface size and protocol.	Οι λεπτομέρειες περιέχουν έκδοση, πλατφόρμα, μέγεθος περιβάλλοντος και πρωτόκολλο.
+Details requested.	Ζητήθηκαν λεπτομέρειες.
+Devices	Συσκευές
+Dialog and disconnect	Παράθυρο και αποσύνδεση
+Direct	Προσωπικά
+Direct   /   {recipient}	Προσωπικά   /   {recipient}
+Direct unavailable	Τα προσωπικά δεν είναι διαθέσιμα
+Discard	Απόρριψη
+Discard all	Απόρριψη όλων
+Discard all held text?	Να απορριφθεί όλο το κρατημένο κείμενο;
+Discard and close	Απόρριψη και κλείσιμο
+Discard changes?	Να απορριφθούν οι αλλαγές;
+Discard copy?	Να απορριφθεί το αντίγραφο;
+Discard draft?	Να απορριφθεί το πρόχειρο;
+Discard everything and close?	Απόρριψη όλων και κλείσιμο;
+Discard held text?	Να απορριφθεί το κρατημένο κείμενο;
+Discard message?	Να απορριφθεί το μήνυμα;
+Discard text?	Να απορριφθεί το κείμενο;
+Disconnect	Αποσύνδεση
+Disconnect all servers and finish your drafts before restoring.	Αποσυνδέσου από όλους τους διακομιστές και τελείωσε τα πρόχειρά σου πριν από την επαναφορά.
+Disconnect before removing this server.	Αποσυνδέσου πριν αφαιρέσεις αυτόν τον διακομιστή.
+Disconnect from {name} before switching bookmarks.	Αποσυνδέσου από {name} πριν αλλάξεις σελιδοδείκτη.
+Disconnected	Αποσυνδέθηκες
+Disconnected · Drafts kept here	Αποσυνδέθηκες · Τα πρόχειρα έμειναν εδώ
+Disconnected. Delivery unknown.	Αποσυνδέθηκες. Άγνωστη παράδοση.
+Disconnected. Draft kept.	Αποσυνδέθηκες. Το πρόχειρο έμεινε.
+Disconnected. Drafts are in Review.	Αποσυνδέθηκες. Τα πρόχειρα είναι στον Έλεγχο.
+Disconnecting	Αποσυνδέεται
+Dismiss	Απόκρυψη
+Dismiss all	Απόκρυψη όλων
+Display name	Εμφανιζόμενο όνομα
+Do not disturb	Μην ενοχλείτε
+Do not disturb is on.	Το «Μην ενοχλείτε» είναι ενεργό.
+Do not disturb silences sounds and desktop alerts.	Το «Μην ενοχλείτε» κόβει τους ήχους και τις ειδοποιήσεις συστήματος.
+Do not disturb until {stamp}	Μην ενοχλείτε έως {stamp}
+Done	Τέλος
+# Group action result. The first number counts successes.
+Done · {done} of {total}	Έγιναν · {done} από {total}
+Double knock	Διπλό χτύπημα
+Down	Κάτω
+Download	Λήψη
+Downloading {name}	Λήψη: {name}
+Downloads resume where they stopped. Uploads restart.	Οι λήψεις συνεχίζουν από εκεί που σταμάτησαν. Οι αποστολές ξεκινούν από την αρχή.
+Draft	Πρόχειρο
+Draft storage full	Ο χώρος για πρόχειρα γέμισε
+Draft storage full. Edit rejected.	Ο χώρος για πρόχειρα γέμισε. Η αλλαγή απορρίφθηκε.
+Draft · {position} of {count} · {address}	Πρόχειρο · {position} από {count} · {address}
+Drafts and handled copies will be lost.	Τα πρόχειρα και τα τακτοποιημένα αντίγραφα θα χαθούν.
+Drafts stay on this device.	Τα πρόχειρα μένουν σε αυτή τη συσκευή.
+Drag to move · Scroll to zoom	Σύρε για μετακίνηση · Ροδέλα για ζουμ
+Drop a picture here or paste with Ctrl+V.	Άφησε μια εικόνα εδώ ή επικόλλησέ τη με Ctrl+V.
+Due · {date}	Για · {date}
+Each identity has its own contacts and messages. Keep exported keys private.	Κάθε ταυτότητα έχει δικές της επαφές και μηνύματα. Κράτα τα εξαγμένα κλειδιά για σένα.
+Each person receives a private message.	Κάθε άτομο λαμβάνει προσωπικό μήνυμα.
+Earlier chat. Esc opens Channels.	Προηγούμενη συνομιλία. Το Esc ανοίγει τα Κανάλια.
+Earlier messages	Προηγούμενα μηνύματα
+Earlier {origin}	Προηγούμενη {origin}
+Earlier {origin} #{number}	Προηγούμενη {origin} #{number}
+Earlier {origin} · Channel	Προηγούμενη {origin} · Κανάλι
+Earlier {origin} · Server	Προηγούμενη {origin} · Διακομιστής
+Edit	Επεξεργασία
+Edit bookmark	Επεξεργασία σελιδοδείκτη
+Edit channel	Επεξεργασία καναλιού
+Edit contact and note	Επεξεργασία επαφής και σημείωσης
+Edit contact…	Επεξεργασία επαφής…
+Edit direct rules	Επεξεργασία άμεσων δικαιωμάτων
+Edit filename	Επεξεργασία ονόματος αρχείου
+Edit folder…	Επεξεργασία φακέλου…
+Edit message	Επεξεργασία μηνύματος
+Edit refused. Maximum 8192 bytes.	Η αλλαγή απορρίφθηκε. Το μέγιστο είναι 8192 byte.
+Edit {server_title}	Επεξεργασία: {server_title}
+Emoji does not fit in the draft.	Το emoji δεν χωράει στο πρόχειρο.
+Emoji usage could not be saved.	Η χρήση των emoji δεν αποθηκεύτηκε.
+Empty rooms	Άδεια κανάλια
+Enable microphone	Ενεργοποίηση μικροφώνου
+Enable sound	Ενεργοποίηση ήχου
+Ends {visit_time}, {stamp}	Λήγει {visit_time}, {stamp}
+Enter   Review original	Enter   Έλεγχος αρχικού
+Enter   Send	Enter   Αποστολή
+Enter   Send    Shift+Enter   New line	Enter   Αποστολή    Shift+Enter   Νέα γραμμή
+Enter   Send    Shift+Enter   New line    Ctrl+U   Review	Enter   Αποστολή    Shift+Enter   Νέα γραμμή    Ctrl+U   Έλεγχος
+Enter a backup password of at least 10 characters.	Γράψε κωδικό αντιγράφου με τουλάχιστον 10 χαρακτήρες.
+Enter a channel name up to 40 bytes.	Γράψε όνομα καναλιού έως 40 byte.
+Enter a description up to 128 bytes.	Γράψε περιγραφή έως 128 byte.
+Enter a display name up to 64 bytes.	Γράψε εμφανιζόμενο όνομα έως 64 byte.
+Enter a file name without slashes.	Γράψε όνομα αρχείου χωρίς κάθετες.
+Enter a folder name.	Γράψε όνομα φακέλου.
+Enter a full path	Γράψε πλήρη διαδρομή
+Enter a full path ending in .wav.	Γράψε πλήρη διαδρομή που τελειώνει σε .wav.
+Enter a group name up to 30 bytes.	Γράψε όνομα ομάδας έως 30 byte.
+Enter a message.	Γράψε ένα μήνυμα.
+Enter a password up to 64 bytes.	Γράψε κωδικό έως 64 byte.
+Enter a password.	Γράψε κωδικό.
+Enter a server address, such as ts.example.com or 192.0.2.1:9987.	Γράψε διεύθυνση διακομιστή, όπως ts.example.com ή 192.0.2.1:9987.
+Enter a server name up to 64 bytes.	Γράψε όνομα διακομιστή έως 64 byte.
+Enter a server name.	Γράψε όνομα διακομιστή.
+Enter a short identity name.	Γράψε ένα σύντομο όνομα ταυτότητας.
+Enter a short profile name.	Γράψε ένα σύντομο όνομα προφίλ.
+Enter a subject up to 128 bytes and a message up to 1024 bytes.	Γράψε θέμα έως 128 byte και μήνυμα έως 1024 byte.
+Enter a valid value.	Γράψε έγκυρη τιμή.
+Enter a whole number from 1 to 65535.	Γράψε ακέραιο αριθμό από 1 έως 65535.
+Enter a whole number from −2147483648 to 2147483647.	Γράψε ακέραιο αριθμό από −2147483648 έως 2147483647.
+Enter a whole number.	Γράψε ακέραιο αριθμό.
+Enter again	Γράψε ξανά τον κωδικό
+Enter chats   Ctrl+Enter details	Enter συνομιλία   Ctrl+Enter λεπτομέρειες
+Enter opens   Ctrl+Enter joins	Enter άνοιγμα   Ctrl+Enter είσοδος
+Enter opens conversation	Το Enter ανοίγει τη συνομιλία
+Enter opens message	Το Enter ανοίγει το μήνυμα
+Enter opens server	Το Enter ανοίγει τον διακομιστή
+Enter searches messages	Το Enter ψάχνει στα μηνύματα
+Enter sends files	Το Enter στέλνει τα αρχεία
+Enter shows person	Το Enter δείχνει το άτομο
+Enter the full path to a file.	Γράψε την πλήρη διαδρομή ενός αρχείου.
+Enter the full path, including a filename.	Γράψε την πλήρη διαδρομή, μαζί με το όνομα αρχείου.
+Enter the original password	Γράψε τον αρχικό κωδικό
+Enter to change a shortcut	Enter για αλλαγή συντόμευσης
+Enter valid text.	Γράψε έγκυρο κείμενο.
+Entire server	Όλος ο διακομιστής
+Equaliser	Ισοσταθμιστής
+Esc to leave chat input · Hold {key} in this window	Esc για έξοδο από τη συνομιλία · Κράτα το {key} σε αυτό το παράθυρο
+Esc to show again	Esc για να εμφανιστεί ξανά
+Esc to stop · Mic off	Esc για διακοπή · Κλειστό μικρόφωνο
+Esc to type	Esc για γράψιμο
+Even out loud and quiet	Εξισορρόπηση δυνατών και σιγανών
+Even out voices	Εξισορρόπηση φωνών
+Everyone	Όλοι
+Everyone here can read your message.	Όλοι εδώ μπορούν να διαβάσουν το μήνυμά σου.
+Everyone in this channel can read this	Όλοι σε αυτό το κανάλι μπορούν να το διαβάσουν
+Everyone on this server	Όλοι σε αυτόν τον διακομιστή
+Everyone on this server can read this	Όλοι σε αυτόν τον διακομιστή μπορούν να το διαβάσουν
+Everything	Όλα
+Expand	Ανάπτυξη
+Expand channel	Ανάπτυξη καναλιού
+Experimental · Reduce speaker feedback.	Πειραματικό · Μειώνει την ανάδραση από τα ηχεία.
+Expiry unknown	Άγνωστη λήξη
+Explore offline sample	Δες το δείγμα χωρίς σύνδεση
+Explore rooms and write a local draft. Nothing is sent. Back or Esc returns here.	Δες τα κανάλια και γράψε ένα τοπικό πρόχειρο. Δεν στέλνεται τίποτα. Με Πίσω ή Esc επιστρέφεις εδώ.
+Explore TeamSpeak test servers.	Δες τους δοκιμαστικούς διακομιστές TeamSpeak.
+Export	Εξαγωγή
+Export backup	Εξαγωγή αντιγράφου ασφαλείας
+Export identity	Εξαγωγή ταυτότητας
+export restore	εξαγωγή επαναφορά αντίγραφο ασφαλείας
+Exported. Keep the file private.	Έγινε εξαγωγή. Κράτα το αρχείο για σένα.
+Extra text not held. {keys}	Το επιπλέον κείμενο δεν κρατήθηκε. {keys}
+F1 on a person · Volume and mute	F1 σε ένα άτομο · Ένταση και σίγαση
+Faces	Φατσούλες
+Failed	Απέτυχε
+Family limit	Όριο με υποκανάλια
+Favorites	Αγαπημένα
+February	Φεβρουαρίου
+Fewer options	Λιγότερες επιλογές
+File not found. Check the full path.	Το αρχείο δεν βρέθηκε. Έλεγξε την πλήρη διαδρομή.
+File picker unavailable. Type or paste a path.	Η επιλογή αρχείων δεν είναι διαθέσιμη. Γράψε ή επικόλλησε μια διαδρομή.
+File picker unavailable. Use built-in sounds.	Η επιλογή αρχείων δεν είναι διαθέσιμη. Χρησιμοποίησε τους ενσωματωμένους ήχους.
+File removed	Το αρχείο αφαιρέθηκε
+File transfers	Μεταφορές αρχείων
+File unavailable.	Το αρχείο δεν είναι διαθέσιμο.
+Filename	Όνομα αρχείου
+Files in {title}	Αρχεία στο {title}
+Files removed	Τα αρχεία αφαιρέθηκαν
+Files unavailable	Τα αρχεία δεν είναι διαθέσιμα
+Fill in readable passwords at the next sign-in	Συμπλήρωση αναγνώσιμων κωδικών στην επόμενη σύνδεση
+Filter by person	Φίλτρο ανά άτομο
+Filter servers	Φιλτράρισμα διακομιστών
+Find	Εύρεση
+Find a setting	Βρες μια ρύθμιση
+Find an emoji	Βρες ένα emoji
+Find by name or address	Βρες με όνομα ή διεύθυνση
+Find by name or ID	Βρες με όνομα ή ID
+Find in saved messages	Βρες στα αποθηκευμένα μηνύματα
+Find people and channels	Βρες άτομα και κανάλια
+Find someone	Βρες κάποιον
+Finish the current action and choose a bookmark again.	Ολοκλήρωσε την τρέχουσα ενέργεια και διάλεξε ξανά σελιδοδείκτη.
+Finish typing first	Τελείωσε πρώτα το γράψιμο
+Finish your drafts and disconnect before changing identity.	Τελείωσε τα πρόχειρα και αποσυνδέσου πριν αλλάξεις ταυτότητα.
+Finish your drafts and disconnect first.	Τελείωσε πρώτα τα πρόχειρα και αποσυνδέσου.
+Finish your drafts before changing identity.	Τελείωσε τα πρόχειρα πριν αλλάξεις ταυτότητα.
+Flat	Επίπεδο
+Folder	Φάκελος
+Folder created.	Ο φάκελος δημιουργήθηκε.
+Folder name	Όνομα φακέλου
+Follow	Παρακολούθηση
+Food	Φαγητό
+For	Για
+For Arabic text, install Noto Sans Arabic and reopen the app.	Για αραβικό κείμενο, εγκατάστησε Noto Sans Arabic και άνοιξε ξανά την εφαρμογή.
+For example, Headset	Για παράδειγμα, Ακουστικά
+Forget	Διαγραφή
+Forget contact…	Διαγραφή επαφής…
+Forget this contact? This also removes the local name, note and any block.	Να διαγραφεί αυτή η επαφή; Θα αφαιρεθούν επίσης το τοπικό όνομα, η σημείωση και τυχόν μπλοκάρισμα.
+Formatting exceeds 1024 bytes. Shorten to send.	Η μορφοποίηση ξεπερνά τα 1024 byte. Συντόμευσέ τη για να στείλεις.
+Found {bookmarks} and {identities}	Βρέθηκαν {bookmarks} και {identities}
+Found {count} items @one	Βρέθηκε {count} στοιχείο
+Found {count} items @other	Βρέθηκαν {count} στοιχεία
+Found {items}	Βρέθηκαν: {items}
+Friday rehearsal	Προπόνηση της Παρασκευής
+Friend	Φίλος
+Friends	Φίλοι
+Friends only	Μόνο φίλοι
+From	Από
+From a person	Από ένα άτομο
+From TeamSpeak 3	Από το TeamSpeak 3
+# Who filed a complaint
+From {name}	Από {name}
+From {name} · {date}, {time}	Από {name} · {date}, {time}
+From {sender_label}	Από {sender_label}
+Front	Μπροστά
+Full path	Πλήρης διαδρομή
+GB	GB
+Give a reason	Δώσε έναν λόγο
+Give permission to talk?	Να δοθεί άδεια ομιλίας;
+Global key	Καθολικό πλήκτρο
+Go to message	Μετάβαση στο μήνυμα
+Go to original message	Μετάβαση στο αρχικό μήνυμα
+Go to servers	Μετάβαση στους διακομιστές
+Good	Καλή
+Group changed. Choose a group again.	Η ομάδα άλλαξε. Διάλεξε ξανά ομάδα.
+Group copied.	Η ομάδα αντιγράφηκε.
+Group created.	Η ομάδα δημιουργήθηκε.
+Group deleted.	Η ομάδα διαγράφηκε.
+Group name	Όνομα ομάδας
+Group renamed.	Η ομάδα μετονομάστηκε.
+Group shortcut assigned	Η συντόμευση ομάδας ορίστηκε
+Group shortcut removed	Η συντόμευση ομάδας αφαιρέθηκε
+Group whisper	Ομαδικός ψίθυρος
+Groups	Ομάδες
+Groups and permissions	Ομάδες και δικαιώματα
+Groups for {name}	Ομάδες για {name}
+Guest password	Κωδικός επισκέπτη
+Guest password created.	Ο κωδικός επισκέπτη δημιουργήθηκε.
+Guest password removed.	Ο κωδικός επισκέπτη αφαιρέθηκε.
+Guest passwords	Κωδικοί επισκεπτών
+Guest passwords are no longer available.	Οι κωδικοί επισκεπτών δεν είναι πια διαθέσιμοι.
+Handle	Τακτοποίηση
+Handle this to clear the warning.	Τακτοποίησέ το για να φύγει η προειδοποίηση.
+Handle this to write again.	Τακτοποίησέ το για να γράψεις ξανά.
+Handled copies are deleted on close.	Τα τακτοποιημένα αντίγραφα διαγράφονται στο κλείσιμο.
+Handled locally	Τακτοποιήθηκε τοπικά
+Has	Έχει
+Has link	Έχει σύνδεσμο
+Hear myself	Να ακούω τον εαυτό μου
+Hear · {server_title_for}	Ακρόαση · {server_title_for}
+Held text	Κρατημένο κείμενο
+Held text full. Extra text not kept.	Δεν χωράει άλλο κρατημένο κείμενο. Το επιπλέον δεν κρατήθηκε.
+Held text full. Extra text not kept. {keys}	Δεν χωράει άλλο κρατημένο κείμενο. Το επιπλέον δεν κρατήθηκε. {keys}
+Held text {count}	Κρατημένο κείμενο {count}
+Held text · {keys}	Κρατημένο κείμενο · {keys}
+Held {keys}	Κρατήθηκε {keys}
+Held · {held}	Σε παύση · {held}
+Held. Esc to continue.	Σε παύση. Esc για συνέχεια.
+HH:MM or YYYY-MM-DD HH:MM	HH:MM ή YYYY-MM-DD HH:MM
+Hidden	Κρυφό
+Hide banner	Απόκρυψη banner
+Hide now	Απόκρυψη τώρα
+Hide private details	Απόκρυψη προσωπικών στοιχείων
+History is off. Only messages from this session are available.	Το ιστορικό είναι κλειστό. Υπάρχουν μόνο τα μηνύματα αυτής της συνεδρίας.
+history messages typing reactions hide	ιστορικό μηνύματα πληκτρολόγηση αντιδράσεις απόκρυψη
+History unavailable. Install SQLite 3 and restart.	Το ιστορικό δεν είναι διαθέσιμο. Εγκατάστησε το SQLite 3 και κάνε επανεκκίνηση.
+History · {history}    Saved · {saved}    Reminders · {reminders}	Ιστορικό · {history}    Αποθηκευμένα · {saved}    Υπενθυμίσεις · {reminders}
+Hold a key while you speak	Κράτα πατημένο ένα πλήκτρο όσο μιλάς
+Hold to mute	Κράτα για σίγαση
+Hold {binding}	Κράτα {binding}
+Hold {key} to talk from other windows.	Κράτα {key} για να μιλάς από άλλα παράθυρα.
+Hold {key} to talk · All windows	Κράτα {key} για ομιλία · Όλα τα παράθυρα
+Hold {key} to talk · Focused window only	Κράτα {key} για ομιλία · Μόνο το ενεργό παράθυρο
+# Server list
+Home	Αρχική
+Host message	Μήνυμα υποδοχής του διακομιστή
+How you talk	Πώς μιλάς
+ID · {id}	ID · {id}
+Identities	Ταυτότητες
+# TeamSpeak identity
+Identity	Ταυτότητα
+Identity list full.	Η λίστα ταυτοτήτων γέμισε.
+Identity name	Όνομα ταυτότητας
+Identity operation timed out. Check the file before retrying.	Η ενέργεια με την ταυτότητα άργησε πολύ. Έλεγξε το αρχείο πριν ξαναδοκιμάσεις.
+Identity options	Επιλογές ταυτότητας
+Identity unavailable	Η ταυτότητα δεν είναι διαθέσιμη
+Identity unavailable. Edit this bookmark.	Η ταυτότητα δεν είναι διαθέσιμη. Επεξεργάσου αυτόν τον σελιδοδείκτη.
+Idle	Αδράνεια
+Import	Εισαγωγή
+Import folder	Εισαγωγή φακέλου
+Import from TeamSpeak 3	Εισαγωγή από το TeamSpeak 3
+Import identity	Εισαγωγή ταυτότητας
+Import WAV folder	Εισαγωγή φακέλου WAV
+Imported {count} items from TeamSpeak 3. @one	Έγινε εισαγωγή {count} στοιχείου από το TeamSpeak 3.
+Imported {count} items from TeamSpeak 3. @other	Έγινε εισαγωγή {count} στοιχείων από το TeamSpeak 3.
+Imported · {done}    Skipped · {skipped} (duplicates or unavailable)	Εισαγωγή · {done}    Παράλειψη · {skipped} (διπλά ή μη διαθέσιμα)
+In	Σε
+In 1 hour	Σε 1 ώρα
+In 10 minutes	Σε 10 λεπτά
+In a conversation	Σε μια συνομιλία
+In a dialog	Σε παράθυρο
+In chat, hold the list key to whisper.	Στη συνομιλία, κράτα το πλήκτρο της λίστας για να ψιθυρίσεις.
+In other apps	Σε άλλες εφαρμογές
+In server chat	Στη συνομιλία του διακομιστή
+In your channel	Στο κανάλι σου
+In {room}	Στο {room}
+in {room}	στο {room}
+In-app alerts only	Ειδοποιήσεις μόνο μέσα στην εφαρμογή
+Inbox	Εισερχόμενα
+Inbox · {due} due	Εισερχόμενα · {due} σε αναμονή
+Include my sent voice	Να περιλαμβάνεται η φωνή που στέλνω
+Include private keys	Να περιλαμβάνονται τα ιδιωτικά κλειδιά
+Incorrect password. Try again or ask an administrator for the password.	Λάθος κωδικός. Δοκίμασε ξανά ή ζήτησέ τον από διαχειριστή.
+Input during focus change. Copy to use it.	Κείμενο που γράφτηκε ενώ άλλαζε το παράθυρο. Αντίγραψέ το για να το χρησιμοποιήσεις.
+Input too large. Draft unchanged.	Το κείμενο είναι πολύ μεγάλο. Το πρόχειρο δεν άλλαξε.
+Inside	Μέσα
+Install libsodium to protect private keys.	Εγκατάστησε το libsodium για να προστατεύσεις τα ιδιωτικά κλειδιά.
+Interface settings	Ρυθμίσεις περιβάλλοντος
+Interface size	Μέγεθος περιβάλλοντος
+Invalid backup.	Μη έγκυρο αντίγραφο ασφαλείας.
+Invalid directory	Μη έγκυρος φάκελος
+Invalid measurements	Μη έγκυρες μετρήσεις
+Invalid message	Μη έγκυρο μήνυμα
+Invalid or duplicate identity	Μη έγκυρη ή διπλή ταυτότητα
+Invalid or duplicate server	Μη έγκυρος ή διπλός διακομιστής
+Invalid page	Μη έγκυρη σελίδα
+Invalid session	Μη έγκυρη συνεδρία
+Invitation copied. Share it privately.	Η πρόσκληση αντιγράφηκε. Μοιράσου τη ιδιωτικά.
+Invitation queued · Waiting: {count}	Η πρόσκληση περιμένει · Σε αναμονή: {count}
+Invitation {invite_index} of {invite_total}	Πρόσκληση {invite_index} από {invite_total}
+It may still have arrived.	Μπορεί παρ’ όλα αυτά να έφτασε.
+I’ll meet you in the lobby.	Τα λέμε στο lobby.
+January	Ιανουαρίου
+# Enter a voice channel
+Join	Είσοδος
+Join a channel to share files.	Μπες σε ένα κανάλι για να μοιραστείς αρχεία.
+Join a server to add friends from their menus.	Μπες σε έναν διακομιστή για να προσθέσεις φίλους από το μενού τους.
+Join a server to make a whisper list.	Μπες σε έναν διακομιστή για να φτιάξεις λίστα ψιθύρων.
+Join a TeamSpeak 3 server.	Μπες σε έναν διακομιστή TeamSpeak 3.
+Join a voice channel to play sounds.	Μπες σε ένα κανάλι φωνής για να παίξεις ήχους.
+Join before sending	Μπες πριν στείλεις
+Join channel	Είσοδος στο κανάλι
+Join fixed channel	Είσοδος στο σταθερό κανάλι
+Join next channel	Είσοδος στο επόμενο κανάλι
+Join not confirmed.	Η είσοδος δεν επιβεβαιώθηκε.
+Join or leave chosen group	Είσοδος ή έξοδος από την επιλεγμένη ομάδα
+Join previous channel	Είσοδος στο προηγούμενο κανάλι
+Join the original channel first.	Μπες πρώτα στο αρχικό κανάλι.
+Join this channel first.	Μπες πρώτα σε αυτό το κανάλι.
+Join to send	Μπες για να στείλεις
+Join to send · To	Μπες για να στείλεις · Προς
+Join {channel_title} to read and write here	Μπες στο {channel_title} για να διαβάζεις και να γράφεις εδώ
+Join {title}	Είσοδος: {title}
+Is	Είναι
+Joined	Στο κανάλι
+Joined the server	Μπήκε στον διακομιστή
+Joined   {joined}	Κανάλι   {joined}
+Joined room	Μπήκες στο κανάλι
+Joined room unavailable	Το κανάλι όπου ήσουν δεν είναι διαθέσιμο
+Joining	Μπαίνεις
+Joins	Είσοδοι
+July	Ιουλίου
+June	Ιουνίου
+KB	KB
+Keep	Να μείνει
+Keep 7 days	Διατήρηση για 7 ημέρες
+Keep current password	Διατήρηση τρέχοντος κωδικού
+Keep editing	Συνέχεια επεξεργασίας
+Keep hidden	Να μείνει κρυφό
+Keep in bookmarks	Να μείνει στους σελιδοδείκτες
+Keep leaves the original in Review.	Το «Να μείνει» αφήνει το αρχικό στον Έλεγχο.
+Keep listening here	Να συνεχίσω να ακούω εδώ
+Keep messages after closing	Να μένουν τα μηνύματα μετά το κλείσιμο
+Keep running in the bar when closed	Να τρέχει στη γραμμή όταν κλείνει
+Keep the mic open after release	Ανοιχτό μικρόφωνο μετά το άφημα
+Keep them for	Διατήρηση για
+Keep your current choices for saving messages and how long to keep them.	Κράτα τις τωρινές επιλογές σου για την αποθήκευση των μηνυμάτων και τη διάρκειά της.
+Keep your password safe. It can’t be recovered.	Φύλαξε καλά τον κωδικό σου. Δεν μπορεί να ανακτηθεί.
+Kept in {origin}	Έμεινε στο {origin}
+Kept on {title} until deleted.	Μένει στον διακομιστή {title} μέχρι να διαγραφεί.
+# Keyboard binding
+Key	Πλήκτρο
+Key already in use	Το πλήκτρο χρησιμοποιείται ήδη
+Key copied. Share it privately.	Το κλειδί αντιγράφηκε. Μοιράσου το ιδιωτικά.
+Key created.	Το κλειδί δημιουργήθηκε.
+Key or side button…	Πλήκτρο ή πλαϊνό κουμπί…
+Key removed.	Το κλειδί αφαιρέθηκε.
+keyboard keys bindings hotkeys	πληκτρολόγιο πλήκτρα συντομεύσεις αναθέσεις
+Keys	Πλήκτρα
+Keys work only in Bloody TS.	Τα πλήκτρα λειτουργούν μόνο στο Bloody TS.
+Keywords	Λέξεις-κλειδιά
+Kick	Αποβολή
+Kick from channel…	Αποβολή από το κανάλι…
+Kick from server…	Αποβολή από τον διακομιστή…
+Kick selection ({count})	Αποβολή επιλεγμένων ({count})
+Kick {name} from channel?	Αποβολή από το κανάλι: {name};
+Kick {name} from server?	Αποβολή από τον διακομιστή: {name};
+Kicked from channel	Αποβλήθηκε από το κανάλι
+Kicked from server	Αποβλήθηκε από τον διακομιστή
+Kicks	Αποβολές
+Kind	Είδος
+Language	Γλώσσα
+language theme size text compact motion window font	γλώσσα θέμα μέγεθος κείμενο συμπαγές κίνηση παράθυρο γραμματοσειρά
+Last joined	Τελευταίο κανάλι όπου μπήκες
+Last messages	Τελευταία μηνύματα
+Last minute	Τελευταίο λεπτό
+Last visit	Τελευταία επίσκεψη
+Last week	Προηγούμενη εβδομάδα
+Late press ignored. Press Enter again.	Το πάτημα ήρθε αργά και αγνοήθηκε. Πάτησε ξανά Enter.
+Latest	Πιο πρόσφατα
+Latest   Ctrl+J	Πιο πρόσφατα   Ctrl+J
+Latest message	Τελευταίο μήνυμα
+Leave offline message	Άφησε μήνυμα εκτός σύνδεσης
+Leave unchanged	Χωρίς αλλαγή
+Leave {voice_host}	Έξοδος από {voice_host}
+Leaves	Έξοδοι
+Left	Αριστερά
+Left the server	Έφυγε από τον διακομιστή
+Left {voice_host}	Βγήκες από {voice_host}
+Less bass	Λιγότερα μπάσα
+Let others see when I’m typing	Να βλέπουν οι άλλοι πότε γράφω
+Lift ban	Άρση αποκλεισμού
+Lift the ban on {title}?	Άρση αποκλεισμού: {title};
+Light	Ανοιχτό
+Limit	Όριο
+Limit 8192 bytes	Όριο 8192 byte
+Limit reached. Reset another person first.	Έφτασες το όριο. Επανάφερε πρώτα ένα άλλο άτομο.
+Lines {range}	Γραμμές {range}
+Link	Σύνδεσμος
+Links	Σύνδεσμοι
+Links must start with https:// or http://.	Οι σύνδεσμοι πρέπει να ξεκινούν με https:// ή http://.
+List changed. Choose the entry again.	Η λίστα άλλαξε. Διάλεξε ξανά την καταχώριση.
+List name	Όνομα λίστας
+List name and shortcut	Όνομα και συντόμευση λίστας
+List storage full. Clear a list first.	Ο χώρος για λίστες γέμισε. Άδειασε πρώτα μια λίστα.
+List {number}	Λίστα {number}
+Listen only · Moderated channel	Μόνο ακρόαση · Κανάλι με συντονισμό
+Listen to {name}	Ακρόαση: {name}
+Listeners	Ακροατές
+# Settings heading or page name. Use a noun, not an activity in progress.
+Listening (heading)	Ακρόαση
+# Current listening status in the voice dock.
+Listening	Ακούς
+Listening to {name}	Ακούς: {name}
+lists recipients	λίστες παραλήπτες ψίθυρος
+Loading	Φόρτωση
+Loading banner	Φόρτωση banner
+Loading files	Φόρτωση αρχείων
+Loading picture	Φόρτωση εικόνας
+Local chat	Τοπική συνομιλία
+Local draft	Τοπικό πρόχειρο
+Local draft only	Μόνο τοπικό πρόχειρο
+Local draft only · Nothing sent	Μόνο τοπικό πρόχειρο · Δεν στάλθηκε τίποτα
+Local draft · {channel_title}	Τοπικό πρόχειρο · {channel_title}
+Local only	Μόνο τοπικά
+Local relay	Τοπικό relay
+Local test · Mic off	Τοπική δοκιμή · Κλειστό μικρόφωνο
+Local tests only.	Μόνο τοπικές δοκιμές.
+Local time · {reminder_label}	Τοπική ώρα · {reminder_label}
+Lock	Κλείδωμα
+Login nickname	Ψευδώνυμο σύνδεσης
+Louder	Πιο δυνατά
+Lowering the limit may prevent people from reconnecting.	Αν μικρύνεις το όριο, κάποιοι ίσως δεν μπορούν να ξανασυνδεθούν.
+Manage	Διαχείριση
+March	Μαρτίου
+Mark all read	Όλα ως διαβασμένα
+Mark as read	Σήμανση ως διαβασμένο
+Mark handled	Σήμανση ως τακτοποιημένο
+Mark handled?	Σήμανση ως τακτοποιημένο;
+Mark mentions read	Σήμανση αναφορών ως διαβασμένων
+Mark this conversation read	Σήμανση αυτής της συνομιλίας ως διαβασμένης
+Mark unread from here	Σήμανση ως μη διαβασμένο από εδώ
+Marked as read.	Σημειώθηκε ως διαβασμένο.
+Maximum people	Μέγιστος αριθμός ατόμων
+May	Μαΐου
+MB	MB
+Measuring	Μέτρηση
+Measuring voice…	Μέτρηση φωνής…
+Mentions	Αναφορές
+Mentions includes private messages and pokes.	Οι αναφορές περιλαμβάνουν προσωπικά μηνύματα και σκουντήματα.
+Menu	Μενού
+Message	Μήνυμα
+Message actions	Ενέργειες μηνύματος
+Message deleted.	Το μήνυμα διαγράφηκε.
+Message history	Ιστορικό μηνυμάτων
+Message history unavailable	Το ιστορικό μηνυμάτων δεν είναι διαθέσιμο
+Message on {name}	Μήνυμα στο {name}
+Message previews	Προεπισκόπηση μηνυμάτων
+Message privately	Προσωπικό μήνυμα
+Message saved on this computer.	Το μήνυμα αποθηκεύτηκε σε αυτόν τον υπολογιστή.
+Message selected…	Μήνυμα στους επιλεγμένους…
+Message selection ({count})	Μήνυμα στους επιλεγμένους ({count})
+Message spacing	Απόσταση μηνυμάτων
+Message text · {size} px	Κείμενο μηνυμάτων · {size} px
+Message unavailable.	Το μήνυμα δεν είναι διαθέσιμο.
+Message {recipient_label}	Μήνυμα προς {recipient_label}
+Message {recipient_label} privately	Προσωπικό μήνυμα προς {recipient_label}
+Messages	Μηνύματα
+Mic	Μικρόφωνο
+Mic closed · Press again	Το μικρόφωνο έκλεισε · Πάτησε ξανά
+Mic closed. Press again to talk.	Το μικρόφωνο έκλεισε. Πάτησε ξανά για να μιλήσεις.
+Mic closes in under 10 seconds. Release and press again.	Το μικρόφωνο κλείνει σε λιγότερο από 10 δευτερόλεπτα. Άφησε και πάτησε ξανά.
+Mic live	Ανοιχτό μικρόφωνο
+Mic live · Desktop	Ανοιχτό μικρόφωνο · Επιφάνεια εργασίας
+Mic live · Release to stop	Ανοιχτό μικρόφωνο · Άφησε για διακοπή
+Mic live · Under 10 s	Ανοιχτό μικρόφωνο · Κάτω από 10 δ.
+Mic live · Under 10 s left · Release and press again	Ανοιχτό μικρόφωνο · Κάτω από 10 δ. · Άφησε και πάτησε ξανά
+Mic live · Voice activation stays on in the background	Ανοιχτό μικρόφωνο · Η ενεργοποίηση με φωνή συνεχίζει στο παρασκήνιο
+Mic may resume · {chord_label} to mute	Το μικρόφωνο μπορεί να ξανανοίξει · {chord_label} για σίγαση
+Mic off	Μικρ. κλειστό
+Mic off · F2 mic  F3 sound  F4 settings	Κλειστό μικρόφωνο · F2 μικρόφωνο  F3 ήχος  F4 ρυθμίσεις
+Mic off · F2 microphone   F3 sound   F4 voice settings	Κλειστό μικρόφωνο · F2 μικρόφωνο   F3 ήχος   F4 ρυθμίσεις φωνής
+Mic on	Ενεργό μικρόφωνο
+Mic paused	Μικρ. σε παύση
+Mic · {owner}	Μικρόφωνο · {owner}
+Microphone	Μικρόφωνο
+Microphone check paused	Ο έλεγχος μικροφώνου είναι σε παύση
+Microphone level	Στάθμη μικροφώνου
+microphone mic speakers device volume noise echo input output push to talk activation release key	μικρόφωνο ηχεία συσκευή ένταση θόρυβος ηχώ είσοδος έξοδος πάτημα για ομιλία ενεργοποίηση άφημα πλήκτρο
+Microphone unavailable	Το μικρόφωνο δεν είναι διαθέσιμο
+More	Περισσότερα
+More actions	Περισσότερες ενέργειες
+More details	Περισσότερες λεπτομέρειες
+More options	Περισσότερες επιλογές
+Move	Μετακίνηση
+Move accepted.	Η μετακίνηση έγινε δεκτή.
+Move between areas	Εναλλαγή μεταξύ περιοχών
+Move channel	Μετακίνηση καναλιού
+Move down	Μετακίνηση κάτω
+Move selected…	Μετακίνηση επιλεγμένων…
+Move selection ({count})	Μετακίνηση επιλεγμένων ({count})
+Move server down	Μετακίνηση διακομιστή κάτω
+Move server up	Μετακίνηση διακομιστή πάνω
+Move the files from {name} or return there first.	Μετακίνησε τα αρχεία από {name} ή γύρνα πρώτα εκεί.
+Move to channel…	Μετακίνηση σε κανάλι…
+Move to {name}	Μετακίνηση στο {name}
+Move up	Μετακίνηση πάνω
+Move {count} files to {channel_title} @one	Μετακίνηση {count} αρχείου στο {channel_title}
+Move {count} files to {channel_title} @other	Μετακίνηση {count} αρχείων στο {channel_title}
+Move {name}	Μετακίνηση: {name}
+Moved from {name}	Ήρθε από {name}
+Moves	Μετακινήσεις
+Moves your voice	Μεταφέρει τη φωνή σου
+Moves your voice to {title}	Μεταφέρει τη φωνή σου στο {title}
+Moving a band switches to Custom.	Αν κουνήσεις μια ζώνη, γίνεται Προσαρμοσμένο.
+Mute all servers	Σίγαση όλων των διακομιστών
+Mute microphone	Σίγαση μικροφώνου
+Mute sound	Σίγαση ήχου
+Mute this server	Σίγαση αυτού του διακομιστή
+Mute voice for me	Σίγαση φωνής για μένα
+Muted while held · {held}	Σε σίγαση όσο κρατάς · {held}
+My groups…	Οι ομάδες μου…
+My picture	Η εικόνα μου
+My profile	Το προφίλ μου
+# Display name
+Name	Όνομα
+Name limit is 64 bytes.	Το όνομα έχει όριο 64 byte.
+Name shown here	Όνομα που φαίνεται εδώ
+Names	Ονόματα
+Names, addresses, IDs and chat are hidden.	Ονόματα, διευθύνσεις, ID και συνομιλίες είναι κρυφά.
+Nature	Φύση
+# Permission flag
+Negate	Αντιστροφή
+Neutral	Ουδέτερο
+New	Νέα
+New connection. Chat unverified.	Νέα σύνδεση. Η συνομιλία δεν έχει επαληθευτεί.
+New folder	Νέος φάκελος
+New group	Νέα ομάδα
+New guest password	Νέος κωδικός επισκέπτη
+New identity	Νέα ταυτότητα
+New mentions will appear here.	Οι νέες αναφορές θα εμφανίζονται εδώ.
+New message	Νέο μήνυμα
+New messages will appear here.	Τα νέα μηνύματα θα εμφανίζονται εδώ.
+New name	Νέο όνομα
+New password	Νέος κωδικός
+New profile name	Όνομα νέου προφίλ
+New server folder…	Νέος φάκελος διακομιστών…
+Newer	Νεότερα
+Next	Επόμενο
+Next day	Επόμενη ημέρα
+Next page	Επόμενη σελίδα
+Next results	Επόμενα αποτελέσματα
+Next sounds	Επόμενοι ήχοι
+Nickname	Ψευδώνυμο
+Nickname changed.	Το ψευδώνυμο άλλαξε.
+Nickname taken · Connected as {name}	Το ψευδώνυμο χρησιμοποιείται · Σύνδεση ως {name}
+Night	Νύχτα
+No	Όχι
+No active guest passwords.	Κανένας ενεργός κωδικός επισκέπτη.
+No activity yet	Καμία δραστηριότητα ακόμη
+No alerts	Χωρίς ειδοποιήσεις
+No available targets.	Κανένας διαθέσιμος στόχος.
+No channels found	Δεν βρέθηκαν κανάλια
+No complaints.	Κανένα παράπονο.
+No days between these dates	Καμία ημέρα ανάμεσα σε αυτές τις ημερομηνίες
+No emoji found	Δεν βρέθηκαν emoji
+No expiry	Χωρίς λήξη
+No files yet	Κανένα αρχείο ακόμη
+No groups available.	Καμία διαθέσιμη ομάδα.
+No incoming speech yet	Δεν έφτασε φωνή ακόμη
+No key	Χωρίς πλήκτρο
+No longer connected	Δεν είναι πια σε σύνδεση
+No matches	Κανένα αποτέλεσμα
+No matches this session	Κανένα αποτέλεσμα σε αυτή τη συνεδρία
+No matches this session. Message history is off.	Κανένα αποτέλεσμα σε αυτή τη συνεδρία. Το ιστορικό μηνυμάτων είναι κλειστό.
+No matches. Try another name or address.	Κανένα αποτέλεσμα. Δοκίμασε άλλο όνομα ή διεύθυνση.
+No matching activity	Καμία δραστηριότητα που να ταιριάζει
+No matching assignments. Turn off Set only to see all permissions.	Καμία ανάθεση που να ταιριάζει. Κλείσε το «Μόνο όσα ορίστηκαν» για να δεις όλα τα δικαιώματα.
+No matching channels, people or servers	Κανένα κανάλι, άτομο ή διακομιστής που να ταιριάζει
+No matching contacts.	Καμία επαφή που να ταιριάζει.
+No matching permissions.	Κανένα δικαίωμα που να ταιριάζει.
+No matching servers	Κανένας διακομιστής που να ταιριάζει
+No matching settings	Καμία ρύθμιση που να ταιριάζει
+No messages found	Δεν βρέθηκαν μηνύματα
+No messages yet	Κανένα μήνυμα ακόμη
+No names or addresses	Χωρίς ονόματα ή διευθύνσεις
+No offline messages.	Κανένα μήνυμα εκτός σύνδεσης.
+No other channels available.	Κανένα άλλο διαθέσιμο κανάλι.
+No other people or saved contacts.	Κανένα άλλο άτομο και καμία αποθηκευμένη επαφή.
+No people found	Δεν βρέθηκαν άτομα
+No readable passwords found. Encrypted passwords stay behind.	Δεν βρέθηκαν αναγνώσιμοι κωδικοί. Οι κρυπτογραφημένοι δεν μεταφέρονται.
+No recent speech	Καμία πρόσφατη ομιλία
+No reminders	Καμία υπενθύμιση
+No results	Κανένα αποτέλεσμα
+No saved messages	Κανένα αποθηκευμένο μήνυμα
+No saved servers	Κανένας αποθηκευμένος διακομιστής
+No server storage available.	Δεν υπάρχει διαθέσιμος χώρος στον διακομιστή.
+No supported items found. Close TeamSpeak 3 and try again.	Δεν βρέθηκε τίποτα που να υποστηρίζεται. Κλείσε το TeamSpeak 3 και δοκίμασε ξανά.
+No topic	Χωρίς θέμα
+No transfers yet.	Καμία μεταφορά ακόμη.
+No unread mentions	Καμία αδιάβαστη αναφορά
+No unsent text remains.	Δεν έμεινε κείμενο που να μη στάλθηκε.
+No unused keys to show.	Κανένα αχρησιμοποίητο κλειδί.
+No upload permission reported.	Δεν αναφέρεται άδεια αποστολής αρχείων.
+No visible rooms	Κανένα ορατό κανάλι
+No whisper lists	Καμία λίστα ψιθύρων
+Nobody	Κανένας
+Nobody is banned.	Κανένας δεν είναι αποκλεισμένος.
+Nobody is in {name} now	Δεν είναι κανείς τώρα στο {name}
+Nobody online · mic paused	Κανείς σε σύνδεση · μικρόφωνο σε παύση
+None	Κανένα
+None found	Δεν βρέθηκε κανένα
+Not available	Μη διαθέσιμο
+Not confirmed	Δεν επιβεβαιώθηκε
+Not connected	Χωρίς σύνδεση
+Not followed	Δεν το παρακολουθείς
+Not followed · Follow channel	Δεν το παρακολουθείς · Παρακολούθηση καναλιού
+Not sent	Δεν στάλθηκε
+Not sent   ·   {failure_reason}	Δεν στάλθηκε   ·   {failure_reason}
+Not sent. Copy to use this text.	Δεν στάλθηκε. Αντίγραψε το κείμενο για να το χρησιμοποιήσεις.
+Not testing	Καμία δοκιμή σε εξέλιξη
+Not visible	Δεν φαίνεται
+Not visible · {title}	Δεν φαίνεται · {title}
+Note	Σημείωση
+Notifications	Ειδοποιήσεις
+November	Νοεμβρίου
+October	Οκτωβρίου
+Off	Ανενεργό
+Off by default. Stored only on this computer.	Ανενεργό από προεπιλογή. Αποθηκεύεται μόνο σε αυτόν τον υπολογιστή.
+Off · Keep Bloody TS in front to talk.	Ανενεργό · Κράτα το Bloody TS μπροστά για να μιλήσεις.
+# Connection state
+Offline	Εκτός σύνδεσης
+Offline directory	Κατάλογος εκτός σύνδεσης
+Offline directory   ·   Local draft only	Κατάλογος εκτός σύνδεσης   ·   Μόνο τοπικό πρόχειρο
+Offline draft	Πρόχειρο εκτός σύνδεσης
+Offline draft · {name}	Πρόχειρο εκτός σύνδεσης · {name}
+Offline message	Μήνυμα εκτός σύνδεσης
+Offline message sent.	Το μήνυμα εκτός σύνδεσης στάλθηκε.
+Offline messages	Μηνύματα εκτός σύνδεσης
+Offline messages fit 1024 bytes. Shorten this draft first.	Τα μηνύματα εκτός σύνδεσης χωρούν 1024 byte. Συντόμευσε πρώτα αυτό το πρόχειρο.
+Offline or not visible	Εκτός σύνδεσης ή δεν φαίνεται
+Offline sample	Δείγμα χωρίς σύνδεση
+Offline · {title}	Εκτός σύνδεσης · {title}
+Older	Παλαιότερα
+Older messages. Join to see new ones.	Παλαιότερα μηνύματα. Μπες για να δεις τα νέα.
+Omarchy bar	Γραμμή Omarchy
+Omarchy bar unavailable	Η γραμμή Omarchy δεν είναι διαθέσιμη
+On	Ενεργό
+On server	Στον διακομιστή
+On this server · {real}	Σε αυτόν τον διακομιστή · {real}
+One file per person instead of one for all.	Ένα αρχείο ανά άτομο αντί για ένα για όλους.
+One WAV per speaker in a .tracks folder.	Ένα WAV ανά ομιλητή σε φάκελο .tracks.
+Online	Σε σύνδεση
+Online elsewhere	Σε σύνδεση αλλού
+Online on	Σε σύνδεση στον
+Only Bloody TS users see reactions	Τις αντιδράσεις τις βλέπουν μόνο χρήστες του Bloody TS
+Only Bloody TS users see reactions and channel typing.	Τις αντιδράσεις και το ποιος γράφει στο κανάλι τα βλέπουν μόνο χρήστες του Bloody TS.
+Only events seen while connected appear here.	Εδώ εμφανίζεται μόνο ό,τι συμβαίνει όσο είσαι σε σύνδεση.
+Only followed channels show people	Άτομα φαίνονται μόνο στα κανάλια που παρακολουθείς
+Only one login per address. Saving turns off startup for {server} ({name}).	Μόνο μία σύνδεση ανά διεύθυνση. Με την αποθήκευση σταματά η αυτόματη σύνδεση για {server} ({name}).
+Only when your microphone transmits.	Μόνο όταν το μικρόφωνό σου μεταδίδει.
+Only you	Μόνο εσύ
+Only you hear the test.	Μόνο εσύ ακούς τη δοκιμή.
+Only you see this name and note. They follow this TeamSpeak ID.	Μόνο εσύ βλέπεις αυτό το όνομα και τη σημείωση. Ακολουθούν αυτό το TeamSpeak ID.
+Only you see this.	Μόνο εσύ το βλέπεις.
+Only you · {pad_label}	Μόνο εσύ · {pad_label}
+# Switch to an already connected server or open an item
+Open	Άνοιγμα
+Open a private draft · Ctrl+Enter	Άνοιγμα προσωπικού πρόχειρου · Ctrl+Enter
+Open at	Ανοίγει στα
+Open channel files	Άνοιγμα αρχείων καναλιού
+Open chat	Άνοιγμα συνομιλίας
+Open Client identity to create your first key before including keys.	Άνοιξε την «Ταυτότητα πελάτη» και φτιάξε το πρώτο σου κλειδί πριν συμπεριλάβεις κλειδιά.
+Open draft	Άνοιγμα πρόχειρου
+Open folder	Άνοιγμα φακέλου
+Open licences	Άνοιγμα αδειών
+Open link	Άνοιγμα συνδέσμου
+Open menu	Άνοιγμα μενού
+Open picture	Άνοιγμα εικόνας
+Open sample	Άνοιγμα δείγματος
+Open server	Άνοιγμα διακομιστή
+Open someone’s menu and choose Add friend.	Άνοιξε το μενού κάποιου και διάλεξε «Προσθήκη φίλου».
+Open the original chat first.	Άνοιξε πρώτα την αρχική συνομιλία.
+Open this address?	Να ανοίξει αυτή η διεύθυνση;
+Open this identity first.	Άνοιξε πρώτα αυτή την ταυτότητα.
+Opened	Ανοίχτηκε
+Opened the licences folder.	Ο φάκελος αδειών άνοιξε.
+Opened · {date}	Ανοίχτηκε · {date}
+Opens when you speak	Ανοίγει όταν μιλάς
+Optional	Προαιρετικό
+Or start here	Ή ξεκίνα από εδώ
+Or type a name, such as :joy:	Ή γράψε ένα όνομα, όπως :joy:
+Orange	Πορτοκαλί
+Organize servers	Οργάνωση διακομιστών
+Original chat unavailable. Copy the draft to keep it.	Η αρχική συνομιλία δεν είναι διαθέσιμη. Αντίγραψε το πρόχειρο για να το κρατήσεις.
+Original message unavailable.	Το αρχικό μήνυμα δεν είναι διαθέσιμο.
+Original unavailable. Showing the kept copy.	Το αρχικό δεν είναι διαθέσιμο. Βλέπεις το αντίγραφο που κρατήθηκε.
+Original unavailable. Showing the kept excerpt.	Το αρχικό δεν είναι διαθέσιμο. Βλέπεις το απόσπασμα που κρατήθηκε.
+Other	Άλλο
+Other contacts	Άλλες επαφές
+Out	Έξοδος
+Outgoing voice loss is not available.	Η απώλεια εξερχόμενης φωνής δεν είναι διαθέσιμη.
+Outgoing voice loss not available. Incoming loss uses gaps in server voice packet IDs.	Η απώλεια εξερχόμενης φωνής δεν είναι διαθέσιμη. Η εισερχόμενη υπολογίζεται από τα κενά στα ID των πακέτων φωνής του διακομιστή.
+Over 1024 bytes. Shorten to send.	Πάνω από 1024 byte. Συντόμευσέ το για να στείλεις.
+Overdue	Εκπρόθεσμο
+Overdue · {date}	Εκπρόθεσμο · {date}
+Overview	Επισκόπηση
+P to preview · Enter to turn a sound on or off	P για δοκιμή · Enter για ενεργοποίηση ή απενεργοποίηση ήχου
+P to preview · Space to choose a sound	P για δοκιμή · Κενό για επιλογή ήχου
+Parent channel	Γονικό κανάλι
+Parent folder	Γονικός φάκελος
+Participant {count}	Άτομο {count}
+Password	Κωδικός
+Paste	Επικόλληση
+Paste exceeds 8192 bytes.	Η επικόλληση ξεπερνά τα 8192 byte.
+Pause	Παύση
+Pause or resume recording	Παύση ή συνέχιση εγγραφής
+Paused	Σε παύση
+Paused while muted	Σε παύση όσο ισχύει η σίγαση
+Pending	Σε εκκρεμότητα
+Pending server confirmation	Εκκρεμεί επιβεβαίωση από τον διακομιστή
+People	Άτομα
+People  {count}	Άτομα  {count}
+People and channels	Άτομα και κανάλια
+People and mail	Άτομα και μηνύματα
+People in your channel can hear you.	Τα άτομα στο κανάλι σου μπορούν να σε ακούσουν.
+People watching will see names and messages.	Όσοι βλέπουν την οθόνη σου θα δουν ονόματα και μηνύματα.
+Permanent	Μόνιμο
+Permanent · Stays until deleted	Μόνιμο · Μένει μέχρι να διαγραφεί
+Permission denied	Δεν έχεις άδεια
+Permission removed.	Το δικαίωμα αφαιρέθηκε.
+Permission saved.	Το δικαίωμα αποθηκεύτηκε.
+Permission to talk granted.	Δόθηκε άδεια ομιλίας.
+Permissions	Δικαιώματα
+Permissions in this person’s channel at the time of lookup.	Δικαιώματα στο κανάλι αυτού του ατόμου τη στιγμή του ελέγχου.
+Person	Άτομο
+Person details	Στοιχεία ατόμου
+Person no longer available.	Το άτομο δεν είναι πια διαθέσιμο.
+Person volume	Ένταση ατόμου
+Picture file	Αρχείο εικόνας
+Picture preview	Προεπισκόπηση εικόνας
+Picture removed.	Η εικόνα αφαιρέθηκε.
+Picture updated.	Η εικόνα ενημερώθηκε.
+Picture was removed	Η εικόνα αφαιρέθηκε
+Ping	Ping
+Ping good	Καλό ping
+Ping poor	Κακό ping
+Ping unavailable	Το ping δεν είναι διαθέσιμο
+Ping unstable	Ασταθές ping
+Ping variation	Διακύμανση ping
+Ping {latency}	Ping {latency}
+Pink	Ροζ
+Games and sports	Παιχνίδια και σπορ
+Play	Αναπαραγωγή
+Play to {room}	Αναπαραγωγή στο {room}
+Play {name} to {room}	Αναπαραγωγή {name} στο {room}
+Playing	Παίζει
+Playing {name}	Παίζει: {name}
+Playing {name} · You hear it too	Παίζει: {name} · Το ακούς κι εσύ
+Playing · {name}	Παίζει · {name}
+Please wait for the current transfer and try again.	Περίμενε να τελειώσει η τρέχουσα μεταφορά και δοκίμασε ξανά.
+Please wait…	Περίμενε…
+PNG or JPEG · Max 8 MB and 4096×4096	PNG ή JPEG · Έως 8 MB και 4096×4096
+# Send an attention request
+Poke	Σκούντημα
+Poke sent to {name}	Στάλθηκε σκούντημα: {name}
+Poke {name}	Σκούντημα: {name}
+Poor	Κακή
+Preset	Προεπιλογή ήχου
+Press a key	Πάτησε ένα πλήκτρο
+Press a key combination. Esc cancels.	Πάτησε έναν συνδυασμό πλήκτρων. Το Esc ακυρώνει.
+Press a key. Backspace clears it.	Πάτησε ένα πλήκτρο. Το Backspace το σβήνει.
+Press again	Πάτησε ξανά
+Press Enter again.	Πάτησε ξανά Enter.
+Press Enter to save or Esc to discard.	Πάτησε Enter για αποθήκευση ή Esc για απόρριψη.
+Press Enter to save the name.	Πάτησε Enter για να αποθηκευτεί το όνομα.
+Press keys	Πάτησε τα πλήκτρα
+Preview	Προεπισκόπηση
+Preview hidden	Κρυφή προεπισκόπηση
+Preview locally	Τοπική δοκιμή
+Preview sound	Δοκιμή ήχου
+Preview {name} · Only you	Δοκιμή: {name} · Μόνο εσύ
+Preview · Only you	Δοκιμή · Μόνο εσύ
+Preview · Only you hear {pad_label}	Δοκιμή · Μόνο εσύ ακούς: {pad_label}
+Preview · Voice in {name}	Προεπισκόπηση · Φωνή στο {name}
+Previous chat	Προηγούμενη συνομιλία
+Previous page	Προηγούμενη σελίδα
+Previous results	Προηγούμενα αποτελέσματα
+Previous sounds	Προηγούμενοι ήχοι
+Priority speaker for me	Φωνή με προτεραιότητα για μένα
+Privacy	Απόρρητο
+Private	Προσωπικά
+Private details hidden	Τα προσωπικά στοιχεία είναι κρυφά
+Private draft · {name} · {address}	Προσωπικό πρόχειρο · {name} · {address}
+Private message	Προσωπικό μήνυμα
+Private messages	Προσωπικά μηνύματα
+Private test build	Ιδιωτική δοκιμαστική έκδοση
+Private to	Προσωπικά προς
+Private · Ctrl+Enter	Προσωπικά · Ctrl+Enter
+Private · Not visible	Προσωπικά · Δεν φαίνεται
+Private · Offline	Προσωπικά · Εκτός σύνδεσης
+Private · Only the two of you can read this	Προσωπικά · Μόνο οι δυο σας μπορείτε να το διαβάσετε
+Privilege key	Κλειδί προνομίων
+Privilege key accepted.	Το κλειδί προνομίων έγινε δεκτό.
+Privilege keys	Κλειδιά προνομίων
+# User profile
+Profile	Προφίλ
+Programs you run can read these files.	Τα προγράμματα που τρέχεις μπορούν να διαβάσουν αυτά τα αρχεία.
+Public servers	Δημόσιοι διακομιστές
+Purple	Μωβ
+Push to talk	Πάτημα για ομιλία
+Push to talk works in other apps. Click to change.	Το «Πάτημα για ομιλία» λειτουργεί σε άλλες εφαρμογές. Κλικ για αλλαγή.
+Push to talk works only in Bloody TS. Click for settings.	Το «Πάτημα για ομιλία» λειτουργεί μόνο στο Bloody TS. Κλικ για ρυθμίσεις.
+Push to talk works only while Bloody TS is in front.	Το «Πάτημα για ομιλία» λειτουργεί μόνο όσο το Bloody TS είναι μπροστά.
+Put back	Επιστροφή στη θέση του
+Quality must be between 0 and 10.	Η ποιότητα πρέπει να είναι από 0 έως 10.
+Quality {value}	Ποιότητα {value}
+Quality · 0 to 10	Ποιότητα · 0 έως 10
+Queued	Σε αναμονή
+Quiet channel	Ησυχία στο κανάλι
+Quiet now · {len}	Σε ησυχία τώρα · {len}
+Quiet private chat	Ησυχία στην προσωπική συνομιλία
+Quiet server	Ησυχία στον διακομιστή
+Quiet stops alerts. Voice and unread counts stay on.	Η ησυχία σταματά τις ειδοποιήσεις. Η φωνή και οι μετρητές αδιάβαστων συνεχίζουν.
+Quiet until turned off	Ησυχία μέχρι να την κλείσεις
+# Mute notifications until a local time
+Quiet until {stamp}	Ησυχία έως {stamp}
+Quit	Έξοδος
+Quote does not fit in the draft.	Η παράθεση δεν χωράει στο πρόχειρο.
+# TeamSpeak identity security level and number of attempts
+Raising identity level · {level} of {goal} · Attempts {attempts}	Αύξηση επιπέδου ταυτότητας · {level} από {goal} · Προσπάθειες {attempts}
+React	Αντίδραση
+React with emoji	Αντίδραση με emoji
+React · :{name}:	Αντίδραση · :{name}:
+Reaction limit reached. Remove a reaction first.	Έφτασες το όριο αντιδράσεων. Αφαίρεσε πρώτα μία.
+Reactions	Αντιδράσεις
+Reactions and typing	Αντιδράσεις και πληκτρολόγηση
+Read mentions	Διάβασε τις αναφορές
+Read only. Esc opens Channels.	Μόνο για ανάγνωση. Το Esc ανοίγει τα Κανάλια.
+Ready for another round?	Πάμε άλλον έναν γύρο;
+Reason	Λόγος
+Reason (optional)	Λόγος (προαιρετικά)
+Reason · {len} / 80 bytes	Λόγος · {len} / 80 byte
+Reassign & delete	Μεταφορά και διαγραφή
+Reassign {count} to {name} before deleting this identity.	Μετάφερε {count} στην ταυτότητα {name} πριν διαγράψεις αυτή την ταυτότητα.
+Recent	Πρόσφατα
+Recent activity	Πρόσφατη δραστηριότητα
+Recent activity · {server}	Πρόσφατη δραστηριότητα · {server}
+Recent and suggested	Πρόσφατα και προτεινόμενα
+Recipient ID · {uid}	ID παραλήπτη · {uid}
+Reconnect	Επανασύνδεση
+Reconnect stopped.	Η επανασύνδεση σταμάτησε.
+Reconnect stopped. Drafts kept.	Η επανασύνδεση σταμάτησε. Τα πρόχειρα έμειναν.
+Reconnect to continue browsing files.	Συνδέσου ξανά για να συνεχίσεις να βλέπεις τα αρχεία.
+Reconnect to open this inbox.	Συνδέσου ξανά για να ανοίξεις αυτά τα εισερχόμενα.
+Reconnect to the original server or copy the draft.	Συνδέσου ξανά στον αρχικό διακομιστή ή αντίγραψε το πρόχειρο.
+Reconnect to {voice_host}	Επανασύνδεση: {voice_host}
+Reconnected	Συνδέθηκες ξανά
+Reconnected · Microphone off	Συνδέθηκες ξανά · Κλειστό μικρόφωνο
+Reconnected. Previous channel unavailable.	Συνδέθηκες ξανά. Το προηγούμενο κανάλι δεν είναι διαθέσιμο.
+Reconnecting in {seconds} s	Επανασύνδεση σε {seconds} δ.
+Reconnecting · Attempt {number}	Επανασύνδεση · Προσπάθεια {number}
+Record conversation…	Εγγραφή συνομιλίας…
+Record · {recording_server}	Εγγραφή · {recording_server}
+# Settings heading or page name. Use a noun, not an activity in progress.
+Recording (heading)	Εγγραφή
+# Live status on a person who is recording.
+Recording	Ηχογραφεί
+Recording controls · {recording_server}	Χειρισμός εγγραφής · {recording_server}
+Recording · Stop	Εγγραφή · Διακοπή
+Recording · {state}	Εγγραφή · {state}
+Recovered draft · {name}	Ανακτημένο πρόχειρο · {name}
+Redo	Επανάληψη
+Reduce background noise	Μείωση θορύβου φόντου
+Reduce echo	Μείωση ηχούς
+Reduce motion	Μείωση κίνησης
+Refresh	Ανανέωση
+Refresh the list to copy this key.	Ανανέωσε τη λίστα για να αντιγράψεις αυτό το κλειδί.
+Registering with Hyprland…	Καταχώριση στο Hyprland…
+Rejected	Απορρίφθηκε
+# Time the microphone stays on after key-up
+Release delay	Καθυστέρηση μετά το άφημα
+Release the talk key first.	Άφησε πρώτα το πλήκτρο ομιλίας.
+Release to return to your usual talk mode.	Άφησε για να γυρίσεις στον συνηθισμένο τρόπο ομιλίας.
+Release to stop	Άφησε πλήκτρο
+Release {chord_label}	Άφησε {chord_label}
+Release {chord_label} to stop	Άφησε {chord_label} για διακοπή
+Reload settings	Επαναφόρτωση ρυθμίσεων
+Remember on this computer	Απομνημόνευση σε αυτόν τον υπολογιστή
+Remind me	Υπενθύμιση
+Reminder cleared	Η υπενθύμιση σβήστηκε
+Reminder set · Inbox	Η υπενθύμιση ορίστηκε · Εισερχόμενα
+Reminder · {author} · {place}	Υπενθύμιση · {author} · {place}
+Reminders	Υπενθυμίσεις
+Remove	Αφαίρεση
+Remove #{name}. Channel no longer exists.	Αφαίρεση #{name}. Το κανάλι δεν υπάρχει πια.
+Remove #{name}. Channel renamed.	Αφαίρεση #{name}. Το κανάλι μετονομάστηκε.
+Remove a contact first. Limit 256.	Αφαίρεσε πρώτα μια επαφή. Το όριο είναι 256.
+Remove a shortcut or sound first.	Αφαίρεσε πρώτα μια συντόμευση ή έναν ήχο.
+Remove an older handled copy first.	Αφαίρεσε πρώτα ένα παλιότερο τακτοποιημένο αντίγραφο.
+Remove finished transfers first.	Αφαίρεσε πρώτα τις ολοκληρωμένες μεταφορές.
+Remove friend	Αφαίρεση φίλου
+Remove from folder	Αφαίρεση από τον φάκελο
+Remove from list	Αφαίρεση από τη λίστα
+Remove from saved	Αφαίρεση από τα αποθηκευμένα
+Remove guest password?	Να αφαιρεθεί ο κωδικός επισκέπτη;
+Remove my priority	Αφαίρεση της προτεραιότητάς μου
+Remove password	Αφαίρεση κωδικού
+Remove permission	Αφαίρεση δικαιώματος
+Remove picture	Αφαίρεση εικόνας
+Remove quote	Αφαίρεση παράθεσης
+Remove server?	Να αφαιρεθεί ο διακομιστής;
+Remove server…	Αφαίρεση διακομιστή…
+Remove these people from this server?	Να αφαιρεθούν αυτά τα άτομα από αυτόν τον διακομιστή;
+Remove this key for {name}?	Να αφαιρεθεί αυτό το κλειδί για {name};
+Remove {actor}’s complaint about {title}?	Να αφαιρεθεί το παράπονο από {actor} για {title};
+Remove {label}	Αφαίρεση: {label}
+Remove {name} from {name2}.	Αφαίρεση: {name} από {name2}.
+Remove {name} from {title}?	Αφαίρεση: {name} από {title};
+Rename	Μετονομασία
+Rename group	Μετονομασία ομάδας
+Rename identity	Μετονομασία ταυτότητας
+Rename server	Μετονομασία διακομιστή
+Rename sound · Enter to save	Μετονομασία ήχου · Enter για αποθήκευση
+Rename {name}	Μετονομασία: {name}
+Renamed	Μετονομάστηκε
+Repair the contacts file before editing contacts.	Επιδιόρθωσε το αρχείο επαφών πριν τις επεξεργαστείς.
+Replace	Αντικατάσταση
+Replace the existing local file?	Να αντικατασταθεί το τοπικό αρχείο που υπάρχει;
+Reply	Απάντηση
+Replying to {colon}	Απάντηση προς {colon}
+Report {name}	Αναφορά χρήστη: {name}
+Request	Αίτημα
+Request limit reached.	Έφτασες το όριο αιτημάτων.
+Request rejected.	Το αίτημα απορρίφθηκε.
+Request sent.	Το αίτημα στάλθηκε.
+Requested	Ζητήθηκε
+Required	Απαιτείται
+Resend is off.	Η επαναποστολή είναι ανενεργή.
+Resend original	Επαναποστολή αρχικού
+Resending may create a duplicate.	Με την επαναποστολή μπορεί να σταλεί δύο φορές.
+Reserved key. Press another key or Esc.	Δεσμευμένο πλήκτρο. Πάτησε άλλο πλήκτρο ή Esc.
+Reset	Επαναφορά
+Resolve delivery before editing.	Έλεγξε την παράδοση πριν από την επεξεργασία.
+Resolve this chat’s previous message first.	Τακτοποίησε πρώτα το προηγούμενο μήνυμα αυτής της συνομιλίας.
+Restore	Επαναφορά
+Restore and close	Επαναφορά και κλείσιμο
+Restore backup	Επαναφορά αντιγράφου ασφαλείας
+Restore defaults	Επαναφορά προεπιλογών
+Restore private keys	Επαναφορά ιδιωτικών κλειδιών
+Restore the identities file before editing identities.	Επανάφερε το αρχείο ταυτοτήτων πριν τις επεξεργαστείς.
+Restored	Έγινε επαναφορά
+Restored the key for {name}.	Έγινε επαναφορά του πλήκτρου για {name}.
+Restoring replaces settings and closes Bloody TS. Only open a file you trust.	Η επαναφορά αντικαθιστά τις ρυθμίσεις και κλείνει το Bloody TS. Άνοιξε μόνο αρχείο που εμπιστεύεσαι.
+Results	Αποτελέσματα
+Resume	Συνέχιση
+Resume offline sample	Συνέχιση δείγματος χωρίς σύνδεση
+Resume sample	Συνέχιση δείγματος
+Resume the sample and clear its drafts before connecting.	Συνέχισε το δείγμα και σβήσε τα πρόχειρά του πριν συνδεθείς.
+Retry	Ξανά
+Retry audio	Νέα δοκιμή ήχου
+Retry picture	Νέα δοκιμή εικόνας
+Retry · Space	Ξανά · Κενό
+Return from away	Επέστρεψα
+Returning to channel…	Επιστροφή στο κανάλι…
+Review	Έλεγχος
+Review invitation	Έλεγχος πρόσκλησης
+Review messages to free space.	Έλεγξε τα μηνύματα για να ελευθερώσεις χώρο.
+Review resend	Έλεγχος επαναποστολής
+Review unsent messages	Έλεγχος μηνυμάτων που δεν στάλθηκαν
+Review · {delivery_title}	Έλεγχος · {delivery_title}
+Right	Δεξιά
+Roster unavailable	Η λίστα ατόμων δεν είναι διαθέσιμη
+Same as system	Όπως το σύστημα
+# Keep changes
+Save	Αποθήκευση
+Save a bookmark in Bloody TS to connect here.	Αποθήκευσε έναν σελιδοδείκτη στο Bloody TS για να συνδέεσαι εδώ.
+Save as	Αποθήκευση ως
+Save bookmark	Αποθήκευση σελιδοδείκτη
+Save keywords	Αποθήκευση λέξεων-κλειδιών
+Save message	Αποθήκευση μηνύματος
+Save permission	Αποθήκευση δικαιώματος
+Save recording	Αποθήκευση εγγραφής
+Save to	Αποθήκευση σε
+Saved	Αποθηκεύτηκε
+Saved messages	Αποθηκευμένα μηνύματα
+Saved messages do not expire.	Τα αποθηκευμένα μηνύματα δεν λήγουν.
+Saved to {path}	Αποθηκεύτηκε στο {path}
+Saved until you remove them	Μένουν μέχρι να τα αφαιρέσεις
+Saved · {amount}	Αποθηκεύτηκε · {amount}
+Saved · {label}	Αποθηκεύτηκε · {label}
+Scroll  ·  Line {start1} of {len}	Κύλιση  ·  Γραμμή {start1} από {len}
+Scroll · {start1} of {len}	Κύλιση · {start1} από {len}
+Search	Αναζήτηση
+Search channels, people, messages and servers	Αναζήτηση καναλιών, ατόμων, μηνυμάτων και διακομιστών
+Search limit is 64 characters.	Η αναζήτηση έχει όριο 64 χαρακτήρες.
+Search people and channels	Αναζήτηση ατόμων και καναλιών
+Search permissions	Αναζήτηση δικαιωμάτων
+Search · {chord_label}	Αναζήτηση · {chord_label}
+Searching	Γίνεται αναζήτηση
+Searching messages	Αναζήτηση μηνυμάτων
+See the licences folder beside the app.	Δες τον φάκελο αδειών δίπλα στην εφαρμογή.
+Select	Επιλογή
+Select all	Επιλογή όλων
+Select another person.	Διάλεξε άλλο άτομο.
+Selected channels	Επιλεγμένα κανάλια
+Selected · {name}	Επιλεγμένο · {name}
+Selecting a channel here only changes its alerts.	Αν διαλέξεις κανάλι εδώ, αλλάζουν μόνο οι ειδοποιήσεις του.
+Selection changed. Choose the target again.	Η επιλογή άλλαξε. Διάλεξε ξανά τον στόχο.
+Selection changed. Open the menu again.	Η επιλογή άλλαξε. Άνοιξε ξανά το μενού.
+Selection no longer available.	Η επιλογή δεν είναι πια διαθέσιμη.
+Semi-perm.	Ημιμόν.
+Semi-permanent	Ημιμόνιμο
+Semi-permanent · Until server restart	Ημιμόνιμο · Μέχρι την επανεκκίνηση του διακομιστή
+Send	Αποστολή
+Send a complaint to the server administrators.	Στείλε παράπονο στους διαχειριστές του διακομιστή.
+Send a private message below.	Στείλε προσωπικό μήνυμα παρακάτω.
+Send complaint	Αποστολή παραπόνου
+Send file	Αποστολή αρχείου
+Send file to {channel_title}	Αποστολή αρχείου στο {channel_title}
+Send file to {title} · {path}	Αποστολή αρχείου στο {title} · {path}
+Send files · Enter	Αποστολή αρχείων · Enter
+Send message	Αποστολή μηνύματος
+Send or cancel files before adding more.	Στείλε ή ακύρωσε αρχεία πριν προσθέσεις άλλα.
+Send text only	Αποστολή μόνο του κειμένου
+Sending as {name} · {voice_host}	Στέλνεις ως {name} · {voice_host}
+Sending {name}	Αποστολή: {name}
+Sent messages cannot be recalled.	Τα μηνύματα που στάλθηκαν δεν ανακαλούνται.
+Sent {file}.	Στάλθηκε: {file}.
+Separate tracks	Ξεχωριστά κομμάτια
+Separate with commas · Enter saves · Esc cancels	Χώρισε με κόμμα · Enter αποθήκευση · Esc ακύρωση
+September	Σεπτεμβρίου
+Server	Διακομιστής
+Server  Draft	Διακομιστής  Πρόχειρο
+Server  {count_label}	Διακομιστής  {count_label}
+Server accepted	Ο διακομιστής το δέχτηκε
+Server address	Διεύθυνση διακομιστή
+Server address not found	Η διεύθυνση του διακομιστή δεν βρέθηκε
+Server address or invite link	Διεύθυνση διακομιστή ή σύνδεσμος πρόσκλησης
+Server alerts	Ειδοποιήσεις διακομιστή
+Server changed. Open the bookmark again.	Ο διακομιστής άλλαξε. Άνοιξε ξανά τον σελιδοδείκτη.
+Server chat	Συνομιλία διακομιστή
+Server default	Προεπιλογή διακομιστή
+Server details	Στοιχεία διακομιστή
+Server folder	Φάκελος διακομιστών
+Server group	Ομάδα διακομιστή
+Server group added.	Η ομάδα διακομιστή προστέθηκε.
+Server group changed.	Η ομάδα διακομιστή άλλαξε.
+Server group removed.	Η ομάδα διακομιστή αφαιρέθηκε.
+Server groups	Ομάδες διακομιστή
+Server invitation	Πρόσκληση στον διακομιστή
+Server kick accepted.	Η αποβολή από τον διακομιστή έγινε δεκτή.
+Server list full. Remove a server first.	Η λίστα διακομιστών γέμισε. Αφαίρεσε πρώτα έναν διακομιστή.
+Server name	Όνομα διακομιστή
+Server not found. Check the address and spelling.	Ο διακομιστής δεν βρέθηκε. Έλεγξε τη διεύθυνση και την ορθογραφία.
+Server options	Επιλογές διακομιστή
+Server password	Κωδικός διακομιστή
+Server removed · Ctrl+Z to undo	Ο διακομιστής αφαιρέθηκε · Ctrl+Z για αναίρεση
+Server settings	Ρυθμίσεις διακομιστή
+Server settings saved.	Οι ρυθμίσεις του διακομιστή αποθηκεύτηκαν.
+Server stopped	Ο διακομιστής σταμάτησε
+Server volume	Ένταση διακομιστή
+Server volume · Double-click to reset	Ένταση διακομιστή · Διπλό κλικ για επαναφορά
+Server welcome	Καλωσόρισμα διακομιστή
+Server · {server}	Διακομιστής · {server}
+Servers	Διακομιστές
+Servers {number}	Διακομιστές {number}
+Session	Συνεδρία
+Session limit reached.	Έφτασες το όριο συνεδριών.
+Session timed out	Η συνεδρία έληξε
+# Apply the value
+Set	Ορισμός
+Set away	Δήλωσε ότι λείπεις
+Set away message	Ορισμός μηνύματος απουσίας
+Set key	Ορισμός πλήκτρου
+Set only	Μόνο όσα ορίστηκαν
+Set talk power above 0 to moderate.	Όρισε ισχύ ομιλίας πάνω από 0 για συντονισμό.
+Settings	Ρυθμίσεις
+Settings could not be saved	Οι ρυθμίσεις δεν αποθηκεύτηκαν
+Settings folder unavailable.	Ο φάκελος ρυθμίσεων δεν είναι διαθέσιμος.
+Shift+Up/Down	Shift+Πάνω/Κάτω
+Shift+↑ ↓	Shift+↑ ↓
+Shortcut already in use.	Η συντόμευση χρησιμοποιείται ήδη.
+Shortcut changed · Left your config alone	Η συντόμευση άλλαξε · Οι ρυθμίσεις σου έμειναν ως έχουν
+Shortcut was edited · Check Hyprland settings	Η συντόμευση τροποποιήθηκε · Έλεγξε τις ρυθμίσεις του Hyprland
+Shortcuts	Συντομεύσεις
+Shorten the message to 1024 bytes.	Συντόμευσε το μήνυμα στα 1024 byte.
+Shorten the reason to 80 bytes.	Συντόμευσε τον λόγο στα 80 byte.
+Shorten the topic or description.	Συντόμευσε το θέμα ή την περιγραφή.
+Show details	Εμφάνιση λεπτομερειών
+Show host message	Εμφάνιση μηνύματος υποδοχής
+Show less	Λιγότερα
+Show more	Περισσότερα
+Show on click only	Εμφάνιση μόνο με κλικ
+Show once	Εμφάνιση μία φορά
+Show picture	Εμφάνιση εικόνας
+Show preview	Εμφάνιση προεπισκόπησης
+Show private details?	Να εμφανιστούν τα προσωπικά στοιχεία;
+Show server banner	Εμφάνιση banner διακομιστή
+Show typing notices	Εμφάνιση όσων γράφουν
+Side buttons are available for Push to talk.	Τα πλαϊνά κουμπιά διατίθενται για το «Πάτημα για ομιλία».
+Signs	Σύμβολα
+# Permission flag
+Skip	Παράλειψη
+Skip interface animations.	Παράλειψη των κινήσεων του περιβάλλοντος.
+Skip · Negate	Παράλειψη · Αντιστροφή
+Small voice window	Μικρό παράθυρο φωνής
+Small voice window off	Το μικρό παράθυρο φωνής είναι ανενεργό
+Small voice window on when you switch apps	Μικρό παράθυρο φωνής όταν αλλάζεις εφαρμογή
+Snooze 1 hour	Αναβολή για 1 ώρα
+Snooze 10 min	Αναβολή για 10 λεπτά
+Snooze or mark done	Αναβολή ή σήμανση ως ολοκληρωμένο
+So your last word is not cut off.	Για να μην κόβεται η τελευταία σου λέξη.
+Soft	Απαλός
+Soften fans, keyboards and street noise.	Μειώνει ανεμιστήρες, πληκτρολόγια και θόρυβο του δρόμου.
+Softer	Πιο σιγά
+Some data couldn’t be read	Μερικά δεδομένα δεν διαβάστηκαν
+Some emoji are missing. Install Noto Color Emoji and reopen the app.	Λείπουν μερικά emoji. Εγκατάστησε Noto Color Emoji και άνοιξε ξανά την εφαρμογή.
+Some may already have arrived.	Μερικά μπορεί να έφτασαν ήδη.
+Some TeamSpeak 3 data couldn’t be read. Close TeamSpeak 3 and try again. Locked or unsupported items stay behind.	Μερικά δεδομένα του TeamSpeak 3 δεν διαβάστηκαν. Κλείσε το TeamSpeak 3 και δοκίμασε ξανά. Όσα είναι κλειδωμένα ή δεν υποστηρίζονται δεν μεταφέρονται.
+# Playback
+Sound	Ήχος
+Sound is off · {chord_label} to enable	Ο ήχος είναι κλειστός · {chord_label} για ενεργοποίηση
+Sound louder	Ήχος πιο δυνατά
+Sound name	Όνομα ήχου
+Sound off	Κλειστός ήχος
+Sound options	Επιλογές ήχου
+Sound removed · Ctrl+Z to undo	Ο ήχος αφαιρέθηκε · Ctrl+Z για αναίρεση
+Sound restored.	Ο ήχος επανήλθε.
+Sound set	Σετ ήχων
+sound set cues background noise comfort volume	σετ ήχων ειδοποιήσεις θόρυβος φόντου άνεση ένταση
+Sound softer	Ήχος πιο σιγά
+Sound unavailable · Using the built-in cue	Ο ήχος δεν είναι διαθέσιμος · Παίζει ο ενσωματωμένος
+Sound · {level}%	Ήχος · {level}%
+# Audio clips
+Soundboard	Soundboard
+Soundboard settings	Ρυθμίσεις soundboard
+Soundboard · Open {listener_title} to play	Soundboard · Άνοιξε: {listener_title} για να παίξεις ήχους
+Sounds	Ήχοι
+Sounds · {count} · Choose a sound to preview it.	Ήχοι · {count} · Διάλεξε έναν ήχο για δοκιμή.
+Space to retry · Enter to change key	Κενό για νέα προσπάθεια · Enter για αλλαγή πλήκτρου
+Space to use this channel · Enter to change key	Κενό για χρήση αυτού του καναλιού · Enter για αλλαγή πλήκτρου
+Speak above this level to open the mic.	Μίλα πάνω από αυτή τη στάθμη για να ανοίξει το μικρόφωνο.
+Speak to check your level.	Μίλα για να ελέγξεις τη στάθμη σου.
+Speak to check your level. Only you see this meter.	Μίλα για να ελέγξεις τη στάθμη σου. Μόνο εσύ βλέπεις αυτόν τον δείκτη.
+Speakers	Ηχεία
+Speaking	Μιλούν
+Start Bloody TS	Εκκίνηση Bloody TS
+Start channel	Αρχικό κανάλι
+Start in	Έναρξη στο
+Start recording	Έναρξη εγγραφής
+Starting recording…	Έναρξη εγγραφής…
+Stop	Διακοπή
+Stop channel playback before previewing.	Σταμάτα την αναπαραγωγή στο κανάλι πριν από τη δοκιμή.
+Stop listening to {name}	Διακοπή ακρόασης: {name}
+Stop preview	Διακοπή δοκιμής ήχου
+Stop reconnecting	Διακοπή επανασύνδεσης
+Stop recording	Διακοπή εγγραφής
+Stop test	Διακοπή δοκιμής
+Stopping recording…	Διακοπή εγγραφής…
+Subchannels	Υποκανάλια
+Subject	Θέμα
+Switch talk mode	Αλλαγή τρόπου ομιλίας
+Switch voice	Μεταφορά φωνής
+Switch voice from {source}?	Μεταφορά φωνής από {source};
+System	Σύστημα
+Tab   Message	Tab   Μήνυμα
+Tab changes the filter	Το Tab αλλάζει το φίλτρο
+# Voice action
+Talk	Ομιλία
+Talk here · {name}	Μίλα εδώ · {name}
+Talk here · {server_title_for}	Μίλα εδώ · {server_title_for}
+Talk power	Ισχύς ομιλίας
+Talk power must be between 0 and 75.	Η ισχύς ομιλίας πρέπει να είναι από 0 έως 75.
+Talk power · 0 to 75	Ισχύς ομιλίας · 0 έως 75
+Talk with friends on any TeamSpeak 3 server.	Μίλα με φίλους σε οποιονδήποτε διακομιστή TeamSpeak 3.
+# Settings heading or page name. Use a noun, not an activity in progress.
+Talking (heading)	Ομιλία
+# Active speaker status in the dock, Find and the desktop bar.
+Talking	Μιλάει
+Talking in {channel}	Μιλάει στο {channel}
+Talking with you	Μιλάει μαζί σου
+Target unavailable or busy.	Ο στόχος δεν είναι διαθέσιμος ή είναι απασχολημένος.
+Teal	Πετρόλ
+TeamSpeak can’t send pictures in private chats. Send one in a channel.	Το TeamSpeak δεν στέλνει εικόνες σε προσωπικές συνομιλίες. Στείλε τη σε κανάλι.
+TeamSpeak connections are unavailable in this build.	Οι συνδέσεις TeamSpeak δεν είναι διαθέσιμες σε αυτή την έκδοση.
+TeamSpeak error {code}	Σφάλμα TeamSpeak {code}
+TeamSpeak identity	Ταυτότητα TeamSpeak
+TeamSpeak identity file	Αρχείο ταυτότητας TeamSpeak
+TeamSpeak is unavailable. Local tests only. Voice is off.	Το TeamSpeak δεν είναι διαθέσιμο. Μόνο τοπικές δοκιμές. Η φωνή είναι κλειστή.
+TeamSpeak only shows messages sent while you’re here.	Το TeamSpeak δείχνει μόνο όσα μηνύματα στέλνονται όσο είσαι εδώ.
+TeamSpeak sends no earlier messages.	Το TeamSpeak δεν στέλνει προηγούμενα μηνύματα.
+TeamSpeak test servers	Δοκιμαστικοί διακομιστές TeamSpeak
+TeamSpeak unavailable.	Το TeamSpeak δεν είναι διαθέσιμο.
+TeamSpeak’s short name service is not answering. Try again in a few minutes, or use the full server address.	Η υπηρεσία σύντομων ονομάτων του TeamSpeak δεν απαντά. Δοκίμασε ξανά σε λίγα λεπτά ή γράψε την πλήρη διεύθυνση του διακομιστή.
+Tell them why	Πες τους γιατί
+Temporary	Προσωρινό
+Temporary · Disappears when empty	Προσωρινό · Χάνεται όταν αδειάσει
+Test	Δοκιμή
+Test relay	Δοκιμαστικό relay
+Test relay   ·   Local messages only	Δοκιμαστικό relay   ·   Μόνο τοπικά μηνύματα
+Test relay   ·   Only clients on this computer receive messages.	Δοκιμαστικό relay   ·   Μηνύματα λαμβάνουν μόνο πελάτες σε αυτόν τον υπολογιστή.
+Test relay   ·   Voice off	Δοκιμαστικό relay   ·   Κλειστή φωνή
+Test relay  {address}	Δοκιμαστικό relay  {address}
+Test sound	Δοκιμή ήχου
+Test your audio locally.	Δοκίμασε τον ήχο σου τοπικά.
+Testing locally	Τοπική δοκιμή
+Testing locally · Mic off on server	Τοπική δοκιμή · Κλειστό μικρόφωνο στον διακομιστή
+Text and copies here will be lost.	Το κείμενο και τα αντίγραφα εδώ θα χαθούν.
+Text kept here will be lost.	Το κείμενο που κρατήθηκε εδώ θα χαθεί.
+Text on other servers will be lost.	Το κείμενο σε άλλους διακομιστές θα χαθεί.
+Text size	Μέγεθος κειμένου
+That address is too long.	Αυτή η διεύθυνση είναι πολύ μεγάλη.
+That file does not exist.	Αυτό το αρχείο δεν υπάρχει.
+That nickname is in use. Choose another nickname.	Αυτό το ψευδώνυμο χρησιμοποιείται. Διάλεξε άλλο.
+The channel list changed. Open the menu again.	Η λίστα καναλιών άλλαξε. Άνοιξε ξανά το μενού.
+The connection changed. Cancel and try again.	Η σύνδεση άλλαξε. Ακύρωσε και δοκίμασε ξανά.
+The connection changed. Reopen this page from the server.	Η σύνδεση άλλαξε. Άνοιξε ξανά αυτή τη σελίδα από τον διακομιστή.
+The destination or draft changed. Emoji not inserted.	Άλλαξε ο προορισμός ή το πρόχειρο. Το emoji δεν μπήκε.
+The file changed. Download it again.	Το αρχείο άλλαξε. Κατέβασέ το ξανά.
+The file size changed. Download it again.	Το μέγεθος του αρχείου άλλαξε. Κατέβασέ το ξανά.
+The file transfer stopped unexpectedly.	Η μεταφορά αρχείου σταμάτησε απρόσμενα.
+The invitation will stop working.	Η πρόσκληση θα πάψει να λειτουργεί.
+The newer draft stays unchanged.	Το νεότερο πρόχειρο δεν αλλάζει.
+The server cannot find that path.	Ο διακομιστής δεν βρίσκει αυτή τη διαδρομή.
+The server controls who can read and send files.	Ο διακομιστής ορίζει ποιος διαβάζει και στέλνει αρχεία.
+The server did not answer. Check the address and port, then try again.	Ο διακομιστής δεν απάντησε. Έλεγξε τη διεύθυνση και τη θύρα και δοκίμασε ξανά.
+The server does not allow this file operation.	Ο διακομιστής δεν επιτρέπει αυτή την ενέργεια με αρχεία.
+The server has not confirmed the upload. Refresh to check.	Ο διακομιστής δεν επιβεβαίωσε την αποστολή. Κάνε ανανέωση για έλεγχο.
+The server is full. Try again when someone leaves.	Ο διακομιστής είναι γεμάτος. Δοκίμασε ξανά όταν φύγει κάποιος.
+The server refused that nickname. Choose another nickname.	Ο διακομιστής δεν δέχτηκε αυτό το ψευδώνυμο. Διάλεξε άλλο.
+The server refused the connection. Ask its administrator about the error below.	Ο διακομιστής αρνήθηκε τη σύνδεση. Ρώτα τον διαχειριστή του για το παρακάτω σφάλμα.
+The server refused this request.	Ο διακομιστής αρνήθηκε αυτό το αίτημα.
+The server refused your picture change. {reason}	Ο διακομιστής δεν δέχτηκε την αλλαγή εικόνας. {reason}
+The server rejected this identity	Ο διακομιστής απέρριψε αυτή την ταυτότητα
+The server returned an invalid name.	Ο διακομιστής έστειλε μη έγκυρο όνομα.
+Theme	Θέμα
+There are no changes to save.	Δεν υπάρχουν αλλαγές για αποθήκευση.
+Things	Αντικείμενα
+This affects every server. You cannot undo it.	Αφορά όλους τους διακομιστές. Δεν αναιρείται.
+This can change your own access. Make sure another administrator can restore it.	Μπορεί να αλλάξει τη δική σου πρόσβαση. Βεβαιώσου ότι μπορεί να την επαναφέρει άλλος διαχειριστής.
+This can turn message history on or off and change how long messages are kept.	Μπορεί να ανοίξει ή να κλείσει το ιστορικό μηνυμάτων και να αλλάξει πόσο διατηρούνται.
+This can’t be undone.	Δεν αναιρείται.
+This changes their permissions on the server.	Αλλάζει τα δικαιώματά του στον διακομιστή.
+This changes who can connect. Check the password before saving.	Αλλάζει ποιος μπορεί να συνδεθεί. Έλεγξε τον κωδικό πριν από την αποθήκευση.
+This changes your permissions on the server.	Αλλάζει τα δικαιώματά σου στον διακομιστή.
+This channel	Αυτό το κανάλι
+This channel changed. Cancel and select it again.	Το κανάλι άλλαξε. Ακύρωσε και διάλεξέ το ξανά.
+This channel doesn’t allow uploads.	Αυτό το κανάλι δεν επιτρέπει αποστολή αρχείων.
+This channel is full.	Αυτό το κανάλι είναι γεμάτο.
+This channel may not allow uploads.	Αυτό το κανάλι ίσως δεν επιτρέπει αποστολή αρχείων.
+This chat	Αυτή η συνομιλία
+this chat	αυτή η συνομιλία
+This connection only    Tab  Filter	Μόνο αυτή η σύνδεση    Tab  Φίλτρο
+This destination is offline.	Αυτός ο προορισμός είναι εκτός σύνδεσης.
+This evening · 18:00	Απόψε · 18:00
+This forgets the bookmark, visit history and saved identity for this address.	Διαγράφονται ο σελιδοδείκτης, το ιστορικό επισκέψεων και η αποθηκευμένη ταυτότητα για αυτή τη διεύθυνση.
+This identity is already in your list.	Η ταυτότητα υπάρχει ήδη στη λίστα σου.
+This is {channel_title}	Αυτό είναι το {channel_title}
+this list	αυτή η λίστα
+This may already have arrived.	Μπορεί να έφτασε ήδη.
+This mode disconnects people after showing the host message.	Αυτός ο τρόπος αποσυνδέει όσους μπαίνουν αφού δουν το μήνυμα υποδοχής.
+This name is in use.	Αυτό το όνομα χρησιμοποιείται.
+This only clears the warning here.	Σβήνει μόνο την προειδοποίηση εδώ.
+This permanently deletes the private key. Without a backup you will lose access to your server groups, permissions and local conversations.	Διαγράφει οριστικά το ιδιωτικό κλειδί. Χωρίς αντίγραφο ασφαλείας θα χάσεις τις ομάδες διακομιστή, τα δικαιώματα και τις τοπικές συνομιλίες σου.
+This person is no longer available on that server.	Το άτομο δεν είναι πια διαθέσιμο σε εκείνον τον διακομιστή.
+This person moved.	Το άτομο άλλαξε κανάλι.
+This server	Αυτός ο διακομιστής
+this server	αυτός ο διακομιστής
+This server sent something Bloody TS does not understand yet, so the connection was closed.	Ο διακομιστής έστειλε κάτι που το Bloody TS δεν καταλαβαίνει ακόμη, οπότε η σύνδεση έκλεισε.
+This server’s identity has changed. It may have been reinstalled, or someone may be intercepting the connection.	Η ταυτότητα αυτού του διακομιστή άλλαξε. Μπορεί να εγκαταστάθηκε ξανά ή κάποιος να υποκλέπτει τη σύνδεση.
+This session   Tab  Filter   Enter  Person   Ctrl+Enter  Channel	Αυτή η συνεδρία   Tab  Φίλτρο   Enter  Άτομο   Ctrl+Enter  Κανάλι
+This session and up to {days} days back	Αυτή η συνεδρία και έως {days} ημέρες πίσω
+This session only	Μόνο αυτή η συνεδρία
+This site will see your IP address.	Αυτός ο ιστότοπος θα δει τη διεύθυνση IP σου.
+This text will be deleted.	Αυτό το κείμενο θα διαγραφεί.
+Time unknown	Άγνωστη ώρα
+To	Προς
+To keep your server permissions on another computer, include your private keys and protect the backup with a password.	Για να κρατήσεις τα δικαιώματά σου σε άλλον υπολογιστή, συμπερίλαβε τα ιδιωτικά κλειδιά σου και προστάτεψε το αντίγραφο με κωδικό.
+To {name}	Προς {name}
+Today	Σήμερα
+Today {stamp}	Σήμερα {stamp}
+Tomorrow	Αύριο
+Tomorrow · 09:00	Αύριο · 09:00
+Too many messages	Πάρα πολλά μηνύματα
+Top matches	Κορυφαία αποτελέσματα
+Topic	Θέμα
+tracks wav	κομμάτια wav εγγραφή
+Traffic in	Εισερχόμενη κίνηση
+Traffic out	Εξερχόμενη κίνηση
+Transfers	Μεταφορές
+Transfers · {len}	Μεταφορές · {len}
+Trust new identity and connect	Αποδοχή νέας ταυτότητας και σύνδεση
+Try again	Ξανά
+Try another name or a shorter search.	Δοκίμασε άλλο όνομα ή μικρότερη αναζήτηση.
+Try another name or filter.	Δοκίμασε άλλο όνομα ή φίλτρο.
+Try another word or fewer filters.	Δοκίμασε άλλη λέξη ή λιγότερα φίλτρα.
+Try searching after a few messages.	Δοκίμασε την αναζήτηση μετά από μερικά μηνύματα.
+ts.example.com or ts3server://…	ts.example.com ή ts3server://…
+TS3 default	Προεπιλογή TS3
+Turn off	Απενεργοποίηση
+Turn off Channel Commander	Απενεργοποίηση Διοικητή καναλιού
+Turn off history and delete it?	Απενεργοποίηση ιστορικού και διαγραφή του;
+Turn off in other apps · Space	Απενεργοποίηση σε άλλες εφαρμογές · Κενό
+Turn off voice activation first.	Απενεργοποίησε πρώτα την ενεργοποίηση με φωνή.
+Turn on	Ενεργοποίηση
+Turn on ({chord_label})	Ενεργοποίηση ({chord_label})
+Turn on sound first.	Άνοιξε πρώτα τον ήχο.
+Turn on sound to listen.	Άνοιξε τον ήχο για να ακούς.
+Turn on sound to preview.	Άνοιξε τον ήχο για δοκιμή.
+Turn on the mic to play to the channel.	Άνοιξε το μικρόφωνο για να παίξεις στο κανάλι.
+Turn sound on to hear yourself.	Άνοιξε τον ήχο για να ακούς τον εαυτό σου.
+Turn your mic on to play to the channel. Previews work without it.	Άνοιξε το μικρόφωνό σου για να παίξεις στο κανάλι. Οι δοκιμές λειτουργούν και χωρίς αυτό.
+Turn your sound on to use the soundboard.	Άνοιξε τον ήχο σου για να χρησιμοποιήσεις το soundboard.
+Type a message first.	Γράψε πρώτα ένα μήνυμα.
+Type a name and press Enter.	Γράψε ένα όνομα και πάτησε Enter.
+Type a new password	Γράψε νέο κωδικό
+Type a reply first.	Γράψε πρώτα μια απάντηση.
+Type or click the field.	Γράψε ή κάνε κλικ στο πεδίο.
+Type or paste a WAV path	Γράψε ή επικόλλησε διαδρομή WAV
+Typing is held. Press Esc to continue.	Η πληκτρολόγηση είναι σε παύση. Πάτησε Esc για συνέχεια.
+Unassigned	Χωρίς ανάθεση
+Unassigned input	Κείμενο χωρίς προορισμό
+Unassigned keys work only in Bloody TS.	Τα πλήκτρα χωρίς ανάθεση λειτουργούν μόνο στο Bloody TS.
+Unavailable	Μη διαθέσιμο
+Unavailable · in-app alerts only	Μη διαθέσιμο · ειδοποιήσεις μόνο στην εφαρμογή
+Unbind	Κατάργησε
+Unblock	Ξεμπλοκάρισμα
+Unblock this person before sending a message.	Ξεμπλόκαρε αυτό το άτομο πριν του στείλεις μήνυμα.
+Uncommitted input	Ανεπιβεβαίωτο κείμενο
+Unconfirmed. Copy lost on close.	Δεν επιβεβαιώθηκε. Το αντίγραφο χάνεται στο κλείσιμο.
+Undo	Αναίρεση
+Undo old key · {binding}	Επαναφορά παλιού πλήκτρου · {binding}
+Unexpected file response.	Απρόσμενη απάντηση για το αρχείο.
+Unfollow	Τέλος παρακολούθησης
+Unfollowed channels hide names and counts.	Τα κανάλια που δεν παρακολουθείς κρύβουν ονόματα και αριθμούς ατόμων.
+Ungroup servers	Κατάργηση ομαδοποίησης διακομιστών
+Unknown	Άγνωστο
+Unknown date · Type YYYY-MM-DD or {yesterday}	Άγνωστη ημερομηνία · Γράψε YYYY-MM-DD ή «{yesterday}»
+Unknown person	Άγνωστο άτομο
+Unknown sender	Άγνωστος αποστολέας
+Unknown server	Άγνωστος διακομιστής
+Unlimited	Απεριόριστα
+Unlock	Ξεκλείδωμα
+Unmute voice for me	Τέλος σίγασης φωνής για μένα
+Unmute {server_title_for}	Τέλος σίγασης: {server_title_for}
+Unofficial   ·   Voice off	Ανεπίσημο   ·   Κλειστή φωνή
+Unofficial client for TeamSpeak servers	Ανεπίσημος πελάτης για διακομιστές TeamSpeak
+Unofficial Linux client for TeamSpeak 3. No affiliation with TeamSpeak.	Ανεπίσημος πελάτης Linux για το TeamSpeak 3. Καμία σχέση με την TeamSpeak.
+Unread	Αδιάβαστα
+Unsent	Δεν στάλθηκε
+Unsent draft	Πρόχειρο που δεν στάλθηκε
+Unsent text and copies will be lost.	Το κείμενο και τα αντίγραφα που δεν στάλθηκαν θα χαθούν.
+Unsent text will be lost.	Το κείμενο που δεν στάλθηκε θα χαθεί.
+Unsent text, including offline mail, will be lost.	Το κείμενο που δεν στάλθηκε, μαζί με τα μηνύματα εκτός σύνδεσης, θα χαθεί.
+Unset	Δεν έχει οριστεί
+Unstable	Ασταθής
+Unsupported operation	Η ενέργεια δεν υποστηρίζεται
+Until I turn it off	Μέχρι να το κλείσω
+Until removed	Μέχρι να αρθεί
+Until tomorrow	Μέχρι αύριο
+Until turned off	Μέχρι να το κλείσεις
+Until {stamp}	Έως {stamp}
+Up Down	Πάνω Κάτω
+Updating your picture	Ενημέρωση της εικόνας σου
+Upload first, then send	Ανέβασμα και μετά αποστολή
+Upload first, then send · Enter	Ανέβασμα και μετά αποστολή · Enter
+Upload in progress	Αποστολή σε εξέλιξη
+Upload unconfirmed.	Η αποστολή δεν επιβεβαιώθηκε.
+Use a function key or a free Ctrl or Alt shortcut.	Χρησιμοποίησε πλήκτρο λειτουργίας ή ελεύθερη συντόμευση με Ctrl ή Alt.
+Use a nickname of 3 to 30 characters.	Βάλε ψευδώνυμο από 3 έως 30 χαρακτήρες.
+Use a shorter server name.	Βάλε πιο σύντομο όνομα διακομιστή.
+Use a shorter value without extra lines.	Βάλε πιο σύντομη τιμή, χωρίς επιπλέον γραμμές.
+Use a single file or folder name.	Βάλε μόνο ένα όνομα αρχείου ή φακέλου.
+Use a single line up to 128 bytes.	Βάλε μία γραμμή έως 128 byte.
+Use a single line.	Βάλε μία μόνο γραμμή.
+Use a whole number or leave the limit empty.	Βάλε ακέραιο αριθμό ή άφησε το όριο κενό.
+Use backup’s history settings	Χρήση των ρυθμίσεων ιστορικού του αντιγράφου
+Use bloody-ts control status, watch, show, hide, mic, sound, volume, ptt, away, dnd, join, connect, disconnect or quit.	Χρήση: bloody-ts control status, watch, show, hide, mic, sound, volume, ptt, away, dnd, join, connect, disconnect ή quit.
+Use bloody-ts omarchy install or remove.	Χρήση: bloody-ts omarchy install ή remove.
+Use current	Χρήση τρέχοντος
+Use HH:MM or a future YYYY-MM-DD HH:MM.	Γράψε HH:MM ή μελλοντική ημερομηνία YYYY-MM-DD HH:MM.
+Use in games and other apps	Χρήση σε παιχνίδια και άλλες εφαρμογές
+Use in offline message	Χρήση σε μήνυμα εκτός σύνδεσης
+Use in other apps	Χρήση σε άλλες εφαρμογές
+Use in other apps · Space	Χρήση σε άλλες εφαρμογές · Κενό
+Use key	Χρήση κλειδιού
+Use one line up to {count} characters.	Βάλε μία γραμμή έως {count} χαρακτήρες.
+Use picture	Χρήση εικόνας
+Use privilege key	Χρήση κλειδιού προνομίων
+Use server setting	Όπως ορίζει ο διακομιστής
+Use {key} in games and other apps too?	Χρήση του {key} και σε παιχνίδια και άλλες εφαρμογές;
+Use {key} in other apps?	Χρήση του {key} σε άλλες εφαρμογές;
+Used by a whisper list or sound.	Χρησιμοποιείται από λίστα ψιθύρων ή ήχο.
+Used by sound · {name}	Χρησιμοποιείται από ήχο · {name}
+Used by the desktop talk shortcut.	Χρησιμοποιείται από τη συντόμευση ομιλίας του συστήματος.
+Used by whisper · {name}	Χρησιμοποιείται από ψίθυρο · {name}
+# A shortcut is already in use
+Used by {name}.	Χρησιμοποιείται από: {name}.
+Used often	Συχνά
+Valid for	Ισχύει για
+Value	Τιμή
+version licences	έκδοση άδειες
+View chat	Προβολή συνομιλίας
+View poke	Προβολή σκουντήματος
+View reminders	Προβολή υπενθυμίσεων
+Viewing {name}	Βλέπεις: {name}
+# Settings page for microphone and playback
+Voice	Φωνή
+Voice activation	Ενεργοποίηση με φωνή
+Voice activation stays on in other windows.	Η ενεργοποίηση με φωνή συνεχίζει σε άλλα παράθυρα.
+Voice in {name}	Φωνή στο {name}
+Voice in {owner}	Φωνή στο {owner}
+Voice loss · in	Απώλεια φωνής · λήψη
+Voice lost	Η φωνή χάθηκε
+Voice off	Κλειστή φωνή
+Voice profile	Προφίλ φωνής
+Voice settings	Ρυθμίσεις φωνής
+Volume	Ένταση
+Volume for you	Ένταση για σένα
+Wait	Αναμονή
+Wait a moment before reacting again.	Περίμενε λίγο πριν αντιδράσεις ξανά.
+Wait before speaking…	Περίμενε πριν μιλήσεις…
+Wait for confirmation.	Περίμενε την επιβεβαίωση.
+Wait for the current transfer.	Περίμενε την τρέχουσα μεταφορά.
+Wait for the previous request, then refresh.	Περίμενε το προηγούμενο αίτημα και μετά κάνε ανανέωση.
+Wait for the previous selection to finish.	Περίμενε να τελειώσει η προηγούμενη επιλογή.
+Wait for the server and try again.	Περίμενε τον διακομιστή και δοκίμασε ξανά.
+Wait for the server.	Περίμενε τον διακομιστή.
+Waiting for desktop approval…	Αναμονή για έγκριση από το σύστημα…
+Waiting for the server…	Αναμονή για τον διακομιστή…
+Waiting for your last session to end…	Αναμονή να κλείσει η τελευταία σου συνεδρία…
+# Previous nickname
+Was {name}	Πριν: {name}
+Welcome message	Μήνυμα καλωσορίσματος
+Welcome to Bloody TS	Καλώς ήρθες στο Bloody TS
+What happened?	Τι έγινε;
+When voice moves here, switch devices, levels, talk mode, shortcuts and sounds.	Όταν η φωνή έρχεται εδώ, να αλλάζουν συσκευές, στάθμες, τρόπος ομιλίας, συντομεύσεις και ήχοι.
+When you switch away · {chord_label}	Όταν αλλάζεις παράθυρο · {chord_label}
+# Settings heading or page name. Use a noun, not an activity in progress.
+Whisper (heading)	Ψίθυρος
+# Badge when a person is whispering to you.
+Whisper	Ψιθυρίζει
+Whisper from {recipient_name}	Ψίθυρος από {recipient_name}
+Whisper keys · known servers only	Πλήκτρα ψιθύρου · μόνο γνωστοί διακομιστές
+Whisper · {sending}	Ψίθυρος · {sending}
+Whispering	Ψιθυρίζεις
+Whispering to {name}	Ψιθυρίζεις σε {name}
+Whispering to {name} · {detail}	Ψιθυρίζεις σε {name} · {detail}
+Who may whisper to you	Ποιος μπορεί να σου ψιθυρίζει
+Whole number	Ακέραιος αριθμός
+# Shortcut group for app windows.
+Windows	Παράθυρα
+Without keys, your server permissions won’t move.	Χωρίς κλειδιά, τα δικαιώματά σου στον διακομιστή δεν μεταφέρονται.
+Word	Λέξη
+Working	Σε εξέλιξη
+Working on {name}	Σε εξέλιξη: {name}
+Working · {done} of {total}	Σε εξέλιξη · {done} από {total}
+Write a local draft	Γράψε ένα τοπικό πρόχειρο
+Write a message	Γράψε ένα μήνυμα
+Yes	Ναι
+Yesterday	Χθες
+# Label next to your name
+You	Εσύ
+You are already connected to this server with this identity.	Έχεις ήδη συνδεθεί σε αυτόν τον διακομιστή με αυτή την ταυτότητα.
+You are away.	Λείπεις.
+You are back.	Επέστρεψες.
+You are banned from this server. Contact its administrator.	Έχεις αποκλειστεί από αυτόν τον διακομιστή. Επικοινώνησε με τον διαχειριστή του.
+You are in	Είσαι στο
+You are in {room} on {host}.	Είσαι στο {room}, {host}.
+You are muted.	Είσαι σε σίγαση.
+You can review and remember each password at sign-in.	Μπορείς να ελέγξεις και να απομνημονεύσεις κάθε κωδικό στη σύνδεση.
+You can write again in this chat.	Μπορείς να γράψεις ξανά σε αυτή τη συνομιλία.
+You don’t have permission to do this.	Δεν έχεις άδεια να το κάνεις αυτό.
+You don’t have permission to make this change.	Δεν έχεις άδεια για αυτή την αλλαγή.
+You don’t have permission to read offline messages.	Δεν έχεις άδεια να διαβάζεις μηνύματα εκτός σύνδεσης.
+You don’t have permission to send offline messages.	Δεν έχεις άδεια να στέλνεις μηνύματα εκτός σύνδεσης.
+You don’t have permission to view this list.	Δεν έχεις άδεια να δεις αυτή τη λίστα.
+You have reminders waiting.	Σε περιμένουν υπενθυμίσεις.
+You listen here	Ακούς εδώ
+You may need another administrator to restore your access.	Μπορεί να χρειαστείς άλλον διαχειριστή για να ξαναπάρεις πρόσβαση.
+You talk in	Μιλάς στο
+You talk in {room}	Μιλάς στο {room}
+You talk in {room} on {host}.	Μιλάς στο {room}, {host}.
+You were moved	Σε μετακίνησαν
+You whisper to	Ψιθυρίζεις σε
+Your account cannot change settings on this server.	Ο λογαριασμός σου δεν μπορεί να αλλάξει ρυθμίσεις σε αυτόν τον διακομιστή.
+your channel	το κανάλι σου
+Your contacts	Οι επαφές σου
+Your data	Τα δεδομένα σου
+Your desktop reduces motion.	Το σύστημά σου μειώνει την κίνηση.
+Your effective permissions here and where they come from.	Τα δικαιώματα που ισχύουν για σένα εδώ και από πού προέρχονται.
+Your identity level is too low. Retry to raise it or ask the server administrator for help.	Το επίπεδο της ταυτότητάς σου είναι πολύ χαμηλό. Δοκίμασε ξανά για να ανέβει ή ζήτησε βοήθεια από τον διαχειριστή του διακομιστή.
+Your local draft is kept until you close the app. Nothing is sent. Back or Esc returns here.	Το τοπικό πρόχειρο μένει μέχρι να κλείσεις την εφαρμογή. Δεν στέλνεται τίποτα. Με Πίσω ή Esc επιστρέφεις εδώ.
+Your microphone is off.	Το μικρόφωνό σου είναι κλειστό.
+Your microphone works	Το μικρόφωνό σου λειτουργεί
+Your name for them	Το δικό σου όνομα για το άτομο
+Your previous keys stay in the profile folder.	Τα προηγούμενα πλήκτρα σου μένουν στον φάκελο του προφίλ.
+Your saved messages will stay on this computer.	Τα αποθηκευμένα μηνύματά σου θα μείνουν σε αυτόν τον υπολογιστή.
+Your servers	Οι διακομιστές σου
+Your whisper lists	Οι λίστες ψιθύρων σου
+You’re all caught up	Τα έχεις δει όλα
+You’re here with {count} other people. Say hello. @one	Είσαι εδώ με {count} ακόμη άτομο. Πες ένα γεια.
+You’re here with {count} other people. Say hello. @other	Είσαι εδώ με {count} ακόμη άτομα. Πες ένα γεια.
+You’re here with {first} and {second}. Say hello.	Είσαι εδώ με {first} και {second}. Πες ένα γεια.
+You’re here with {name}. Say hello.	Είσαι εδώ με {name}. Πες ένα γεια.
+You’re in this channel.	Είσαι σε αυτό το κανάλι.
+You’re the first one here. Invite a friend.	Ήρθες εδώ πρώτα εσύ. Κάλεσε έναν φίλο.
+Zoom	Ζουμ
+{caption} · {config} · {hint} · Ctrl+C to copy	{caption} · {config} · {hint} · Ctrl+C για αντιγραφή
+{channel_title} visible again · {stamp}	Το {channel_title} φαίνεται ξανά · {stamp}
+{codec}, quality {value}	{codec}, ποιότητα {value}
+{count_label} new   Ctrl+J	{count_label} νέα   Ctrl+J
+{count} bookmarks @one	{count} σελιδοδείκτης
+{count} bookmarks @other	{count} σελιδοδείκτες
+{count} days @one	{count} ημέρα
+{count} days @other	{count} ημέρες
+{count} drafts @one	{count} πρόχειρο
+{count} drafts @other	{count} πρόχειρα
+{count} found	Βρέθηκαν {count}
+{count} held items @one	{count} κρατημένο στοιχείο
+{count} held items @other	{count} κρατημένα στοιχεία
+{count} identities @one	{count} ταυτότητα
+{count} identities @other	{count} ταυτότητες
+{count} messages @one	{count} μήνυμα
+{count} messages @other	{count} μηνύματα
+{count} new	{count} νέα
+{count} of 16 selected	Επιλέχθηκαν {count} από 16
+{count} people @one	{count} άτομο
+{count} people @other	{count} άτομα
+{count} results @one	{count} αποτέλεσμα
+{count} results @other	{count} αποτελέσματα
+{count} selected	Επιλεγμένα: {count}
+{count} selected · Right-click for actions	Επιλεγμένα: {count} · Δεξί κλικ για ενέργειες
+{count} servers @one	{count} διακομιστής
+{count} servers @other	{count} διακομιστές
+{count} unread messages @one	{count} αδιάβαστο μήνυμα
+{count} unread messages @other	{count} αδιάβαστα μηνύματα
+{day} {month}	{day} {month}
+{done} of {total}	{done} από {total}
+{error} · Only in Bloody TS	{error} · Μόνο στο Bloody TS
+{filter} · Choose a date or type YYYY-MM-DD	{filter} · Διάλεξε ημερομηνία ή γράψε YYYY-MM-DD
+{flag} · Draft	{flag} · Πρόχειρο
+{found} · All servers · {coverage}	{found} · Όλοι οι διακομιστές · {coverage}
+{group} in subchannels will hear you.	Θα σε ακούσουν στα υποκανάλια: {group}.
+{group} in the parent channel will hear you.	Θα σε ακούσουν στο γονικό κανάλι: {group}.
+{group} in this channel family will hear you.	Θα σε ακούσουν στο κανάλι και τα υποκανάλια του: {group}.
+{group} in this channel will hear you.	Θα σε ακούσουν σε αυτό το κανάλι: {group}.
+{group} on this server will hear you.	Θα σε ακούσουν σε αυτόν τον διακομιστή: {group}.
+{hours} h {minutes} min	{hours} ώ. {minutes} λ.
+{key} works in Bloody TS only.	Το {key} λειτουργεί μόνο στο Bloody TS.
+{label} · By name	{label} · Με βάση το όνομα
+{label} · Private	{label} · Προσωπικά
+{lead} {room}. You also hear {hear}.	{lead} {room}. Ακούς επίσης {hear}.
+{len} more  ·  Next ›	{len} ακόμη  ·  Επόμενο ›
+{len} quiet · Next ends {stamp}	{len} σε ησυχία · Η επόμενη λήγει {stamp}
+{link_host} will see your IP	Ο ιστότοπος {link_host} θα δει την IP σου
+{mark} Draft	{mark} Πρόχειρο
+{name} (channel group)	{name} (ομάδα καναλιού)
+{name} (server group)	{name} (ομάδα διακομιστή)
+{name} (you)	{name} (εσύ)
+{name} can come back unless you ban them.	Χωρίς αποκλεισμό, μπορεί να επιστρέψει: {name}.
+{name} is typing…	{name} γράφει…
+{name} is typing…  ·  Bloody TS	{name} γράφει…  ·  Bloody TS
+{name} poked you	Σε σκούντησε: {name}
+{name} will be disconnected and cannot return until someone removes the ban.	{name}: θα αποσυνδεθεί και δεν θα μπορεί να επιστρέψει μέχρι να αρθεί ο αποκλεισμός.
+{name} will see your message at once.	{name}: θα δει το μήνυμά σου αμέσως.
+{name} · {count} online	{name} · {count} σε σύνδεση
+{n} B/s	{n} B/s
+{n} dB	{n} dB
+{n} kB/s	{n} kB/s
+{n} min	{n} λεπ.
+{n} ms	{n} ms
+{n} px	{n} px
+{n} s collected	Συλλέχθηκαν {n} δ.
+{n}%	{n}%
+{people}  ·  Bloody TS	{people}  ·  Bloody TS
+{place} on {server}	{place}, {server}
+{prefix}Files to {channel_title}	{prefix}Αρχεία προς {channel_title}
+{reason} · Stayed in {name}	{reason} · Έμεινες στο {name}
+{state} · {done} of {total}	{state} · {done} από {total}
+{summary}. TS3 files stay unchanged.	{summary}. Τα αρχεία του TS3 δεν αλλάζουν.
+{tip}  ·  Only Bloody TS users see reactions	{tip}  ·  Τις αντιδράσεις τις βλέπουν μόνο χρήστες του Bloody TS
+{title} · Assigned	{title} · Έχει ανατεθεί
+{title} · Unavailable	{title} · Μη διαθέσιμο
+{title} · You	{title} · Εσύ
+{verb} {chord_label} to join or leave	{verb} {chord_label} για είσοδο ή έξοδο
+← → Tabs   ↑ ↓ Move   Enter Open   Tab Actions	← → Καρτέλες   ↑ ↓ Μετακίνηση   Enter Άνοιγμα   Tab Ενέργειες
+↑ ↓  Choose    Enter  Apply    Esc  Cancel	↑ ↓  Επιλογή    Enter  Εφαρμογή    Esc  Ακύρωση
+↑ ↓  Select     Enter  Open message	↑ ↓  Επιλογή     Enter  Άνοιγμα μηνύματος
+✓ Remove password	✓ Αφαίρεση κωδικού

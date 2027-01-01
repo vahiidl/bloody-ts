@@ -1,0 +1,165 @@
+namespace sonora
+priv fn test_field() -> Canvas {
+    Canvas {bounds:Area {x:0,y:0,w:200,h:50},caret_x:30,caret_y:10,caret_h:20}
+}
+test "unresolved preedit groups 200 fresh keys and late text through publication in either order" {
+    provide { Native,std.Unsafe,Unicode } {
+        for first in [false,true] {
+            let a = ingress_window()?
+            a.editor.active = true
+            input_frame(mut a.input,a.chat.session,1000000)
+            deliver_text(mut a,"候補",true,false,2000000,2000001)
+            assert typing_cue(a) && paused_input(a)
+            if first {deliver_text(mut a,"遅",false,false,3000000,3000001)}
+            assert publish_draft(mut a,test_field(),true,4000000)
+            finish_prefix(mut a)
+            let expected = if first {"遅"} else {""}
+            for i in 0..200 {
+                let key = [0x300u64,6000000,0,(118u64 << 32)+25,0]
+                resume_input(mut a,key,6100000)
+                admitted_edit(mut a,key)
+                deliver_text(mut a,"v",false,false,6000000,6200000)
+                expected.push("v")
+                finish_prefix(mut a)
+            }
+            if !first {deliver_text(mut a,"遅",false,false,7000000,7100000); expected.push("遅")}
+            assert a.input.held.len() == 1 && a.input.held[0].body == expected && !a.input.overflow
+            assert a.input.held[0].audience.is_empty() && current_text(a).is_empty()
+            depart_draft(mut a)
+            assert publish_draft(mut a,test_field(),true,8000000)
+            deliver_text(mut a,"x",false,false,10000000,11000000)
+            assert a.input.held.len() == 2 && a.input.held[1].body == "x"
+        }
+    }
+}
+test "only new intent after a clean foreground caret can resume admission" {
+    provide { Native,std.Unsafe,Unicode } {
+        let a = ingress_window()?
+        a.editor.active = true
+        input_frame(mut a.input,a.chat.session,1000000)
+        pause_composition(mut a)
+        assert !publish_draft(mut a,test_field(),false,2000000)
+        assert !recovery_ready(a,4000000,4200000)
+        assert publish_draft(mut a,test_field(),true,5000000)
+        reset_composition(mut a)
+        let key = [0x300u64,10000000,0,(118u64 << 32)+25,0]
+        resume_input(mut a,key,11000000)
+        assert a.input.await_intent && paused_input(a)
+        assert publish_draft(mut a,test_field(),true,15000000)
+        resume_input(mut a,key,18000000)
+        assert a.input.await_intent
+        key[1] = 17000000
+        a.input.remaining = 1
+        resume_input(mut a,key,18000000)
+        a.input.remaining = 0
+        key[4] = 1u64 << 40
+        resume_input(mut a,key,18000000)
+        key_event(mut a,"Return",false,false,true,18000000)
+        assert a.input.await_intent && a.chat.outbound.is_empty()
+        deliver_text(mut a,"遅",false,false,18100000,18100001)
+        assert a.input.held[0].body == "遅"
+        key[4] = 0; key[1] = 19000000
+        resume_input(mut a,key,20000000)
+        deliver_text(mut a,"v",false,false,21000000,22000000)
+        assert current_text(a) == "v" && !paused_input(a)
+    }
+}
+test "compact fallback has distinct shown reset and review hits" {
+    provide { Native,std.Unsafe,Unicode } {
+        let a = ingress_window()?
+        a.width = 520; a.height = 400; a.metrics = Type {body:38,line:44}
+        a.editor.active = true
+        pause_composition(mut a)
+        hold_input(mut a,"held")
+        let p = plan(a)
+        let b = typing_area(a,p)
+        assert b.y == p.held.y && b.x > p.held.x && b.h > 0
+        chat_click(mut a,b.x,b.y,false,10)
+        assert a.guard.mode.is_empty() && typing_cue(a)
+        chat_click(mut a,b.x-1,b.y,false,20)
+        assert a.guard.mode.is_empty()
+        chat_click(mut a,b.x-3,b.y,false,30)
+        assert a.guard.mode == "review" && a.guard.item.body == "held"
+        assert a.input.foreign_preedit && a.chat.outbound.is_empty()
+    }
+}
+test "old clear and new visible messages stay recoverable through repeated visits" {
+    provide { Native,std.Unsafe,Unicode } {
+        let a = ingress_window()?
+        a.editor.active = true
+        input_frame(mut a.input,a.chat.session,1000000)
+        text_event(mut a,"seed",false)
+        let rev = a.chat.serial
+        pause_composition(mut a)
+        assert publish_draft(mut a,test_field(),true,2000000)
+        let submit = plan(a).submit
+        chat_click(mut a,submit.x,submit.y,false,3000000)
+        key_event(mut a,"Return",false,false,true,3000000)
+        assert current_text(a) == "seed" && a.chat.outbound.is_empty()
+        session_edit(mut a,"one",false,false,4000000,4000001)
+        review_input(mut a)
+        session_edit(mut a,"two",false,false,5000000,5000001)
+        assert a.guard.item.body == "one" && a.input.held.len() == 2
+        resume_editing(mut a)
+        depart_draft(mut a)
+        session_edit(mut a,"three",false,false,6000000,6000001)
+        session_edit(mut a,"",true,false,7000000,7000001)
+        assert !a.input.foreign_preedit && a.input.await_intent
+        session_edit(mut a,"four",false,false,8000000,8000001)
+        assert a.input.held.len() == 4 && a.input.held[2].body == "three" && a.input.held[3].body == "four"
+        assert a.chat.serial == rev && current_text(a) == "seed" && a.chat.outbound.is_empty()
+    }
+}
+test "visible wait has no reset action and requires the displayed selection and visit" {
+    provide { Native,std.Unsafe,Unicode } {
+        let a = ingress_window()?
+        a.editor.active = true
+        input_frame(mut a.input,a.chat.session,1000000)
+        text_event(mut a,"alpha",false)
+        pause_composition(mut a)
+        end_composition(mut a)
+        assert pause_visible(a) && !typing_cue(a)
+        assert publish_draft(mut a,test_field(),true,2000000)
+        assert recovery_ready(a,5000000,5100000)
+        a.editor.anchor = 0
+        assert !recovery_ready(a,5000000,5100000)
+        assert publish_draft(mut a,test_field(),true,6000000)
+        assert !publish_draft(mut a,test_field(),true,7000000)
+        assert recovery_ready(a,8000000,8100000)
+        depart_draft(mut a)
+        assert !recovery_ready(a,9000000,9100000)
+        assert paused_input(a) && current_text(a) == "alpha"
+    }
+}
+test "single effective shortcut cannot authorize a bare commit or a queued edit" {
+    provide { Native,std.Unsafe,Unicode } {
+        let a = ingress_window()?
+        a.editor.active = true
+        input_frame(mut a.input,a.chat.session,1000000)
+        text_event(mut a,"alpha雪é",false)
+        end_composition(mut a)
+        let ev = [0x300u64,5000000,0,8u64 << 32,0]
+        waiting_edit(mut a,"Backspace",ev,5100000,0)
+        assert current_text(a) == "alpha雪é"
+        assert publish_draft(mut a,test_field(),true,2000000)
+        for mask in [1u64,64,256,1024,1u64 << 40] {
+            ev[4] = mask
+            waiting_edit(mut a,"Backspace",ev,5100000,0)
+        }
+        ev[4] = 0
+        a.input.remaining = 1
+        waiting_edit(mut a,"Backspace",ev,5100000,0)
+        assert current_text(a) == "alpha雪é"
+        a.input.remaining = 0
+        waiting_edit(mut a,"Backspace",ev,5100000,0)
+        waiting_edit(mut a,"Backspace",ev,5100000,0)
+        assert current_text(a) == "alpha雪" && paused_input(a)
+        deliver_text(mut a,"遅",false,false,6000000,6100000)
+        assert a.input.held[0].body == "遅" && current_text(a) == "alpha雪"
+        a.editor.anchor = 0
+        assert publish_draft(mut a,test_field(),true,7000000)
+        ev[1] = 9000000
+        waiting_edit(mut a,"Delete",ev,9100000,0)
+        assert current_text(a).is_empty() && paused_input(a) && a.chat.outbound.is_empty()
+    }
+}

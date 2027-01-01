@@ -1,0 +1,90 @@
+namespace sonora
+
+test "launch address is private to the account, home, runtime and display" {
+    let path = session_address(91,"/a","/r","wayland-1")
+    assert path.len() <= 110 && path[0] == 1 && path[2] == 0
+    assert path == session_address(91,"/a","/r","wayland-1")
+    assert path != session_address(92,"/a","/r","wayland-1")
+    assert path != session_address(91,"/b","/r","wayland-1")
+    assert path != session_address(91,"/a","/s","wayland-1")
+    assert path != session_address(91,"/a","/r","wayland-2")
+}
+
+test "only review data crosses the session socket" {
+    let url = "ts3server://127.0.0.1?port=9987&channel=Lobby%2FGames&cid=2&password=private&channelpassword=secret"
+    let request = launch_value(url,"Visitor","local-token") ?? Launch {}
+    let raw = std.json.encode(request)
+    assert !raw.contains("private") && !raw.contains("secret")
+    let v = decode_launch(std.bytes.of_str(raw)) ?? Launch {}
+    let channel = v.channel ?? ChannelChoice {id:0,path:""}
+    assert v.address == "127.0.0.1:9987" && v.nickname == "Visitor" && v.token == "local-token"
+    assert channel.path == "Lobby / Games" && channel.id == 2
+    let extra = raw.replace("{","{\"connect\":true,")
+    assert decode_launch(std.bytes.of_str(extra)) is .None
+    assert launch_value("ts3server://127.0.0.1?cid=bad","","") is .None
+    assert launch_value("127.0.0.1?password=secret","","") is .None
+    let clean = launch_value("127.0.0.1","Visitor","bad\nvalue") ?? Launch {}
+    assert clean.token.is_empty() && clean.nickname == "Visitor"
+}
+
+test "deferred invitation never replaces settings, a modal or a composition" {
+    let a = server_app()
+    assert !launch_ready(a)
+    show_home(mut a)
+    a.guard.mode = "voice"
+    assert !launch_ready(a)
+    a.guard.mode = ""
+    a.chat.preedit = "W"
+    assert !launch_ready(a)
+    a.chat.preedit = ""
+    a.home.quick = "unfinished"
+    a.home.name = "My draft"
+    a.unsaved = true
+    assert launch_ready(a)
+    present_launch(mut a,Launch {address:"127.0.0.1",nickname:"Visitor"})
+    assert !a.chat.connecting && a.home.name == "Visitor" && a.start.slot == BACK_HOME
+    assert !launch_ready(a) && a.home.quick == "unfinished"
+    server_key(mut a,"Escape",false,2)
+    assert a.home.name == "My draft" && a.home.quick == "unfinished"
+    present_launch(mut a,Launch {nickname:"Lynn"})
+    assert a.home.invite.ask_address && a.start.slot == SLOT_ADDRESS && a.home.address.is_empty() && a.home.name == "Lynn"
+    assert !a.chat.connecting && a.deck.target.is_empty()
+}
+
+test "plain server forwarding keeps bookmark routing and requires confirmation" {
+    provide {Unicode} {
+        let a = server_app()
+        show_home(mut a)
+        a.chat.saved = [Saved {address:"127.0.0.1:9987",name:"Riley",pin:TEST_PIN,landing:Landing {mode:"pick",id:2,path:"Lobby / Games"}}]
+        present_launch(mut a,Launch {address:"127.0.0.1",nickname:"Visitor"})
+        assert a.home.invite.bookmark && !a.chat.connecting && a.chat.outbound.is_empty()
+        show_servers(mut a)
+        activate_server(mut a,SLOT_CONNECT,1)
+        assert a.chat.name == "Visitor" && a.chat.connecting
+        assert route_reply(mut a,server_welcome(a,TEST_PIN))?
+        assert a.chat.pending.kind == "join" && a.chat.pending.target == "2"
+    }
+}
+
+test "launching a link during a private draft keeps the active call and draft on cancel" {
+    provide {Unicode} {
+        let a = server_app()
+        request_server(mut a,1,false)
+        let welcome = server_welcome(a,TEST_PIN)
+        let user = "$TEST_PIN:BBBBBBBBBBBBBBBBBBBBBBBBBBB="
+        welcome.rooms[0].people = [Person {name:"Visitor",uid:user.clone()}]
+        assert route_reply(mut a,welcome)?
+        a.start.home = false
+        a.home.page = ""
+        destination(mut a.chat,"direct",user)
+        a.draft_focus = true
+        a.audio.want_mic = true
+        edit_chat(mut a.chat,"do not send",false)
+        let key = chat_scope(a.chat)
+        present_launch(mut a,Launch {address:a.chat.address.clone(),channel:.Some(ChannelChoice {id:2,path:"Lobby / Games"})})
+        assert a.chat.joined == 1 && a.audio.want_mic && a.chat.pending.kind.is_empty()
+        server_key(mut a,"Escape",false,2)
+        assert chat_scope(a.chat) == key && a.draft_focus && !at_start(a)
+        assert (a.chat.drafts.get(key) ?? "") == "do not send" && a.chat.outbound.is_empty()
+    }
+}

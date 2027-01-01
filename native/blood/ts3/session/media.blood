@@ -1,0 +1,68 @@
+namespace ts3session
+
+// Expose only confirmed membership. Unrecognized or missing settings never
+// authorize clear transmission. Invalid audio fields do not break chat.
+@derive(Copy, Eq)
+pub struct AudioRoom {
+    pub generation: u64 = 0, pub room: u64 = 0, pub client: u16 = 0,
+    pub codec: u8 = 255, pub mode: u8 = 255, pub unencrypted: bool = false
+}
+
+priv fn setting(row: Row, name: str) -> u8 {
+    let n = number(row,name) ?? { return 255 }
+    if n > 254 { return 255 }
+    n.to_u8()
+}
+
+priv fn peer_audio(mut peer: Peer, row: Row) {
+    if row.fields.contains("client_talk_power") {peer.power = std.num.parse_i64(get(row,"client_talk_power")) ?? -2147483648}
+    if row.fields.contains("client_is_talker") {peer.grant = get(row,"client_is_talker") == "1"}
+    if row.fields.contains("client_is_recording") {peer.recording = get(row,"client_is_recording") == "1"}
+    if row.fields.contains("client_away") { peer.away = get(row,"client_away") == "1" }
+    if row.fields.contains("client_away_message") { peer.note = get(row,"client_away_message") }
+    if !peer.away || !label(peer.note) { peer.note = "" }
+    if row.fields.contains("client_input_hardware") { peer.no_input = get(row,"client_input_hardware") == "0" }
+    if row.fields.contains("client_output_hardware") { peer.no_output = get(row,"client_output_hardware") == "0" }
+    if row.fields.contains("client_input_muted") { peer.input_muted = get(row,"client_input_muted") == "1" }
+    if row.fields.contains("client_output_muted") { peer.output_muted = get(row,"client_output_muted") == "1" }
+}
+
+priv fn audio_settings(mut channel: Channel, row: Row) {
+    if row.fields.contains("channel_codec") { channel.codec = setting(row,"channel_codec") }
+    if row.fields.contains("channel_codec_is_unencrypted") {
+        channel.unencrypted = get(row,"channel_codec_is_unencrypted") == "1"
+    }
+}
+
+pub fn audio_room(s: Session) -> Option<AudioRoom> {
+    if !ready(s) || s.active.pending.room != 0 { return .None }
+    let i = room_index(s.active,s.active.joined)
+    if i == s.active.rooms.len() { return .None }
+    let room: view Channel = s.active.rooms[i]
+    .Some(AudioRoom {generation:generation(s),room:room.id,client:s.active.clid,
+        codec:room.codec,mode:s.active.encryption,unencrypted:room.unencrypted})
+}
+
+pub fn speaker_uid(s: Session, id: u16, whisper: bool) -> Option<str> {
+    let i = peer_index(s.active,id)
+    if !ready(s) || i == s.active.peers.len() || s.active.peers[i].hidden { return .None }
+    if !whisper && s.active.peers[i].room != s.active.joined { return .None }
+    .Some(scoped(s.active,s.active.peers[i].uid))
+}
+
+pub fn speaker_name(s: Session,id: u16,uid: str) -> str {
+    let i = peer_index(s.active,id)
+    if i < s.active.peers.len() && scoped(s.active,s.active.peers[i].uid) == uid {return s.active.peers[i].name.clone()}
+    "Speaker"
+}
+
+// Revalidate the original scoped UID without formatting it for every tick.
+pub fn speaker_priority(s: Session,id: u16,whisper: bool,uid: str) -> Option<bool> {
+    let i = peer_index(s.active,id)
+    if !ready(s) || i == s.active.peers.len() {return .None}
+    let peer: view Peer = s.active.peers[i]
+    let n = s.active.pin.len()
+    if peer.hidden || (!whisper && peer.room != s.active.joined) || uid.len() != n+1+peer.uid.len() ||
+       !uid.starts_with(s.active.pin) || uid.byte(n) != 58 || !uid.ends_with(peer.uid) {return .None}
+    .Some(peer.priority)
+}

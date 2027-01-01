@@ -1,0 +1,69 @@
+namespace sonora
+// GIO and the GNOME schemas are optional. Keep the module resident once
+// loaded because GObject registers process-wide types and backend threads.
+struct DesktopType { scheme:str = "", font: str = "", explicit_font: bool = false, scale: f64 = 0.0, bad_font: bool = false, bad_scale: bool = false }
+priv fn font_string(ptr: u64) -> str needs { std.Unsafe } {
+    if ptr == 0 {return ""}
+    let bytes = std.bytes.Bytes.new()
+    for i in 0..101 {
+        let b = byte_at(ptr+i)
+        if b == 0 {return bytes.to_str() ?? ""}
+        bytes.push_byte(b)
+    }
+    ""
+}
+priv fn desktop_type(gio: u64,p: Paths) -> DesktopType needs { Settings,Native,std.Unsafe,std.sys.Fs } {
+    let d = DesktopType {}
+    if gio == 0 {return d}
+    let source = Native.symbol(gio,c"g_settings_schema_source_get_default")
+    let lookup = Native.symbol(gio,c"g_settings_schema_source_lookup")
+    let has = Native.symbol(gio,c"g_settings_schema_has_key")
+    let open = Native.symbol(gio,c"g_settings_new_full")
+    let value = Native.symbol(gio,c"g_settings_get_value")
+    let user = Native.symbol(gio,c"g_settings_get_user_value")
+    let text = Native.symbol(gio,c"g_variant_get_string")
+    let number = Native.symbol(gio,c"g_variant_get_double")
+    let unref = Native.symbol(gio,c"g_variant_unref")
+    let close = Native.symbol(gio,c"g_object_unref")
+    let free_schema = Native.symbol(gio,c"g_settings_schema_unref")
+    for f in [source,lookup,has,open,value,user,text,number,unref,close,free_schema] {
+        if f == 0 {return d}
+    }
+    let src = Settings.gio_source(source)
+    if src == 0 {return d}
+    let schema = Settings.gio_lookup(lookup,src,c"org.gnome.desktop.interface",1)
+    if schema == 0 {return d}
+    defer Settings.gio_drop(free_schema,schema)
+    if p.keyfile {
+        return keyfile_type(gio,schema,has,"${p.config}/glib-2.0/settings/keyfile")
+    }
+    let settings = Settings.gio_open(open,schema,0,0)
+    if settings == 0 {return d}
+    defer Settings.gio_drop(close,settings)
+    if Settings.gio_has(has,schema,c"color-scheme") != 0 {
+        let v = Settings.gio_value(value,settings,c"color-scheme")
+        if v != 0 {
+            d.scheme = font_string(Settings.gio_text(text,v,0))
+            Settings.gio_drop(unref,v)
+        }
+    }
+    if Settings.gio_has(has,schema,c"font-name") != 0 {
+        let override = Settings.gio_value(user,settings,c"font-name")
+        if override != 0 {d.explicit_font = true; Settings.gio_drop(unref,override)}
+        let v = Settings.gio_value(value,settings,c"font-name")
+        if v != 0 {
+            d.font = font_string(Settings.gio_text(text,v,0))
+            d.bad_font = description(d.font) is .None
+            Settings.gio_drop(unref,v)
+        }
+    }
+    if Settings.gio_has(has,schema,c"text-scaling-factor") != 0 {
+        let v = Settings.gio_value(user,settings,c"text-scaling-factor")
+        if v != 0 {
+            let scale = Settings.gio_number(number,v)
+            if scale >= 0.25 && scale <= 4.0 {d.scale = scale}
+            Settings.gio_drop(unref,v)
+        }
+    }
+    d
+}

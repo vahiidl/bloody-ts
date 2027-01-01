@@ -1,0 +1,27 @@
+namespace ts3helper
+
+test "talker snapshots coalesce behind a partial head without crossing a room or error" {
+    let o = Output {}
+    let snapshot = r#"{"event":"voice","session":7,"room":2,"talking":[]}"#
+    assert enqueue(mut o,snapshot,false,1)
+    o.offset = 7
+    for _ in 0..50 { assert enqueue(mut o,snapshot,false,2) }
+    assert o.lines.len() == 2 && o.offset == 7
+    assert enqueue(mut o,snapshot.replace("2","3"),false,3)
+    assert enqueue(mut o,snapshot.replace("voice","device_lost"),false,4)
+    assert enqueue(mut o,snapshot,false,5)
+    assert o.lines.len() == 5 && !o.overflow
+}
+
+test "only the newest roster waits, while a join or an explanation keeps its place" {
+    let o = Output {}
+    let roster = r#"{"badges":[],"channel_version":3,"event":"roster","session":7,"joined":1,"rooms":[{"id":1,"people":[]}],"error":""}"#
+    assert enqueue(mut o,roster,false,1)
+    for _ in 0..200 { assert enqueue(mut o,roster,false,2) }
+    assert o.lines.len() == 2 && !o.overflow
+    assert enqueue(mut o,roster.replace(",\"error\":\"\"",",\"id\":9"),false,3)
+    assert enqueue(mut o,roster,false,4)
+    assert enqueue(mut o,roster.replace("\"error\":\"\"","\"error\":\"Moved\""),false,5)
+    assert enqueue(mut o,roster,false,6)
+    assert o.lines.len() == 6 && !o.overflow
+}

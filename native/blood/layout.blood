@@ -1,0 +1,76 @@
+namespace sonora
+@derive(Copy,Eq) struct Area { x: i32,y: i32,w: i32,h: i32 }
+pub fn Area.has(r: Area,x: i32,y: i32) -> bool { x >= r.x && x < r.x+r.w && y >= r.y && y < r.y+r.h }
+@derive(Copy) struct Layout {
+    w: i32,h: i32,roster: i32,banner: i32,room_top: i32,room_count: u64,
+    server_count: u64,people_count: u64, draft: Area, panel: Area,
+    results: Area,previous: Area,next: Area,close: Area,footer: i32
+}
+priv fn layout(a: App) -> Layout {
+    let w = a.width
+    let h = a.height
+    let roster = if w >= 1280 {w-282} else {w}
+    let banner = 0i32
+    let room_top = if h >= 640 {327i32} else {268i32}
+    let narrow = w < 720
+    let pw = std.num.min(624i32,w-16)
+    let extra = if pw < 600 {34i32} else {0i32}
+    let top = if h >= 720 {68i32} else {12i32}
+    let step = sizes(a).result_h
+    let count = std.num.min(a.search.page.rows.len(),(most(0,h-top-168-extra-10)/step).to_u64()).to_i32()
+    let height = std.num.max(255i32,count*step+168+extra)
+    let left = (w-pw)/2
+    let footer = top+height-31
+    let depth = draft_height(a,h-if narrow {12} else {18},if narrow {w-24} else {roster-356},true)
+    Layout {
+        w,h,roster,banner,room_top,room_count:(std.num.max(38i32,h-65-room_top)/38).to_u64(),
+        server_count:((h-76-90)/52).to_u64(),people_count:if w >= 1280 {((h-117)/65).to_u64()} else {0},
+        draft:if narrow {Area {x:12,y:h-12-depth,w:w-24,h:depth}} else {Area {x:337,y:h-18-depth,w:roster-356,h:depth}},
+        panel:Area {x:left,y:top,w:pw,h:height},
+        results:Area {x:left+10,y:top+98+extra,w:pw-20,h:count*step},
+        previous:Area {x:left+pw/2-111,y:footer,w:36,h:31},
+        next:Area {x:left+pw/2+21,y:footer,w:36,h:31},
+        close:Area {x:left+pw-46,y:top+8,w:38,h:38},footer
+    }
+}
+priv fn tab_area(l: Layout,i: u64) -> Area {
+    if l.panel.w < 600 {
+        let w = (l.panel.w-16)/3
+        return Area {x:l.panel.x+8+(i.to_i32()%3)*w,y:l.panel.y+60+i.to_i32()/3*32,w:w-2,h:31}
+    }
+    let xs = [10i32,67,156,244,347,457,614]
+    Area { x:l.panel.x+xs[i],y:l.panel.y+61,w:xs[i+1]-xs[i]-3,h:32 }
+}
+priv fn server_area(i: u64) -> Area { Area { x:13,y:76+i.to_i32()*52,w:42,h:42 } }
+priv fn friend_area(l: Layout,i: u64) -> Area { Area { x:l.w-48,y:130+i.to_i32()*65,w:40,h:40 } }
+priv fn room_area(l: Layout,i: u64) -> Area { Area { x:80,y:l.room_top+i.to_i32()*38,w:226,h:37 } }
+priv fn first(a: App) -> u64 {
+    let pos = anchor(a.d)
+    let count = layout(a).room_count
+    let n = a.d.visible[a.d.entries[a.d.current].tree].len()
+    if n <= count { return 0 }
+    if a.offset > 0 { std.num.min(n-count,a.offset-1) } else if pos >= count { pos+1-count } else { 0 }
+}
+priv fn server_start(a: App) -> u64 {
+    let count = layout(a).server_count
+    let n = a.d.servers.len()
+    let i = a.d.entries[a.d.current].tree
+    if n <= count { return 0 }
+    if a.rail > 0 { std.num.min(a.rail-1,n-count) } else if i >= count { i+1-count } else { 0 }
+}
+priv fn people_start(a: App) -> u64 {
+    let count = layout(a).people_count
+    if count == 0 { return 0 }
+    let n = a.d.entries[a.d.current].row.count
+    if n <= count { return 0 }
+    if a.people > 0 { return std.num.min(a.people-1,n-count) }
+    if !a.member.is_empty() {
+        let i = a.d.people.get("${a.d.entries[a.d.current].sid}/${a.member}") ?? { return 0 }
+        if i >= a.d.current+1+count && i <= a.d.current+n { return i-a.d.current-count }
+    }
+    0
+}
+priv fn popup_start(a: App) -> u64 {
+    let count = layout(a).results.h/sizes(a).result_h
+    if a.search.selected >= count && count > 0 { (a.search.selected+1-count).to_u64() } else { 0 }
+}

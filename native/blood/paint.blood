@@ -1,0 +1,380 @@
+namespace sonora
+const INK: u32 = 0xedf1f8
+const DIM: u32 = 0xa2adbe
+const MINT: u32 = 0x77e6c6
+const LINE: u32 = 0x2a313c
+const BG: u32 = 0x14171e
+
+@derive(Copy) struct Font { regional:bool = false, face: u64, hb: u64, size: u64 = 0 }
+@derive(Copy) struct Dot { x: i32, y: i32, alpha: u32, rgb: u32 = 0xffffffff }
+@derive(Copy,std.Eq) struct Cluster { start: u64, end: u64, before: i32, after: i32 }
+struct Run { ink: Area = area(0,0,0,0), mask: Vec<u32> = [], emoji_px: u64 = 14, clipped: bool = false, track: bool = false, cells: Vec<Cluster> = [], measure: bool = false, rtl: bool = false, dots: Vec<Dot> = [], width: i32 = 0, missing: u64 = 0, glyphs: u64 = 0 }
+// Draft prefixes change on every edit. Keep a small working set for repeated
+// edits and wrapped lines without evicting the surrounding desktop labels.
+const LABEL_DOTS: u64 = 196608
+const FIELD_DOTS: u64 = 32768
+const FIELD_RUNS: u64 = 16
+struct FieldCache { runs: Map<str,Run> = Map.new<str,Run>(), dots: u64 = 0 }
+// Shared by the visible chat lines for one face and size. The key
+// includes FreeType's fractional horizontal origin, preserving kerning.
+// Cached monochrome outlines need no RGB field. Twelve bytes per sample
+// leave room for more label styles within the same glyph memory budget.
+@derive(Copy) struct GlyphDot {x:i32,y:i32,alpha:u32}
+struct ChatGlyphs {
+    style:u64 = 0, enabled:bool = false, face:u64 = 0, size:u64 = 0, dots:u64 = 0,
+    emoji: Map<str,Run> = Map.new<str,Run>(),
+    shapes:Map<u64,Vec<GlyphDot>> = Map.new<u64,Vec<GlyphDot>>()
+}
+struct RasterKey {key:str, number:u64}
+struct Canvas {
+    lang:Language = Language {},
+    drag_rows:Vec<LineRef> = [], bar_depth:i32 = 0, bar_serial:u64 = 0, bar_earlier:u64 = 0,
+    bar_scope:str = "", bar_count:u64 = 0, bar_limit:i32 = 0, bar_area:Area = area(0,0,0,0), bar_step:i32 = 0,
+    server_icons:Map<str,str> = Map.new<str,str>(), restored_icons:bool = false,
+    photo_box:Area = area(0,0,0,0),
+    motion: Motion = Motion {},
+    reply_version: u64 = 0,
+    link_end: u64 = 0, link_height: i32 = 0,
+    labels: ChatGlyphs = ChatGlyphs {enabled:true},
+    chat_glyphs: ChatGlyphs = ChatGlyphs {},
+    message_keys: Vec<RasterKey> = [], message_cost: u64 = 0, message_runs: Map<str,MessageRaster> = Map.new<str,MessageRaster>(),
+    message_rows: Vec<MessageRow> = [], message_heads: Vec<MessageHead> = [],
+    reaction_hits: Vec<ReactionHit> = [],
+    panel: PanelView = PanelView {},
+    backdrop: Backdrop = Backdrop {},
+    ui: Ui = Ui {},
+    styles: Vec<Vec<Font>> = [],
+    names: VisibleNames = VisibleNames {},
+    shm: SharedWindow = SharedWindow {}, x11_surface: bool = false, presented_pixels: u64 = 0,
+    clip_top: i32 = 0, clip_bottom: i32 = 8192,
+    more_earlier: bool = false,
+    library_view: LibraryView = LibraryView {},
+    home_hits: Vec<HomeHit> = [], ears:Vec<EarHit> = [],
+    start_controls: StartControls = StartControls {},
+    font_include: str = "", library: u64 = 0, family: str = "", custom: bool = false, appearance: Appearance = Appearance {},
+    theme: Theme = roles(Palette {}),
+    wraps: Map<str,Vec<TextLine>> = Map.new<str,Vec<TextLine>>(),
+    transcript_wraps: TranscriptWraps = TranscriptWraps {},
+    fields: FieldCache = FieldCache {},
+    caret_x: i32 = -1, caret_y: i32 = -1, caret_h: i32 = 17,
+    moved_hits: bool = false,
+    view_start: u64 = 0, hits: Vec<Stop> = [], bounds: Area = Area {x:0,y:0,w:0,h:0}, ranges: Vec<Area> = [],
+    review_page: ReviewPage = ReviewPage {},
+    copy_post: u64 = 0, shown: u64 = 0, shown_scope: str = "", anchored: bool = false,
+    shift: i32 = 0,
+    read_index: u64 = 0, read_char: u64 = 0, used_scroll: u64 = 0,
+    width: i32 = 1152, height: i32 = 740,
+    images: Map<str,Image> = Map.new<str,Image>(),
+    pixels: Vec<u32> = Vec.filled<u32>(852480,0),
+    text_px: i32 = 0, fonts: Vec<Font> = [], cache: Map<str,Run> = Map.new<str,Run>(),
+    cost: u64 = 0, glyphs: u64 = 0, missing: u64 = 0
+}
+
+priv fn invalidate_text(mut c: Canvas) {
+    c.wraps = Map.new<str,Vec<TextLine>>()
+    c.transcript_wraps = TranscriptWraps {}
+    c.fields = FieldCache {}
+    c.chat_glyphs = ChatGlyphs {}
+    c.labels = ChatGlyphs {enabled:true}
+    c.message_runs.clear()
+    c.message_keys.clear()
+    c.message_cost = 0
+    c.cache = Map.new<str,Run>()
+    c.cost = 0
+}
+
+// The same slots are used by live text, replay and snapshots. Fontconfig
+// resolves aliases and collection indices even when a family is missing.
+priv fn fonts(mut c: Canvas,lib: u64) -> bool needs { Native,std.Unsafe } {
+    invalidate_text(mut c)
+    let config = font_config(false)
+    if config == 0 {return false}
+    defer release_config(config)
+    let patterns = face_patterns("Liberation Sans","bold")
+    for px in [12u32,16,22,15,14] {
+        let set: Vec<Font> = []
+        for i in 0..patterns.len() {
+            let size = if i == 6 {26u32} else {px}
+            let .Some(font) = matched_font(lib,config,patterns[i],size,i == 4) else {
+                release_set(set)
+                return false
+            }
+            set.push(font)
+        }
+        if px == 14 {c.fonts = set} else {c.styles.push(set)}
+    }
+    true
+}
+priv fn startup_fonts(mut c: Canvas,lib: u64,win: u64) -> bool needs {Native,std.Unsafe,std.sys.Stdio} {
+    if c.fonts.is_empty() {let _ = fonts(mut c,lib)}
+    let warning = font_warning(c.fonts)
+    if warning.is_empty() {return true}
+    std.sys.Stdio.eprintln(warning)
+    if c.fonts.len() >= 7 && Native.glyph_id(c.fonts[0].face,65) != 0 {return true}
+    provide {std.mem.Arena} {
+        let text = std.ffi.CStr.from_str(warning) ?? {return false}
+        let _ = Native.message(16,c"Bloody TS",text,win)
+    }
+    false
+}
+priv fn missing_script(c:Canvas) -> bool needs {Native} {
+    let sample = match c.lang.code {"zh-CN" => "汉语","ja" => "設定あア","ko" => "한글",_ => ""}
+    for ch in sample.chars() {
+        if Native.glyph_id(c.fonts[0].face,ch.to_u64()) == 0 && cjk_slot(c.fonts,0,ch) == 0 {return true}
+    }
+    false
+}
+// Preserve the saved choice so the next start can pick up installed fonts.
+// Do not leave a user navigating boxes to get back to Appearance.
+priv fn readable_labels(mut c:Canvas,mut a:App) needs {Native} {
+    if !missing_script(c) {return}
+    let fallback = language("en",0)
+    a.lang.labels = fallback.labels.clone()
+    c.lang.labels = fallback.labels.clone()
+}
+priv fn font_warning(set: [Font]) -> str needs {Native} {
+    if set.len() < 7 || Native.glyph_id(set[0].face,65) == 0 {
+        return "Bloody TS needs a text font. Install Liberation Sans or Noto Sans and reopen the app."
+    }
+    if Native.glyph_id(set[4].face,0x1f642) == 0 {
+        return "Some emoji are missing. Install Noto Color Emoji and reopen the app."
+    }
+    if Native.glyph_id(set[2].face,0x627) == 0 {return "For Arabic text, install Noto Sans Arabic and reopen the app."}
+    ""
+}
+priv fn close_fonts(c: Canvas) needs { Native } {
+    for set in c.styles {release_set(set)}
+    release_set(c.fonts)
+}
+// Scroll panes clip drawing without changing the layout or hit origin.
+priv fn paint_y(c: Canvas,y: i32) -> bool {
+    y >= c.clip_top && y < c.clip_bottom
+}
+priv fn rect(mut c: Canvas,logical: i32,y: i32,w: i32,h: i32,color: u32) {
+    let x = screen_x(c,logical,w)
+    let left = std.num.max(0i32,x)
+    let top = std.num.max(c.clip_top,y)
+    let right = std.num.min(c.width,x+w)
+    let bottom = std.num.min(least(c.clip_bottom,c.height),y+h)
+    if left >= right || top >= bottom { return }
+    cover_pixels(mut c,area(left,top,right-left,bottom-top))
+    for j in top.to_u64()..bottom.to_u64() {
+        let row = j*c.width.to_u64()
+        std.slice.fill(mut c.pixels.items.slice_mut(row+left.to_u64(),row+right.to_u64()),color)
+    }
+}
+priv fn blend(a: u32,b: u32,t: u32) -> u32 {
+    let rb = ((a & 0xff00ff)*(256-t)+(b & 0xff00ff)*t) >> 8
+    let g = ((a & 0xff00)*(256-t)+(b & 0xff00)*t) >> 8
+    (rb & 0xff00ff) | (g & 0xff00)
+}
+// FT_FaceRec.glyph, FT_GlyphSlotRec.bitmap and HB record offsets are LP64.
+priv fn shape(mut run: Run,f: Font,s: view str,rtl: bool) needs { Native,std.Unsafe } {
+    shape_at(mut run,f,s,rtl,0)
+}
+priv fn shape_at(mut run: Run,f: Font,s: view str,rtl: bool,offset: u64) needs { Native,std.Unsafe } {
+    let uncached = ChatGlyphs {}
+    shape_glyphs(mut run,f,s,rtl,offset,mut uncached)
+}
+priv fn shape_glyphs(mut run: Run,f: Font,s: view str,rtl: bool,offset: u64,mut cache: ChatGlyphs) needs { Native,std.Unsafe } {
+    if s.is_empty() { return }
+    let prior = activate_style(f)
+    defer restore_size(prior)
+    let buf = Native.buffer()
+    defer Native.drop(buf)
+    Native.add(buf,s,s.len().to_i32(),0,s.len().to_i32())
+    Native.direction(buf,if rtl {5} else {4})
+    Native.guess(buf)
+    Native.shape(f.hb,buf,0,0)
+    let count = 0u32
+    let n = 0u32
+    let infos = Native.infos(buf,mut count)
+    let positions = Native.positions(buf,mut n)
+    if count != n || infos == 0 || positions == 0 { return }
+    let pen = run.width*64
+    let left = run.width
+    // A HarfBuzz cluster boundary can be inside an editor grapheme
+    // (notably ZWNJ after a Persian letter). Accumulate the whole pen
+    // interval before emitting one cell, including zero-advance glyphs.
+    let legal: Vec<u8> = if run.track && !std.bytes.is_ascii(s) {boundaries(s)} else {[]}
+    let previous = if rtl {s.len()} else {0u64}
+    for i in 0..n.to_u64() {
+        let id = int_at(infos+i*20).to_u32()
+        let pos = positions+i*20
+        let origin = pen+int_at(pos+8)
+        let x = origin/64
+        let y = 0-int_at(pos+12)/64
+        pen += int_at(pos)
+        if run.track {
+            let at = int_at(infos+i*20+8).to_u64()
+            let next = if i+1 < n.to_u64() {int_at(infos+(i+1)*20+8).to_u64()} else {s.len()}
+            let edge = if rtl {at} else {next}
+            if next != at && (legal.is_empty() || (edge < legal.len() && legal[edge] != 0)) {
+                let right = (pen+32)/64
+                cluster(mut run,s,offset,std.num.min(previous,edge),std.num.max(previous,edge),if rtl {right} else {left},if rtl {left} else {right})
+                left = right
+                previous = edge
+            }
+        }
+        if run.measure { continue }
+        if id == 0 { run.missing += 1 }
+        let key = cache.style*0x10000000000+id.to_u64()*64+most(0,origin%64).to_u64()
+        if cache.enabled && origin >= 0 && cache.shapes.get_view(key) is .Some(shape) {
+            if !shape.is_empty() {run.glyphs += 1}
+            for dot in shape {run.dots.push(Dot {x:x+dot.x,y:y+dot.y,alpha:dot.alpha})}
+            continue
+        }
+        // Preserve the HarfBuzz pen in 26.6 units through rasterization.
+        // Reset before the next measurement or fallback on this face.
+        Native.shift_glyph(f.face,0,[(origin%64).to_i64(),0i64])
+        // Light hinting aligns baselines without snapping horizontal stems.
+        let error = Native.glyph(f.face,id,0x10004)
+        Native.shift_glyph(f.face,0,[0i64,0i64])
+        if error != 0 { if id != 0 { run.missing += 1 }; continue }
+        let slot = ptr(f.face+152)
+        let h = int_at(slot+152)
+        let w = int_at(slot+156)
+        let pitch = int_at(slot+160)
+        let data = ptr(slot+168)
+        // East Asian text needs thousands of distinct glyphs. Grow on
+        // demand only, without evicting the ordinary Latin working set.
+        let keep = cache.enabled && origin >= 0 && (if cache.style >= 32 {
+            cache.dots < 600000 && cache.shapes.len() < 4608
+        } else {cache.dots < (if cache.style > 0 {40960u64} else {12288}) && cache.shapes.len() < (if cache.style > 0 {960u64} else {384})})
+        if w == 0 || h == 0 {
+            if keep {cache.shapes.insert(key,[])}
+            continue
+        }
+        if w < 0 || h < 0 || w > 256 || h > 256 || pitch < w || data == 0 || byte_at(slot+178) != 2 { run.missing += 1; continue }
+        let from = run.dots.len()
+        let left = x+int_at(slot+192)
+        let top = y-int_at(slot+196)
+        run.glyphs += 1
+        for row in 0..h.to_u64() {
+            for col in 0..w.to_u64() {
+                let alpha = byte_at(data+row*pitch.to_u64()+col)
+                if alpha != 0 { run.dots.push(Dot { x:left+col.to_i32(),y:top+row.to_i32(),alpha:alpha.to_u32() }) }
+            }
+        }
+        if keep && run.dots.len()-from < 512 {
+            let dots: Vec<GlyphDot> = []
+            for j in from..run.dots.len() {
+                let d = run.dots[j]
+                dots.push(GlyphDot {x:d.x-x,y:d.y-y,alpha:d.alpha})
+            }
+            cache.dots += dots.len()
+            cache.shapes.insert(key,dots)
+        }
+    }
+    run.width = (pen+32)/64
+}
+priv fn cache_label(mut c: Canvas,key: str,s: str,bold: bool) needs { Native,std.Unsafe } {
+    if !c.cache.contains(key) {
+        let r = shape_text(c.fonts,s,bold,false)
+        if c.cost+r.dots.len() > LABEL_DOTS || c.cache.len() >= 2048 { c.cache = Map.new<str,Run>(); c.cost = 0 }
+        c.cost += r.dots.len()
+        r.ink = ink_box(r)
+        c.cache.insert(key.clone(),r)
+    }
+}
+priv fn label(mut c: Canvas,x: i32,y: i32,width: i32,s: str,color: u32,bold: bool) needs { Native,std.Unsafe } {
+    if s.is_empty() { return }
+    let key = "$bold:$s"
+    cache_label(mut c,key,s,bold)
+    let .Some(run) = c.cache.get_view(key) else { return }
+    draw_run(mut c,x,y,width,color,run)
+}
+priv fn run_origin(x: i32,width: i32,run: view Run) -> i32 {
+    if run.rtl { x+std.num.max(0i32,width-run.width) } else { x }
+}
+priv fn draw_run(mut c: Canvas,x: i32,y: i32,width: i32,color: u32,run: view Run) {
+    let origin = if c.lang.rtl {x} else {run_origin(x,width,run)}
+    let clip = Area {x:0,y:0,w:x+width,h:c.height}
+    draw_run_in(mut c,origin,y,clip,color,run)
+}
+priv fn draw_run_in(mut c: Canvas,logical: i32,y: i32,bounds: Area,color: u32,run: view Run) {
+    let origin = screen_x(c,logical,run.width)
+    let clip = screen_area(c,bounds)
+    c.glyphs += run.glyphs
+    c.missing += run.missing
+    let left = most(0,clip.x)
+    let top = most(c.clip_top,clip.y)
+    let right = least(c.width,clip.x+clip.w)
+    let bottom = least(least(c.clip_bottom,c.height),clip.y+clip.h)
+    // Cached rasters know their exact ink including negative bearings.
+    // Check an unclipped run once, instead of testing every sample.
+    if c.ranges.is_empty() && inside_ink(run.ink,origin,y,left,top,right,bottom) {
+        cover_pixels(mut c,area(origin+run.ink.x,y+run.ink.y,run.ink.w,run.ink.h))
+        let base = y*c.width+origin
+        for dot in run.dots {
+            let at = (base+dot.y*c.width+dot.x).to_u64()
+            let ink = if dot.rgb == 0xffffffff {color} else {dot.rgb}
+            c.pixels[at] = blend(c.pixels[at],ink,dot.alpha)
+        }
+        return
+    }
+    let x0 = right;let x1 = left;let y0 = bottom;let y1 = top
+    if c.ranges.is_empty() {
+        for dot in run.dots {
+            let dx = origin+dot.x
+            let dy = y+dot.y
+            if dx < left || dx >= right || dy < top || dy >= bottom {continue}
+            x0 = least(dx,x0);x1 = most(dx,x1);y0 = least(dy,y0);y1 = most(dy,y1)
+            let at = (dy*c.width+dx).to_u64()
+            let ink = if dot.rgb == 0xffffffff {color} else {dot.rgb}
+            c.pixels[at] = blend(c.pixels[at],ink,dot.alpha)
+        }
+        if x0 <= x1 {cover_pixels(mut c,area(x0,y0,x1-x0+1,y1-y0+1))}
+        return
+    }
+    for dot in run.dots {
+        let dx = origin+dot.x
+        let dy = y+dot.y
+        if dx >= left && dx < right && dy >= top && dy < bottom {
+            x0 = least(dx,x0);x1 = most(dx,x1);y0 = least(dy,y0);y1 = most(dy,y1)
+            let at = (dy*c.width+dx).to_u64()
+            let ink = if dot.rgb == 0xffffffff {color} else {dot.rgb}
+            if dot.rgb > 0xffffff && !c.ranges.is_empty() {
+                for area in c.ranges {
+                    if area.has(screen_x(c,dx,1),dy) {
+                        ink = if (dot.rgb & 0xff000000) == CODE_FILL {c.theme.selection} else {c.theme.on_selection}
+                        break
+                    }
+                }
+            }
+            c.pixels[at] = blend(c.pixels[at],ink,dot.alpha)
+        }
+    }
+    if x0 <= x1 {cover_pixels(mut c,area(x0,y0,x1-x0+1,y1-y0+1))}
+}
+
+// Retain the visible lines only. Full width, kerning and RTL direction
+// match label, including when a single oversized run bypasses retention.
+struct Metrics { width: i32, rtl: bool, spill: Run = Run {} }
+priv fn field_metrics(mut c: Canvas,text: str) -> Metrics needs { Native,std.Unsafe } {
+    if c.fields.runs.get_view(text) is .Some(r) { return Metrics { width:r.width,rtl:r.rtl } }
+    let run = shape_full(c.fonts,text,false,false,true)
+    if c.lang.rtl {inline_direction(mut run)}
+    let size = Metrics {width:run.width,rtl:run.rtl}
+    let dots = run.dots.len()
+    if dots <= FIELD_DOTS {
+        if c.fields.dots+dots > FIELD_DOTS || c.fields.runs.len() >= FIELD_RUNS { c.fields = FieldCache {} }
+        c.fields.dots += dots
+        c.fields.runs.insert(text.clone(),run)
+    } else { size.spill = run }
+    size
+}
+priv fn edit_line(mut c: Canvas,x: i32,y: i32,width: i32,text: str,color: u32,spill: view Run) needs { Native,std.Unsafe } {
+    if c.fields.runs.get_view(text) is .Some(run) { draw_run(mut c,x,y,width,color,run) }
+    else { draw_run(mut c,x,y,width,color,spill) }
+}
+priv fn wrapped(mut c: Canvas,value: str,width: i32) -> Vec<TextLine> needs { Native,std.Unsafe } {
+    let key = "$width:$value"
+    if c.wraps.lookup(key) is .Some(parts) { return parts }
+    let rows = lines(c.fonts,value,width)
+    if rows.len() <= 512 && value.len() <= 16384 {
+        if c.wraps.len() >= 4 { c.wraps = Map.new<str,Vec<TextLine>>() }
+        c.wraps.insert(key,rows.clone())
+    }
+    rows
+}

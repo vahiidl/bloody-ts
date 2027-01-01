@@ -1,0 +1,85 @@
+namespace sonora
+test "live CJK faces keep measurement and raster advances together, with or without coverage" {
+    provide { Native,std.Unsafe } {
+        let lib = 0u64
+        assert Native.ft(mut lib) == 0
+        defer finish(lib)
+        let config = Native.fc_config()
+        assert config != 0
+        defer Native.fc_destroy(config)
+        let c = Canvas {}
+        defer close_fonts(c)
+        assert fonts(mut c,lib)
+        let original = c.fonts.clone()
+        let mixed = "Café 日本語 中文 が 葛󠄀 水繁體龍 한글 العربية 🚀"
+        for bold in [false,true] {
+            let paint = shape_text(c.fonts,mixed,bold,false)
+            assert paint.missing > 0 && paint.width > 0
+            assert paint.width == shape_text(c.fonts,mixed,bold,true).width
+        }
+        append_cjk(mut c.fonts,lib,config,"Liberation Sans",14)
+        assert c.fonts.len() >= 7 && c.fonts.len() <= 9
+        for i in 0..7 {assert original[i].face == c.fonts[i].face && original[i].hb == c.fonts[i].hb}
+        for bold in [false,true] {
+            let paint = shape_text(c.fonts,mixed,bold,false)
+            assert paint.width == shape_text(c.fonts,mixed,bold,true).width
+            let sample = "Café العربية 🚀"
+            let prior = shape_text(original,sample,bold,false)
+            let after = shape_text(c.fonts,sample,bold,false)
+            assert after.width == prior.width && after.missing == 0 && after.dots.len() == prior.dots.len()
+            let base = if bold {1u64} else {0u64}
+            assert cjk_slot(original,base,0x65e5) == base
+            assert cjk_slot(c.fonts,base,0x10ffff) == base
+            if c.fonts.len() < 8 {continue}
+            // A single optional face can serve both weights. The unowned
+            // prefix borrows the handles and is never released separately.
+            let prefix = c.fonts.items.slice(0,8)
+            for code in [0x65e5u32,0x4e2d,0x9f8d,0x304b,0xd55c] {
+                if Native.glyph_id(prefix[7].face,code.to_u64()) != 0 {
+                    assert cjk_slot(prefix,base,code) == 7
+                }
+            }
+            if c.fonts.len() != 9 || Native.glyph_id(c.fonts[7+base].face,0x65e5) == 0 {continue}
+            assert cjk_slot(c.fonts,base,0x65e5) == 7+base
+            let covered = true
+            for code in "日本語中文か葛水繁體龍한글".chars() {
+                if Native.glyph_id(c.fonts[7+base].face,code.to_u64()) == 0 {covered = false}
+            }
+            if covered && Native.glyph_id(c.fonts[7+base].face,0x3099) != 0 {assert paint.missing == 0}
+            // Compare whole clusters against direct shaping, including a
+            // combining dakuten and an ideographic variation selector.
+            for cluster in ["日","葛󠄀","が","水́"] {
+                let code = chars(cluster)[0]
+                if Native.glyph_id(c.fonts[7+base].face,code.to_u64()) == 0 {continue}
+                let direct = Run {}
+                shape(mut direct,c.fonts[7+base],cluster,false)
+                let actual = shape_text(c.fonts,cluster,bold,false)
+                assert actual.width == direct.width && actual.missing == direct.missing
+                assert actual.dots.len() == direct.dots.len()
+                assert actual.width == shape_text(c.fonts,cluster,bold,true).width
+            }
+        }
+        let left = "A"
+        let selected = "が葛󠄀水"
+        let text = "$left${selected}B"
+        let lo = shape_text(c.fonts,left,false,true).width
+        let hi = shape_text(c.fonts,"$left$selected",false,true).width
+        let metrics = field_metrics(mut c,text)
+        assert metrics.width == shape_text(c.fonts,text,false,true).width
+        let box = Area {x:20,y:10,w:400,h:50}
+        let editor = Editor {anchor:left.len(),caret:left.len()+selected.len()}
+        composer_text(mut c,box,editor,text,true,"","")
+        // The caret occupies two columns immediately after the selection.
+        let row = (30*c.width+34).to_u64()
+        assert c.pixels[row+hi.to_u64()] == c.theme.accent
+        assert c.pixels[row+hi.to_u64()+1] == c.theme.accent
+        assert hi > lo && hi < metrics.width
+        let top = (16*c.width+34).to_u64()
+        let fill = c.pixels[top+lo.to_u64()]
+        assert fill != 0 && c.pixels[top+lo.to_u64()-1] != fill
+        assert c.pixels[top+hi.to_u64()-1] == fill
+        assert c.pixels[top+hi.to_u64()] != fill
+        let parts = lines(c.fonts,selected,1)
+        assert parts.len() == 3 && parts[0].end == "が".len() && parts[1].end == "が葛󠄀".len()
+    }
+}

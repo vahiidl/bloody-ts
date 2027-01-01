@@ -1,6 +1,22 @@
 import AppKit
 import CoreGraphics
 
+// A separate application, without permission to synthesize global input.
+// Leave Input Monitoring untouched on the hosted runner.
+if CommandLine.arguments[1] == "foreground" {
+    let app = NSApplication.shared
+    app.setActivationPolicy(.regular)
+    app.finishLaunching()
+    let window = NSWindow(contentRect: NSRect(x: 60, y: 60, width: 320, height: 160),
+                          styleMask: [.titled], backing: .buffered, defer: false)
+    window.title = "Foreground test"
+    window.makeKeyAndOrderFront(nil)
+    app.activate(ignoringOtherApps: true)
+    RunLoop.current.run(until: Date(timeIntervalSinceNow: 1.2))
+    guard app.isActive && window.isKeyWindow else {exit(1)}
+    exit(0)
+}
+
 let pid = Int(CommandLine.arguments[1])!
 if let app = NSRunningApplication(processIdentifier: pid_t(pid)) {
     app.unhide()

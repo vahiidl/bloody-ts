@@ -5,13 +5,15 @@ namespace bloody_ts
 priv fn disarm_talk(mut p:ShortcutPortal,mut v:VoicePanel) {
     if v.background {release_ptt(mut v)}
     p.front = 0
+    p.sampled = 0
     p.armed = false
     p.down = false
     p.deadline = 0
 }
 
-priv fn talk_sample(mut p:ShortcutPortal,mut v:VoicePanel,front:u64,state:i32) {
-    if state < 0 || p.front != front {disarm_talk(mut p,mut v)}
+priv fn talk_sample(mut p:ShortcutPortal,mut v:VoicePanel,front:u64,state:i32,stamp:u64) {
+    // Use elapsed time including suspend, independent of the SDL timer.
+    if state < 0 || p.front != front || stamp < p.sampled || stamp-p.sampled > 350 {disarm_talk(mut p,mut v)}
     if state == -1 || state == -2 {
         v.binding = ""
         v.global_ready = false
@@ -21,6 +23,7 @@ priv fn talk_sample(mut p:ShortcutPortal,mut v:VoicePanel,front:u64,state:i32) {
     }
     if state < 0 || front == 0 {return}
     p.front = front
+    p.sampled = stamp
     // Releasing a required modifier stops talk immediately. Require a
     // physical key-up after that, a focus change, sleep or a lost session.
     if state == 0 {
@@ -54,8 +57,9 @@ priv fn shortcuts(mut p:ShortcutPortal,mut v:VoicePanel,t:u64) -> bool needs {Na
             p.code = code
             p.mods = v.prefs.mods
             let front = 0u64
-            let status = ShortcutBus.talk(code,p.mods.to_u32(),if request {1} else {0},mut front)
-            if status < 0 {talk_sample(mut p,mut v,0,status)}
+            let stamp = 0u64
+            let status = ShortcutBus.talk(code,p.mods.to_u32(),if request {1} else {0},mut front,mut stamp)
+            if status < 0 {talk_sample(mut p,mut v,0,status,stamp)}
             else {
                 v.portal_note = ""
                 v.desktop.error[0] = ""
@@ -69,8 +73,9 @@ priv fn shortcuts(mut p:ShortcutPortal,mut v:VoicePanel,t:u64) -> bool needs {Na
         disarm_talk(mut p,mut v)
     } else if t >= p.deadline {
         let front = 0u64
-        let state = ShortcutBus.talk(code,p.mods.to_u32(),2,mut front)
-        talk_sample(mut p,mut v,front,state)
+        let stamp = 0u64
+        let state = ShortcutBus.talk(code,p.mods.to_u32(),2,mut front,mut stamp)
+        talk_sample(mut p,mut v,front,state,stamp)
         if v.global_ready {p.deadline = t+16000000}
     }
     let dirty = focused_keys(mut v,t)

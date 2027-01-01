@@ -5,6 +5,7 @@ import sys
 
 source = Path(__file__).resolve().parents[1]
 root = Path(sys.argv[1])
+(root / "native_recording_tests.blood").write_bytes((source / "ports/recording-test.in").read_bytes())
 
 
 def section(name, start, end):

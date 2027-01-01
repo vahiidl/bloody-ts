@@ -25,4 +25,6 @@ priv fn absent(path:str) -> bool needs {Native} {
         Native.missing(name)
     }
 }
-priv fn rename_unique(src:std.ffi.CStr,dst:std.ffi.CStr) -> bool {false}
+priv fn rename_unique(src:std.ffi.CStr,dst:std.ffi.CStr) -> bool needs {Native} {
+    Native.move_new(src,dst)
+}

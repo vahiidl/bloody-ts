@@ -17,6 +17,7 @@ def change(name, old, new):
 bar = (root / "bar_settings.blood").read_text()
 change("bar_settings", bar[bar.index("priv fn bar_available"):bar.index("priv fn bar_card")], "")
 change("linux_abi", "service Native {", 'service Native {\n    fn missing(path:std.ffi.CStr) -> bool = "bts_missing";')
+change("linux_abi", "service Native {", 'service Native {\n    fn move_new(src:std.ffi.CStr,dst:std.ffi.CStr) -> bool = "bts_rename_new";')
 change("linux_abi", '"SDL_GetModState"', '"bts_modifiers"')
 change("linux_abi", '"SDL_WaitEventTimeout"', '"bts_wait"')
 change("linux_abi", '"wmemset"', '"SDL_memset4"')
@@ -96,6 +97,12 @@ change("ts3/voice/linux_files", '(std.os.Libc.write(raw,bytes) ?? -1) == bytes.l
 
 # Validate each filename below the drive root, keeping the original
 # spelling for the native file APIs.
+change("recorder_row", 'name.contains("/")', r'name.contains("/") || name.contains("\\") || name.contains(":")')
+change("recorder_row", 'let uri = "file://${encoded_path(folder).replace("%2F","/")}"',
+       r'''let escaped = encoded_path(folder.replace("\\","/")).replace("%2F","/").replace("%3A",":")
+            let uri = "file:///$escaped"''')
+change("file_picker", 'let i = 7u64', '''let i = 7u64
+    if uri.len() > 10 && uri.byte(9) == 58 && uri.byte(10) == 47 {i = 8}''')
 change("upload", 'for part in value.split("/")', r'''let path = value.replace("\\","/")
     let pieces = path.split(":")
     if pieces.len() != 2 || pieces[0].len() != 1 || !pieces[1].starts_with("/") || path.ends_with("/") {return false}

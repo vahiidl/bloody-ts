@@ -37,7 +37,19 @@ int bts_unpack(Bytef *dst, uint64_t *size, const Bytef *src, uint64_t n) {
 #ifndef _WIN32
 #include <unistd.h>
 #include <errno.h>
+#include <stdio.h>
 #endif
+
+bool bts_rename_new(const char *src, const char *dst) {
+#ifdef _WIN32
+    wchar_t a[4096], b[4096];
+    if (!MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, src, -1, a, 4096) ||
+        !MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, dst, -1, b, 4096)) return false;
+    return MoveFileW(a, b) != 0;
+#else
+    return renamex_np(src, dst, RENAME_EXCL) == 0;
+#endif
+}
 
 bool bts_missing(const char *path) {
 #ifdef _WIN32

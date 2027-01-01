@@ -1,0 +1,21 @@
+namespace bloody_ts
+
+test "recording rename never replaces a different recording" {
+    provide {Native,std.sys.Host} {
+        let tmp = std.r#test.TempDir.new()?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let src = "${tmp.path()}/first.wav"
+        let other = "${tmp.path()}/taken.wav"
+        std.sys.Fs.write(src,[1u8])?
+        std.sys.Fs.write(other,[2u8])?
+        let r = Recorder {saved:src.clone(),path:"taken",rename:true}
+        record_result(mut r,Language {})
+        assert r.saved == src && std.sys.Fs.exists(src)?
+        assert std.sys.Fs.read_regular_bounded(other,2)?.byte(0) == 2
+        r.path = "new name"
+        r.rename = true
+        record_result(mut r,Language {})
+        assert !std.sys.Fs.exists(src)? && r.saved.ends_with("/new name.wav")
+        assert std.sys.Fs.read_regular_bounded(r.saved,2)?.byte(0) == 1
+    }
+}

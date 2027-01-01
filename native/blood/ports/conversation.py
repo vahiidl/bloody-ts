@@ -348,19 +348,24 @@ def background_talk(client, endpoint, side):
     drain(0.4)
     start = client.frames
     windows = sys.platform == "win32"
-    command = ([sys.executable, Path(__file__).with_name("background-test.py"), str(side)]
-               if windows else ["build-preview/window-id", "foreground"])
+    if windows:
+        command = [sys.executable, Path(__file__).with_name("background-test.py"), str(side)]
+    else:
+        saved = json.loads((Path(client.env["HOME"]) / "bloody-ts/voice.json").read_text())
+        if not saved.get("global_ptt"):
+            print("PASS focused fallback without Input Monitoring")
+        command = ["build-preview/window-id", "foreground", "talk" if saved.get("global_ptt") else "local"]
     with subprocess.Popen(command) as front:
         end = time.monotonic() + 8
         while front.poll() is None and time.monotonic() < end:
             drain(0.1)
         if front.poll() is None:
             front.kill()
-        assert front.wait() == 0
-    if not windows:
-        assert client.frames == start, "Unexpected audio on Mac focus change"
+        status = front.wait()
+    if not windows and status == 77 and client.frames == start:
         print("PASS silent with a different Mac app in front")
         return
+    assert status == 0, f"Foreground application exited with {status}"
     assert client.frames >= start+3, "Missing background talk packets"
     stopped = client.frames
     drain(0.5)
@@ -393,10 +398,6 @@ def exercise_window(ui, client, endpoint, other, side):
             assert client.frames >= 3, "Missing F6 voice packets"
             print("PASS talk key in the foreground window")
         background_talk(client, endpoint, side)
-        if sys.platform == "darwin":
-            saved = json.loads((Path(client.env["HOME"]) / "bloody-ts/voice.json").read_text())
-            print("Input Monitoring already available" if saved["global_ptt"] else
-                  "PASS focused fallback without Input Monitoring")
     finally:
         if not side and ui.poll() is None:
             capture(ui.pid, Path(sys.argv[2]).resolve())

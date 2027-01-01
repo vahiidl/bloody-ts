@@ -3,8 +3,6 @@ on:
   workflow_dispatch:
   release:
     types: [published]
-  push:
-    branches: [release-check]
 
 # Use only the public Latest assets, with no checkout or repository access.
 permissions: {}

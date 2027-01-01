@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 from queue import Queue, Empty
 import select
+import shutil
 import socket
 import subprocess
 import sys
@@ -161,7 +162,7 @@ with tempfile.TemporaryDirectory() as root:
             c.enter(other)
             joined = wait(c, "connected")
             assert joined["joined"] == 4 and [r["id"] for r in joined["rooms"]] == [4,7]
-            assert joined["self"].startswith(pin + ":")
+            assert joined["self"] == pin + ":" + c.uid.replace(r"\/", "/"), "Guest identity mismatch"
         print("PASS two guest logins and channel lists", flush=True)
         for c, other in ((a,b),(b,a)):
             c.send("send", id=18, kind="room", target="4", body=c.name)
@@ -175,6 +176,8 @@ with tempfile.TemporaryDirectory() as root:
             wait(c, "quality_history")
         print("PASS chat and dummy audio setup in both directions", flush=True)
         for c, other in ((a,b),(b,a)):
+            service(0.2)
+            assert c.frames == 0, "Audio sent before push to talk"
             c.audio("ptt", hold_id=1)
             service(0.4)
             assert c.frames >= 3, "Missing focused voice packets"
@@ -227,10 +230,29 @@ class Endpoint:
         raise TimeoutError("Waiting for desktop login")
 
 
+def stage_desktop(root):
+    # Exercise production helper discovery in an isolated copy of the
+    # package layout. Never replace anything in the shipping directory.
+    folder = root / "Test Desktop"
+    if sys.platform == "darwin":
+        bundle = root / "Test Desktop.app/Contents"
+        (bundle / "Resources").mkdir(parents=True)
+        (bundle / "Frameworks").symlink_to((helper.parent.parent / "Frameworks").resolve())
+        shutil.copy2(Path(__file__).with_name("Info.plist"), bundle)
+        folder = bundle / "MacOS"
+    folder.mkdir()
+    if sys.platform == "win32":
+        for library in helper.parent.glob("*.dll"):
+            shutil.copy2(library, folder)
+    desktop = folder / ("bloody-ts" + helper.suffix)
+    shutil.copy2(helper.with_name("desktop-test" + helper.suffix), desktop)
+    shutil.copy2(helper, folder / ("bloody-ts-helper" + helper.suffix))
+    return desktop
+
+
 def desktop_case(client, endpoint, expected, mode):
-    desktop = helper.with_name("desktop-test" + helper.suffix)
     client.sock = endpoint
-    with subprocess.Popen([desktop, helper, endpoint.address, expected, mode], env=client.env) as ui:
+    with subprocess.Popen([desktop, endpoint.address, expected, mode], env=client.env) as ui:
         try:
             for i in range(2 if mode == "retry" else 1):
                 # Stop answering completely after the welcome. The real
@@ -247,6 +269,7 @@ def desktop_case(client, endpoint, expected, mode):
 
 
 with tempfile.TemporaryDirectory() as root:
+    desktop = stage_desktop(Path(root))
     c = Client(Path(root), "Cedar", 73)
     one, two = Endpoint(), Endpoint()
     try:

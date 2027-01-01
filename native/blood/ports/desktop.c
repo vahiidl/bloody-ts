@@ -56,6 +56,23 @@ fail:
 }
 
 #include <SDL3/SDL.h>
+#ifdef _WIN32
+// SDL sizes the client area. Reserve space for the title and borders as
+// well as the taskbar, including after moving to a smaller display.
+SDL_Window *bts_window(const char *title, int w, int h, SDL_WindowFlags flags) {
+    SDL_Rect work;
+    RECT frame = {0};
+    if (SDL_GetDisplayUsableBounds(SDL_GetPrimaryDisplay(), &work) &&
+        AdjustWindowRectEx(&frame, WS_OVERLAPPEDWINDOW, FALSE, 0)) {
+        int width = work.w - (frame.right - frame.left);
+        int height = work.h - (frame.bottom - frame.top);
+        if (width >= 320 && w > width) w = width;
+        if (height >= 400 && h > height) h = height;
+    }
+    return SDL_CreateWindow(title, w, h, flags);
+}
+#endif
+
 // Dialog callbacks can arrive on another thread, including after a
 // disconnect. Never hand a pointer to an App or a Blood buffer to SDL.
 static SDL_SpinLock lock;

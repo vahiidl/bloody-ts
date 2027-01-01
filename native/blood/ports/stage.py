@@ -50,6 +50,7 @@ for name in ("emoji", "paint"):
 change("paint", "slot+192", "slot+144")
 change("paint", "slot+196", "slot+148")
 change("font_sizes", "face+160", "face+128")
+change("linux_abi", '"SDL_CreateWindow"', '"bts_window"')
 change("linux_abi", '"FT_Set_Transform"', '"bts_transform"')
 change("linux_abi", '"uncompress"', '"bts_unpack"')
 

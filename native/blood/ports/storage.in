@@ -3,8 +3,10 @@ namespace bloody_ts
 priv fn mic_lock(path:str) -> i32 needs {Native} {Native.lock_path(std.bytes.of_str("$path.lock"),true)}
 priv fn upgrade_lock(lock:i32) -> bool needs {Native} {Native.upgrade(lock)}
 priv fn release_lock(lock:i32) needs {Native} {Native.unlock_path(lock)}
-priv fn private_store(path:str) -> bool needs {Native} {
+priv fn private_store(path:str) -> bool needs {Native,std.sys.Fs} {
     let dir = std.path.parent(path) ?? {return false}
+    let root = std.path.parent(dir) ?? {return false}
+    std.sys.Fs.make_dir_all(root) ?? {return false}
     ensure_private_dir(dir) && Native.secure(std.bytes.of_str(path),false,true)
 }
 priv fn write_private(path:str,data:[u8],durable:bool) -> bool needs {Native} {

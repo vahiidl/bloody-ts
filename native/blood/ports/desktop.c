@@ -1,6 +1,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <fontconfig/fontconfig.h>
+#include <SDL3/SDL.h>
 #ifdef _WIN32
 #include <windows.h>
 #include <ft2build.h>
@@ -63,6 +64,12 @@ FcConfig *bts_fonts(void) {
     wcscpy(path+n, L"\\Fonts");
     if (!WideCharToMultiByte(CP_UTF8, 0, path, -1, utf8, sizeof utf8, NULL, NULL) ||
         !FcConfigAppFontAddDir(config, (const FcChar8 *)utf8)) goto fail;
+    const char *base = SDL_GetBasePath();
+    char *extra = NULL;
+    if (base && SDL_asprintf(&extra, "%sfonts", base) >= 0) {
+        FcConfigAppFontAddDir(config, (const FcChar8 *)extra);
+        SDL_free(extra);
+    }
 #else
     if (!FcConfigAppFontAddDir(config, (const FcChar8 *)"/System/Library/Fonts")) goto fail;
     FcConfigAppFontAddDir(config, (const FcChar8 *)"/Library/Fonts");
@@ -73,7 +80,6 @@ fail:
     return NULL;
 }
 
-#include <SDL3/SDL.h>
 #ifdef _WIN32
 // SDL sizes the client area. Reserve space for the title and borders as
 // well as the taskbar, including after moving to a smaller display.

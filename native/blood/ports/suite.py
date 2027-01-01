@@ -87,6 +87,18 @@ replace("linux_desktop_tests", section("linux_desktop_tests", "        let n = N
         assert !desktop_events(mut n,mut a,0)
 ''')
 if (root / "private.c").exists():
+    replace("file_tests", '"/data', '"C:/data')
+    replace("file_tests", '"/dir/', '"C:/dir/')
+    replace("file_tests", '"/photo', '"C:/photo')
+    replace("backup_tests", 'tmp.path().starts_with("/")', 'std.path.is_abs_in(std.path.host_flavor(),tmp.path())')
+    replace("backup_tests", 'let root = tmp.path()', '''let root = "${tmp.path()}/private"
+        assert ensure_private_dir(root)''')
+    replace("backup_tests", 'std.sys.Fs.make_dir_all("$root/profile-$id")?', 'assert ensure_private_dir("$root/profile-$id")')
+    replace("hypr_config", 'path.starts_with("/")', 'std.path.is_abs_in(std.path.host_flavor(),path)')
+    replace("hypr_config", 'std.os.fchmod(raw,std.sys.stat_mode(st).to_u32()&511) ?? {return false}',
+            'if !Native.secure(std.bytes.of_str(temp),false,false) {return false}')
+    replace("ts3/wire/profile_tests", 'std.sys.Fs.write(path,[])?', '''assert delete_private(path)
+                assert Native.write_new(std.bytes.of_str(path),[],true)''')
     # Exercise the same socket handle as the shipping Winsock adapter.
     for name in ("ts3/wire/ping_tests", "ts3/wire/license_ack_tests"):
         replace(name, """let fd = std.sys.dial_udp(std.sys.SocketAddr.localhost(port))?
@@ -101,6 +113,9 @@ if (root / "private.c").exists():
     for name in ("board_tests", "file_tests", "hypr_config_tests"):
         replace(name, "provide {std.sys.Host,", "provide {Native,std.sys.Host,")
 
+else:
+    replace("reading_tests", 'contains("Ctrl+I")', 'contains("Cmd+I")')
+
 # Pixel goldens use the Linux suite's specific faces. Provide them only
 # to the test process. Window and installer checks use system fonts.
 family = "Segoe UI" if (root / "private.c").exists() else "Helvetica Neue"
@@ -109,7 +124,10 @@ desktop = root / "desktop.c"
 desktop.write_text(desktop.read_text().replace('if (!config) return NULL;', '''
     if (!config) return NULL;
     const char *fixtures = getenv("BLOODY_TS_TEST_FONTS");
-    if (fixtures && !FcConfigAppFontAddDir(config, (const FcChar8 *)fixtures)) goto fail;
+    if (fixtures) {
+        if (!FcConfigAppFontAddDir(config, (const FcChar8 *)fixtures)) goto fail;
+        return config;
+    }
 ''').replace('#include <stddef.h>', '#include <stddef.h>\n#include <stdlib.h>'))
 
 

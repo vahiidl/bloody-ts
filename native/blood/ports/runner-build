@@ -12,7 +12,7 @@ mkdir -p "$tools"
     echo "634709a5df3dcea0b6922ad6d48c426cfe92987f1457c4a13e678ab4915cf1ab  blood.tar.gz" | sha256sum --check
     tar -xf blood.tar.gz
     sudo apt-get update -qq
-    sudo apt-get install -y --no-install-recommends librsvg2-bin libarchive-tools lld llvm clang fonts-liberation2 fonts-dejavu-core fonts-noto-color-emoji fonts-noto-core
+    sudo apt-get install -y --no-install-recommends librsvg2-bin libarchive-tools lld llvm clang fonts-liberation2 fonts-dejavu-core fonts-noto-color-emoji fonts-noto-core fonts-noto-cjk
 )
 compiler=$(find "$tools" -type f -name blood -print -quit)
 test -x "$compiler"
@@ -41,7 +41,15 @@ python3 ports/suite.py "$dest/suite"
 cp -R assets "$dest/suite/"
 mkdir -p "$dest/test-fonts/licences"
 find /usr/share/fonts/truetype -type f \( -name "LiberationSans*.ttf" -o -name "LiberationMono*.ttf" -o -name "DejaVuSans*.ttf" -o -name "NotoColorEmoji.ttf" -o -name "NotoSansArabic*.ttf" -o -name "NotoSans-*.ttf" -o -name "NotoSansSymbols2*.ttf" \) -exec cp {} "$dest/test-fonts/" \;
-for pkg in fonts-liberation2 fonts-dejavu-core fonts-noto-color-emoji fonts-noto-core; do
+cp /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc "$dest/test-fonts/"
+if [[ $1 == windows-x64 ]]; then
+    # Windows language packs are optional. Include the missing scripts
+    # for machines without the Japanese, Korean or Chinese fonts.
+    mkdir -p "$dest/output/fonts"
+    cp "$dest/test-fonts/NotoSansCJK-Regular.ttc" "$dest/output/fonts/"
+    cp /usr/share/doc/fonts-noto-cjk/copyright "$dest/output/licences/NotoSansCJK.txt"
+fi
+for pkg in fonts-liberation2 fonts-dejavu-core fonts-noto-color-emoji fonts-noto-core fonts-noto-cjk; do
     cp "/usr/share/doc/$pkg/copyright" "$dest/test-fonts/licences/$pkg.txt"
 done
 inputs=(suite test-fonts)

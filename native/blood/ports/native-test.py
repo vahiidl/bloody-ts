@@ -31,6 +31,10 @@ else:
     prefix = Path("build-preview/prefix").resolve()
     os.environ.update(CPATH=str(prefix / "include"), LIBRARY_PATH=str(prefix / "lib"),
                       DYLD_LIBRARY_PATH=str(Path("build-preview/test/Frameworks").resolve()))
+    # Test executables run outside an app bundle.
+    runtime = source / "runtime_port.blood"
+    runtime.write_text(runtime.read_text().replace("@executable_path/../Frameworks/",
+                                                   os.environ["DYLD_LIBRARY_PATH"] + "/"))
 
 # Blood can invoke the platform compiler in-process, without CPATH.
 # Give each package explicit relative paths to the same pinned headers

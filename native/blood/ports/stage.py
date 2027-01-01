@@ -94,6 +94,16 @@ change("ts3/voice/linux_files", '(std.os.Libc.write(raw,bytes) ?? -1) == bytes.l
     let _ = std.os.into_raw(move fd)
     ok""")
 
+# Validate each filename below the drive root, keeping the original
+# spelling for the native file APIs.
+change("upload", 'for part in value.split("/")', r'''let path = value.replace("\\","/")
+    let pieces = path.split(":")
+    if pieces.len() != 2 || pieces[0].len() != 1 || !pieces[1].starts_with("/") || path.ends_with("/") {return false}
+    for part in pieces[1].split("/")''')
+for variable in ("home", "config"):
+    change("migration_source", f'{variable}.starts_with("/")', f"std.path.is_abs_in(std.path.host_flavor(),{variable})")
+change("migration_source", 'let escaped = path.replace("%"', r'let escaped = path.replace("\\","/").replace("%"')
+
 # Windows LLP64, checked against the exact target headers in desktop.c.
 for name in ("emoji", "paint"):
     change(name, "f.face+152", "f.face+120")

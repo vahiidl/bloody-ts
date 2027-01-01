@@ -37,6 +37,12 @@ jobs:
         run: |
           New-Item -ItemType Directory -Path dist
           python native/blood/ports/smoke.py payload/bloody-ts.exe dist/window.png
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always()
+        with:
+          name: windows-window
+          path: dist/window.png
+          if-no-files-found: warn
       - name: Make a portable zip and per-user installer
         run: |
           Remove-Item -LiteralPath payload/checkdriver.exe

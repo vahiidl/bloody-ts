@@ -70,6 +70,7 @@ priv fn announce_session() {}
 priv fn serve_controls(mut bus:ControlBus,mut a:App,mut list:Vec<Background>,win:u64) -> bool {false}
 priv fn bar_update(mut bus:ControlBus,a:App,list:Vec<Background>,changed:bool,check:bool) {}
 priv fn link_target(path:str) -> str {""}
+priv fn bar_available() -> bool {false}
 priv fn bar_installed() -> bool {false}
 priv fn bar_cli(args:Vec<str>) -> u8 {1}
 priv fn bar_manage(mut a:App,mut h:Helper) -> bool {false}

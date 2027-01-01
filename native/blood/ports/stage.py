@@ -15,7 +15,7 @@ def change(name, old, new):
 
 
 bar = (root / "bar_settings.blood").read_text()
-change("bar_settings", bar[bar.index("priv fn bar_installed"):bar.index("priv fn bar_card")], "")
+change("bar_settings", bar[bar.index("priv fn bar_available"):bar.index("priv fn bar_card")], "")
 change("linux_abi", '"wmemset"', '"SDL_memset4"')
 change("linux_abi", '"FcInitLoadConfigAndFonts"', '"bts_fonts"')
 change("linux_fonts", 'if shared {Native.fc_reference(0)} else {Native.fc_config()}', 'Native.fc_config()')

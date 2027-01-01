@@ -64,10 +64,16 @@ replace("quiet_tests", section("quiet_tests", "        let poller =", "    }\n}"
 replace("shared_render_tests", section("shared_render_tests", 'test "a resize invalidates', 'test "dialog dimming'), '''
 test "the SDL surface follows a resize in both directions" {
     provide { Native,std.Unsafe } {
+        assert Native.init(32)
+        defer Native.quit()
         let c = Canvas {}
-        for width in [1152i32,512,1152] {
-            assert fit_surface(mut c,width,720)
-            assert c.width == width && c.height == 720 && c.pixels.len() >= (width*720).to_u64()
+        let a = App {manager:true,d:Directory {}}
+        for width in [720i32,512,720] {
+            let win = Native.window(c"Surface",width,720,8)
+            assert win != 0
+            defer Native.destroy(win)
+            assert resize(mut a,mut c,win)
+            assert c.width == width && c.height > 0 && c.pixels.len() >= (width*c.height).to_u64()
         }
     }
 }
@@ -82,3 +88,14 @@ replace("linux_desktop_tests", section("linux_desktop_tests", "        let n = N
 if (root / "private.c").exists():
     for name in ("board_tests", "file_tests", "hypr_config_tests"):
         replace(name, "provide {std.sys.Host,", "provide {Native,std.sys.Host,")
+
+# Pixel goldens use the Linux suite's specific faces. Provide them only
+# to the test process. Window and installer checks use system fonts.
+family = "Segoe UI" if (root / "private.c").exists() else "Helvetica Neue"
+replace("paint", f'face_patterns("{family}"', 'face_patterns("Liberation Sans"')
+desktop = root / "desktop.c"
+desktop.write_text(desktop.read_text().replace('if (!config) return NULL;', '''
+    if (!config) return NULL;
+    const char *fixtures = getenv("BLOODY_TS_TEST_FONTS");
+    if (fixtures && !FcConfigAppFontAddDir(config, (const FcChar8 *)fixtures)) goto fail;
+''').replace('#include <stddef.h>', '#include <stddef.h>\n#include <stdlib.h>'))

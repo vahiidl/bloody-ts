@@ -42,6 +42,7 @@ shutil.unpack_archive(archive, tools)
 compiler, = tools.rglob("blood.exe" if windows else "blood")
 home = work / "profile"
 home.mkdir()
+os.environ["BLOODY_TS_TEST_FONTS"] = (work / "test-fonts").as_posix()
 os.environ.update(HOME=str(home), LOCALAPPDATA=str(home), XDG_CONFIG_HOME=str(home),
                   BLOOD_TOOLCHAIN_AUTO="0", BLOOD_TOOLCHAIN="local", BLOOD_OFFLINE="1",
                   BLOOD_CALLS="off", BLOOD_JOBS="4", SDL_AUDIO_DRIVER="dummy", SDL_VIDEO_DRIVER="dummy")

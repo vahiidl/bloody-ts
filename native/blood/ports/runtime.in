@@ -18,5 +18,11 @@ priv fn executable_path() -> Option<str> needs {Native,std.Unsafe} {
     if path.is_empty() {return .None}
     .Some("${path}bloody-ts")
 }
-priv fn absent(path:str) -> bool {path.is_empty()}
+priv fn absent(path:str) -> bool needs {Native} {
+    if path.is_empty() {return true}
+    provide {std.mem.Arena} {
+        let name = std.ffi.CStr.from_str(path) ?? {return false}
+        Native.missing(name)
+    }
+}
 priv fn rename_unique(src:std.ffi.CStr,dst:std.ffi.CStr) -> bool {false}

@@ -32,6 +32,24 @@ int bts_unpack(Bytef *dst, uint64_t *size, const Bytef *src, uint64_t n) {
 }
 #endif
 
+#include <stdbool.h>
+#ifndef _WIN32
+#include <unistd.h>
+#include <errno.h>
+#endif
+
+bool bts_missing(const char *path) {
+#ifdef _WIN32
+    wchar_t file[4096];
+    if (!MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, path, -1, file, 4096)) return false;
+    if (GetFileAttributesW(file) != INVALID_FILE_ATTRIBUTES) return false;
+    DWORD error = GetLastError();
+    return error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND;
+#else
+    return access(path, F_OK) == -1 && errno == ENOENT;
+#endif
+}
+
 // The default Fontconfig configuration may point into the build machine.
 // Load only native font directories, without a registry or /etc dependency.
 FcConfig *bts_fonts(void) {

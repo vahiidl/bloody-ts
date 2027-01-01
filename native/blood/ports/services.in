@@ -15,7 +15,9 @@ priv extern service ShortcutBus {
 priv const SHORTCUT_MISSING: str = "Push to talk works only while Bloody TS is in front."
 priv struct ShortcutPortal {login:str = "", system:u64 = 0, pressed:[bool;4] = [false;4], triggers:[str;4] = ["","","",""], bus:u64 = 0, session:u64 = 0, room:u64 = 0, deadline:u64 = 0, more:bool = false}
 priv fn end_portal(mut p:ShortcutPortal) {p = ShortcutPortal {}}
-priv fn portal_trigger(p:VoicePrefs) -> Option<str> {.None}
+priv fn portal_trigger(p:VoicePrefs) -> Option<str> {
+    if talk_code(p) >= 0x40000000 {.Some(talk_trigger(p))} else {.None}
+}
 priv fn shortcuts(mut p:ShortcutPortal,mut v:VoicePanel,t:u64) -> bool needs {Native,ShortcutBus,std.Unsafe} {
     if v.background {release_ptt(mut v)}
     v.global_ready = false
